@@ -333,6 +333,25 @@ describe('read-only domain services', () => {
     ).resolves.toMatchObject({
       data: [{ tableName: 'students', actor: 'Admin', actorRole: 'admin', action: 'update' }],
     })
+    // A deleted account no longer joins a profile; the entry's stored name is shown instead.
+    setResults('audit_log', {
+      count: 1,
+      data: [
+        {
+          id: 3,
+          table_name: 'payments',
+          record_id: '5',
+          action: 'insert',
+          changed_at: 'now',
+          changed_by_name: 'Former Admin',
+          changed_by_role: 'admin',
+          profiles: null,
+        },
+      ],
+    })
+    await expect(listAuditPage({ page: 1, pageSize: 5, search: '', direction: 'desc' })).resolves.toMatchObject({
+      data: [{ actor: 'Former Admin (deleted)', actorRole: 'admin' }],
+    })
     setResults('attendance', { error: new Error('database') })
     await expect(listAttendancePage({ ...opts })).rejects.toThrow('database')
   })

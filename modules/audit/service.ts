@@ -31,9 +31,10 @@ export async function listAuditPage(options: {
   const supabase = await createClient()
   const offset = (options.page - 1) * options.pageSize
 
+  const columns = 'id,table_name,record_id,action,changed_at,old_values,new_values,changed_by_name,changed_by_role'
   const selectStr = options.userName
-    ? 'id,table_name,record_id,action,changed_at,old_values,new_values,profiles!inner(full_name,role)'
-    : 'id,table_name,record_id,action,changed_at,old_values,new_values,profiles(full_name,role)'
+    ? `${columns},profiles!inner(full_name,role)`
+    : `${columns},profiles(full_name,role)`
 
   let query = supabase.from('audit_log').select(selectStr, options.keyset ? undefined : { count: 'exact' })
   const cursorSchema = z.object({ at: z.string().datetime({ offset: true }), id: z.number().int().positive() })
@@ -84,14 +85,20 @@ export async function listAuditPage(options: {
       : {}),
     data: (data ?? []).map((row): AuditEntry => {
       const profile = normalizeJoined(row.profiles)
+      // A deleted account no longer joins; fall back to the name stored on the entry.
+      const actor = profile?.full_name
+        ? String(profile.full_name)
+        : row.changed_by_name
+          ? `${row.changed_by_name} (deleted)`
+          : '—'
       return {
         id: Number(row.id),
         tableName: String(row.table_name),
         recordId: String(row.record_id),
         action: String(row.action) as AuditEntry['action'],
         changedAt: String(row.changed_at),
-        actor: profile?.full_name ? String(profile.full_name) : '—',
-        actorRole: profile?.role ? String(profile.role) : null,
+        actor,
+        actorRole: profile?.role ? String(profile.role) : row.changed_by_role ? String(row.changed_by_role) : null,
         oldValues: (row.old_values as Record<string, unknown>) ?? null,
         newValues: (row.new_values as Record<string, unknown>) ?? null,
       }

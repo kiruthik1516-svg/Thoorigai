@@ -183,6 +183,8 @@ export type Database = {
           action: string
           changed_at: string | null
           changed_by: string | null
+          changed_by_name: string | null
+          changed_by_role: string | null
           id: number
           new_values: Json | null
           old_values: Json | null
@@ -194,6 +196,8 @@ export type Database = {
           action: string
           changed_at?: string | null
           changed_by?: string | null
+          changed_by_name?: string | null
+          changed_by_role?: string | null
           id?: number
           new_values?: Json | null
           old_values?: Json | null
@@ -205,6 +209,8 @@ export type Database = {
           action?: string
           changed_at?: string | null
           changed_by?: string | null
+          changed_by_name?: string | null
+          changed_by_role?: string | null
           id?: number
           new_values?: Json | null
           old_values?: Json | null
