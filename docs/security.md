@@ -42,7 +42,7 @@ The public verification handler calls a fixed-shape RPC with the publishable key
 - The `pending` role has no privileges: no RLS policy lets `pending` users read or change students, payments, courses, certificates, attendance, assessments or materials.
 - `withApi` and `getCurrentProfile` reject `pending` users.
 - Role changes (for example approving a `pending` user as `staff`) go through `admin_change_profile_role`, which takes an advisory lock and keeps at least one admin.
-- Accounts are disabled, never deleted (`admin_set_user_disabled`), so the audit log keeps who did what. Disabled accounts hold `pending` and are banned in Supabase Auth.
+- Accounts are disabled, never deleted (`admin_set_user_disabled`), so the audit log keeps who did what. Disabled accounts hold `pending` and are banned in Supabase Auth. A disabled account of someone who will not return can be removed permanently (`admin_remove_user`): the profile row stays so history keeps its attribution, but the name, contact details and notifications are erased, the person is taken off every course, and the Auth user is renamed to an unusable address so the real email can register again. A removed account can never be re-enabled.
 - Staff only reach students, attendance, assessments, materials and certificates for courses they are assigned to (Settings > Trainers).
 
 ## Rate limiting configuration

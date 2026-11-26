@@ -53,6 +53,8 @@ const serviceRoleAllowed = [
   'app/api/admin/users/route.ts',
   // Looks up the user's sign-in email in Auth to send the reset link (admin only).
   'app/api/admin/users/reset-password/route.ts',
+  // Renames the auth user of a removed account so its email can be used again (admin only).
+  'app/api/admin/users/remove/route.ts',
   'app/api/auth/login/route.ts',
   'app/api/auth/signup/route.ts',
   'app/api/auth/verify-invite/route.ts',

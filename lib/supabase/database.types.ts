@@ -820,6 +820,8 @@ export type Database = {
           full_name: string
           id: string
           metadata: Json
+          removed_at: string | null
+          removed_by: string | null
           role: string
         }
         Insert: {
@@ -830,6 +832,8 @@ export type Database = {
           full_name: string
           id: string
           metadata?: Json
+          removed_at?: string | null
+          removed_by?: string | null
           role?: string
         }
         Update: {
@@ -840,6 +844,8 @@ export type Database = {
           full_name?: string
           id?: string
           metadata?: Json
+          removed_at?: string | null
+          removed_by?: string | null
           role?: string
         }
         Relationships: []
@@ -1053,6 +1059,7 @@ export type Database = {
         Args: { p_role: string; p_user_id: string }
         Returns: undefined
       }
+      admin_remove_user: { Args: { p_user_id: string }; Returns: undefined }
       admin_revoke_certificate: {
         Args: { p_certificate_uuid: string; p_reason: string }
         Returns: undefined

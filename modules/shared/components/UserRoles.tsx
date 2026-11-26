@@ -54,6 +54,8 @@ export function UserRoles({
   const [editingUser, setEditingUser] = useState<UserProfile | null>(null)
   const [revokingUserId, setRevokingUserId] = useState<string | null>(null)
   const [resetTarget, setResetTarget] = useState<UserProfile | null>(null)
+  const [removeTarget, setRemoveTarget] = useState<UserProfile | null>(null)
+  const [removing, setRemoving] = useState(false)
   const [confirmDeleteUser, setConfirmDeleteUser] = useState<UserProfile | null>(null)
   const [deletingUserId, setDeletingUserId] = useState<string | null>(null)
 
@@ -106,6 +108,34 @@ export function UserRoles({
       setError(err instanceof Error ? err.message : 'Failed to revoke user access.')
     } finally {
       setRevokingUserId(null)
+    }
+  }
+
+  const handleRemovePermanently = async () => {
+    if (!removeTarget) return
+    const target = removeTarget
+    setRemoving(true)
+    setError('')
+    try {
+      const res = await fetch('/api/admin/users/remove', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: target.id }),
+      })
+      const result = await res.json().catch(() => null)
+      if (!res.ok) throw new Error(apiErrorMessage(result, 'Failed to remove the user.'))
+      setRows((current) => current.filter((row) => row.id !== target.id))
+      setSavedRows((current) => current.filter((row) => row.id !== target.id))
+      setRemoveTarget(null)
+      flashSuccess(
+        `"${target.full_name || 'The user'}" was permanently removed and their email can be used again.`,
+        6000,
+      )
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to remove the user.')
+      setRemoveTarget(null)
+    } finally {
+      setRemoving(false)
     }
   }
 
@@ -255,6 +285,7 @@ export function UserRoles({
           approvingId={approvingId}
           revokingUserId={revokingUserId}
           onResetPassword={setResetTarget}
+          onRemove={setRemoveTarget}
           onRoleSelect={handleRoleSelect}
           onDiscard={handleDiscard}
           onSave={handleSave}
@@ -282,6 +313,19 @@ export function UserRoles({
       )}
 
       {resetTarget && <ResetPasswordModal user={resetTarget} onClose={() => setResetTarget(null)} />}
+
+      {removeTarget && (
+        <ConfirmDialog
+          isOpen={true}
+          title={`Permanently remove "${removeTarget.full_name || removeTarget.id}"?`}
+          description="Use this for someone who has left and will not return. Their name, contact details and notifications are erased, they are taken off every course, and their email can be used again. Their past activity stays in the audit log as 'Former staff member'. This cannot be undone."
+          confirmText={removing ? 'Removing...' : 'Remove permanently'}
+          cancelText="Cancel"
+          destructive={true}
+          onConfirm={handleRemovePermanently}
+          onCancel={() => !removing && setRemoveTarget(null)}
+        />
+      )}
 
       {confirmDeleteUser && (
         <ConfirmDialog

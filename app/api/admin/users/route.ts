@@ -59,6 +59,7 @@ export const GET = withApi({ roles: ['admin'] }, async ({ supabase }) => {
   const { data, error } = await supabase!
     .from('profiles')
     .select('id,full_name,role,created_at,contact_details,metadata,disabled_at')
+    .is('removed_at', null)
     .order('full_name')
     .limit(500)
   if (error) throw error
@@ -70,6 +71,15 @@ export const PATCH = withApi(
   async ({ supabase, body, requestId, user }) => {
     let authSynced = true
     if (body.role) {
+      // A removed account cannot come back; stop before anything is changed.
+      const { data: current } = await supabase!
+        .from('profiles')
+        .select('removed_at')
+        .eq('id', body.userId)
+        .maybeSingle()
+      if (current?.removed_at) {
+        return Response.json({ error: 'This account was permanently removed.' }, { status: 409 })
+      }
       const { error } = await supabase!.rpc('admin_change_profile_role', {
         p_user_id: body.userId,
         p_role: body.role,

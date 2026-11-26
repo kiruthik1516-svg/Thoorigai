@@ -17,11 +17,13 @@ export default async function UsersSettingsPage({ searchParams }: { searchParams
     created_at: string | null
     contact_details?: unknown
     metadata?: unknown
+    disabled_at?: string | null
   }> = []
 
   const { data: users, error } = await supabase
     .from('profiles')
-    .select('id,full_name,role,created_at,contact_details,metadata')
+    .select('id,full_name,role,created_at,contact_details,metadata,disabled_at')
+    .is('removed_at', null)
     .order('full_name')
     .limit(500)
 
@@ -29,6 +31,7 @@ export default async function UsersSettingsPage({ searchParams }: { searchParams
     const fallback = await supabase
       .from('profiles')
       .select('id,full_name,role,created_at')
+      .is('removed_at', null)
       .order('full_name')
       .limit(500)
     if (fallback.error) throw fallback.error
@@ -60,6 +63,7 @@ export default async function UsersSettingsPage({ searchParams }: { searchParams
           created_at: user.created_at,
           contact_details: jsonObject(user.contact_details) as UserContactDetails,
           metadata: jsonObject(user.metadata) as UserMetadata,
+          disabled_at: user.disabled_at ?? null,
         }))}
         currentUserId={profile.id}
         initialFilter={params?.filter}

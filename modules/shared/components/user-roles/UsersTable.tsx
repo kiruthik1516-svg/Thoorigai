@@ -5,6 +5,7 @@ import {
   Building,
   Check,
   KeyRound,
+  Trash2,
   Clock,
   History,
   Mail,
@@ -39,6 +40,7 @@ export function UsersTable({
   onRevokeAccess,
   onQuickApprove,
   onResetPassword,
+  onRemove,
 }: {
   /** Users after the tab and search filters. */
   users: UserProfile[]
@@ -58,6 +60,7 @@ export function UsersTable({
   onRevokeAccess: (userId: string) => void
   onQuickApprove: (userId: string, role: Role) => void
   onResetPassword: (user: UserProfile) => void
+  onRemove: (user: UserProfile) => void
 }) {
   const changedCount = Object.keys(pendingChanges).length
   const hasChanges = changedCount > 0
@@ -285,6 +288,20 @@ export function UsersTable({
                       >
                         <KeyRound size={13} className="mr-1 text-slate-500" />
                         Reset password
+                      </Button>
+                    )}
+                    {user.disabled_at && !isSelf && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        disabled={saving}
+                        onClick={() => onRemove(user)}
+                        className="text-xs text-rose-700 hover:text-rose-900 hover:bg-rose-50 px-2 py-1"
+                        title="Permanently remove this former user (clears their details and frees their email)"
+                      >
+                        <Trash2 size={13} className="mr-1 text-rose-600" />
+                        Remove permanently
                       </Button>
                     )}
                     {!isSelf && user.role !== 'pending' && (
