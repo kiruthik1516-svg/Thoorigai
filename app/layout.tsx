@@ -11,6 +11,7 @@ import './globals.css'
 import { QueryProvider } from '@/lib/query/QueryProvider'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
 import { NonceProvider } from '@/components/NonceProvider'
+import { RecoveryLinkRedirect } from '@/components/auth/RecoveryLinkRedirect'
 
 const outfit = localFont({
   src: '../public/fonts/outfit-latin-variable.woff2',
@@ -89,6 +90,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <NonceProvider nonce={nonce}>
           <ThemeProvider>
             <QueryProvider>
+              <RecoveryLinkRedirect />
               {children}
               <LoadingSpinner />
             </QueryProvider>

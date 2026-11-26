@@ -28,6 +28,8 @@ export default function LoginPage() {
     if (handledAuthRedirect.current || !window.location.hash) return
 
     const authParams = new URLSearchParams(window.location.hash.slice(1))
+    // Password-reset links are forwarded to /reset-password by RecoveryLinkRedirect.
+    if (authParams.get('type') === 'recovery') return
     const accessToken = authParams.get('access_token')
     const refreshToken = authParams.get('refresh_token')
     const authError = authParams.get('error') || authParams.get('error_code')

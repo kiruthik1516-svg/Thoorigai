@@ -26,6 +26,7 @@ import { PillButton } from '@/components/ui/PillButton'
 import { Tag } from '@/components/ui/Tag'
 import { apiErrorMessage } from '@/lib/api/error-message'
 import { SignOutEverywhere } from '@/components/SignOutEverywhere'
+import { ChangePasswordCard } from './ChangePasswordCard'
 
 type UserSettingsViewProps = {
   initialProfile: {
@@ -592,6 +593,7 @@ export function UserSettingsView({ initialProfile }: UserSettingsViewProps) {
           </PillButton>
         </div>
       </form>
+      <ChangePasswordCard />
       <SignOutEverywhere />
     </div>
   )

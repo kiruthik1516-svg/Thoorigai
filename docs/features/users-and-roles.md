@@ -17,4 +17,10 @@ The page is read-only for non-admin users. New account creation/invitations and 
 2. The emailed link opens `/reset-password`, which signs the browser in with the link's one-time session and asks for a new password (same rules as signup: 8+ characters, a letter and a number).
 3. `POST /api/auth/reset-password` sets the password, refuses disabled accounts, and signs out **every** session of the account. The person signs in again with the new password.
 
+A reset link that Supabase builds itself lands on the site's root address with the session in the URL fragment. `RecoveryLinkRedirect` (in the root layout) forwards any such link (`type=recovery`) to `/reset-password`, so the person always reaches the new-password form instead of just being signed in.
+
+## Change your own password
+
+**Settings > User settings > Change password** asks for the current password and a new one (same rules as signup). `POST /api/auth/change-password` checks the current password without touching your session, allows 5 attempts per 15 minutes, refuses a new password equal to the old one, and signs out every other session while keeping this browser signed in.
+
 **Setup required in production (once):** in Supabase > Authentication > Email Templates > **Reset Password**, paste the contents of [`supabase/templates/recovery.html`](../../supabase/templates/recovery.html) (the same file local Supabase uses), and make sure Authentication > URL Configuration > **Site URL** is the app's public address. The email then contains the app's own `/reset-password?token_hash=...` link, so no redirect allow-list entry is needed. Also configure custom SMTP, because the built-in mailer allows only a few emails an hour. If no email arrives, check the `password_reset_email_failed` log events, or create a link from Users and roles.
