@@ -172,7 +172,19 @@ jobs:
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - run: pnpm exec playwright install --with-deps chromium
       - name: Start local Supabase and seed isolated shard database
-        run: (pnpm exec supabase start --exclude studio,postgres-meta > "$RUNNER_TEMP/supabase-start.log" 2>&1 || (cat "$RUNNER_TEMP/supabase-start.log" && exit 1)) && pnpm db:reset
+        # Starting the containers fails now and then on a shared runner (image pull or health-check
+        # timeout) while the code is fine, so a failed start or seed is retried from a clean stack.
+        run: |
+          for attempt in 1 2 3; do
+            if pnpm exec supabase start --exclude studio,postgres-meta > "$RUNNER_TEMP/supabase-start.log" 2>&1 && pnpm db:reset; then
+              exit 0
+            fi
+            echo "::warning::Supabase start or seed failed on attempt $attempt"
+            cat "$RUNNER_TEMP/supabase-start.log"
+            pnpm exec supabase stop --no-backup > /dev/null 2>&1 || true
+            sleep 15
+          done
+          exit 1
       - name: Export local test JWT environment without logging keys
         run: node scripts/ci-supabase-env.mjs >> "$GITHUB_ENV"
       - run: pnpm build
