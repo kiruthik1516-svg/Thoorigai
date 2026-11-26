@@ -246,6 +246,12 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
+# The password-reset email carries this app's own link (the same kind an admin can create), so it
+# does not depend on Supabase's redirect allow-list. Keep it identical to the dashboard template.
+[auth.email.template.recovery]
+subject = "Reset your password"
+content_path = "./supabase/templates/recovery.html"
+
 # Uncomment to customize email template
 # [auth.email.template.invite]
 # subject = "You have been invited"

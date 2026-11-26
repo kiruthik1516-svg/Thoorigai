@@ -52,6 +52,9 @@ export async function updateSession(request: NextRequest) {
     pathname === '/login' ||
     pathname === '/signup' ||
     pathname === '/pending-approval' ||
+    pathname === '/forgot-password' ||
+    pathname === '/reset-password' ||
+    pathname === '/api/auth/forgot-password' ||
     pathname === '/api/auth/login' ||
     pathname === '/api/auth/signup' ||
     pathname === '/api/auth/verify-invite' ||

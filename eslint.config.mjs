@@ -51,6 +51,8 @@ const serviceRoleAllowed = [
   'app/api/invoices/**/download/route.ts',
   'app/api/ready/route.ts',
   'app/api/admin/users/route.ts',
+  // Looks up the user's sign-in email in Auth to send the reset link (admin only).
+  'app/api/admin/users/reset-password/route.ts',
   'app/api/auth/login/route.ts',
   'app/api/auth/signup/route.ts',
   'app/api/auth/verify-invite/route.ts',

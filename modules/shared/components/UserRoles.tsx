@@ -20,6 +20,7 @@ import { InviteCodesPanel } from './user-roles/InviteCodesPanel'
 import { UsersTable } from './user-roles/UsersTable'
 import { GenerateInviteModal } from './user-roles/GenerateInviteModal'
 import { EditUserModal } from './user-roles/EditUserModal'
+import { ResetPasswordModal } from './user-roles/ResetPasswordModal'
 
 async function patchUser(body: Record<string, unknown>, fallback: string) {
   const res = await fetch('/api/admin/users', {
@@ -52,6 +53,7 @@ export function UserRoles({
   const [showGenerateModal, setShowGenerateModal] = useState(false)
   const [editingUser, setEditingUser] = useState<UserProfile | null>(null)
   const [revokingUserId, setRevokingUserId] = useState<string | null>(null)
+  const [resetTarget, setResetTarget] = useState<UserProfile | null>(null)
   const [confirmDeleteUser, setConfirmDeleteUser] = useState<UserProfile | null>(null)
   const [deletingUserId, setDeletingUserId] = useState<string | null>(null)
 
@@ -252,6 +254,7 @@ export function UserRoles({
           saving={saving}
           approvingId={approvingId}
           revokingUserId={revokingUserId}
+          onResetPassword={setResetTarget}
           onRoleSelect={handleRoleSelect}
           onDiscard={handleDiscard}
           onSave={handleSave}
@@ -277,6 +280,8 @@ export function UserRoles({
           onRequestDisable={setConfirmDeleteUser}
         />
       )}
+
+      {resetTarget && <ResetPasswordModal user={resetTarget} onClose={() => setResetTarget(null)} />}
 
       {confirmDeleteUser && (
         <ConfirmDialog

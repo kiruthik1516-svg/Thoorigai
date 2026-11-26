@@ -4,6 +4,7 @@ import Link from 'next/link'
 import {
   Building,
   Check,
+  KeyRound,
   Clock,
   History,
   Mail,
@@ -37,6 +38,7 @@ export function UsersTable({
   onEdit,
   onRevokeAccess,
   onQuickApprove,
+  onResetPassword,
 }: {
   /** Users after the tab and search filters. */
   users: UserProfile[]
@@ -55,6 +57,7 @@ export function UsersTable({
   onEdit: (user: UserProfile) => void
   onRevokeAccess: (userId: string) => void
   onQuickApprove: (userId: string, role: Role) => void
+  onResetPassword: (user: UserProfile) => void
 }) {
   const changedCount = Object.keys(pendingChanges).length
   const hasChanges = changedCount > 0
@@ -270,6 +273,20 @@ export function UsersTable({
                       <UserCog size={13} className="mr-1 text-slate-500" />
                       Settings & Info
                     </Button>
+                    {!user.disabled_at && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={saving}
+                        onClick={() => onResetPassword(user)}
+                        className="text-xs text-slate-700 hover:text-slate-900 border-slate-200 hover:bg-slate-50 px-2.5 py-1"
+                        title="Email a reset link, or create one to hand over"
+                      >
+                        <KeyRound size={13} className="mr-1 text-slate-500" />
+                        Reset password
+                      </Button>
+                    )}
                     {!isSelf && user.role !== 'pending' && (
                       <Button
                         type="button"

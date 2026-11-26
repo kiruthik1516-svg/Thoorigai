@@ -5,4 +5,16 @@
 3. `admin_change_profile_role` checks that the caller is an admin, prevents changing your own role, keeps at least one admin (under an advisory lock), changes the profile and writes an audit-log row in one transaction.
 4. **Disable User** never deletes the account: the role drops to Pending, the account is banned in Supabase Auth and its audit history stays intact. Approving the user again re-enables it.
 
+5. **Reset password** opens a dialog with two options (`POST /api/admin/users/reset-password`, never offered for disabled accounts):
+   - **Email them a reset link**: a one-hour, single-use link sent by Supabase.
+   - **Create a link instead**: shows the one-time link on screen so you can send it yourself (WhatsApp, in person) when mail fails. It points straight at this app (`/reset-password?token_hash=...`), so it needs neither SMTP nor the redirect allow-list. It expires in an hour, works once, and creating another cancels the earlier one. Because whoever holds it can set that account's password, each link is recorded in the audit log, and no link is returned if that record cannot be written.
+
 The page is read-only for non-admin users. New account creation/invitations and email addresses are not part of this page.
+
+## Forgot password
+
+1. On the sign-in page, **Forgot password?** opens `/forgot-password`. The email goes to `POST /api/auth/forgot-password`, which always answers with the same message (no account discovery) and allows 3 requests per account and 20 per IP every 15 minutes.
+2. The emailed link opens `/reset-password`, which signs the browser in with the link's one-time session and asks for a new password (same rules as signup: 8+ characters, a letter and a number).
+3. `POST /api/auth/reset-password` sets the password, refuses disabled accounts, and signs out **every** session of the account. The person signs in again with the new password.
+
+**Setup required in production (once):** in Supabase > Authentication > Email Templates > **Reset Password**, paste the contents of [`supabase/templates/recovery.html`](../../supabase/templates/recovery.html) (the same file local Supabase uses), and make sure Authentication > URL Configuration > **Site URL** is the app's public address. The email then contains the app's own `/reset-password?token_hash=...` link, so no redirect allow-list entry is needed. Also configure custom SMTP, because the built-in mailer allows only a few emails an hour. If no email arrives, check the `password_reset_email_failed` log events, or create a link from Users and roles.

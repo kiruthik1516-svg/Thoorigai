@@ -18,6 +18,11 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false)
   const router = useRouter()
   const handledAuthRedirect = useRef(false)
+  const [passwordWasReset, setPasswordWasReset] = useState(false)
+
+  useEffect(() => {
+    setPasswordWasReset(new URLSearchParams(window.location.search).get('reset') === '1')
+  }, [])
 
   useEffect(() => {
     if (handledAuthRedirect.current || !window.location.hash) return
@@ -130,12 +135,17 @@ export default function LoginPage() {
 
           {/* Password Field */}
           <div>
-            <label
-              htmlFor="password"
-              className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5"
-            >
-              Password
-            </label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label htmlFor="password" className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                Password
+              </label>
+              <Link
+                href="/forgot-password"
+                className="text-xs font-bold text-emerald-800 hover:text-emerald-950 hover:underline"
+              >
+                Forgot password?
+              </Link>
+            </div>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
                 <Lock size={16} aria-hidden="true" />
@@ -161,6 +171,15 @@ export default function LoginPage() {
               </button>
             </div>
           </div>
+
+          {passwordWasReset && (
+            <div
+              className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-900"
+              role="status"
+            >
+              Your password was changed. Sign in with the new password.
+            </div>
+          )}
 
           {/* Pending Approval Notice */}
           {isPendingApproval && (
