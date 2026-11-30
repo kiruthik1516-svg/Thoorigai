@@ -89,7 +89,17 @@ jobs:
         run: pnpm exec supabase start --exclude studio > "$RUNNER_TEMP/supabase-start.log" 2>&1 || (cat "$RUNNER_TEMP/supabase-start.log" && exit 1)
       - run: pnpm db:reset
       - run: pnpm db:lint
-      - run: pnpm db:test
+      - name: Run database tests
+        # On failure the failing TAP lines are repeated as annotations, which are readable without
+        # signing in to GitHub (the raw log is not).
+        run: |
+          set +e
+          pnpm db:test 2>&1 | tee "$RUNNER_TEMP/db-test.log"
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            grep -E '^(not ok|# |Failed|ERROR|error)' "$RUNNER_TEMP/db-test.log" | head -40 | sed 's/^/::error::/'
+          fi
+          exit $status
       - run: pnpm db:check-rls
       - name: Regenerate database types and reject drift
         run: pnpm db:types && git diff --exit-code -- lib/supabase/database.types.ts
@@ -188,7 +198,15 @@ jobs:
       - name: Export local test JWT environment without logging keys
         run: node scripts/ci-supabase-env.mjs >> "$GITHUB_ENV"
       - run: pnpm build
-      - run: pnpm exec playwright test --shard=${{ matrix.shard }}/3
+      - name: Run end-to-end tests
+        run: |
+          set +e
+          pnpm exec playwright test --shard=${{ matrix.shard }}/3 2>&1 | tee "$RUNNER_TEMP/e2e.log"
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            grep -E '^\s+[0-9]+\) |Error:|Expected|Received|Timeout|\.spec\.ts:[0-9]+|setup' "$RUNNER_TEMP/e2e.log" | head -40 | sed 's/^/::error::/'
+          fi
+          exit $status
       - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         if: always()
         with:
