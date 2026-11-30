@@ -97,7 +97,8 @@ jobs:
           pnpm db:test 2>&1 | tee "$RUNNER_TEMP/db-test.log"
           status=${PIPESTATUS[0]}
           if [ "$status" -ne 0 ]; then
-            grep -E '^(not ok|# |Failed|ERROR|error)' "$RUNNER_TEMP/db-test.log" | head -40 | sed 's/^/::error::/'
+            msg=$(grep -E '^(not ok|# |Failed|ERROR|error)' "$RUNNER_TEMP/db-test.log" | head -40 | sed 's/%/%25/g' | awk 'BEGIN{ORS="%0A"}1')
+            echo "::error title=Database test failure::$msg"
           fi
           exit $status
       - run: pnpm db:check-rls
@@ -204,7 +205,8 @@ jobs:
           pnpm exec playwright test --shard=${{ matrix.shard }}/3 2>&1 | tee "$RUNNER_TEMP/e2e.log"
           status=${PIPESTATUS[0]}
           if [ "$status" -ne 0 ]; then
-            grep -E '^\s+[0-9]+\) |Error:|Expected|Received|Timeout|\.spec\.ts:[0-9]+|setup' "$RUNNER_TEMP/e2e.log" | head -40 | sed 's/^/::error::/'
+            msg=$(grep -vE '^\s+(✓|-)' "$RUNNER_TEMP/e2e.log" | grep -E '✘|^\s+[0-9]+\) |Error|Expected|Received|Timeout|failed|flaky|did not run' | head -60 | sed 's/%/%25/g' | awk 'BEGIN{ORS="%0A"}1')
+            echo "::error title=End-to-end test failure::$msg"
           fi
           exit $status
       - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
