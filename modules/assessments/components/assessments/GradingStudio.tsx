@@ -15,6 +15,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { PASS_PERCENT, isPassingScore } from '@/lib/grading'
 import { Input } from '@/components/ui/input'
 import type { StudentOption } from '../../utils/google-form-parser'
 import { GradeDistribution } from './GradeDistribution'
@@ -78,19 +79,22 @@ export function GradingStudio({
     const currentScoreStr = bulkScores[String(student.register_id)] ?? (existing ? String(existing.score) : '')
     const numericScore = parseFloat(currentScoreStr)
     const percentage = !isNaN(numericScore) && maxScore > 0 ? ((numericScore / maxScore) * 100).toFixed(1) : null
-    return { existing, currentScoreStr, percentage }
+    // Judged on the score itself, so a rounded "40.0%" can never show as passing when it is just under.
+    const passed = !isNaN(numericScore) && isPassingScore(numericScore, maxScore)
+    return { existing, currentScoreStr, percentage, passed }
   }
 
-  const percentageBadge = (percentage: string | null) =>
+  const percentageBadge = (percentage: string | null, passed: boolean) =>
     percentage !== null ? (
       <span
         className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${
           Number(percentage) >= 70
             ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-            : Number(percentage) >= 50
+            : passed
               ? 'bg-amber-50 text-amber-700 border border-amber-200'
               : 'bg-rose-50 text-rose-700 border border-rose-200'
         }`}
+        title={passed ? 'Pass' : `Below the ${PASS_PERCENT}% pass mark`}
       >
         {percentage}%
       </span>
@@ -278,7 +282,7 @@ export function GradingStudio({
         {/* Phones: one card per student with the score field in view (mobile audit). */}
         <ul className="md:hidden space-y-3" aria-label="Scores">
           {roster.map((student) => {
-            const { existing, currentScoreStr, percentage } = scoreRow(student)
+            const { existing, currentScoreStr, percentage, passed } = scoreRow(student)
             return (
               <li key={student.register_id} className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
                 <div className="flex items-start justify-between gap-3">
@@ -323,7 +327,7 @@ export function GradingStudio({
                     className="w-28 text-center font-bold min-h-12 rounded-xl"
                   />
                   <span className="text-sm text-slate-500">/ {assessment.maxScore}</span>
-                  <span className="ml-auto">{percentageBadge(percentage)}</span>
+                  <span className="ml-auto">{percentageBadge(percentage, passed)}</span>
                 </div>
                 {existing?.remarks && <p className="mt-2 text-xs text-slate-600">{existing.remarks}</p>}
               </li>
@@ -383,7 +387,7 @@ export function GradingStudio({
             </thead>
             <tbody className="divide-y divide-slate-100">
               {roster.map((student) => {
-                const { existing, currentScoreStr, percentage } = scoreRow(student)
+                const { existing, currentScoreStr, percentage, passed } = scoreRow(student)
 
                 return (
                   <tr key={student.register_id} className="hover:bg-slate-50/80 transition-colors">
@@ -428,7 +432,7 @@ export function GradingStudio({
                       </div>
                     </td>
 
-                    <td className="p-3.5 text-center">{percentageBadge(percentage)}</td>
+                    <td className="p-3.5 text-center">{percentageBadge(percentage, passed)}</td>
 
                     <td className="p-3.5">
                       <span className="text-xs text-slate-600 line-clamp-1">{existing?.remarks || '-'}</span>

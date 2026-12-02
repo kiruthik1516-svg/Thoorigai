@@ -2,7 +2,8 @@ import { withApi } from '@/lib/http/handler'
 import { rolesFor } from '@/lib/auth/permissions'
 import { toCsv } from '@/lib/csv'
 import { LOW_ATTENDANCE_PERCENT } from '@/lib/attendance'
-import { getStaffAcademicReportData, PASS_MARK } from '@/modules/reports/service'
+import { getStaffAcademicReportData } from '@/modules/reports/service'
+import { PASS_PERCENT } from '@/lib/grading'
 import { reportRangeQuery } from '@/modules/reports/schemas'
 import {
   WATCHLIST_MIN_SESSIONS,
@@ -33,9 +34,9 @@ export const GET = withApi({ roles: rolesFor('reports', 'export'), query: report
     ['Assessments', assessments.tests],
     ['Average score (share of max score, per graded result)', pct(assessments.avgPercent)],
     ['Pass rate', pct(assessments.passRate)],
-    ['Pass mark', `${Math.round(PASS_MARK * 100)}%`],
+    ['Pass mark', `${PASS_PERCENT}%`],
     [
-      `At risk (attendance below ${LOW_ATTENDANCE_PERCENT}% with ${WATCHLIST_MIN_SESSIONS}+ sessions, or average below ${Math.round(PASS_MARK * 100)}%)`,
+      `At risk (attendance below ${LOW_ATTENDANCE_PERCENT}% with ${WATCHLIST_MIN_SESSIONS}+ sessions, or average below ${PASS_PERCENT}%)`,
       atRisk.length,
     ],
     [],

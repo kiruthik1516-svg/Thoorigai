@@ -8,7 +8,7 @@ import type { AcademicReportData } from '@/modules/reports/service'
 import { KpiCard } from '@/components/ui/KpiCard'
 import { toCsv } from '@/lib/csv'
 import { LOW_ATTENDANCE_PERCENT } from '@/lib/attendance'
-import { PASS_MARK } from '@/lib/grading'
+import { PASS_PERCENT } from '@/lib/grading'
 import { ReportDateRangeBar } from './report/ReportDateRangeBar'
 import { useReportDateRange, type ReportDateRange } from './report/dateRange'
 import { useAcademicReportData } from './report/useAcademicReportData'
@@ -28,8 +28,6 @@ import {
   trendGranularity,
 } from './report/academicMetrics'
 import { StudentDrillDown } from './report/StudentDrillDown'
-
-const PASS_PERCENT = Math.round(PASS_MARK * 100)
 
 // recharts is large, so the chart loads after the KPIs and tables are interactive (same as the financial view).
 const AttendanceTrendChart = dynamic(

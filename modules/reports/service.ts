@@ -6,9 +6,7 @@ import { studentFromRow, paymentFromRow, withoutMoney } from '@/lib/server-data'
 import { getCurrentProfile } from '@/lib/auth/current-profile'
 import { can } from '@/lib/auth/permissions'
 import type { Student, Payment } from '@/lib/types'
-import { PASS_MARK, isPassingScore } from '@/lib/grading'
-
-export { PASS_MARK }
+import { isPassingScore } from '@/lib/grading'
 
 /** Every student the caller can see. Staff never receive fees, paid amounts or paid status. */
 export async function getAllStudents(): Promise<Student[]> {

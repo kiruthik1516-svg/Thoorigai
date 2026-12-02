@@ -5,13 +5,11 @@ import Link from 'next/link'
 import { ExternalLink, X } from 'lucide-react'
 import { useDialog } from '@/lib/hooks/useDialog'
 import { LOW_ATTENDANCE_PERCENT } from '@/lib/attendance'
-import { PASS_MARK } from '@/lib/grading'
+import { PASS_PERCENT } from '@/lib/grading'
 import type { StudentDetail } from './academicMetrics'
 
 /** Sessions shown before "showing the latest N"; the attendance tab and CSV have the full list. */
 const SESSION_LIMIT = 60
-
-const PASS_PERCENT = Math.round(PASS_MARK * 100)
 
 function formatDay(iso: string): string {
   const [y, m, d] = iso.slice(0, 10).split('-').map(Number)

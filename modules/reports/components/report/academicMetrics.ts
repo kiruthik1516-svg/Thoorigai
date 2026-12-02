@@ -1,5 +1,5 @@
 import { attendancePercent, isLowAttendance, tallyAttendance } from '@/lib/attendance'
-import { PASS_MARK, isPassingScore } from '@/lib/grading'
+import { PASS_PERCENT, isPassingScore } from '@/lib/grading'
 import type { AssessmentReportItem, AttendanceReportItem, ResultReportItem } from '@/modules/reports/service'
 
 /**
@@ -205,7 +205,6 @@ export function atRiskStudents(
     })).results.push(r)
   }
 
-  const passPercent = PASS_MARK * 100
   const list: AtRiskEntry[] = []
   for (const [key, g] of groups) {
     const [studentId, courseId] = key.split('|')
@@ -213,7 +212,7 @@ export function atRiskStudents(
     const avgPercent = meanPercent(g.results)
     const reasons: AtRiskReason[] = []
     if (tally.counted >= minSessions && isLowAttendance(tally)) reasons.push('attendance')
-    if (avgPercent !== null && avgPercent < passPercent) reasons.push('scores')
+    if (avgPercent !== null && avgPercent < PASS_PERCENT) reasons.push('scores')
     if (reasons.length === 0) continue
     list.push({
       studentId,
