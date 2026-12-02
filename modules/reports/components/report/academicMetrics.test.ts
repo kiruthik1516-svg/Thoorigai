@@ -3,6 +3,8 @@ import type { AssessmentReportItem, AttendanceReportItem, ResultReportItem } fro
 import {
   academicCourses,
   atRiskStudents,
+  attendanceScorePoints,
+  attendanceStatusByCourse,
   attendanceTrend,
   courseSummaries,
   filterAssessments,
@@ -10,6 +12,7 @@ import {
   gradedResults,
   matchesAssessment,
   matchesStudent,
+  scoreDistribution,
   summarizeAssessments,
   studentDetail,
   summarizeAttendance,
@@ -224,6 +227,71 @@ describe('atRiskStudents', () => {
     const design = assessment({ id: 'd1', courseId: 'c2', courseName: 'Design', maxScore: 10 })
     const [entry] = atRiskStudents([], [design], [result('s9', 'd1', 1)])
     expect(entry).toMatchObject({ courseId: 'c2', course: 'Design', counted: 0, attendanceRate: null })
+  })
+})
+
+describe('attendanceScorePoints', () => {
+  it('plots students with both figures, flags the at-risk ones, and counts the rest', () => {
+    const quiz = assessment({ id: 'q1', maxScore: 10 })
+    const { points, missing } = attendanceScorePoints(
+      [
+        ...[1, 2, 3, 4].map(() => mark('s1', 'Absent')), // s1: 0% attendance
+        mark('s2', 'Present'), // s2: 100%
+        mark('s3', 'Present'), // s3: attendance only
+      ],
+      [quiz],
+      [result('s1', 'q1', 2), result('s2', 'q1', 9), result('s4', 'q1', 5)], // s4: score only
+    )
+    expect(points.map((p) => [p.studentId, p.attendanceRate, p.avgPercent, p.reasons.length > 0])).toEqual([
+      ['s1', 0, 20, true],
+      ['s2', 100, 90, false],
+    ])
+    expect(missing).toBe(2)
+  })
+})
+
+describe('scoreDistribution', () => {
+  it('bins results in 5% steps with each bin inside one grade', () => {
+    const quiz = assessment({ id: 'q1', maxScore: 100 })
+    const bins = scoreDistribution(
+      [
+        result('a', 'q1', 39.99),
+        result('b', 'q1', 40),
+        result('c', 'q1', 84.9),
+        result('d', 'q1', 85),
+        result('e', 'q1', 100),
+      ],
+      [quiz],
+    )
+    expect(bins).toHaveLength(20)
+    const counts = Object.fromEntries(bins.filter((b) => b.count > 0).map((b) => [b.from, b.count]))
+    expect(counts).toEqual({ 35: 1, 40: 1, 80: 1, 85: 1, 95: 1 })
+    expect(bins.find((b) => b.from === 35)!.grade).toBe('Remedial')
+    expect(bins.find((b) => b.from === 40)!.grade).toBe('Pass')
+    expect(bins.find((b) => b.from === 80)!.grade).toBe('First Class')
+    expect(bins.find((b) => b.from === 85)!.grade).toBe('Distinction')
+  })
+
+  it('ignores results for assessments outside the list', () => {
+    const bins = scoreDistribution([result('a', 'elsewhere', 50)], [assessment({ id: 'q1' })])
+    expect(bins.every((b) => b.count === 0)).toBe(true)
+  })
+})
+
+describe('attendanceStatusByCourse', () => {
+  it('counts each status per course, with Excused as Exempt', () => {
+    const design = { courseId: 'c2', courseName: 'Design' }
+    const rows = attendanceStatusByCourse([
+      mark('s1', 'Present'),
+      mark('s1', 'Late'),
+      mark('s2', 'Absent'),
+      mark('s2', 'Excused'),
+      mark('s3', 'Exempt', design),
+    ])
+    expect(rows).toEqual([
+      { courseId: 'c2', course: 'Design', total: 1, present: 0, late: 0, absent: 0, exempt: 1 },
+      { courseId: 'c1', course: 'Full Stack', total: 4, present: 1, late: 1, absent: 1, exempt: 1 },
+    ])
   })
 })
 

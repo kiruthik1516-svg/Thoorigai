@@ -1,5 +1,5 @@
 import { attendancePercent, isLowAttendance, tallyAttendance } from '@/lib/attendance'
-import { PASS_PERCENT, isPassingScore } from '@/lib/grading'
+import { PASS_PERCENT, gradeFor, isPassingScore, type Grade } from '@/lib/grading'
 import type { AssessmentReportItem, AttendanceReportItem, ResultReportItem } from '@/modules/reports/service'
 
 /**
@@ -152,7 +152,8 @@ function meanPercent(results: GradedResult[]): number | null {
 
 export type AtRiskReason = 'attendance' | 'scores'
 
-export type AtRiskEntry = {
+/** One student's figures in one course, over the records given. */
+export type StudentCourseStats = {
   studentId: string
   name: string
   registerId: number
@@ -164,21 +165,24 @@ export type AtRiskEntry = {
   graded: number
   failed: number
   avgPercent: number | null
+  /** Empty when the student is not at risk. */
   reasons: AtRiskReason[]
 }
 
+/** Kept for callers that name the at-risk rows; every entry has at least one reason. */
+export type AtRiskEntry = StudentCourseStats
+
 /**
- * Students at risk in a course over the records given, for either reason:
+ * Every student with attendance or graded results in a course, with the at-risk reasons:
  * - attendance: below the threshold with at least `minSessions` counted sessions (the watchlist rule);
  * - scores: an average below the pass mark across their graded results.
- * Students with both reasons come first, then the lowest figures.
  */
-export function atRiskStudents(
+export function studentCourseStats(
   attendance: AttendanceReportItem[],
   assessments: AssessmentReportItem[],
   results: ResultReportItem[],
   minSessions = WATCHLIST_MIN_SESSIONS,
-): AtRiskEntry[] {
+): StudentCourseStats[] {
   type Group = { name: string; registerId: number; course: string; statuses: string[]; results: GradedResult[] }
   const groups = new Map<string, Group>()
   const group = (studentId: string, courseId: string, init: () => Omit<Group, 'statuses' | 'results'>) => {
@@ -205,7 +209,7 @@ export function atRiskStudents(
     })).results.push(r)
   }
 
-  const list: AtRiskEntry[] = []
+  const list: StudentCourseStats[] = []
   for (const [key, g] of groups) {
     const [studentId, courseId] = key.split('|')
     const tally = tallyAttendance(g.statuses)
@@ -213,7 +217,6 @@ export function atRiskStudents(
     const reasons: AtRiskReason[] = []
     if (tally.counted >= minSessions && isLowAttendance(tally)) reasons.push('attendance')
     if (avgPercent !== null && avgPercent < PASS_PERCENT) reasons.push('scores')
-    if (reasons.length === 0) continue
     list.push({
       studentId,
       name: g.name,
@@ -229,10 +232,92 @@ export function atRiskStudents(
       reasons,
     })
   }
+  return list
+}
+
+/** The at-risk rows of studentCourseStats: both reasons first, then the lowest figures. */
+export function atRiskStudents(
+  attendance: AttendanceReportItem[],
+  assessments: AssessmentReportItem[],
+  results: ResultReportItem[],
+  minSessions = WATCHLIST_MIN_SESSIONS,
+): AtRiskEntry[] {
   const lowest = (e: AtRiskEntry) => Math.min(e.attendanceRate ?? 101, e.avgPercent ?? 101)
-  return list.sort(
-    (a, b) => b.reasons.length - a.reasons.length || lowest(a) - lowest(b) || a.name.localeCompare(b.name),
-  )
+  return studentCourseStats(attendance, assessments, results, minSessions)
+    .filter((e) => e.reasons.length > 0)
+    .sort((a, b) => b.reasons.length - a.reasons.length || lowest(a) - lowest(b) || a.name.localeCompare(b.name))
+}
+
+export type ScatterPoint = StudentCourseStats & { attendanceRate: number; avgPercent: number }
+
+/**
+ * Students (per course) for the attendance-vs-score chart: only those with both an attendance rate
+ * and an average score, so every dot sits at a real position on both axes.
+ */
+export function attendanceScorePoints(
+  attendance: AttendanceReportItem[],
+  assessments: AssessmentReportItem[],
+  results: ResultReportItem[],
+): { points: ScatterPoint[]; missing: number } {
+  const all = studentCourseStats(attendance, assessments, results)
+  const points = all.filter((s): s is ScatterPoint => s.attendanceRate !== null && s.avgPercent !== null)
+  return { points, missing: all.length - points.length }
+}
+
+export type ScoreBin = {
+  /** Lower edge, 0, 5, … 95 (the last bin includes 100). */
+  from: number
+  label: string
+  count: number
+  grade: Grade
+}
+
+const BIN_WIDTH = 5
+
+/**
+ * Graded results in 5% bins. The bin edges include every grade boundary (40, 70, 85), so each bin
+ * sits wholly inside one grade. Results with a zero max score are left out.
+ */
+export function scoreDistribution(results: ResultReportItem[], assessments: AssessmentReportItem[]): ScoreBin[] {
+  const bins: ScoreBin[] = []
+  for (let from = 0; from < 100; from += BIN_WIDTH) {
+    bins.push({ from, label: `${from}%`, count: 0, grade: gradeFor(from, 100) })
+  }
+  for (const r of gradedResults(results, assessments)) {
+    if (r.percent === null) continue
+    // Same rounding-down as displayPercent, so a 39.99% result lands in the 35% bin, not 40%.
+    const index = Math.min(bins.length - 1, Math.floor(Math.floor(r.percent + 1e-9) / BIN_WIDTH))
+    bins[Math.max(0, index)].count += 1
+  }
+  return bins
+}
+
+export type CourseStatusBreakdown = {
+  courseId: string
+  course: string
+  total: number
+  present: number
+  late: number
+  absent: number
+  exempt: number
+}
+
+/** Attendance marks per course by status (Excused counts as Exempt), by course name. */
+export function attendanceStatusByCourse(records: AttendanceReportItem[]): CourseStatusBreakdown[] {
+  const byCourse = new Map<string, CourseStatusBreakdown>()
+  for (const r of records) {
+    let row = byCourse.get(r.courseId)
+    if (!row) {
+      row = { courseId: r.courseId, course: r.courseName, total: 0, present: 0, late: 0, absent: 0, exempt: 0 }
+      byCourse.set(r.courseId, row)
+    }
+    row.total += 1
+    if (r.status === 'Present') row.present += 1
+    else if (r.status === 'Late') row.late += 1
+    else if (r.status === 'Absent') row.absent += 1
+    else row.exempt += 1
+  }
+  return [...byCourse.values()].sort((a, b) => a.course.localeCompare(b.course))
 }
 
 export type StudentCourseDetail = {

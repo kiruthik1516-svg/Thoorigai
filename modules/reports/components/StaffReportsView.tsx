@@ -16,12 +16,15 @@ import {
   WATCHLIST_MIN_SESSIONS,
   academicCourses,
   atRiskStudents,
+  attendanceScorePoints,
+  attendanceStatusByCourse,
   attendanceTrend,
   courseSummaries,
   filterAssessments,
   filterAttendance,
   matchesAssessment,
   matchesStudent,
+  scoreDistribution,
   studentDetail,
   summarizeAssessments,
   summarizeAttendance,
@@ -30,9 +33,22 @@ import {
 import { StudentDrillDown } from './report/StudentDrillDown'
 
 // recharts is large, so the chart loads after the KPIs and tables are interactive (same as the financial view).
+const chartPlaceholder = () => <div className="h-[260px] rounded-xl bg-[var(--panel)] animate-pulse" aria-hidden />
 const AttendanceTrendChart = dynamic(
   () => import('./report/AttendanceTrendChart').then((m) => m.AttendanceTrendChart),
-  { ssr: false, loading: () => <div className="h-[260px] rounded-xl bg-[var(--panel)] animate-pulse" aria-hidden /> },
+  { ssr: false, loading: chartPlaceholder },
+)
+const AttendanceScoreScatter = dynamic(
+  () => import('./report/AttendanceScoreScatter').then((m) => m.AttendanceScoreScatter),
+  { ssr: false, loading: chartPlaceholder },
+)
+const ScoreDistributionChart = dynamic(
+  () => import('./report/ScoreDistributionChart').then((m) => m.ScoreDistributionChart),
+  { ssr: false, loading: chartPlaceholder },
+)
+const AttendanceStatusChart = dynamic(
+  () => import('./report/AttendanceStatusChart').then((m) => m.AttendanceStatusChart),
+  { ssr: false, loading: chartPlaceholder },
 )
 
 const TREND_SUBTITLE = { day: 'per day', week: 'per week (from Monday)', month: 'per month' } as const
@@ -149,6 +165,15 @@ export function StaffReportsView({
   )
   const granularity = trendGranularity(startDateStr, endDateStr)
   const trend = useMemo(() => attendanceTrend(periodAttendance, granularity), [periodAttendance, granularity])
+  const scatter = useMemo(
+    () => attendanceScorePoints(periodAttendance, periodAssessments, academicData.resultRecords),
+    [periodAttendance, periodAssessments, academicData.resultRecords],
+  )
+  const scoreBins = useMemo(
+    () => scoreDistribution(academicData.resultRecords, periodAssessments),
+    [academicData.resultRecords, periodAssessments],
+  )
+  const statusRows = useMemo(() => attendanceStatusByCourse(periodAttendance), [periodAttendance])
 
   const enrolledCount = useMemo(
     () => (selectedCourseName ? students.filter((s) => s.course === selectedCourseName).length : students.length),
@@ -413,6 +438,49 @@ export function StaffReportsView({
             </div>
           </div>
           <AttendanceTrendChart data={trend} granularity={granularity} />
+        </section>
+
+        {/* Attendance against scores, and how the scores spread */}
+        <div className="report-grid">
+          <section className="panel">
+            <div className="panel-header chart-panel-header">
+              <div>
+                <h2>Attendance vs score</h2>
+                <p>
+                  One dot per student per course. The shaded corner is below {LOW_ATTENDANCE_PERCENT}% attendance and
+                  the {PASS_PERCENT}% pass mark. Click a dot to open the student.
+                </p>
+              </div>
+            </div>
+            <AttendanceScoreScatter
+              points={scatter.points}
+              missing={scatter.missing}
+              onSelectStudent={setSelectedStudentId}
+            />
+          </section>
+
+          <section className="panel">
+            <div className="panel-header chart-panel-header">
+              <div>
+                <h2>Score distribution</h2>
+                <p>
+                  Every graded result in the period, by share of its test&apos;s max score, coloured by grade
+                  {selectedCourseName ? ` · ${selectedCourseName}` : ''}.
+                </p>
+              </div>
+            </div>
+            <ScoreDistributionChart bins={scoreBins} />
+          </section>
+        </div>
+
+        <section className="panel">
+          <div className="panel-header chart-panel-header">
+            <div>
+              <h2>Attendance by status</h2>
+              <p>How each course&apos;s attendance marks split between present, late, absent and exempt.</p>
+            </div>
+          </div>
+          <AttendanceStatusChart rows={statusRows} />
         </section>
 
         {/* Tabs & Search / Filter Controls */}

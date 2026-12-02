@@ -93,6 +93,13 @@ describe('StaffReportsView', () => {
     expect(cells[cells.length - 1]).toHaveTextContent('1') // At Risk: Asha
   })
 
+  it('shows the chart panels', () => {
+    renderView()
+    for (const heading of ['Attendance trend', 'Attendance vs score', 'Score distribution', 'Attendance by status']) {
+      expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument()
+    }
+  })
+
   it('filters to a course when its name is clicked', async () => {
     const user = userEvent.setup()
     renderView()

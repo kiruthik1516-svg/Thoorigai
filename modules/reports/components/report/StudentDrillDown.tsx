@@ -92,29 +92,31 @@ export function StudentDrillDown({
         </div>
 
         <div className="space-y-6 p-5">
-          <div className="grid grid-cols-3 gap-2.5">
-            <Stat
-              label="Attendance"
-              value={attendance.rate === null ? '—' : `${attendance.rate}%`}
-              hint={`${attendance.attended} of ${attendance.counted} sessions`}
-              alert={lowAttendance}
-            />
-            <Stat
-              label="Avg score"
-              value={detail.avgPercent === null ? '—' : `${detail.avgPercent}%`}
-              hint={`${detail.results.length} graded`}
-              alert={lowScores}
-            />
-            <Stat
-              label="Failed"
-              value={String(detail.failed)}
-              hint={`below ${PASS_PERCENT}% of max`}
-              alert={detail.failed > 0}
-            />
+          <div>
+            <div className="grid grid-cols-3 gap-2.5">
+              <Stat
+                label="Attendance"
+                value={attendance.rate === null ? '—' : `${attendance.rate}%`}
+                hint={`${attendance.attended} of ${attendance.counted} sessions`}
+                alert={lowAttendance}
+              />
+              <Stat
+                label="Avg score"
+                value={detail.avgPercent === null ? '—' : `${detail.avgPercent}%`}
+                hint={`${detail.results.length} graded`}
+                alert={lowScores}
+              />
+              <Stat
+                label="Failed"
+                value={String(detail.failed)}
+                hint={`below ${PASS_PERCENT}% of max`}
+                alert={detail.failed > 0}
+              />
+            </div>
+            <p className="text-[11px] text-[var(--mute)] mt-2">
+              {attendance.absent} absent · {detail.late} late (counted as attended) · {detail.exempt} exempt (left out)
+            </p>
           </div>
-          <p className="text-[11px] text-[var(--mute)] -mt-3">
-            {attendance.absent} absent · {detail.late} late (counted as attended) · {detail.exempt} exempt (left out)
-          </p>
 
           {detail.courses.length > 1 && (
             <section>
