@@ -206,6 +206,11 @@ describe('reports service', () => {
     expect(quiz.avgPercent).toBe(67.5)
     expect(empty.resultsCount).toBe(0)
     expect(empty.avgPercent).toBeNull()
+    expect(report.resultRecords.map((r) => [r.assessmentId, r.studentId, r.score])).toEqual([
+      ['q1', 's1', 15],
+      ['q1', 's2', 12],
+    ])
+    expect(report.resultRecords[0].studentName).toBe('Unknown') // no student embedded in this fixture
   })
 
   it('throws on errors in getStaffAcademicReportData', async () => {

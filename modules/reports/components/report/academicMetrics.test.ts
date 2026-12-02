@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import type { AssessmentReportItem, AttendanceReportItem } from '@/modules/reports/service'
+import type { AssessmentReportItem, AttendanceReportItem, ResultReportItem } from '@/modules/reports/service'
 import {
   academicCourses,
+  atRiskStudents,
   attendanceTrend,
-  attendanceWatchlist,
   courseSummaries,
   filterAssessments,
   filterAttendance,
+  gradedResults,
   matchesAssessment,
   matchesStudent,
   summarizeAssessments,
+  studentDetail,
   summarizeAttendance,
   trendGranularity,
 } from './academicMetrics'
@@ -111,7 +113,7 @@ describe('summarizeAssessments', () => {
   })
 })
 
-describe('attendanceWatchlist', () => {
+describe('atRiskStudents: attendance', () => {
   it('lists students under the threshold, lowest first', () => {
     const records = [
       // s1: 1 of 4 → 25%
@@ -130,7 +132,7 @@ describe('attendanceWatchlist', () => {
       mark('s3', 'Present'),
       mark('s3', 'Absent'),
     ]
-    expect(attendanceWatchlist(records).map((s) => [s.studentId, s.rate])).toEqual([
+    expect(atRiskStudents(records, [], []).map((s) => [s.studentId, s.attendanceRate])).toEqual([
       ['s1', 25],
       ['s2', 50],
     ])
@@ -138,8 +140,8 @@ describe('attendanceWatchlist', () => {
 
   it('skips students with too few counted sessions', () => {
     const records = [mark('s1', 'Absent'), mark('s1', 'Absent'), mark('s1', 'Exempt'), mark('s1', 'Exempt')]
-    expect(attendanceWatchlist(records)).toEqual([])
-    expect(attendanceWatchlist(records, 2)).toHaveLength(1)
+    expect(atRiskStudents(records, [], [])).toEqual([])
+    expect(atRiskStudents(records, [], [], 2)).toHaveLength(1)
   })
 
   it('judges each course separately', () => {
@@ -152,9 +154,109 @@ describe('attendanceWatchlist', () => {
       mark('s1', 'Absent', design),
       mark('s1', 'Absent', design),
     ]
-    const list = attendanceWatchlist(records)
+    const list = atRiskStudents(records, [], [])
     expect(list).toHaveLength(1)
-    expect(list[0]).toMatchObject({ course: 'Design', counted: 3, attended: 0, rate: 0 })
+    expect(list[0]).toMatchObject({ course: 'Design', counted: 3, attended: 0, attendanceRate: 0 })
+  })
+})
+
+const result = (studentId: string, assessmentId: string, score: number): ResultReportItem => ({
+  id: `r${++seq}`,
+  assessmentId,
+  studentId,
+  studentName: `Student ${studentId}`,
+  studentRegisterId: Number(studentId.replace(/\D/g, '')) || 0,
+  score,
+})
+
+describe('gradedResults', () => {
+  it('joins results to their assessment and drops results for assessments not given', () => {
+    const quiz = assessment({ id: 'q1', title: 'Quiz', maxScore: 50 })
+    const graded = gradedResults([result('s1', 'q1', 19), result('s1', 'q1', 20), result('s1', 'other', 50)], [quiz])
+    expect(graded.map((r) => [r.title, r.percent, r.passed])).toEqual([
+      ['Quiz', 38, false], // below 40% of 50
+      ['Quiz', 40, true], // exactly the pass mark
+    ])
+  })
+
+  it('has no percentage for a zero max score', () => {
+    const [r] = gradedResults([result('s1', 'q0', 0)], [assessment({ id: 'q0', maxScore: 0 })])
+    expect(r.percent).toBeNull()
+  })
+})
+
+describe('atRiskStudents', () => {
+  const quiz = assessment({ id: 'q1', maxScore: 100 })
+  const quiz2 = assessment({ id: 'q2', maxScore: 100 })
+
+  it('flags low attendance, low scores, or both, and puts both first', () => {
+    const attendance = [
+      // s1: 1 of 4 → low attendance
+      ...['Present', 'Absent', 'Absent', 'Absent'].map((s) => mark('s1', s as AttendanceReportItem['status'])),
+      // s2: 4 of 4
+      ...[1, 2, 3, 4].map(() => mark('s2', 'Present')),
+      // s3: 0 of 3 → low attendance
+      ...[1, 2, 3].map(() => mark('s3', 'Absent')),
+    ]
+    const results = [
+      result('s1', 'q1', 90), // s1 scores fine
+      result('s2', 'q1', 30),
+      result('s2', 'q2', 40), // s2 averages 35% → low scores
+      result('s3', 'q1', 10), // s3 averages 10% → both
+    ]
+    const list = atRiskStudents(attendance, [quiz, quiz2], results)
+    expect(list.map((e) => [e.studentId, e.reasons])).toEqual([
+      ['s3', ['attendance', 'scores']],
+      ['s1', ['attendance']],
+      ['s2', ['scores']],
+    ])
+    expect(list[2]).toMatchObject({ attendanceRate: 100, avgPercent: 35, graded: 2, failed: 1 })
+  })
+
+  it('does not flag attendance with too few sessions, but still flags scores', () => {
+    const list = atRiskStudents([mark('s1', 'Absent')], [quiz], [result('s1', 'q1', 5)])
+    expect(list).toHaveLength(1)
+    expect(list[0].reasons).toEqual(['scores'])
+    expect(list[0].attendanceRate).toBe(0)
+  })
+
+  it('counts a student with only results under the course of the assessment', () => {
+    const design = assessment({ id: 'd1', courseId: 'c2', courseName: 'Design', maxScore: 10 })
+    const [entry] = atRiskStudents([], [design], [result('s9', 'd1', 1)])
+    expect(entry).toMatchObject({ courseId: 'c2', course: 'Design', counted: 0, attendanceRate: null })
+  })
+})
+
+describe('studentDetail', () => {
+  it("collects one student's sessions and results, newest first, with per-course totals", () => {
+    const design = { courseId: 'c2', courseName: 'Design' }
+    const detail = studentDetail(
+      's1',
+      [
+        mark('s1', 'Present', { sessionDate: '2026-11-02' }),
+        mark('s1', 'Late', { sessionDate: '2026-11-05' }),
+        mark('s1', 'Exempt', { sessionDate: '2026-11-06' }),
+        mark('s1', 'Absent', { ...design, sessionDate: '2026-11-03' }),
+        mark('s2', 'Absent', { sessionDate: '2026-11-04' }),
+      ],
+      [
+        assessment({ id: 'q1', title: 'Quiz', maxScore: 20, assessmentDate: '2026-11-04' }),
+        assessment({ id: 'q2', title: 'Final', maxScore: 20, assessmentDate: '2026-11-09', ...design }),
+      ],
+      [result('s1', 'q1', 18), result('s1', 'q2', 4), result('s2', 'q1', 20)],
+    )!
+    expect(detail.sessions.map((s) => s.sessionDate)).toEqual(['2026-11-06', '2026-11-05', '2026-11-03', '2026-11-02'])
+    expect(detail.results.map((r) => r.title)).toEqual(['Final', 'Quiz'])
+    expect(detail.attendance).toMatchObject({ counted: 3, attended: 2, rate: 67, absent: 1 })
+    expect(detail).toMatchObject({ late: 1, exempt: 1, avgPercent: 55, failed: 1 })
+    expect(detail.courses).toEqual([
+      expect.objectContaining({ course: 'Design', attendanceRate: 0, avgPercent: 20, failed: 1 }),
+      expect.objectContaining({ course: 'Full Stack', attendanceRate: 100, avgPercent: 90, failed: 0 }),
+    ])
+  })
+
+  it('returns null for a student with nothing in the period', () => {
+    expect(studentDetail('nobody', [mark('s1', 'Present')], [], [])).toBeNull()
   })
 })
 

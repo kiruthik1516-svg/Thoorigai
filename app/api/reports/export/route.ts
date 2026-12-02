@@ -6,7 +6,7 @@ import { getStaffAcademicReportData, PASS_MARK } from '@/modules/reports/service
 import { reportRangeQuery } from '@/modules/reports/schemas'
 import {
   WATCHLIST_MIN_SESSIONS,
-  attendanceWatchlist,
+  atRiskStudents,
   courseSummaries,
   summarizeAssessments,
   summarizeAttendance,
@@ -21,6 +21,7 @@ export const GET = withApi({ roles: rolesFor('reports', 'export'), query: report
   const data = await getStaffAcademicReportData({ startDate: query.startDate, endDate: query.endDate })
   const attendance = summarizeAttendance(data.attendanceRecords)
   const assessments = summarizeAssessments(data.assessmentRecords)
+  const atRisk = atRiskStudents(data.attendanceRecords, data.assessmentRecords, data.resultRecords)
   const pct = (value: number | null) => (value === null ? '' : `${value}%`)
 
   const rows: (string | number)[][] = [
@@ -34,8 +35,8 @@ export const GET = withApi({ roles: rolesFor('reports', 'export'), query: report
     ['Pass rate', pct(assessments.passRate)],
     ['Pass mark', `${Math.round(PASS_MARK * 100)}%`],
     [
-      `At risk (below ${LOW_ATTENDANCE_PERCENT}%, ${WATCHLIST_MIN_SESSIONS}+ sessions)`,
-      attendanceWatchlist(data.attendanceRecords).length,
+      `At risk (attendance below ${LOW_ATTENDANCE_PERCENT}% with ${WATCHLIST_MIN_SESSIONS}+ sessions, or average below ${Math.round(PASS_MARK * 100)}%)`,
+      atRisk.length,
     ],
     [],
     [
@@ -51,7 +52,7 @@ export const GET = withApi({ roles: rolesFor('reports', 'export'), query: report
       'Pass rate %',
       'At risk',
     ],
-    ...courseSummaries(data.attendanceRecords, data.assessmentRecords).map((c) => [
+    ...courseSummaries(data.attendanceRecords, data.assessmentRecords, data.resultRecords).map((c) => [
       c.course,
       c.studentsMarked,
       c.counted,
@@ -76,6 +77,18 @@ export const GET = withApi({ roles: rolesFor('reports', 'export'), query: report
       a.avgPercent === null ? '' : Math.round(a.avgPercent),
       a.passCount,
       a.failCount,
+    ]),
+    [],
+    ['At-risk student', 'Register ID', 'Course', 'Attendance %', 'Sessions counted', 'Average %', 'Failed', 'Why'],
+    ...atRisk.map((s) => [
+      s.name,
+      `#${s.registerId}`,
+      s.course,
+      pct(s.attendanceRate),
+      s.counted,
+      pct(s.avgPercent),
+      `${s.failed} of ${s.graded}`,
+      s.reasons.map((r) => (r === 'attendance' ? 'Low attendance' : 'Low scores')).join(' + '),
     ]),
   ]
   const csv = `${toCsv(rows)}\r\n`

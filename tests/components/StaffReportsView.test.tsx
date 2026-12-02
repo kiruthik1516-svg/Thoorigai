@@ -43,12 +43,29 @@ const data: AcademicReportData = {
       courseName: 'Full Stack',
       maxScore: 50,
       assessmentDate: '2026-11-05',
-      resultsCount: 2,
+      resultsCount: 1,
       avgScore: 35,
       avgPercent: 70,
-      passCount: 2,
+      passCount: 1,
       failCount: 0,
     },
+    {
+      id: 'q2',
+      title: 'Quiz 2',
+      courseId: 'c2',
+      courseName: 'Design',
+      maxScore: 50,
+      assessmentDate: '2026-11-06',
+      resultsCount: 1,
+      avgScore: 5,
+      avgPercent: 10,
+      passCount: 0,
+      failCount: 1,
+    },
+  ],
+  resultRecords: [
+    { id: 'r1', assessmentId: 'q1', studentId: 's1', studentName: 'Asha K', studentRegisterId: 9001, score: 35 },
+    { id: 'r2', assessmentId: 'q2', studentId: 's2', studentName: 'Ravi M', studentRegisterId: 9002, score: 5 },
   ],
 }
 
@@ -83,5 +100,36 @@ describe('StaffReportsView', () => {
     expect(screen.getByRole('combobox', { name: /filter by course/i })).toHaveValue('c2')
     expect(screen.getByRole('button', { name: /by course \(1\)/i })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Full Stack' })).not.toBeInTheDocument()
+  })
+
+  it('lists students at risk for attendance or for scores, with the reason', async () => {
+    const user = userEvent.setup()
+    renderView()
+    await user.click(screen.getByRole('button', { name: /at risk \(2\)/i }))
+
+    const asha = screen.getByRole('button', { name: 'Asha K' }).closest('tr')!
+    expect(within(asha).getByText('Low attendance')).toBeInTheDocument()
+    expect(within(asha).queryByText('Low scores')).not.toBeInTheDocument()
+
+    // Ravi has only one session (too few to judge attendance) but averages 10%.
+    const ravi = screen.getByRole('button', { name: 'Ravi M' }).closest('tr')!
+    expect(within(ravi).getByText('Low scores')).toBeInTheDocument()
+    expect(within(ravi).queryByText('Low attendance')).not.toBeInTheDocument()
+  })
+
+  it('opens a student drill-down with their results and sessions, and closes it', async () => {
+    const user = userEvent.setup()
+    renderView()
+    await user.click(screen.getByRole('button', { name: /at risk/i }))
+    await user.click(screen.getByRole('button', { name: 'Ravi M' }))
+
+    const dialog = screen.getByRole('dialog', { name: /ravi m/i })
+    expect(within(dialog).getByText('Quiz 2')).toBeInTheDocument()
+    expect(within(dialog).getByText('5 / 50')).toBeInTheDocument()
+    expect(within(dialog).getByText(/sessions \(1\)/i)).toBeInTheDocument()
+    expect(within(dialog).getByRole('link', { name: /profile/i })).toHaveAttribute('href', '/students/9002')
+
+    await user.click(within(dialog).getByRole('button', { name: /close student details/i }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })

@@ -6,9 +6,9 @@ import { studentFromRow, paymentFromRow, withoutMoney } from '@/lib/server-data'
 import { getCurrentProfile } from '@/lib/auth/current-profile'
 import { can } from '@/lib/auth/permissions'
 import type { Student, Payment } from '@/lib/types'
+import { PASS_MARK, isPassingScore } from '@/lib/grading'
 
-/** Share of the maximum score needed to pass an assessment. */
-export const PASS_MARK = 0.4
+export { PASS_MARK }
 
 /** Every student the caller can see. Staff never receive fees, paid amounts or paid status. */
 export async function getAllStudents(): Promise<Student[]> {
@@ -72,9 +72,21 @@ export type AssessmentReportItem = {
   failCount: number
 }
 
+/** One student's graded result; the assessment's title, course and max score are in assessmentRecords. */
+export type ResultReportItem = {
+  id: string
+  assessmentId: string
+  studentId: string
+  studentName: string
+  studentRegisterId: number
+  score: number
+}
+
 export type AcademicReportData = {
   attendanceRecords: AttendanceReportItem[]
   assessmentRecords: AssessmentReportItem[]
+  /** Graded results for the assessments in assessmentRecords. */
+  resultRecords: ResultReportItem[]
 }
 
 type AttendanceRow = {
@@ -94,7 +106,7 @@ type AssessmentRow = {
   course_id: string
   courses: unknown
 }
-type ResultRow = { id: string; assessment_id: string; score: number }
+type ResultRow = { id: string; assessment_id: string; student_id: string; score: number; students: unknown }
 
 /**
  * Attendance and assessment data for the reports. Every row is read (in pages), so long date
@@ -124,7 +136,7 @@ export async function getStaffAcademicReportData(
     fetchAllRows<ResultRow>((from, to) => {
       let query = supabase
         .from('assessment_results')
-        .select('id, assessment_id, score, assessments!inner(assessment_date)')
+        .select('id, assessment_id, student_id, score, assessments!inner(assessment_date), students(register_id, name)')
       if (range.startDate) query = query.gte('assessments.assessment_date', range.startDate)
       if (range.endDate) query = query.lte('assessments.assessment_date', range.endDate)
       return query.order('id').range(from, to)
@@ -147,8 +159,7 @@ export async function getStaffAcademicReportData(
     const mean = resultsCount > 0 ? scores.reduce((a, b) => a + b, 0) / resultsCount : 0
     const avgScore = Math.round(mean * 10) / 10
     const avgPercent = resultsCount > 0 && maxScore > 0 ? (mean / maxScore) * 100 : null
-    const passThreshold = maxScore * PASS_MARK
-    const passCount = scores.filter((s) => s >= passThreshold).length
+    const passCount = scores.filter((s) => isPassingScore(s, maxScore)).length
     return {
       id: String(row.id),
       title: String(row.title),
@@ -181,5 +192,19 @@ export async function getStaffAcademicReportData(
     }
   })
 
-  return { attendanceRecords, assessmentRecords }
+  const resultRecords: ResultReportItem[] = resultRows.map((row) => {
+    const student = normalizeJoined(
+      row.students as { register_id?: number; name?: string } | { register_id?: number; name?: string }[] | null,
+    )
+    return {
+      id: String(row.id),
+      assessmentId: String(row.assessment_id),
+      studentId: String(row.student_id),
+      studentName: String(student?.name ?? 'Unknown'),
+      studentRegisterId: Number(student?.register_id ?? 0),
+      score: Number(row.score),
+    }
+  })
+
+  return { attendanceRecords, assessmentRecords, resultRecords }
 }

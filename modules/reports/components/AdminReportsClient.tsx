@@ -8,7 +8,11 @@ import { ReportsView } from '@/modules/reports/components/ReportsView'
 import { StaffReportsView } from '@/modules/reports/components/StaffReportsView'
 import { presetRange, useReportDateRange, type ReportDateRange } from '@/modules/reports/components/report/dateRange'
 import { useAcademicReportData } from '@/modules/reports/components/report/useAcademicReportData'
-import { attendanceWatchlist, filterAttendance } from '@/modules/reports/components/report/academicMetrics'
+import {
+  atRiskStudents,
+  filterAssessments,
+  filterAttendance,
+} from '@/modules/reports/components/report/academicMetrics'
 
 interface AdminReportsClientProps {
   students: Student[]
@@ -57,18 +61,15 @@ export function AdminReportsClient({
     }
   }
 
-  // The watchlist's own count for the selected period, across all courses.
-  const lowAttendanceCount = useMemo(
-    () =>
-      attendanceWatchlist(
-        filterAttendance(academicData?.attendanceRecords ?? [], {
-          start: range.start,
-          end: range.end,
-          courseId: 'all',
-        }),
-      ).length,
-    [academicData, range.start, range.end],
-  )
+  // The At Risk tab's own count for the selected period, across all courses.
+  const lowAttendanceCount = useMemo(() => {
+    const period = { start: range.start, end: range.end, courseId: 'all' }
+    return atRiskStudents(
+      filterAttendance(academicData?.attendanceRecords ?? [], period),
+      filterAssessments(academicData?.assessmentRecords ?? [], period),
+      academicData?.resultRecords ?? [],
+    ).length
+  }, [academicData, range.start, range.end])
 
   return (
     <div className="space-y-6">

@@ -5,7 +5,7 @@ import type { AcademicReportData } from '@/modules/reports/service'
 import type { ReportDateRange } from './dateRange'
 import { useAcademicReportData } from './useAcademicReportData'
 
-const empty: AcademicReportData = { attendanceRecords: [], assessmentRecords: [] }
+const empty: AcademicReportData = { attendanceRecords: [], assessmentRecords: [], resultRecords: [] }
 const november: AcademicReportData = {
   attendanceRecords: [
     {
@@ -20,6 +20,7 @@ const november: AcademicReportData = {
     },
   ],
   assessmentRecords: [],
+  resultRecords: [],
 }
 const december = { start: '2026-12-01', end: '2026-12-02' }
 const novemberRange = { start: '2026-11-01', end: '2026-11-30' }

@@ -1,5 +1,6 @@
 import { attendancePercent, isLowAttendance, tallyAttendance } from '@/lib/attendance'
-import type { AssessmentReportItem, AttendanceReportItem } from '@/modules/reports/service'
+import { PASS_MARK, isPassingScore } from '@/lib/grading'
+import type { AssessmentReportItem, AttendanceReportItem, ResultReportItem } from '@/modules/reports/service'
 
 /**
  * A student needs this many counted (non-exempt) sessions in the period before the watchlist
@@ -90,7 +91,68 @@ export function summarizeAssessments(assessments: AssessmentReportItem[]): Asses
   }
 }
 
-export type WatchlistEntry = {
+function pushTo<K, V>(map: Map<K, V[]>, key: K, value: V) {
+  const list = map.get(key)
+  if (list) list.push(value)
+  else map.set(key, [value])
+}
+
+/** A graded result with its assessment's details. */
+export type GradedResult = {
+  id: string
+  assessmentId: string
+  studentId: string
+  studentName: string
+  studentRegisterId: number
+  title: string
+  courseId: string
+  course: string
+  date: string
+  score: number
+  maxScore: number
+  /** Share of max score, 0–100 unrounded; null when the max score is 0. */
+  percent: number | null
+  passed: boolean
+}
+
+/**
+ * Joins results to the assessments given. Results whose assessment is not in the list are dropped,
+ * so passing period- or course-filtered assessments filters the results the same way.
+ */
+export function gradedResults(results: ResultReportItem[], assessments: AssessmentReportItem[]): GradedResult[] {
+  const byId = new Map(assessments.map((a) => [a.id, a]))
+  const graded: GradedResult[] = []
+  for (const r of results) {
+    const a = byId.get(r.assessmentId)
+    if (!a) continue
+    graded.push({
+      id: r.id,
+      assessmentId: a.id,
+      studentId: r.studentId,
+      studentName: r.studentName,
+      studentRegisterId: r.studentRegisterId,
+      title: a.title,
+      courseId: a.courseId,
+      course: a.courseName,
+      date: a.assessmentDate,
+      score: r.score,
+      maxScore: a.maxScore,
+      percent: a.maxScore > 0 ? (r.score / a.maxScore) * 100 : null,
+      passed: isPassingScore(r.score, a.maxScore),
+    })
+  }
+  return graded
+}
+
+/** Mean of the percentages, rounded; null when none has a percentage. */
+function meanPercent(results: GradedResult[]): number | null {
+  const percents = results.map((r) => r.percent).filter((p): p is number => p !== null)
+  return percents.length > 0 ? Math.round(percents.reduce((a, b) => a + b, 0) / percents.length) : null
+}
+
+export type AtRiskReason = 'attendance' | 'scores'
+
+export type AtRiskEntry = {
   studentId: string
   name: string
   registerId: number
@@ -98,48 +160,159 @@ export type WatchlistEntry = {
   course: string
   counted: number
   attended: number
-  rate: number
+  attendanceRate: number | null
+  graded: number
+  failed: number
+  avgPercent: number | null
+  reasons: AtRiskReason[]
 }
 
 /**
- * Students below the attendance threshold, per course, over the records given (already filtered
- * to the period and course). Students with fewer than `minSessions` counted sessions are left out.
+ * Students at risk in a course over the records given, for either reason:
+ * - attendance: below the threshold with at least `minSessions` counted sessions (the watchlist rule);
+ * - scores: an average below the pass mark across their graded results.
+ * Students with both reasons come first, then the lowest figures.
  */
-export function attendanceWatchlist(
-  records: AttendanceReportItem[],
+export function atRiskStudents(
+  attendance: AttendanceReportItem[],
+  assessments: AssessmentReportItem[],
+  results: ResultReportItem[],
   minSessions = WATCHLIST_MIN_SESSIONS,
-): WatchlistEntry[] {
-  const byStudentCourse = new Map<string, WatchlistEntry & { statuses: string[] }>()
-  for (const r of records) {
-    const key = `${r.studentId}|${r.courseId}`
-    const entry = byStudentCourse.get(key) ?? {
-      studentId: r.studentId,
+): AtRiskEntry[] {
+  type Group = { name: string; registerId: number; course: string; statuses: string[]; results: GradedResult[] }
+  const groups = new Map<string, Group>()
+  const group = (studentId: string, courseId: string, init: () => Omit<Group, 'statuses' | 'results'>) => {
+    const key = `${studentId}|${courseId}`
+    let g = groups.get(key)
+    if (!g) {
+      g = { ...init(), statuses: [], results: [] }
+      groups.set(key, g)
+    }
+    return g
+  }
+  for (const r of attendance) {
+    group(r.studentId, r.courseId, () => ({
       name: r.studentName,
       registerId: r.studentRegisterId,
-      courseId: r.courseId,
       course: r.courseName,
-      counted: 0,
-      attended: 0,
-      rate: 0,
-      statuses: [],
-    }
-    entry.statuses.push(r.status)
-    byStudentCourse.set(key, entry)
+    })).statuses.push(r.status)
+  }
+  for (const r of gradedResults(results, assessments)) {
+    group(r.studentId, r.courseId, () => ({
+      name: r.studentName,
+      registerId: r.studentRegisterId,
+      course: r.course,
+    })).results.push(r)
   }
 
-  const list: WatchlistEntry[] = []
-  for (const { statuses, ...entry } of byStudentCourse.values()) {
-    const tally = tallyAttendance(statuses)
-    if (tally.counted < minSessions || !isLowAttendance(tally)) continue
-    list.push({ ...entry, counted: tally.counted, attended: tally.attended, rate: attendancePercent(tally) ?? 0 })
+  const passPercent = PASS_MARK * 100
+  const list: AtRiskEntry[] = []
+  for (const [key, g] of groups) {
+    const [studentId, courseId] = key.split('|')
+    const tally = tallyAttendance(g.statuses)
+    const avgPercent = meanPercent(g.results)
+    const reasons: AtRiskReason[] = []
+    if (tally.counted >= minSessions && isLowAttendance(tally)) reasons.push('attendance')
+    if (avgPercent !== null && avgPercent < passPercent) reasons.push('scores')
+    if (reasons.length === 0) continue
+    list.push({
+      studentId,
+      name: g.name,
+      registerId: g.registerId,
+      courseId,
+      course: g.course,
+      counted: tally.counted,
+      attended: tally.attended,
+      attendanceRate: attendancePercent(tally),
+      graded: g.results.length,
+      failed: g.results.filter((r) => !r.passed).length,
+      avgPercent,
+      reasons,
+    })
   }
-  return list.sort((a, b) => a.rate - b.rate || a.name.localeCompare(b.name))
+  const lowest = (e: AtRiskEntry) => Math.min(e.attendanceRate ?? 101, e.avgPercent ?? 101)
+  return list.sort(
+    (a, b) => b.reasons.length - a.reasons.length || lowest(a) - lowest(b) || a.name.localeCompare(b.name),
+  )
 }
 
-function pushTo<K, V>(map: Map<K, V[]>, key: K, value: V) {
-  const list = map.get(key)
-  if (list) list.push(value)
-  else map.set(key, [value])
+export type StudentCourseDetail = {
+  courseId: string
+  course: string
+  counted: number
+  attended: number
+  attendanceRate: number | null
+  graded: number
+  failed: number
+  avgPercent: number | null
+}
+
+export type StudentDetail = {
+  studentId: string
+  name: string
+  registerId: number
+  /** Most recent first. */
+  sessions: AttendanceReportItem[]
+  /** Most recent first. */
+  results: GradedResult[]
+  attendance: AttendanceSummary
+  late: number
+  exempt: number
+  avgPercent: number | null
+  failed: number
+  courses: StudentCourseDetail[]
+}
+
+/** One student's sessions and results in the records given, with totals overall and per course. */
+export function studentDetail(
+  studentId: string,
+  attendance: AttendanceReportItem[],
+  assessments: AssessmentReportItem[],
+  results: ResultReportItem[],
+): StudentDetail | null {
+  const sessions = attendance
+    .filter((r) => r.studentId === studentId)
+    .sort((a, b) => b.sessionDate.localeCompare(a.sessionDate))
+  const graded = gradedResults(
+    results.filter((r) => r.studentId === studentId),
+    assessments,
+  ).sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title))
+  const who = sessions[0] ?? graded[0]
+  if (!who) return null
+
+  const courseNames = new Map<string, string>()
+  for (const s of sessions) courseNames.set(s.courseId, s.courseName)
+  for (const r of graded) courseNames.set(r.courseId, r.course)
+  const courses = [...courseNames.entries()]
+    .map(([courseId, course]): StudentCourseDetail => {
+      const tally = tallyAttendance(sessions.filter((s) => s.courseId === courseId).map((s) => s.status))
+      const courseResults = graded.filter((r) => r.courseId === courseId)
+      return {
+        courseId,
+        course,
+        counted: tally.counted,
+        attended: tally.attended,
+        attendanceRate: attendancePercent(tally),
+        graded: courseResults.length,
+        failed: courseResults.filter((r) => !r.passed).length,
+        avgPercent: meanPercent(courseResults),
+      }
+    })
+    .sort((a, b) => a.course.localeCompare(b.course))
+
+  return {
+    studentId,
+    name: who.studentName,
+    registerId: who.studentRegisterId,
+    sessions,
+    results: graded,
+    attendance: summarizeAttendance(sessions),
+    late: sessions.filter((s) => s.status === 'Late').length,
+    exempt: sessions.filter((s) => s.status === 'Exempt' || s.status === 'Excused').length,
+    avgPercent: meanPercent(graded),
+    failed: graded.filter((r) => !r.passed).length,
+    courses,
+  }
 }
 
 export type CourseSummary = {
@@ -155,7 +328,7 @@ export type CourseSummary = {
   graded: number
   avgPercent: number | null
   passRate: number | null
-  /** Students on the attendance watchlist for this course. */
+  /** Students at risk in this course, for attendance or scores (see atRiskStudents). */
   atRisk: number
 }
 
@@ -163,6 +336,7 @@ export type CourseSummary = {
 export function courseSummaries(
   attendance: AttendanceReportItem[],
   assessments: AssessmentReportItem[],
+  results: ResultReportItem[] = [],
   minSessions = WATCHLIST_MIN_SESSIONS,
 ): CourseSummary[] {
   const names = new Map<string, string>()
@@ -177,7 +351,7 @@ export function courseSummaries(
     pushTo(assessmentsByCourse, a.courseId, a)
   }
   const atRisk = new Map<string, number>()
-  for (const entry of attendanceWatchlist(attendance, minSessions)) {
+  for (const entry of atRiskStudents(attendance, assessments, results, minSessions)) {
     atRisk.set(entry.courseId, (atRisk.get(entry.courseId) ?? 0) + 1)
   }
 

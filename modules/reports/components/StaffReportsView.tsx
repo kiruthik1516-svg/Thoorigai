@@ -8,23 +8,28 @@ import type { AcademicReportData } from '@/modules/reports/service'
 import { KpiCard } from '@/components/ui/KpiCard'
 import { toCsv } from '@/lib/csv'
 import { LOW_ATTENDANCE_PERCENT } from '@/lib/attendance'
+import { PASS_MARK } from '@/lib/grading'
 import { ReportDateRangeBar } from './report/ReportDateRangeBar'
 import { useReportDateRange, type ReportDateRange } from './report/dateRange'
 import { useAcademicReportData } from './report/useAcademicReportData'
 import {
   WATCHLIST_MIN_SESSIONS,
   academicCourses,
+  atRiskStudents,
   attendanceTrend,
-  attendanceWatchlist,
   courseSummaries,
   filterAssessments,
   filterAttendance,
   matchesAssessment,
   matchesStudent,
+  studentDetail,
   summarizeAssessments,
   summarizeAttendance,
   trendGranularity,
 } from './report/academicMetrics'
+import { StudentDrillDown } from './report/StudentDrillDown'
+
+const PASS_PERCENT = Math.round(PASS_MARK * 100)
 
 // recharts is large, so the chart loads after the KPIs and tables are interactive (same as the financial view).
 const AttendanceTrendChart = dynamic(
@@ -113,6 +118,7 @@ export function StaffReportsView({
   const endDateStr = range.end
   const [searchTerm, setSearchTerm] = useState('')
   const [courseId, setCourseId] = useState('all')
+  const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null)
 
   const courseOptions = useMemo(
     () => academicCourses(academicData.attendanceRecords, academicData.assessmentRecords, courses),
@@ -135,10 +141,13 @@ export function StaffReportsView({
   )
   const attendanceStats = useMemo(() => summarizeAttendance(periodAttendance), [periodAttendance])
   const assessmentStats = useMemo(() => summarizeAssessments(periodAssessments), [periodAssessments])
-  const watchlist = useMemo(() => attendanceWatchlist(periodAttendance), [periodAttendance])
+  const atRisk = useMemo(
+    () => atRiskStudents(periodAttendance, periodAssessments, academicData.resultRecords),
+    [periodAttendance, periodAssessments, academicData.resultRecords],
+  )
   const courseRows = useMemo(
-    () => courseSummaries(periodAttendance, periodAssessments),
-    [periodAttendance, periodAssessments],
+    () => courseSummaries(periodAttendance, periodAssessments, academicData.resultRecords),
+    [periodAttendance, periodAssessments, academicData.resultRecords],
   )
   const granularity = trendGranularity(startDateStr, endDateStr)
   const trend = useMemo(() => attendanceTrend(periodAttendance, granularity), [periodAttendance, granularity])
@@ -160,10 +169,22 @@ export function StaffReportsView({
     () => periodAssessments.filter((a) => matchesAssessment(searchTerm, a.title)),
     [periodAssessments, searchTerm],
   )
-  const visibleWatchlist = useMemo(
-    () => watchlist.filter((s) => matchesStudent(searchTerm, s.name, s.registerId)),
-    [watchlist, searchTerm],
+  const visibleAtRisk = useMemo(
+    () => atRisk.filter((s) => matchesStudent(searchTerm, s.name, s.registerId)),
+    [atRisk, searchTerm],
   )
+
+  // The drill-down covers the whole period across all of the student's courses, whatever the course filter.
+  const drillDown = useMemo(() => {
+    if (!selectedStudentId) return null
+    const periodOnly = { start: startDateStr, end: endDateStr, courseId: 'all' }
+    return studentDetail(
+      selectedStudentId,
+      filterAttendance(academicData.attendanceRecords, periodOnly),
+      filterAssessments(academicData.assessmentRecords, periodOnly),
+      academicData.resultRecords,
+    )
+  }, [selectedStudentId, academicData, startDateStr, endDateStr])
 
   const fileSuffix = `${startDateStr}_to_${endDateStr}`
 
@@ -201,13 +222,37 @@ export function StaffReportsView({
       `academic_assessments_report_${fileSuffix}.csv`,
     )
 
-  const handleExportWatchlistCSV = () =>
+  const handleExportAtRiskCSV = () =>
     downloadCsv(
       [
-        ['Student Name', 'Register ID', 'Course', 'Sessions Attended', 'Sessions Counted', 'Attendance %'],
-        ...visibleWatchlist.map((s) => [s.name, `#${s.registerId}`, s.course, s.attended, s.counted, s.rate]),
+        [
+          'Student Name',
+          'Register ID',
+          'Course',
+          'Sessions Attended',
+          'Sessions Counted',
+          'Attendance %',
+          'Results Graded',
+          'Failed',
+          'Avg Score %',
+          'Low Attendance',
+          'Low Scores',
+        ],
+        ...visibleAtRisk.map((s) => [
+          s.name,
+          `#${s.registerId}`,
+          s.course,
+          s.attended,
+          s.counted,
+          s.attendanceRate ?? '',
+          s.graded,
+          s.failed,
+          s.avgPercent ?? '',
+          s.reasons.includes('attendance') ? 'Yes' : 'No',
+          s.reasons.includes('scores') ? 'Yes' : 'No',
+        ]),
       ],
-      `academic_attendance_watchlist_${fileSuffix}.csv`,
+      `academic_at_risk_students_${fileSuffix}.csv`,
     )
 
   const handleExportCoursesCSV = () =>
@@ -247,8 +292,19 @@ export function StaffReportsView({
     courses: handleExportCoursesCSV,
     attendance: handleExportAttendanceCSV,
     assessments: handleExportAssessmentsCSV,
-    students: handleExportWatchlistCSV,
+    students: handleExportAtRiskCSV,
   }
+
+  const studentButton = (studentId: string, name: string) => (
+    <button
+      type="button"
+      onClick={() => setSelectedStudentId(studentId)}
+      title={`Show ${name}'s attendance and results`}
+      className="text-left font-bold hover:underline cursor-pointer"
+    >
+      {name}
+    </button>
+  )
 
   const tabButton = (tab: Tab, label: string) => (
     <button
@@ -367,7 +423,7 @@ export function StaffReportsView({
             {tabButton('courses', `By Course (${visibleCourses.length})`)}
             {tabButton('attendance', `Attendance Logs (${visibleAttendance.length})`)}
             {tabButton('assessments', `Assessments & Grading (${visibleAssessments.length})`)}
-            {tabButton('students', `Attendance Watchlist (${visibleWatchlist.length})`)}
+            {tabButton('students', `At Risk (${visibleAtRisk.length})`)}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -532,7 +588,7 @@ export function StaffReportsView({
                       <td className="px-4 py-2.5 font-mono text-[var(--mute)]">{formatDay(r.sessionDate)}</td>
                       <td className="px-4 py-2.5 font-bold text-[var(--text)]">
                         <div className="flex items-center gap-1.5">
-                          <span>{r.studentName}</span>
+                          {studentButton(r.studentId, r.studentName)}
                           <span className="text-[10px] text-[var(--mute)] font-mono">#{r.studentRegisterId}</span>
                         </div>
                       </td>
@@ -635,66 +691,113 @@ export function StaffReportsView({
           </div>
         )}
 
-        {/* Tab 3: Attendance Watchlist (< LOW_ATTENDANCE_PERCENT in the period) */}
+        {/* Tab: students at risk for attendance or scores */}
         {activeTab === 'students' && (
           <div className="bg-[var(--card)] rounded-xl border border-[var(--border)] shadow-xs overflow-x-auto">
             <div className="p-4 border-b border-[var(--border)] flex items-center justify-between gap-3">
               <div>
                 <h3 className="text-xs font-bold text-[var(--text)] uppercase tracking-wider flex items-center gap-1.5">
                   <AlertTriangle size={15} className="text-[#854d0e]" />
-                  Students with Attendance Below {LOW_ATTENDANCE_PERCENT}%
+                  Students at Risk
                 </h3>
                 <p className="text-[11px] text-[var(--mute)] mt-0.5">
-                  In the selected period, per course. Students need at least {WATCHLIST_MIN_SESSIONS} counted sessions
-                  to be listed.
+                  Per course, in the selected period: attendance below {LOW_ATTENDANCE_PERCENT}% (with at least{' '}
+                  {WATCHLIST_MIN_SESSIONS} counted sessions), or an average score below the {PASS_PERCENT}% pass mark.
+                  Click a name for their full record.
                 </p>
               </div>
               <span className="shrink-0 text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-[#854d0e]">
-                {visibleWatchlist.length} Students At Risk
+                {visibleAtRisk.length} At Risk
               </span>
             </div>
 
             <table className="min-w-full divide-y divide-[var(--border)] text-xs">
               <thead className="bg-[var(--panel)]">
                 <tr>
-                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Student Name</th>
-                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Register ID</th>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Student</th>
                   <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Course</th>
-                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Sessions Attended</th>
-                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Attendance Rate</th>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Attendance</th>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Avg Score</th>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Why</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
-                {visibleWatchlist.length === 0 ? (
+                {visibleAtRisk.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="px-4 py-8 text-center text-[#1b7a4b] font-bold">
-                      {searchTerm
-                        ? 'No at-risk students match this search.'
-                        : `No student is below ${LOW_ATTENDANCE_PERCENT}% attendance in this period.`}
+                      {searchTerm ? 'No at-risk students match this search.' : 'No student is at risk in this period.'}
                     </td>
                   </tr>
                 ) : (
-                  visibleWatchlist.map((s) => (
-                    <tr key={`${s.studentId}|${s.courseId}`} className="hover:bg-[var(--panel)] transition-colors">
-                      <td className="px-4 py-2.5 font-bold text-[var(--text)]">{s.name}</td>
-                      <td className="px-4 py-2.5 font-mono text-[var(--mute)]">#{s.registerId}</td>
-                      <td className="px-4 py-2.5 text-[var(--mute)]">{s.course}</td>
-                      <td className="px-4 py-2.5 text-[var(--mute)]">
-                        {s.attended} of {s.counted} sessions
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500/20 text-[#b53c37]">
-                          {s.rate}%
-                        </span>
-                      </td>
-                    </tr>
-                  ))
+                  visibleAtRisk.map((s) => {
+                    const lowAttendance = s.reasons.includes('attendance')
+                    const lowScores = s.reasons.includes('scores')
+                    return (
+                      <tr key={`${s.studentId}|${s.courseId}`} className="hover:bg-[var(--panel)] transition-colors">
+                        <td className="px-4 py-2.5 font-bold text-[var(--text)]">
+                          {studentButton(s.studentId, s.name)}
+                          <span className="ml-1.5 text-[10px] text-[var(--mute)] font-mono">#{s.registerId}</span>
+                        </td>
+                        <td className="px-4 py-2.5 text-[var(--mute)]">{s.course}</td>
+                        <td className="px-4 py-2.5">
+                          {s.attendanceRate === null ? (
+                            <span className="text-[var(--mute)]">—</span>
+                          ) : (
+                            <>
+                              <span className={`font-bold ${lowAttendance ? 'text-[#b53c37]' : 'text-[var(--text)]'}`}>
+                                {s.attendanceRate}%
+                              </span>
+                              <span className="ml-1 text-[var(--mute)]">
+                                ({s.attended}/{s.counted})
+                              </span>
+                            </>
+                          )}
+                        </td>
+                        <td className="px-4 py-2.5">
+                          {s.avgPercent === null ? (
+                            <span className="text-[var(--mute)]">—</span>
+                          ) : (
+                            <>
+                              <span className={`font-bold ${lowScores ? 'text-[#b53c37]' : 'text-[var(--text)]'}`}>
+                                {s.avgPercent}%
+                              </span>
+                              <span className="ml-1 text-[var(--mute)]">
+                                ({s.failed} of {s.graded} failed)
+                              </span>
+                            </>
+                          )}
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <div className="flex flex-wrap gap-1">
+                            {lowAttendance && (
+                              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/15 text-[#b53c37]">
+                                Low attendance
+                              </span>
+                            )}
+                            {lowScores && (
+                              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-[#854d0e]">
+                                Low scores
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    )
+                  })
                 )}
               </tbody>
             </table>
           </div>
         )}
       </div>
+
+      {drillDown && (
+        <StudentDrillDown
+          detail={drillDown}
+          periodLabel={`${formatDay(startDateStr)} – ${formatDay(endDateStr)}`}
+          onClose={() => setSelectedStudentId(null)}
+        />
+      )}
     </div>
   )
 }
