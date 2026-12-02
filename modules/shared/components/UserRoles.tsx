@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AlertCircle, Check } from 'lucide-react'
 import type { Role } from '@/lib/types'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -21,6 +21,27 @@ import { UsersTable } from './user-roles/UsersTable'
 import { GenerateInviteModal } from './user-roles/GenerateInviteModal'
 import { EditUserModal } from './user-roles/EditUserModal'
 import { ResetPasswordModal } from './user-roles/ResetPasswordModal'
+import { IncompleteRemovalsNotice } from './user-roles/IncompleteRemovalsNotice'
+import { RELEASE_EMAIL_STAGE, type IncompleteRemoval } from '@/lib/users/removal'
+
+/** Calls the remove endpoint; reports whether only the sign-in (email release) step failed. */
+async function postRemoval(
+  userId: string,
+): Promise<{ ok: true } | { ok: false; message: string; releaseFailed: boolean }> {
+  const res = await fetch('/api/admin/users/remove', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ userId }),
+  })
+  if (res.ok) return { ok: true }
+  const result = await res.json().catch(() => null)
+  const stage = (result as { error?: { details?: { stage?: string } } } | null)?.error?.details?.stage
+  return {
+    ok: false,
+    message: apiErrorMessage(result, 'Failed to remove the user.'),
+    releaseFailed: stage === RELEASE_EMAIL_STAGE,
+  }
+}
 
 async function patchUser(body: Record<string, unknown>, fallback: string) {
   const res = await fetch('/api/admin/users', {
@@ -36,10 +57,13 @@ export function UserRoles({
   users,
   currentUserId,
   initialFilter,
+  incompleteRemovals,
 }: {
   users: UserProfile[]
   currentUserId: string
   initialFilter?: string
+  /** Removed accounts whose sign-in email is still held; loaded from the remove endpoint when omitted. */
+  incompleteRemovals?: IncompleteRemoval[]
 }) {
   // savedRows mirror the server; rows hold unsaved role selections.
   const [savedRows, setSavedRows] = useState<UserProfile[]>(users)
@@ -56,6 +80,28 @@ export function UserRoles({
   const [resetTarget, setResetTarget] = useState<UserProfile | null>(null)
   const [removeTarget, setRemoveTarget] = useState<UserProfile | null>(null)
   const [removing, setRemoving] = useState(false)
+  const [incomplete, setIncomplete] = useState<IncompleteRemoval[]>(incompleteRemovals ?? [])
+
+  // Removals whose email step failed are no longer in `users`; ask the remove endpoint for them.
+  useEffect(() => {
+    if (incompleteRemovals) return
+    let cancelled = false
+    fetch('/api/admin/users/remove')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body: { data?: { incomplete?: IncompleteRemoval[] } } | null) => {
+        const found = body?.data?.incomplete
+        if (!cancelled && found?.length) {
+          setIncomplete((current) => [...current, ...found.filter((f) => !current.some((c) => c.id === f.id))])
+        }
+      })
+      .catch(() => {
+        // The list is a convenience; the Users page works without it.
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [incompleteRemovals])
+  const [retryingId, setRetryingId] = useState<string | null>(null)
   const [confirmDeleteUser, setConfirmDeleteUser] = useState<UserProfile | null>(null)
   const [deletingUserId, setDeletingUserId] = useState<string | null>(null)
 
@@ -111,31 +157,59 @@ export function UserRoles({
     }
   }
 
+  const dropRow = (userId: string) => {
+    setRows((current) => current.filter((row) => row.id !== userId))
+    setSavedRows((current) => current.filter((row) => row.id !== userId))
+  }
+
   const handleRemovePermanently = async () => {
     if (!removeTarget) return
     const target = removeTarget
     setRemoving(true)
     setError('')
     try {
-      const res = await fetch('/api/admin/users/remove', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: target.id }),
-      })
-      const result = await res.json().catch(() => null)
-      if (!res.ok) throw new Error(apiErrorMessage(result, 'Failed to remove the user.'))
-      setRows((current) => current.filter((row) => row.id !== target.id))
-      setSavedRows((current) => current.filter((row) => row.id !== target.id))
-      setRemoveTarget(null)
-      flashSuccess(
-        `"${target.full_name || 'The user'}" was permanently removed and their email can be used again.`,
-        6000,
-      )
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to remove the user.')
-      setRemoveTarget(null)
+      const outcome = await postRemoval(target.id)
+      if (outcome.ok) {
+        dropRow(target.id)
+        flashSuccess(
+          `"${target.full_name || 'The user'}" was permanently removed and their email can be used again.`,
+          6000,
+        )
+      } else {
+        if (outcome.releaseFailed) {
+          // The profile is already cleared: it leaves the list and waits under "Removal incomplete".
+          dropRow(target.id)
+          setIncomplete((current) =>
+            current.some((r) => r.id === target.id)
+              ? current
+              : [{ id: target.id, removedAt: new Date().toISOString() }, ...current],
+          )
+        }
+        setError(outcome.message)
+      }
+    } catch {
+      setError('Failed to remove the user.')
     } finally {
+      setRemoveTarget(null)
       setRemoving(false)
+    }
+  }
+
+  const handleRetryRemoval = async (userId: string) => {
+    setRetryingId(userId)
+    setError('')
+    try {
+      const outcome = await postRemoval(userId)
+      if (outcome.ok) {
+        setIncomplete((current) => current.filter((r) => r.id !== userId))
+        flashSuccess('Removal finished: the sign-in email has been released and can be used again.', 6000)
+      } else {
+        setError(outcome.message)
+      }
+    } catch {
+      setError('Failed to retry the removal.')
+    } finally {
+      setRetryingId(null)
     }
   }
 
@@ -263,6 +337,8 @@ export function UserRoles({
           <span>{success}</span>
         </div>
       )}
+
+      <IncompleteRemovalsNotice removals={incomplete} retryingId={retryingId} onRetry={handleRetryRemoval} />
 
       {activeTab === 'invites' ? (
         <InviteCodesPanel

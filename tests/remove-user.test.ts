@@ -17,6 +17,9 @@ const state = vi.hoisted(() => ({
   rpcCalls: [] as unknown[],
   authError: null as null | { status: number },
   authUpdates: [] as { id: string; attributes: Record<string, unknown> }[],
+  removedProfiles: [] as { id: string; removed_at: string }[],
+  authEmails: {} as Record<string, string>,
+  authLookupFails: [] as string[],
 }))
 
 vi.mock('@/lib/supabase/server', () => ({
@@ -26,6 +29,9 @@ vi.mock('@/lib/supabase/server', () => ({
       query.select = () => query
       query.eq = () => query
       query.single = async () => ({ data: { role: state.role }, error: null })
+      query.not = () => query
+      query.order = () => query
+      query.limit = async () => ({ data: state.removedProfiles, error: null })
       return query
     },
     rpc: async (fn: string, args: unknown) => {
@@ -43,6 +49,10 @@ vi.mock('@/lib/supabase/admin', () => ({
           state.authUpdates.push({ id, attributes })
           return { error: state.authError }
         },
+        getUserById: async (id: string) =>
+          state.authLookupFails.includes(id)
+            ? { data: { user: null }, error: { status: 500, message: 'Database error loading user' } }
+            : { data: { user: { id, email: state.authEmails[id] } }, error: null },
       },
     },
   }),
@@ -56,7 +66,16 @@ const post = (body: unknown) =>
   })
 
 beforeEach(() => {
-  Object.assign(state, { role: 'admin', rpcError: null, rpcCalls: [], authError: null, authUpdates: [] })
+  Object.assign(state, {
+    role: 'admin',
+    rpcError: null,
+    rpcCalls: [],
+    authError: null,
+    authUpdates: [],
+    removedProfiles: [],
+    authEmails: {},
+    authLookupFails: [],
+  })
 })
 
 describe('POST /api/admin/users/remove', () => {
@@ -102,7 +121,23 @@ describe('POST /api/admin/users/remove', () => {
     const { POST } = await import('@/app/api/admin/users/remove/route')
     const response = await POST(post({ userId }))
     expect(response.status).toBe(409)
-    expect((await response.json()).error.message).toMatch(/remove it again/i)
+    const body = await response.json()
+    expect(body.error.message).toMatch(/removal incomplete/i)
+    // The page uses this to move the account into its "Removal incomplete" list.
+    expect(body.error.details).toEqual({ stage: 'release-email', userId })
+  })
+
+  it('finishes a half-done removal on retry (the database step is a no-op the second time)', async () => {
+    // First attempt: the sign-in step fails.
+    state.authError = { status: 500 }
+    const { POST } = await import('@/app/api/admin/users/remove/route')
+    expect((await POST(post({ userId }))).status).toBe(409)
+    // Retry: admin_remove_user returns early for an already-removed profile, then the email is released.
+    state.authError = null
+    const retry = await POST(post({ userId }))
+    expect(retry.status).toBe(200)
+    expect(state.rpcCalls).toHaveLength(2)
+    expect(state.authUpdates.at(-1)!.attributes.email).toBe(`removed-${userId}@removed.invalid`)
   })
 
   it('is admin only', async () => {
@@ -118,5 +153,43 @@ describe('POST /api/admin/users/remove', () => {
     const { POST } = await import('@/app/api/admin/users/remove/route')
     expect((await POST(post({ userId: 'nope' }))).status).toBe(400)
     expect(state.rpcCalls).toHaveLength(0)
+  })
+})
+
+describe('GET /api/admin/users/remove (removals that did not finish)', () => {
+  const finished = '44444444-4444-4444-8444-444444444444'
+  const stuck = '55555555-5555-4555-8555-555555555555'
+  const unreadable = '66666666-6666-4666-8666-666666666666'
+  const get = () =>
+    new Request('https://app.example.test/api/admin/users/remove', {
+      headers: { origin: 'https://app.example.test', host: 'app.example.test' },
+    })
+
+  it('lists removed profiles whose sign-in email was not released, or could not be read', async () => {
+    state.removedProfiles = [
+      { id: finished, removed_at: '2026-12-02T12:11:00Z' },
+      { id: stuck, removed_at: '2026-12-02T12:10:43Z' },
+      { id: unreadable, removed_at: '2026-12-02T12:12:05Z' },
+    ]
+    state.authEmails = { [finished]: `removed-${finished}@removed.invalid`, [stuck]: 'still.here@thoorigai.test' }
+    state.authLookupFails = [unreadable]
+    const { GET } = await import('@/app/api/admin/users/remove/route')
+    const response = await GET(get())
+    expect(response.status).toBe(200)
+    expect((await response.json()).data.incomplete).toEqual([
+      { id: stuck, removedAt: '2026-12-02T12:10:43Z' },
+      { id: unreadable, removedAt: '2026-12-02T12:12:05Z' },
+    ])
+  })
+
+  it('returns an empty list when nothing was removed', async () => {
+    const { GET } = await import('@/app/api/admin/users/remove/route')
+    expect((await (await GET(get())).json()).data.incomplete).toEqual([])
+  })
+
+  it('is admin only', async () => {
+    state.role = 'staff'
+    const { GET } = await import('@/app/api/admin/users/remove/route')
+    expect((await GET(get())).status).toBe(403)
   })
 })
