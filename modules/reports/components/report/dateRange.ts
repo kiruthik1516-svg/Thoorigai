@@ -45,8 +45,10 @@ export function matchingPreset(range: ReportDateRange, now: Date = new Date()): 
   return null
 }
 
-/** Report date range state; defaults to the current month. */
-export function useReportDateRange(initial: ReportRangePreset = 'month') {
-  const [range, setRange] = useState<ReportDateRange>(() => presetRange(initial))
+/** Report date range state; defaults to the current month, or starts from the range the server loaded. */
+export function useReportDateRange(initial: ReportRangePreset | ReportDateRange = 'month') {
+  const [range, setRange] = useState<ReportDateRange>(() =>
+    typeof initial === 'string' ? presetRange(initial) : initial,
+  )
   return { range, setRange }
 }

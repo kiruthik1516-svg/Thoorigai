@@ -43,6 +43,7 @@ const mockAcademicData: AcademicReportData = {
     },
   ],
   assessmentRecords: [],
+  resultRecords: [],
 }
 
 describe('AdminReportsClient', () => {

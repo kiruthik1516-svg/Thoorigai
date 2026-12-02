@@ -40,6 +40,7 @@ test('real seeded staff JWT follows the API read-permission matrix', async ({ pl
     '/api/course-materials?page=1&pageSize=5',
     '/api/reports',
     '/api/reports/export?startDate=2026-09-01&endDate=2026-09-29',
+    '/api/reports/academic?startDate=2026-09-01&endDate=2026-09-29',
     '/api/session',
   ]
   const staffDenied = [
@@ -69,6 +70,7 @@ test('anonymous JWT context receives 401 from every protected feature API', asyn
     '/api/assessments?page=1&pageSize=5',
     '/api/course-materials?page=1&pageSize=5',
     '/api/reports',
+    '/api/reports/academic?startDate=2026-09-01&endDate=2026-09-29',
     '/api/gst',
     '/api/admin/users',
   ]

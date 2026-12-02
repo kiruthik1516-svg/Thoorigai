@@ -83,13 +83,14 @@ describe('attendanceWeek', () => {
 })
 
 describe('assessmentSummary', () => {
-  it('averages percentages and counts passes at 50%', () => {
+  it('averages percentages and counts passes at the 40% pass mark', () => {
     const summary = assessmentSummary([
-      { id: '1', title: 'A', date: '2026-11-01', score: 15, maxScore: 30 },
-      { id: '2', title: 'B', date: '2026-11-08', score: 20, maxScore: 25 },
-      { id: '3', title: 'C', date: '2026-11-15', score: 4, maxScore: 10 },
+      { id: '1', title: 'A', date: '2026-11-01', score: 15, maxScore: 30 }, // 50%
+      { id: '2', title: 'B', date: '2026-11-08', score: 20, maxScore: 25 }, // 80%
+      { id: '3', title: 'C', date: '2026-11-15', score: 4, maxScore: 10 }, // exactly 40%: passes
+      { id: '4', title: 'D', date: '2026-11-22', score: 3.9, maxScore: 10 }, // 39%: fails
     ])
-    expect(summary).toEqual({ totalEvaluations: 3, avgScore: 57, passedEvaluations: 2 })
+    expect(summary).toEqual({ totalEvaluations: 4, avgScore: 52, passedEvaluations: 3 })
     expect(assessmentSummary([])).toEqual({ totalEvaluations: 0, avgScore: 0, passedEvaluations: 0 })
   })
 })

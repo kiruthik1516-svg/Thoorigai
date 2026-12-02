@@ -1,3 +1,5 @@
+import { isPassingScore } from '@/lib/grading'
+
 export type AttendanceStatus = 'Present' | 'Absent' | 'Exempt' | 'Late' | 'Excused'
 export type AttendanceRecord = { id: string; sessionDate: string; status: AttendanceStatus }
 export type AssessmentRecord = {
@@ -102,6 +104,6 @@ export function assessmentSummary(assessments: AssessmentRecord[]) {
       totalEvaluations > 0
         ? Math.round(assessments.reduce((acc, curr) => acc + percentOf(curr), 0) / totalEvaluations)
         : 0,
-    passedEvaluations: assessments.filter((a) => percentOf(a) >= 50).length,
+    passedEvaluations: assessments.filter((a) => isPassingScore(a.score, a.maxScore || 100)).length,
   }
 }

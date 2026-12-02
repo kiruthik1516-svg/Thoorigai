@@ -81,6 +81,17 @@ describe('gradeDistribution', () => {
     expect(summary).toMatchObject({ gradedCount: 4, averageScore: '19.0', averagePercent: '63.3', maxCount: 1 })
   })
 
+  it('ends the fail band at the 40% pass mark', () => {
+    // 11.7/30 = 39% fails; 12/30 = exactly 40% and 14.7/30 = 49% pass.
+    const summary = gradeDistribution([result(1, 11.7), result(2, 12), result(3, 14.7)], 30)
+    expect(summary.bands.map((band) => [band.grade, band.count])).toEqual([
+      ['Remedial', 1],
+      ['Pass', 2],
+      ['First Class', 0],
+      ['Distinction', 0],
+    ])
+  })
+
   it('handles an empty result set', () => {
     expect(gradeDistribution([], 30)).toMatchObject({ gradedCount: 0, averageScore: '0', averagePercent: '0.0' })
   })

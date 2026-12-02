@@ -87,6 +87,7 @@ describe('withApi authentication and authorization', () => {
     ['GET /api/course-materials', 'materials', 'read'],
     ['DELETE /api/course-materials', 'materials', 'delete'],
     ['GET /api/reports', 'reports', 'read'],
+    ['GET /api/reports/academic', 'reports', 'read'],
     ['GET /api/gst', 'gst', 'read'],
     ['PATCH /api/admin/users', 'users', 'manage'],
   ] as const)('%s applies its declared role policy', async (_route, resource: Resource, action: Action) => {

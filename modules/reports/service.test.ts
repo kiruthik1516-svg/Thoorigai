@@ -180,6 +180,37 @@ describe('reports service', () => {
     expect(report.assessmentRecords[0].passCount).toBe(1)
     expect(report.assessmentRecords[0].failCount).toBe(1)
     expect(report.assessmentRecords[0].avgScore).toBe(60)
+    expect(report.assessmentRecords[0].avgPercent).toBe(60)
+  })
+
+  it('reports the average as a share of the max score, and none when nothing is graded', async () => {
+    setResults('attendance', { data: [], error: null })
+    setResults('assessments', {
+      data: [
+        { id: 'q1', title: 'Quiz', max_score: 20, assessment_date: '2026-09-25', course_id: 'c1', courses: null },
+        { id: 'q2', title: 'Empty', max_score: 20, assessment_date: '2026-09-26', course_id: 'c1', courses: null },
+      ],
+      error: null,
+    })
+    setResults('assessment_results', {
+      data: [
+        { id: 'r1', assessment_id: 'q1', student_id: 's1', score: 15 },
+        { id: 'r2', assessment_id: 'q1', student_id: 's2', score: 12 },
+      ],
+      error: null,
+    })
+
+    const report = await getStaffAcademicReportData()
+    const [quiz, empty] = report.assessmentRecords
+    expect(quiz.avgScore).toBe(13.5)
+    expect(quiz.avgPercent).toBe(67.5)
+    expect(empty.resultsCount).toBe(0)
+    expect(empty.avgPercent).toBeNull()
+    expect(report.resultRecords.map((r) => [r.assessmentId, r.studentId, r.score])).toEqual([
+      ['q1', 's1', 15],
+      ['q1', 's2', 12],
+    ])
+    expect(report.resultRecords[0].studentName).toBe('Unknown') // no student embedded in this fixture
   })
 
   it('throws on errors in getStaffAcademicReportData', async () => {

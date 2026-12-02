@@ -1,191 +1,322 @@
 'use client'
 
 import { useState, useMemo } from 'react'
-import {
-  Calendar,
-  Users,
-  ClipboardCheck,
-  CheckCircle2,
-  TrendingUp,
-  Download,
-  Search,
-  AlertTriangle,
-  Award,
-  Filter,
-} from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import dynamic from 'next/dynamic'
+import { Calendar, Users, ClipboardCheck, Download, Search, AlertTriangle, Award, Loader2 } from 'lucide-react'
 import type { Student, Course, CourseCategory } from '@/lib/types'
 import type { AcademicReportData } from '@/modules/reports/service'
 import { KpiCard } from '@/components/ui/KpiCard'
-import { csvCell } from '@/lib/csv'
+import { toCsv } from '@/lib/csv'
+import { LOW_ATTENDANCE_PERCENT } from '@/lib/attendance'
+import { PASS_PERCENT } from '@/lib/grading'
 import { ReportDateRangeBar } from './report/ReportDateRangeBar'
 import { useReportDateRange, type ReportDateRange } from './report/dateRange'
+import { useAcademicReportData } from './report/useAcademicReportData'
 import {
-  LOW_ATTENDANCE_PERCENT,
-  attendancePercent,
-  isAttendedStatus,
-  isExemptStatus,
-  isLowAttendance,
-  tallyAttendance,
-} from '@/lib/attendance'
+  WATCHLIST_MIN_SESSIONS,
+  academicCourses,
+  atRiskStudents,
+  attendanceTrend,
+  courseSummaries,
+  filterAssessments,
+  filterAttendance,
+  matchesAssessment,
+  matchesStudent,
+  studentDetail,
+  summarizeAssessments,
+  summarizeAttendance,
+  trendGranularity,
+} from './report/academicMetrics'
+import { StudentDrillDown } from './report/StudentDrillDown'
 
-function parseDate(dateString?: string): Date {
-  if (!dateString) return new Date(0)
-  const d = new Date(dateString)
-  return isNaN(d.getTime()) ? new Date(0) : d
+// recharts is large, so the chart loads after the KPIs and tables are interactive (same as the financial view).
+const AttendanceTrendChart = dynamic(
+  () => import('./report/AttendanceTrendChart').then((m) => m.AttendanceTrendChart),
+  { ssr: false, loading: () => <div className="h-[260px] rounded-xl bg-[var(--panel)] animate-pulse" aria-hidden /> },
+)
+
+const TREND_SUBTITLE = { day: 'per day', week: 'per week (from Monday)', month: 'per month' } as const
+
+type Tab = 'courses' | 'attendance' | 'assessments' | 'students'
+
+const SEARCH_PLACEHOLDER: Record<Tab, string> = {
+  courses: 'Search course...',
+  attendance: 'Search student or ID...',
+  assessments: 'Search assessment...',
+  students: 'Search student or ID...',
+}
+
+const percentOrDash = (value: number | null) => (value === null ? '—' : `${value}%`)
+
+/** Session dates are plain ISO dates; read them as calendar days so no time zone shifts them. */
+function formatDay(iso: string): string {
+  const [y, m, d] = iso.slice(0, 10).split('-').map(Number)
+  return new Date(y, m - 1, d).toLocaleDateString('en-IN')
+}
+
+function downloadCsv(rows: (string | number)[][], filename: string) {
+  const url = URL.createObjectURL(new Blob([toCsv(rows)], { type: 'text/csv;charset=utf-8;' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
+/** Staff page: owns the date range and loads each window's academic data on demand. */
+export function StaffReportsClient({
+  students,
+  academicData,
+  initialRange,
+  courses,
+}: {
+  students: Student[]
+  /** Academic data the server loaded for `initialRange`. */
+  academicData: AcademicReportData
+  initialRange: ReportDateRange
+  courses?: Course[]
+}) {
+  const { range, setRange } = useReportDateRange(initialRange)
+  const academic = useAcademicReportData(academicData, initialRange, range)
+  return (
+    <StaffReportsView
+      students={students}
+      academicData={academic.data}
+      loading={academic.loading}
+      error={academic.error}
+      courses={courses}
+      dateRange={range}
+      onDateRangeChange={setRange}
+    />
+  )
 }
 
 export function StaffReportsView({
   students = [],
   academicData,
-  categories = [],
+  loading = false,
+  error = null,
   courses = [],
-  dateRange,
-  onDateRangeChange,
+  dateRange: range,
+  onDateRangeChange: setRange,
 }: {
   students: Student[]
+  /** Should cover `dateRange`; it is still filtered here, so a wider window is fine while a new one loads. */
   academicData: AcademicReportData
+  loading?: boolean
+  error?: string | null
   categories?: CourseCategory[]
   courses?: Course[]
-  /** Controlled range shared with the other report sections; defaults to the current month. */
-  dateRange?: ReportDateRange
-  onDateRangeChange?: (range: ReportDateRange) => void
+  /** Range shared with the other report sections. */
+  dateRange: ReportDateRange
+  onDateRangeChange: (range: ReportDateRange) => void
 }) {
-  const [activeTab, setActiveTab] = useState<'attendance' | 'assessments' | 'students'>('attendance')
-  const own = useReportDateRange()
-  const range = dateRange ?? own.range
-  const setRange = onDateRangeChange ?? own.setRange
+  const [activeTab, setActiveTab] = useState<Tab>('courses')
   const startDateStr = range.start
   const endDateStr = range.end
   const [searchTerm, setSearchTerm] = useState('')
-  const [selectedCourseFilter, setSelectedCourseFilter] = useState('all')
+  const [courseId, setCourseId] = useState('all')
+  const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null)
 
-  const startDate = useMemo(() => new Date(`${startDateStr}T00:00:00`), [startDateStr])
-  const endDate = useMemo(() => new Date(`${endDateStr}T23:59:59.999`), [endDateStr])
+  const courseOptions = useMemo(
+    () => academicCourses(academicData.attendanceRecords, academicData.assessmentRecords, courses),
+    [academicData, courses],
+  )
+  const selectedCourseName = courseOptions.find((c) => c.id === courseId)?.name
 
-  // Filter attendance records by date range and course
-  const filteredAttendance = useMemo(() => {
-    return academicData.attendanceRecords.filter((rec) => {
-      const d = parseDate(rec.sessionDate)
-      const matchesDate = d >= startDate && d <= endDate
-      const matchesCourse = selectedCourseFilter === 'all' || rec.courseName === selectedCourseFilter
-      const matchesSearch =
-        !searchTerm ||
-        rec.studentName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        String(rec.studentRegisterId).includes(searchTerm)
-      return matchesDate && matchesCourse && matchesSearch
-    })
-  }, [academicData.attendanceRecords, startDate, endDate, selectedCourseFilter, searchTerm])
+  // Period + course decide the KPIs; the search box only narrows the table on screen.
+  const filter = useMemo(
+    () => ({ start: startDateStr, end: endDateStr, courseId }),
+    [startDateStr, endDateStr, courseId],
+  )
+  const periodAttendance = useMemo(
+    () => filterAttendance(academicData.attendanceRecords, filter),
+    [academicData.attendanceRecords, filter],
+  )
+  const periodAssessments = useMemo(
+    () => filterAssessments(academicData.assessmentRecords, filter),
+    [academicData.assessmentRecords, filter],
+  )
+  const attendanceStats = useMemo(() => summarizeAttendance(periodAttendance), [periodAttendance])
+  const assessmentStats = useMemo(() => summarizeAssessments(periodAssessments), [periodAssessments])
+  const atRisk = useMemo(
+    () => atRiskStudents(periodAttendance, periodAssessments, academicData.resultRecords),
+    [periodAttendance, periodAssessments, academicData.resultRecords],
+  )
+  const courseRows = useMemo(
+    () => courseSummaries(periodAttendance, periodAssessments, academicData.resultRecords),
+    [periodAttendance, periodAssessments, academicData.resultRecords],
+  )
+  const granularity = trendGranularity(startDateStr, endDateStr)
+  const trend = useMemo(() => attendanceTrend(periodAttendance, granularity), [periodAttendance, granularity])
 
-  // Attendance metrics
-  const attendanceStats = useMemo(() => {
-    const total = filteredAttendance.length
-    const tally = tallyAttendance(filteredAttendance.map((r) => r.status))
-    const absent = filteredAttendance.filter((r) => r.status === 'Absent').length
-    // Exempt sessions are left out of the rate (same rule as the dashboard and database views).
-    return { total, present: tally.attended, absent, rate: attendancePercent(tally) ?? 0 }
-  }, [filteredAttendance])
+  const enrolledCount = useMemo(
+    () => (selectedCourseName ? students.filter((s) => s.course === selectedCourseName).length : students.length),
+    [students, selectedCourseName],
+  )
 
-  // Filter assessments by date range
-  const filteredAssessments = useMemo(() => {
-    return academicData.assessmentRecords.filter((ass) => {
-      const d = parseDate(ass.assessmentDate)
-      const matchesDate = d >= startDate && d <= endDate
-      const matchesCourse = selectedCourseFilter === 'all' || ass.courseName === selectedCourseFilter
-      const matchesSearch = !searchTerm || ass.title.toLowerCase().includes(searchTerm.toLowerCase())
-      return matchesDate && matchesCourse && matchesSearch
-    })
-  }, [academicData.assessmentRecords, startDate, endDate, selectedCourseFilter, searchTerm])
+  const visibleCourses = useMemo(
+    () => courseRows.filter((c) => matchesAssessment(searchTerm, c.course)),
+    [courseRows, searchTerm],
+  )
+  const visibleAttendance = useMemo(
+    () => periodAttendance.filter((r) => matchesStudent(searchTerm, r.studentName, r.studentRegisterId)),
+    [periodAttendance, searchTerm],
+  )
+  const visibleAssessments = useMemo(
+    () => periodAssessments.filter((a) => matchesAssessment(searchTerm, a.title)),
+    [periodAssessments, searchTerm],
+  )
+  const visibleAtRisk = useMemo(
+    () => atRisk.filter((s) => matchesStudent(searchTerm, s.name, s.registerId)),
+    [atRisk, searchTerm],
+  )
 
-  // Assessment metrics
-  const assessmentStats = useMemo(() => {
-    const totalTests = filteredAssessments.length
-    const totalSubmissions = filteredAssessments.reduce((sum, a) => sum + a.resultsCount, 0)
-    const avgScore =
-      totalTests > 0 ? Math.round(filteredAssessments.reduce((sum, a) => sum + a.avgScore, 0) / totalTests) : 0
-    const totalPassed = filteredAssessments.reduce((sum, a) => sum + a.passCount, 0)
-    const passRate = totalSubmissions > 0 ? Math.round((totalPassed / totalSubmissions) * 100) : 0
-    return { totalTests, totalSubmissions, avgScore, passRate }
-  }, [filteredAssessments])
+  // The drill-down covers the whole period across all of the student's courses, whatever the course filter.
+  const drillDown = useMemo(() => {
+    if (!selectedStudentId) return null
+    const periodOnly = { start: startDateStr, end: endDateStr, courseId: 'all' }
+    return studentDetail(
+      selectedStudentId,
+      filterAttendance(academicData.attendanceRecords, periodOnly),
+      filterAssessments(academicData.assessmentRecords, periodOnly),
+      academicData.resultRecords,
+    )
+  }, [selectedStudentId, academicData, startDateStr, endDateStr])
 
-  // Low attendance students in filtered set (< 75%)
-  const lowAttendanceStudents = useMemo(() => {
-    const map = new Map<string, { name: string; registerId: number; course: string; total: number; present: number }>()
-    for (const r of academicData.attendanceRecords) {
-      const current = map.get(r.studentId) || {
-        name: r.studentName,
-        registerId: r.studentRegisterId,
-        course: r.courseName,
-        total: 0,
-        present: 0,
-      }
-      if (!isExemptStatus(r.status)) {
-        current.total += 1
-        if (isAttendedStatus(r.status)) current.present += 1
-      }
-      map.set(r.studentId, current)
-    }
+  const fileSuffix = `${startDateStr}_to_${endDateStr}`
 
-    return Array.from(map.values())
-      .filter((s) => isLowAttendance({ counted: s.total, attended: s.present }))
-      .map((s) => ({
-        ...s,
-        rate: Math.round((s.present / s.total) * 100),
-      }))
-      .sort((a, b) => a.rate - b.rate)
-  }, [academicData.attendanceRecords])
+  const handleExportAttendanceCSV = () =>
+    downloadCsv(
+      [
+        ['Session Date', 'Register ID', 'Student Name', 'Course', 'Status'],
+        ...visibleAttendance.map((r) => [
+          r.sessionDate,
+          `#${r.studentRegisterId}`,
+          r.studentName,
+          r.courseName,
+          r.status,
+        ]),
+      ],
+      `academic_attendance_report_${fileSuffix}.csv`,
+    )
 
-  // CSV Export for Attendance
-  const handleExportAttendanceCSV = () => {
-    const headers = ['Session Date', 'Student ID', 'Student Name', 'Course', 'Status']
-    const rows = filteredAttendance.map((r) => [
-      r.sessionDate,
-      `#${r.studentRegisterId}`,
-      csvCell(r.studentName),
-      csvCell(r.courseName),
-      r.status,
-    ])
-    const csvContent = [headers.join(','), ...rows.map((row) => row.join(','))].join('\n')
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `academic_attendance_report_${startDateStr}_to_${endDateStr}.csv`
-    a.click()
-    URL.revokeObjectURL(url)
+  const handleExportAssessmentsCSV = () =>
+    downloadCsv(
+      [
+        ['Assessment Title', 'Course', 'Date', 'Max Score', 'Avg Score', 'Avg %', 'Graded', 'Passed', 'Failed'],
+        ...visibleAssessments.map((a) => [
+          a.title,
+          a.courseName,
+          a.assessmentDate,
+          a.maxScore,
+          a.resultsCount > 0 ? a.avgScore : '',
+          a.avgPercent === null ? '' : Math.round(a.avgPercent),
+          a.resultsCount,
+          a.passCount,
+          a.failCount,
+        ]),
+      ],
+      `academic_assessments_report_${fileSuffix}.csv`,
+    )
+
+  const handleExportAtRiskCSV = () =>
+    downloadCsv(
+      [
+        [
+          'Student Name',
+          'Register ID',
+          'Course',
+          'Sessions Attended',
+          'Sessions Counted',
+          'Attendance %',
+          'Results Graded',
+          'Failed',
+          'Avg Score %',
+          'Low Attendance',
+          'Low Scores',
+        ],
+        ...visibleAtRisk.map((s) => [
+          s.name,
+          `#${s.registerId}`,
+          s.course,
+          s.attended,
+          s.counted,
+          s.attendanceRate ?? '',
+          s.graded,
+          s.failed,
+          s.avgPercent ?? '',
+          s.reasons.includes('attendance') ? 'Yes' : 'No',
+          s.reasons.includes('scores') ? 'Yes' : 'No',
+        ]),
+      ],
+      `academic_at_risk_students_${fileSuffix}.csv`,
+    )
+
+  const handleExportCoursesCSV = () =>
+    downloadCsv(
+      [
+        [
+          'Course',
+          'Students Marked',
+          'Sessions Counted',
+          'Attended',
+          'Attendance %',
+          'Assessments',
+          'Not Graded',
+          'Results Graded',
+          'Avg Score %',
+          'Pass Rate %',
+          'At Risk',
+        ],
+        ...visibleCourses.map((c) => [
+          c.course,
+          c.studentsMarked,
+          c.counted,
+          c.attended,
+          c.attendanceRate ?? '',
+          c.tests,
+          c.ungradedTests,
+          c.graded,
+          c.avgPercent ?? '',
+          c.passRate ?? '',
+          c.atRisk,
+        ]),
+      ],
+      `academic_course_summary_${fileSuffix}.csv`,
+    )
+
+  const exportForTab: Record<Tab, () => void> = {
+    courses: handleExportCoursesCSV,
+    attendance: handleExportAttendanceCSV,
+    assessments: handleExportAssessmentsCSV,
+    students: handleExportAtRiskCSV,
   }
 
-  // CSV Export for Assessments
-  const handleExportAssessmentsCSV = () => {
-    const headers = [
-      'Assessment Title',
-      'Course',
-      'Date',
-      'Max Score',
-      'Avg Score',
-      'Graded Submissions',
-      'Passed',
-      'Failed',
-    ]
-    const rows = filteredAssessments.map((a) => [
-      csvCell(a.title),
-      csvCell(a.courseName),
-      a.assessmentDate,
-      a.maxScore,
-      a.avgScore,
-      a.resultsCount,
-      a.passCount,
-      a.failCount,
-    ])
-    const csvContent = [headers.join(','), ...rows.map((row) => row.join(','))].join('\n')
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `academic_assessments_report_${startDateStr}_to_${endDateStr}.csv`
-    a.click()
-    URL.revokeObjectURL(url)
-  }
+  const studentButton = (studentId: string, name: string) => (
+    <button
+      type="button"
+      onClick={() => setSelectedStudentId(studentId)}
+      title={`Show ${name}'s attendance and results`}
+      className="text-left font-bold hover:underline cursor-pointer"
+    >
+      {name}
+    </button>
+  )
+
+  const tabButton = (tab: Tab, label: string) => (
+    <button
+      type="button"
+      onClick={() => setActiveTab(tab)}
+      aria-pressed={activeTab === tab}
+      className={`px-3.5 py-1.5 text-xs font-bold rounded-full transition-all cursor-pointer ${
+        activeTab === tab ? 'text-white shadow-xs' : 'text-[var(--mute)] hover:text-[var(--text)]'
+      }`}
+      style={activeTab === tab ? { background: 'linear-gradient(135deg, var(--g1), var(--g1b))' } : {}}
+    >
+      {label}
+    </button>
+  )
 
   return (
     <div className="space-y-6">
@@ -214,272 +345,456 @@ export function StaffReportsView({
         />
       </div>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <KpiCard
-          title="Period Attendance"
-          value={`${attendanceStats.rate}%`}
-          subtitle={`${attendanceStats.present} present / ${attendanceStats.total} logged sessions`}
-          icon={Calendar}
-        />
+      {error ? (
+        <div
+          role="alert"
+          className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-rose-500/10 text-[#b53c37] border border-rose-500/20"
+        >
+          <AlertTriangle size={14} aria-hidden />
+          {error} The figures below may be incomplete.
+        </div>
+      ) : loading ? (
+        <div role="status" className="flex items-center gap-2 text-xs text-[var(--mute)]">
+          <Loader2 size={14} className="animate-spin" aria-hidden />
+          Loading attendance and assessments for these dates…
+        </div>
+      ) : null}
 
-        <KpiCard
-          title="Active Learners"
-          value={students.length}
-          subtitle={`${students.length} active in course batches`}
-          icon={Users}
-        />
+      <div className={`space-y-6 transition-opacity ${loading ? 'opacity-60' : ''}`} aria-busy={loading}>
+        {/* KPI Cards: the selected period and course */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <KpiCard
+            title="Period Attendance"
+            value={attendanceStats.rate === null ? '—' : `${attendanceStats.rate}%`}
+            subtitle={`${attendanceStats.attended} attended / ${attendanceStats.counted} counted sessions`}
+            icon={Calendar}
+          />
 
-        <KpiCard
-          title="Assessments"
-          value={assessmentStats.totalTests}
-          subtitle={`${assessmentStats.totalSubmissions} submissions evaluated`}
-          icon={ClipboardCheck}
-        />
+          <KpiCard
+            title="Students Marked"
+            value={attendanceStats.studentsMarked}
+            subtitle={`With attendance in period · ${enrolledCount} enrolled`}
+            icon={Users}
+          />
 
-        <KpiCard
-          title="Average Score"
-          value={`${assessmentStats.avgScore}%`}
-          subtitle={`${assessmentStats.passRate}% student pass rate`}
-          icon={Award}
-        />
-      </div>
+          <KpiCard
+            title="Assessments"
+            value={assessmentStats.tests}
+            subtitle={
+              assessmentStats.ungradedTests > 0
+                ? `${assessmentStats.graded} results graded · ${assessmentStats.ungradedTests} not graded yet`
+                : `${assessmentStats.graded} results graded`
+            }
+            icon={ClipboardCheck}
+          />
 
-      {/* Tabs & Search / Filter Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[var(--border)] pb-3">
-        <div className="inline-flex items-center p-1 rounded-full bg-[var(--panel)] border border-[var(--border)] gap-1">
-          <button
-            onClick={() => setActiveTab('attendance')}
-            className={`px-3.5 py-1.5 text-xs font-bold rounded-full transition-all cursor-pointer ${
-              activeTab === 'attendance' ? 'text-white shadow-xs' : 'text-[var(--mute)] hover:text-[var(--text)]'
-            }`}
-            style={activeTab === 'attendance' ? { background: 'linear-gradient(135deg, var(--g1), var(--g1b))' } : {}}
-          >
-            Attendance Logs ({filteredAttendance.length})
-          </button>
-          <button
-            onClick={() => setActiveTab('assessments')}
-            className={`px-3.5 py-1.5 text-xs font-bold rounded-full transition-all cursor-pointer ${
-              activeTab === 'assessments' ? 'text-white shadow-xs' : 'text-[var(--mute)] hover:text-[var(--text)]'
-            }`}
-            style={activeTab === 'assessments' ? { background: 'linear-gradient(135deg, var(--g1), var(--g1b))' } : {}}
-          >
-            Assessments & Grading ({filteredAssessments.length})
-          </button>
-          <button
-            onClick={() => setActiveTab('students')}
-            className={`px-3.5 py-1.5 text-xs font-bold rounded-full transition-all cursor-pointer ${
-              activeTab === 'students' ? 'text-white shadow-xs' : 'text-[var(--mute)] hover:text-[var(--text)]'
-            }`}
-            style={activeTab === 'students' ? { background: 'linear-gradient(135deg, var(--g1), var(--g1b))' } : {}}
-          >
-            Attendance Watchlist ({lowAttendanceStudents.length})
-          </button>
+          <KpiCard
+            title="Average Score"
+            value={assessmentStats.avgPercent === null ? '—' : `${assessmentStats.avgPercent}%`}
+            subtitle={
+              assessmentStats.passRate === null
+                ? 'No graded results in period'
+                : `${assessmentStats.passRate}% pass rate`
+            }
+            icon={Award}
+          />
         </div>
 
-        <div className="flex items-center gap-2">
-          {/* Search */}
-          <div className="relative">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--mute)]" />
-            <input
-              type="text"
-              aria-label="Search student or test"
-              placeholder="Search student or test..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="text-xs pl-8 pr-3 py-1.5 border border-[var(--border)] rounded-full w-48 focus:outline-none focus:ring-1 focus:ring-[var(--g1)] bg-[var(--card)] text-[var(--text)] placeholder-[var(--mute)]"
-            />
-          </div>
-
-          {/* Export Button */}
-          {activeTab === 'attendance' && (
-            <button
-              onClick={handleExportAttendanceCSV}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-full border border-[var(--border)] bg-[var(--card)] text-[var(--text)] hover:bg-[var(--panel)] transition-colors cursor-pointer"
-            >
-              <Download size={13} />
-              Export CSV
-            </button>
-          )}
-
-          {activeTab === 'assessments' && (
-            <button
-              onClick={handleExportAssessmentsCSV}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-full border border-[var(--border)] bg-[var(--card)] text-[var(--text)] hover:bg-[var(--panel)] transition-colors cursor-pointer"
-            >
-              <Download size={13} />
-              Export CSV
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Tab 1: Attendance Logs Table */}
-      {activeTab === 'attendance' && (
-        <div className="bg-[var(--card)] rounded-xl border border-[var(--border)] shadow-xs overflow-hidden">
-          <table className="min-w-full divide-y divide-[var(--border)] text-xs">
-            <thead className="bg-[var(--panel)]">
-              <tr>
-                <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Date</th>
-                <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Student</th>
-                <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Course</th>
-                <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--border)]">
-              {filteredAttendance.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="px-4 py-8 text-center text-[var(--mute)]">
-                    No attendance records logged in this date range.
-                  </td>
-                </tr>
-              ) : (
-                filteredAttendance.slice(0, 50).map((r) => (
-                  <tr key={r.id} className="hover:bg-[var(--panel)] transition-colors">
-                    <td className="px-4 py-2.5 font-mono text-[var(--mute)]">
-                      {new Date(r.sessionDate).toLocaleDateString('en-IN')}
-                    </td>
-                    <td className="px-4 py-2.5 font-bold text-[var(--text)]">
-                      <div className="flex items-center gap-1.5">
-                        <span>{r.studentName}</span>
-                        <span className="text-[10px] text-[var(--mute)] font-mono">#{r.studentRegisterId}</span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-2.5 text-[var(--mute)]">{r.courseName}</td>
-                    <td className="px-4 py-2.5">
-                      <span
-                        className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
-                          r.status === 'Present'
-                            ? 'bg-emerald-500/15 text-[#1b7a4b]'
-                            : r.status === 'Absent'
-                              ? 'bg-rose-500/15 text-[#b53c37]'
-                              : r.status === 'Exempt' || r.status === 'Excused'
-                                ? 'bg-sky-500/15 text-sky-800'
-                                : 'bg-amber-500/15 text-[#854d0e]'
-                        }`}
-                      >
-                        {r.status === 'Excused' ? 'Exempt' : r.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-          {filteredAttendance.length > 50 && (
-            <div className="p-3 text-center text-xs text-[var(--mute)] bg-[var(--panel)] border-t border-[var(--border)]">
-              Showing first 50 of {filteredAttendance.length} records. Click &quot;Export CSV&quot; for the complete
-              file.
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Tab 2: Assessments Table */}
-      {activeTab === 'assessments' && (
-        <div className="bg-[var(--card)] rounded-xl border border-[var(--border)] shadow-xs overflow-hidden">
-          <table className="min-w-full divide-y divide-[var(--border)] text-xs">
-            <thead className="bg-[var(--panel)]">
-              <tr>
-                <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Assessment</th>
-                <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Course</th>
-                <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Date</th>
-                <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Max Score</th>
-                <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Avg Score</th>
-                <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Submissions</th>
-                <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Pass / Fail</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--border)]">
-              {filteredAssessments.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-[var(--mute)]">
-                    No assessments recorded in this date range.
-                  </td>
-                </tr>
-              ) : (
-                filteredAssessments.map((a) => (
-                  <tr key={a.id} className="hover:bg-[var(--panel)] transition-colors">
-                    <td className="px-4 py-2.5 font-bold text-[var(--text)]">{a.title}</td>
-                    <td className="px-4 py-2.5 text-[var(--mute)]">{a.courseName}</td>
-                    <td className="px-4 py-2.5 font-mono text-[var(--mute)]">
-                      {new Date(a.assessmentDate).toLocaleDateString('en-IN')}
-                    </td>
-                    <td className="px-4 py-2.5 font-medium text-[var(--text)]">{a.maxScore}</td>
-                    <td className="px-4 py-2.5 font-bold" style={{ color: 'var(--g1)' }}>
-                      {a.avgScore}%
-                    </td>
-                    <td className="px-4 py-2.5 text-[var(--mute)]">{a.resultsCount} graded</td>
-                    <td className="px-4 py-2.5">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[#1b7a4b] font-bold">{a.passCount} pass</span>
-                        <span className="text-[var(--mute)]">/</span>
-                        <span className="text-[#b53c37] font-semibold">{a.failCount} fail</span>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {/* Tab 3: Attendance Watchlist (< LOW_ATTENDANCE_PERCENT) */}
-      {activeTab === 'students' && (
-        <div className="bg-[var(--card)] rounded-xl border border-[var(--border)] shadow-xs overflow-hidden">
-          <div className="p-4 border-b border-[var(--border)] flex items-center justify-between">
+        {/* Attendance trend over the period */}
+        <section className="panel">
+          <div className="panel-header chart-panel-header">
             <div>
-              <h3 className="text-xs font-bold text-[var(--text)] uppercase tracking-wider flex items-center gap-1.5">
-                <AlertTriangle size={15} className="text-[#854d0e]" />
-                Students with Attendance Below {LOW_ATTENDANCE_PERCENT}%
-              </h3>
-              <p className="text-[11px] text-[var(--mute)] mt-0.5">
-                Requires faculty review and outreach to prevent student dropouts.
+              <h2>Attendance trend</h2>
+              <p>
+                Attendance rate {TREND_SUBTITLE[granularity]}
+                {selectedCourseName ? ` · ${selectedCourseName}` : ' · all courses'}. Late counts as attended; Exempt is
+                left out.
               </p>
             </div>
-            <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-[#854d0e]">
-              {lowAttendanceStudents.length} Students At Risk
-            </span>
+          </div>
+          <AttendanceTrendChart data={trend} granularity={granularity} />
+        </section>
+
+        {/* Tabs & Search / Filter Controls */}
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-[var(--border)] pb-3">
+          <div className="inline-flex flex-wrap items-center p-1 rounded-full bg-[var(--panel)] border border-[var(--border)] gap-1">
+            {tabButton('courses', `By Course (${visibleCourses.length})`)}
+            {tabButton('attendance', `Attendance Logs (${visibleAttendance.length})`)}
+            {tabButton('assessments', `Assessments & Grading (${visibleAssessments.length})`)}
+            {tabButton('students', `At Risk (${visibleAtRisk.length})`)}
           </div>
 
-          <table className="min-w-full divide-y divide-[var(--border)] text-xs">
-            <thead className="bg-[var(--panel)]">
-              <tr>
-                <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Student Name</th>
-                <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Register ID</th>
-                <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Course</th>
-                <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Sessions Attended</th>
-                <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Attendance Rate</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--border)]">
-              {lowAttendanceStudents.length === 0 ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Filter by course"
+              value={courseId}
+              onChange={(e) => setCourseId(e.target.value)}
+              className="text-xs px-3 py-1.5 border border-[var(--border)] rounded-full max-w-56 focus:outline-none focus:ring-1 focus:ring-[var(--g1)] bg-[var(--card)] text-[var(--text)] cursor-pointer"
+            >
+              <option value="all">All courses</option>
+              {courseOptions.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+
+            <div className="relative">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--mute)]" />
+              <input
+                type="text"
+                aria-label={SEARCH_PLACEHOLDER[activeTab].replace('...', '')}
+                placeholder={SEARCH_PLACEHOLDER[activeTab]}
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="text-xs pl-8 pr-3 py-1.5 border border-[var(--border)] rounded-full w-48 focus:outline-none focus:ring-1 focus:ring-[var(--g1)] bg-[var(--card)] text-[var(--text)] placeholder-[var(--mute)]"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={exportForTab[activeTab]}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-full border border-[var(--border)] bg-[var(--card)] text-[var(--text)] hover:bg-[var(--panel)] transition-colors cursor-pointer"
+            >
+              <Download size={13} />
+              Export CSV
+            </button>
+          </div>
+        </div>
+
+        {/* Tab: per-course summary */}
+        {activeTab === 'courses' && (
+          <div className="bg-[var(--card)] rounded-xl border border-[var(--border)] shadow-xs overflow-x-auto">
+            <table className="min-w-full divide-y divide-[var(--border)] text-xs">
+              <thead className="bg-[var(--panel)]">
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-[#1b7a4b] font-bold">
-                    All students meet or exceed the {LOW_ATTENDANCE_PERCENT}% attendance threshold.
-                  </td>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Course</th>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Students</th>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Attendance</th>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Assessments</th>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Avg Score</th>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Pass Rate</th>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">At Risk</th>
                 </tr>
-              ) : (
-                lowAttendanceStudents.map((s) => (
-                  <tr key={s.registerId} className="hover:bg-[var(--panel)] transition-colors">
-                    <td className="px-4 py-2.5 font-bold text-[var(--text)]">{s.name}</td>
-                    <td className="px-4 py-2.5 font-mono text-[var(--mute)]">#{s.registerId}</td>
-                    <td className="px-4 py-2.5 text-[var(--mute)]">{s.course}</td>
-                    <td className="px-4 py-2.5 text-[var(--mute)]">
-                      {s.present} of {s.total} sessions
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500/20 text-[#b53c37]">
-                        {s.rate}%
-                      </span>
+              </thead>
+              <tbody className="divide-y divide-[var(--border)]">
+                {visibleCourses.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="px-4 py-8 text-center text-[var(--mute)]">
+                      {searchTerm
+                        ? 'No courses match this search.'
+                        : 'No attendance or assessments recorded in this date range.'}
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                ) : (
+                  visibleCourses.map((c) => {
+                    const lowAttendance = c.attendanceRate !== null && c.attendanceRate < LOW_ATTENDANCE_PERCENT
+                    return (
+                      <tr key={c.courseId} className="hover:bg-[var(--panel)] transition-colors">
+                        <td className="px-4 py-2.5 font-bold text-[var(--text)]">
+                          {courseId === c.courseId ? (
+                            c.course
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setCourseId(c.courseId)}
+                              title={`Show only ${c.course}`}
+                              className="text-left font-bold hover:underline cursor-pointer"
+                            >
+                              {c.course}
+                            </button>
+                          )}
+                        </td>
+                        <td className="px-4 py-2.5 text-[var(--mute)]">{c.studentsMarked}</td>
+                        <td className="px-4 py-2.5">
+                          {c.attendanceRate === null ? (
+                            <span className="text-[var(--mute)]">—</span>
+                          ) : (
+                            <div className="flex items-center gap-2 min-w-[9rem]">
+                              <div className="h-1.5 w-16 rounded-full bg-[var(--panel)] overflow-hidden" aria-hidden>
+                                <div
+                                  className="h-full rounded-full"
+                                  style={{
+                                    width: `${c.attendanceRate}%`,
+                                    background: lowAttendance ? '#b53c37' : 'var(--g1)',
+                                  }}
+                                />
+                              </div>
+                              <span className={`font-bold ${lowAttendance ? 'text-[#b53c37]' : 'text-[var(--text)]'}`}>
+                                {c.attendanceRate}%
+                              </span>
+                              <span className="text-[var(--mute)]">
+                                ({c.attended}/{c.counted})
+                              </span>
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-4 py-2.5 text-[var(--mute)]">
+                          {c.tests}
+                          {c.ungradedTests > 0 && (
+                            <span className="ml-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-[#854d0e]">
+                              {c.ungradedTests} not graded
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-4 py-2.5 font-bold" style={{ color: 'var(--g1)' }}>
+                          {percentOrDash(c.avgPercent)}
+                        </td>
+                        <td className="px-4 py-2.5 text-[var(--text)]">{percentOrDash(c.passRate)}</td>
+                        <td className="px-4 py-2.5">
+                          {c.atRisk > 0 ? (
+                            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/15 text-[#b53c37]">
+                              {c.atRisk}
+                            </span>
+                          ) : (
+                            <span className="text-[var(--mute)]">0</span>
+                          )}
+                        </td>
+                      </tr>
+                    )
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* Tab 1: Attendance Logs Table */}
+        {activeTab === 'attendance' && (
+          <div className="bg-[var(--card)] rounded-xl border border-[var(--border)] shadow-xs overflow-x-auto">
+            <table className="min-w-full divide-y divide-[var(--border)] text-xs">
+              <thead className="bg-[var(--panel)]">
+                <tr>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Date</th>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Student</th>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Course</th>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border)]">
+                {visibleAttendance.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="px-4 py-8 text-center text-[var(--mute)]">
+                      {searchTerm
+                        ? 'No attendance records match this search.'
+                        : 'No attendance records logged in this date range.'}
+                    </td>
+                  </tr>
+                ) : (
+                  visibleAttendance.slice(0, 50).map((r) => (
+                    <tr key={r.id} className="hover:bg-[var(--panel)] transition-colors">
+                      <td className="px-4 py-2.5 font-mono text-[var(--mute)]">{formatDay(r.sessionDate)}</td>
+                      <td className="px-4 py-2.5 font-bold text-[var(--text)]">
+                        <div className="flex items-center gap-1.5">
+                          {studentButton(r.studentId, r.studentName)}
+                          <span className="text-[10px] text-[var(--mute)] font-mono">#{r.studentRegisterId}</span>
+                        </div>
+                      </td>
+                      <td className="px-4 py-2.5 text-[var(--mute)]">{r.courseName}</td>
+                      <td className="px-4 py-2.5">
+                        <span
+                          className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                            r.status === 'Present'
+                              ? 'bg-emerald-500/15 text-[#1b7a4b]'
+                              : r.status === 'Absent'
+                                ? 'bg-rose-500/15 text-[#b53c37]'
+                                : r.status === 'Exempt' || r.status === 'Excused'
+                                  ? 'bg-sky-500/15 text-sky-800'
+                                  : 'bg-amber-500/15 text-[#854d0e]'
+                          }`}
+                        >
+                          {r.status === 'Excused' ? 'Exempt' : r.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+            {visibleAttendance.length > 50 && (
+              <div className="p-3 text-center text-xs text-[var(--mute)] bg-[var(--panel)] border-t border-[var(--border)]">
+                Showing first 50 of {visibleAttendance.length} records. Click &quot;Export CSV&quot; for the complete
+                file.
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Tab 2: Assessments Table */}
+        {activeTab === 'assessments' && (
+          <div className="bg-[var(--card)] rounded-xl border border-[var(--border)] shadow-xs overflow-x-auto">
+            <table className="min-w-full divide-y divide-[var(--border)] text-xs">
+              <thead className="bg-[var(--panel)]">
+                <tr>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Assessment</th>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Course</th>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Date</th>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Avg Score</th>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Graded</th>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Pass / Fail</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border)]">
+                {visibleAssessments.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-4 py-8 text-center text-[var(--mute)]">
+                      {searchTerm ? 'No assessments match this search.' : 'No assessments recorded in this date range.'}
+                    </td>
+                  </tr>
+                ) : (
+                  visibleAssessments.map((a) => (
+                    <tr key={a.id} className="hover:bg-[var(--panel)] transition-colors">
+                      <td className="px-4 py-2.5 font-bold text-[var(--text)]">{a.title}</td>
+                      <td className="px-4 py-2.5 text-[var(--mute)]">{a.courseName}</td>
+                      <td className="px-4 py-2.5 font-mono text-[var(--mute)]">{formatDay(a.assessmentDate)}</td>
+                      <td className="px-4 py-2.5">
+                        {a.avgPercent === null ? (
+                          <span className="text-[var(--mute)]">— / {a.maxScore}</span>
+                        ) : (
+                          <span className="inline-flex items-baseline gap-1.5">
+                            <span className="font-bold" style={{ color: 'var(--g1)' }}>
+                              {Math.round(a.avgPercent)}%
+                            </span>
+                            <span className="text-[var(--mute)]">
+                              ({a.avgScore} / {a.maxScore})
+                            </span>
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-2.5 text-[var(--mute)]">
+                        {a.resultsCount > 0 ? (
+                          `${a.resultsCount} graded`
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-[#854d0e]">
+                            Not graded
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-2.5">
+                        {a.resultsCount > 0 ? (
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[#1b7a4b] font-bold">{a.passCount} pass</span>
+                            <span className="text-[var(--mute)]">/</span>
+                            <span className="text-[#b53c37] font-semibold">{a.failCount} fail</span>
+                          </div>
+                        ) : (
+                          <span className="text-[var(--mute)]">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* Tab: students at risk for attendance or scores */}
+        {activeTab === 'students' && (
+          <div className="bg-[var(--card)] rounded-xl border border-[var(--border)] shadow-xs overflow-x-auto">
+            <div className="p-4 border-b border-[var(--border)] flex items-center justify-between gap-3">
+              <div>
+                <h3 className="text-xs font-bold text-[var(--text)] uppercase tracking-wider flex items-center gap-1.5">
+                  <AlertTriangle size={15} className="text-[#854d0e]" />
+                  Students at Risk
+                </h3>
+                <p className="text-[11px] text-[var(--mute)] mt-0.5">
+                  Per course, in the selected period: attendance below {LOW_ATTENDANCE_PERCENT}% (with at least{' '}
+                  {WATCHLIST_MIN_SESSIONS} counted sessions), or an average score below the {PASS_PERCENT}% pass mark.
+                  Click a name for their full record.
+                </p>
+              </div>
+              <span className="shrink-0 text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-[#854d0e]">
+                {visibleAtRisk.length} At Risk
+              </span>
+            </div>
+
+            <table className="min-w-full divide-y divide-[var(--border)] text-xs">
+              <thead className="bg-[var(--panel)]">
+                <tr>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Student</th>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Course</th>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Attendance</th>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Avg Score</th>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Why</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border)]">
+                {visibleAtRisk.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-8 text-center text-[#1b7a4b] font-bold">
+                      {searchTerm ? 'No at-risk students match this search.' : 'No student is at risk in this period.'}
+                    </td>
+                  </tr>
+                ) : (
+                  visibleAtRisk.map((s) => {
+                    const lowAttendance = s.reasons.includes('attendance')
+                    const lowScores = s.reasons.includes('scores')
+                    return (
+                      <tr key={`${s.studentId}|${s.courseId}`} className="hover:bg-[var(--panel)] transition-colors">
+                        <td className="px-4 py-2.5 font-bold text-[var(--text)]">
+                          {studentButton(s.studentId, s.name)}
+                          <span className="ml-1.5 text-[10px] text-[var(--mute)] font-mono">#{s.registerId}</span>
+                        </td>
+                        <td className="px-4 py-2.5 text-[var(--mute)]">{s.course}</td>
+                        <td className="px-4 py-2.5">
+                          {s.attendanceRate === null ? (
+                            <span className="text-[var(--mute)]">—</span>
+                          ) : (
+                            <>
+                              <span className={`font-bold ${lowAttendance ? 'text-[#b53c37]' : 'text-[var(--text)]'}`}>
+                                {s.attendanceRate}%
+                              </span>
+                              <span className="ml-1 text-[var(--mute)]">
+                                ({s.attended}/{s.counted})
+                              </span>
+                            </>
+                          )}
+                        </td>
+                        <td className="px-4 py-2.5">
+                          {s.avgPercent === null ? (
+                            <span className="text-[var(--mute)]">—</span>
+                          ) : (
+                            <>
+                              <span className={`font-bold ${lowScores ? 'text-[#b53c37]' : 'text-[var(--text)]'}`}>
+                                {s.avgPercent}%
+                              </span>
+                              <span className="ml-1 text-[var(--mute)]">
+                                ({s.failed} of {s.graded} failed)
+                              </span>
+                            </>
+                          )}
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <div className="flex flex-wrap gap-1">
+                            {lowAttendance && (
+                              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/15 text-[#b53c37]">
+                                Low attendance
+                              </span>
+                            )}
+                            {lowScores && (
+                              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-[#854d0e]">
+                                Low scores
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    )
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {drillDown && (
+        <StudentDrillDown
+          detail={drillDown}
+          periodLabel={`${formatDay(startDateStr)} – ${formatDay(endDateStr)}`}
+          onClose={() => setSelectedStudentId(null)}
+        />
       )}
     </div>
   )
