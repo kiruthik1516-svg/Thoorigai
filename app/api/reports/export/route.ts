@@ -48,14 +48,15 @@ export const GET = withApi({ roles: rolesFor('reports', 'export'), query: queryS
         return [course, entry.students.size, tally.counted, tally.attended, `${attendancePercent(tally) ?? 0}%`]
       }),
     [],
-    ['Assessment', 'Course', 'Date', 'Max score', 'Graded', 'Average', 'Passed', 'Failed'],
+    ['Assessment', 'Course', 'Date', 'Max score', 'Graded', 'Average', 'Average %', 'Passed', 'Failed'],
     ...data.assessmentRecords.map((a) => [
       a.title,
       a.courseName,
       a.assessmentDate,
       a.maxScore,
       a.resultsCount,
-      a.avgScore,
+      a.resultsCount > 0 ? a.avgScore : '',
+      a.avgPercent === null ? '' : Math.round(a.avgPercent),
       a.passCount,
       a.failCount,
     ]),

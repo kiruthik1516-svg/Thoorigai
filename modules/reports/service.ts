@@ -64,7 +64,10 @@ export type AssessmentReportItem = {
   maxScore: number
   assessmentDate: string
   resultsCount: number
+  /** Average raw mark, out of maxScore (0 when nothing is graded). */
   avgScore: number
+  /** Average as a share of maxScore, 0–100 and unrounded; null when nothing is graded or maxScore is 0. */
+  avgPercent: number | null
   passCount: number
   failCount: number
 }
@@ -134,18 +137,22 @@ export async function getStaffAcademicReportData(
     const course = normalizeJoined(row.courses as { name?: string } | { name?: string }[] | null)
     const scores = resultsByAssessment.get(String(row.id)) || []
     const resultsCount = scores.length
-    const avgScore = resultsCount > 0 ? Math.round(scores.reduce((a, b) => a + b, 0) / resultsCount) : 0
-    const passThreshold = Number(row.max_score) * PASS_MARK
+    const maxScore = Number(row.max_score)
+    const mean = resultsCount > 0 ? scores.reduce((a, b) => a + b, 0) / resultsCount : 0
+    const avgScore = Math.round(mean * 10) / 10
+    const avgPercent = resultsCount > 0 && maxScore > 0 ? (mean / maxScore) * 100 : null
+    const passThreshold = maxScore * PASS_MARK
     const passCount = scores.filter((s) => s >= passThreshold).length
     return {
       id: String(row.id),
       title: String(row.title),
       courseId: String(row.course_id),
       courseName: String(course?.name ?? 'Course'),
-      maxScore: Number(row.max_score),
+      maxScore,
       assessmentDate: String(row.assessment_date),
       resultsCount,
       avgScore,
+      avgPercent,
       passCount,
       failCount: resultsCount - passCount,
     }

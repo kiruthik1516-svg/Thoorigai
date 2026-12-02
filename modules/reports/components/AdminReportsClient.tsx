@@ -7,7 +7,7 @@ import type { AcademicReportData } from '@/modules/reports/service'
 import { ReportsView } from '@/modules/reports/components/ReportsView'
 import { StaffReportsView } from '@/modules/reports/components/StaffReportsView'
 import { useReportDateRange } from '@/modules/reports/components/report/dateRange'
-import { isLowAttendance, tallyAttendance } from '@/lib/attendance'
+import { attendanceWatchlist, filterAttendance } from '@/modules/reports/components/report/academicMetrics'
 
 interface AdminReportsClientProps {
   students: Student[]
@@ -48,21 +48,18 @@ export function AdminReportsClient({
     }
   }
 
-  const lowAttendanceCount = useMemo(() => {
-    if (!academicData?.attendanceRecords?.length) return 0
-    // Same rule as the watchlist: Late counts as attended, Exempt sessions are left out.
-    const statusesByStudent = new Map<string, string[]>()
-    for (const r of academicData.attendanceRecords) {
-      const list = statusesByStudent.get(r.studentId) ?? []
-      list.push(r.status)
-      statusesByStudent.set(r.studentId, list)
-    }
-    let count = 0
-    for (const statuses of statusesByStudent.values()) {
-      if (isLowAttendance(tallyAttendance(statuses))) count += 1
-    }
-    return count
-  }, [academicData])
+  // The watchlist's own count for the selected period, across all courses.
+  const lowAttendanceCount = useMemo(
+    () =>
+      attendanceWatchlist(
+        filterAttendance(academicData?.attendanceRecords ?? [], {
+          start: range.start,
+          end: range.end,
+          courseId: 'all',
+        }),
+      ).length,
+    [academicData, range.start, range.end],
+  )
 
   return (
     <div className="space-y-6">
