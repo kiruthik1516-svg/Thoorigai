@@ -24,6 +24,12 @@ export function indiaToday(now: Date = new Date()): string {
   return isoDateInIndia(now)
 }
 
+/** The first of the current month through today, on the India calendar (the reports' default window). */
+export function indiaMonthToDate(now: Date = new Date()): { start: string; end: string } {
+  const end = indiaToday(now)
+  return { start: `${end.slice(0, 8)}01`, end }
+}
+
 /** Adds whole days to a YYYY-MM-DD date without any time-zone shift. */
 export function addDaysIso(isoDate: string, days: number): string {
   const date = new Date(`${isoDate}T00:00:00.000Z`)

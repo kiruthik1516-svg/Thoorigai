@@ -1,25 +1,16 @@
-import { z } from 'zod'
 import { withApi } from '@/lib/http/handler'
 import { rolesFor } from '@/lib/auth/permissions'
-import { isIsoDate } from '@/lib/dates'
 import { toCsv } from '@/lib/csv'
 import { attendancePercent, tallyAttendance } from '@/lib/attendance'
 import { getStaffAcademicReportData, PASS_MARK } from '@/modules/reports/service'
-
-const date = z.string().refine(isIsoDate, 'Enter a valid calendar date.')
-const querySchema = z
-  .object({ startDate: date, endDate: date })
-  .refine(({ startDate, endDate }) => startDate <= endDate, {
-    message: 'Start date must be on or before end date.',
-    path: ['startDate'],
-  })
+import { reportRangeQuery } from '@/modules/reports/schemas'
 
 /**
  * Academic CSV for the Staff & Academic report: attendance and assessments in the range, for the
  * courses the caller can see. It holds no money, so staff and admins get the same shape; the
  * financial CSV is built on the Financial tab from the same numbers shown there.
  */
-export const GET = withApi({ roles: rolesFor('reports', 'export'), query: querySchema }, async ({ query }) => {
+export const GET = withApi({ roles: rolesFor('reports', 'export'), query: reportRangeQuery }, async ({ query }) => {
   const data = await getStaffAcademicReportData({ startDate: query.startDate, endDate: query.endDate })
 
   const byCourse = new Map<string, { students: Set<string>; statuses: string[] }>()

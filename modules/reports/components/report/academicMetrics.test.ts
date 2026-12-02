@@ -168,6 +168,10 @@ describe('academicCourses', () => {
       { id: 'c1', name: 'Full Stack' },
     ])
   })
+
+  it('includes the courses the viewer can see even with no data in the period', () => {
+    expect(academicCourses([], [], [{ id: 'c9', name: 'Cloud' }])).toEqual([{ id: 'c9', name: 'Cloud' }])
+  })
 })
 
 describe('search', () => {

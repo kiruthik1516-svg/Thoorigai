@@ -136,12 +136,17 @@ export function attendanceWatchlist(
   return list.sort((a, b) => a.rate - b.rate || a.name.localeCompare(b.name))
 }
 
-/** Courses that appear in the academic data, for the course filter. */
+/**
+ * Courses for the course filter: the courses the viewer can see plus any that appear in the data,
+ * so the list (and the selected course) stays put when the date range changes.
+ */
 export function academicCourses(
   attendance: AttendanceReportItem[],
   assessments: AssessmentReportItem[],
+  known: readonly { id: string; name: string }[] = [],
 ): { id: string; name: string }[] {
   const names = new Map<string, string>()
+  for (const c of known) names.set(c.id, c.name)
   for (const r of attendance) names.set(r.courseId, r.courseName)
   for (const a of assessments) names.set(a.courseId, a.courseName)
   return [...names.entries()].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name))

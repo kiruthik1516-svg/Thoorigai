@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useMemo } from 'react'
-import { Calendar, Users, ClipboardCheck, Download, Search, AlertTriangle, Award } from 'lucide-react'
+import { Calendar, Users, ClipboardCheck, Download, Search, AlertTriangle, Award, Loader2 } from 'lucide-react'
 import type { Student, Course, CourseCategory } from '@/lib/types'
 import type { AcademicReportData } from '@/modules/reports/service'
 import { KpiCard } from '@/components/ui/KpiCard'
@@ -9,6 +9,7 @@ import { toCsv } from '@/lib/csv'
 import { LOW_ATTENDANCE_PERCENT } from '@/lib/attendance'
 import { ReportDateRangeBar } from './report/ReportDateRangeBar'
 import { useReportDateRange, type ReportDateRange } from './report/dateRange'
+import { useAcademicReportData } from './report/useAcademicReportData'
 import {
   WATCHLIST_MIN_SESSIONS,
   academicCourses,
@@ -44,32 +45,63 @@ function downloadCsv(rows: (string | number)[][], filename: string) {
   URL.revokeObjectURL(url)
 }
 
+/** Staff page: owns the date range and loads each window's academic data on demand. */
+export function StaffReportsClient({
+  students,
+  academicData,
+  initialRange,
+  courses,
+}: {
+  students: Student[]
+  /** Academic data the server loaded for `initialRange`. */
+  academicData: AcademicReportData
+  initialRange: ReportDateRange
+  courses?: Course[]
+}) {
+  const { range, setRange } = useReportDateRange(initialRange)
+  const academic = useAcademicReportData(academicData, initialRange, range)
+  return (
+    <StaffReportsView
+      students={students}
+      academicData={academic.data}
+      loading={academic.loading}
+      error={academic.error}
+      courses={courses}
+      dateRange={range}
+      onDateRangeChange={setRange}
+    />
+  )
+}
+
 export function StaffReportsView({
   students = [],
   academicData,
-  dateRange,
-  onDateRangeChange,
+  loading = false,
+  error = null,
+  courses = [],
+  dateRange: range,
+  onDateRangeChange: setRange,
 }: {
   students: Student[]
+  /** Should cover `dateRange`; it is still filtered here, so a wider window is fine while a new one loads. */
   academicData: AcademicReportData
+  loading?: boolean
+  error?: string | null
   categories?: CourseCategory[]
   courses?: Course[]
-  /** Controlled range shared with the other report sections; defaults to the current month. */
-  dateRange?: ReportDateRange
-  onDateRangeChange?: (range: ReportDateRange) => void
+  /** Range shared with the other report sections. */
+  dateRange: ReportDateRange
+  onDateRangeChange: (range: ReportDateRange) => void
 }) {
   const [activeTab, setActiveTab] = useState<Tab>('attendance')
-  const own = useReportDateRange()
-  const range = dateRange ?? own.range
-  const setRange = onDateRangeChange ?? own.setRange
   const startDateStr = range.start
   const endDateStr = range.end
   const [searchTerm, setSearchTerm] = useState('')
   const [courseId, setCourseId] = useState('all')
 
   const courseOptions = useMemo(
-    () => academicCourses(academicData.attendanceRecords, academicData.assessmentRecords),
-    [academicData],
+    () => academicCourses(academicData.attendanceRecords, academicData.assessmentRecords, courses),
+    [academicData, courses],
   )
   const selectedCourseName = courseOptions.find((c) => c.id === courseId)?.name
 
@@ -200,278 +232,297 @@ export function StaffReportsView({
         />
       </div>
 
-      {/* KPI Cards: the selected period and course */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <KpiCard
-          title="Period Attendance"
-          value={attendanceStats.rate === null ? '—' : `${attendanceStats.rate}%`}
-          subtitle={`${attendanceStats.attended} attended / ${attendanceStats.counted} counted sessions`}
-          icon={Calendar}
-        />
+      {error ? (
+        <div
+          role="alert"
+          className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-rose-500/10 text-[#b53c37] border border-rose-500/20"
+        >
+          <AlertTriangle size={14} aria-hidden />
+          {error} The figures below may be incomplete.
+        </div>
+      ) : loading ? (
+        <div role="status" className="flex items-center gap-2 text-xs text-[var(--mute)]">
+          <Loader2 size={14} className="animate-spin" aria-hidden />
+          Loading attendance and assessments for these dates…
+        </div>
+      ) : null}
 
-        <KpiCard
-          title="Students Marked"
-          value={attendanceStats.studentsMarked}
-          subtitle={`With attendance in period · ${enrolledCount} enrolled`}
-          icon={Users}
-        />
+      <div className={`space-y-6 transition-opacity ${loading ? 'opacity-60' : ''}`} aria-busy={loading}>
+        {/* KPI Cards: the selected period and course */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <KpiCard
+            title="Period Attendance"
+            value={attendanceStats.rate === null ? '—' : `${attendanceStats.rate}%`}
+            subtitle={`${attendanceStats.attended} attended / ${attendanceStats.counted} counted sessions`}
+            icon={Calendar}
+          />
 
-        <KpiCard
-          title="Assessments"
-          value={assessmentStats.tests}
-          subtitle={
-            assessmentStats.ungradedTests > 0
-              ? `${assessmentStats.graded} results graded · ${assessmentStats.ungradedTests} not graded yet`
-              : `${assessmentStats.graded} results graded`
-          }
-          icon={ClipboardCheck}
-        />
+          <KpiCard
+            title="Students Marked"
+            value={attendanceStats.studentsMarked}
+            subtitle={`With attendance in period · ${enrolledCount} enrolled`}
+            icon={Users}
+          />
 
-        <KpiCard
-          title="Average Score"
-          value={assessmentStats.avgPercent === null ? '—' : `${assessmentStats.avgPercent}%`}
-          subtitle={
-            assessmentStats.passRate === null ? 'No graded results in period' : `${assessmentStats.passRate}% pass rate`
-          }
-          icon={Award}
-        />
-      </div>
+          <KpiCard
+            title="Assessments"
+            value={assessmentStats.tests}
+            subtitle={
+              assessmentStats.ungradedTests > 0
+                ? `${assessmentStats.graded} results graded · ${assessmentStats.ungradedTests} not graded yet`
+                : `${assessmentStats.graded} results graded`
+            }
+            icon={ClipboardCheck}
+          />
 
-      {/* Tabs & Search / Filter Controls */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-[var(--border)] pb-3">
-        <div className="inline-flex flex-wrap items-center p-1 rounded-full bg-[var(--panel)] border border-[var(--border)] gap-1">
-          {tabButton('attendance', `Attendance Logs (${visibleAttendance.length})`)}
-          {tabButton('assessments', `Assessments & Grading (${visibleAssessments.length})`)}
-          {tabButton('students', `Attendance Watchlist (${visibleWatchlist.length})`)}
+          <KpiCard
+            title="Average Score"
+            value={assessmentStats.avgPercent === null ? '—' : `${assessmentStats.avgPercent}%`}
+            subtitle={
+              assessmentStats.passRate === null
+                ? 'No graded results in period'
+                : `${assessmentStats.passRate}% pass rate`
+            }
+            icon={Award}
+          />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            aria-label="Filter by course"
-            value={courseId}
-            onChange={(e) => setCourseId(e.target.value)}
-            className="text-xs px-3 py-1.5 border border-[var(--border)] rounded-full max-w-56 focus:outline-none focus:ring-1 focus:ring-[var(--g1)] bg-[var(--card)] text-[var(--text)] cursor-pointer"
-          >
-            <option value="all">All courses</option>
-            {courseOptions.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-
-          <div className="relative">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--mute)]" />
-            <input
-              type="text"
-              aria-label={SEARCH_PLACEHOLDER[activeTab].replace('...', '')}
-              placeholder={SEARCH_PLACEHOLDER[activeTab]}
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="text-xs pl-8 pr-3 py-1.5 border border-[var(--border)] rounded-full w-48 focus:outline-none focus:ring-1 focus:ring-[var(--g1)] bg-[var(--card)] text-[var(--text)] placeholder-[var(--mute)]"
-            />
+        {/* Tabs & Search / Filter Controls */}
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-[var(--border)] pb-3">
+          <div className="inline-flex flex-wrap items-center p-1 rounded-full bg-[var(--panel)] border border-[var(--border)] gap-1">
+            {tabButton('attendance', `Attendance Logs (${visibleAttendance.length})`)}
+            {tabButton('assessments', `Assessments & Grading (${visibleAssessments.length})`)}
+            {tabButton('students', `Attendance Watchlist (${visibleWatchlist.length})`)}
           </div>
 
-          <button
-            type="button"
-            onClick={exportForTab[activeTab]}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-full border border-[var(--border)] bg-[var(--card)] text-[var(--text)] hover:bg-[var(--panel)] transition-colors cursor-pointer"
-          >
-            <Download size={13} />
-            Export CSV
-          </button>
-        </div>
-      </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Filter by course"
+              value={courseId}
+              onChange={(e) => setCourseId(e.target.value)}
+              className="text-xs px-3 py-1.5 border border-[var(--border)] rounded-full max-w-56 focus:outline-none focus:ring-1 focus:ring-[var(--g1)] bg-[var(--card)] text-[var(--text)] cursor-pointer"
+            >
+              <option value="all">All courses</option>
+              {courseOptions.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
 
-      {/* Tab 1: Attendance Logs Table */}
-      {activeTab === 'attendance' && (
-        <div className="bg-[var(--card)] rounded-xl border border-[var(--border)] shadow-xs overflow-x-auto">
-          <table className="min-w-full divide-y divide-[var(--border)] text-xs">
-            <thead className="bg-[var(--panel)]">
-              <tr>
-                <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Date</th>
-                <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Student</th>
-                <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Course</th>
-                <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--border)]">
-              {visibleAttendance.length === 0 ? (
+            <div className="relative">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--mute)]" />
+              <input
+                type="text"
+                aria-label={SEARCH_PLACEHOLDER[activeTab].replace('...', '')}
+                placeholder={SEARCH_PLACEHOLDER[activeTab]}
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="text-xs pl-8 pr-3 py-1.5 border border-[var(--border)] rounded-full w-48 focus:outline-none focus:ring-1 focus:ring-[var(--g1)] bg-[var(--card)] text-[var(--text)] placeholder-[var(--mute)]"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={exportForTab[activeTab]}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-full border border-[var(--border)] bg-[var(--card)] text-[var(--text)] hover:bg-[var(--panel)] transition-colors cursor-pointer"
+            >
+              <Download size={13} />
+              Export CSV
+            </button>
+          </div>
+        </div>
+
+        {/* Tab 1: Attendance Logs Table */}
+        {activeTab === 'attendance' && (
+          <div className="bg-[var(--card)] rounded-xl border border-[var(--border)] shadow-xs overflow-x-auto">
+            <table className="min-w-full divide-y divide-[var(--border)] text-xs">
+              <thead className="bg-[var(--panel)]">
                 <tr>
-                  <td colSpan={4} className="px-4 py-8 text-center text-[var(--mute)]">
-                    {searchTerm
-                      ? 'No attendance records match this search.'
-                      : 'No attendance records logged in this date range.'}
-                  </td>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Date</th>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Student</th>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Course</th>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Status</th>
                 </tr>
-              ) : (
-                visibleAttendance.slice(0, 50).map((r) => (
-                  <tr key={r.id} className="hover:bg-[var(--panel)] transition-colors">
-                    <td className="px-4 py-2.5 font-mono text-[var(--mute)]">{formatDay(r.sessionDate)}</td>
-                    <td className="px-4 py-2.5 font-bold text-[var(--text)]">
-                      <div className="flex items-center gap-1.5">
-                        <span>{r.studentName}</span>
-                        <span className="text-[10px] text-[var(--mute)] font-mono">#{r.studentRegisterId}</span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-2.5 text-[var(--mute)]">{r.courseName}</td>
-                    <td className="px-4 py-2.5">
-                      <span
-                        className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
-                          r.status === 'Present'
-                            ? 'bg-emerald-500/15 text-[#1b7a4b]'
-                            : r.status === 'Absent'
-                              ? 'bg-rose-500/15 text-[#b53c37]'
-                              : r.status === 'Exempt' || r.status === 'Excused'
-                                ? 'bg-sky-500/15 text-sky-800'
-                                : 'bg-amber-500/15 text-[#854d0e]'
-                        }`}
-                      >
-                        {r.status === 'Excused' ? 'Exempt' : r.status}
-                      </span>
+              </thead>
+              <tbody className="divide-y divide-[var(--border)]">
+                {visibleAttendance.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="px-4 py-8 text-center text-[var(--mute)]">
+                      {searchTerm
+                        ? 'No attendance records match this search.'
+                        : 'No attendance records logged in this date range.'}
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-          {visibleAttendance.length > 50 && (
-            <div className="p-3 text-center text-xs text-[var(--mute)] bg-[var(--panel)] border-t border-[var(--border)]">
-              Showing first 50 of {visibleAttendance.length} records. Click &quot;Export CSV&quot; for the complete
-              file.
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Tab 2: Assessments Table */}
-      {activeTab === 'assessments' && (
-        <div className="bg-[var(--card)] rounded-xl border border-[var(--border)] shadow-xs overflow-x-auto">
-          <table className="min-w-full divide-y divide-[var(--border)] text-xs">
-            <thead className="bg-[var(--panel)]">
-              <tr>
-                <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Assessment</th>
-                <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Course</th>
-                <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Date</th>
-                <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Avg Score</th>
-                <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Graded</th>
-                <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Pass / Fail</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--border)]">
-              {visibleAssessments.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-[var(--mute)]">
-                    {searchTerm ? 'No assessments match this search.' : 'No assessments recorded in this date range.'}
-                  </td>
-                </tr>
-              ) : (
-                visibleAssessments.map((a) => (
-                  <tr key={a.id} className="hover:bg-[var(--panel)] transition-colors">
-                    <td className="px-4 py-2.5 font-bold text-[var(--text)]">{a.title}</td>
-                    <td className="px-4 py-2.5 text-[var(--mute)]">{a.courseName}</td>
-                    <td className="px-4 py-2.5 font-mono text-[var(--mute)]">{formatDay(a.assessmentDate)}</td>
-                    <td className="px-4 py-2.5">
-                      {a.avgPercent === null ? (
-                        <span className="text-[var(--mute)]">— / {a.maxScore}</span>
-                      ) : (
-                        <span className="inline-flex items-baseline gap-1.5">
-                          <span className="font-bold" style={{ color: 'var(--g1)' }}>
-                            {Math.round(a.avgPercent)}%
-                          </span>
-                          <span className="text-[var(--mute)]">
-                            ({a.avgScore} / {a.maxScore})
-                          </span>
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-2.5 text-[var(--mute)]">
-                      {a.resultsCount > 0 ? (
-                        `${a.resultsCount} graded`
-                      ) : (
-                        <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-[#854d0e]">
-                          Not graded
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-2.5">
-                      {a.resultsCount > 0 ? (
+                ) : (
+                  visibleAttendance.slice(0, 50).map((r) => (
+                    <tr key={r.id} className="hover:bg-[var(--panel)] transition-colors">
+                      <td className="px-4 py-2.5 font-mono text-[var(--mute)]">{formatDay(r.sessionDate)}</td>
+                      <td className="px-4 py-2.5 font-bold text-[var(--text)]">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-[#1b7a4b] font-bold">{a.passCount} pass</span>
-                          <span className="text-[var(--mute)]">/</span>
-                          <span className="text-[#b53c37] font-semibold">{a.failCount} fail</span>
+                          <span>{r.studentName}</span>
+                          <span className="text-[10px] text-[var(--mute)] font-mono">#{r.studentRegisterId}</span>
                         </div>
-                      ) : (
-                        <span className="text-[var(--mute)]">—</span>
-                      )}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {/* Tab 3: Attendance Watchlist (< LOW_ATTENDANCE_PERCENT in the period) */}
-      {activeTab === 'students' && (
-        <div className="bg-[var(--card)] rounded-xl border border-[var(--border)] shadow-xs overflow-x-auto">
-          <div className="p-4 border-b border-[var(--border)] flex items-center justify-between gap-3">
-            <div>
-              <h3 className="text-xs font-bold text-[var(--text)] uppercase tracking-wider flex items-center gap-1.5">
-                <AlertTriangle size={15} className="text-[#854d0e]" />
-                Students with Attendance Below {LOW_ATTENDANCE_PERCENT}%
-              </h3>
-              <p className="text-[11px] text-[var(--mute)] mt-0.5">
-                In the selected period, per course. Students need at least {WATCHLIST_MIN_SESSIONS} counted sessions to
-                be listed.
-              </p>
-            </div>
-            <span className="shrink-0 text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-[#854d0e]">
-              {visibleWatchlist.length} Students At Risk
-            </span>
+                      </td>
+                      <td className="px-4 py-2.5 text-[var(--mute)]">{r.courseName}</td>
+                      <td className="px-4 py-2.5">
+                        <span
+                          className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                            r.status === 'Present'
+                              ? 'bg-emerald-500/15 text-[#1b7a4b]'
+                              : r.status === 'Absent'
+                                ? 'bg-rose-500/15 text-[#b53c37]'
+                                : r.status === 'Exempt' || r.status === 'Excused'
+                                  ? 'bg-sky-500/15 text-sky-800'
+                                  : 'bg-amber-500/15 text-[#854d0e]'
+                          }`}
+                        >
+                          {r.status === 'Excused' ? 'Exempt' : r.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+            {visibleAttendance.length > 50 && (
+              <div className="p-3 text-center text-xs text-[var(--mute)] bg-[var(--panel)] border-t border-[var(--border)]">
+                Showing first 50 of {visibleAttendance.length} records. Click &quot;Export CSV&quot; for the complete
+                file.
+              </div>
+            )}
           </div>
+        )}
 
-          <table className="min-w-full divide-y divide-[var(--border)] text-xs">
-            <thead className="bg-[var(--panel)]">
-              <tr>
-                <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Student Name</th>
-                <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Register ID</th>
-                <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Course</th>
-                <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Sessions Attended</th>
-                <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Attendance Rate</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--border)]">
-              {visibleWatchlist.length === 0 ? (
+        {/* Tab 2: Assessments Table */}
+        {activeTab === 'assessments' && (
+          <div className="bg-[var(--card)] rounded-xl border border-[var(--border)] shadow-xs overflow-x-auto">
+            <table className="min-w-full divide-y divide-[var(--border)] text-xs">
+              <thead className="bg-[var(--panel)]">
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-[#1b7a4b] font-bold">
-                    {searchTerm
-                      ? 'No at-risk students match this search.'
-                      : `No student is below ${LOW_ATTENDANCE_PERCENT}% attendance in this period.`}
-                  </td>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Assessment</th>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Course</th>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Date</th>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Avg Score</th>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Graded</th>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Pass / Fail</th>
                 </tr>
-              ) : (
-                visibleWatchlist.map((s) => (
-                  <tr key={`${s.studentId}|${s.courseId}`} className="hover:bg-[var(--panel)] transition-colors">
-                    <td className="px-4 py-2.5 font-bold text-[var(--text)]">{s.name}</td>
-                    <td className="px-4 py-2.5 font-mono text-[var(--mute)]">#{s.registerId}</td>
-                    <td className="px-4 py-2.5 text-[var(--mute)]">{s.course}</td>
-                    <td className="px-4 py-2.5 text-[var(--mute)]">
-                      {s.attended} of {s.counted} sessions
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500/20 text-[#b53c37]">
-                        {s.rate}%
-                      </span>
+              </thead>
+              <tbody className="divide-y divide-[var(--border)]">
+                {visibleAssessments.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-4 py-8 text-center text-[var(--mute)]">
+                      {searchTerm ? 'No assessments match this search.' : 'No assessments recorded in this date range.'}
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      )}
+                ) : (
+                  visibleAssessments.map((a) => (
+                    <tr key={a.id} className="hover:bg-[var(--panel)] transition-colors">
+                      <td className="px-4 py-2.5 font-bold text-[var(--text)]">{a.title}</td>
+                      <td className="px-4 py-2.5 text-[var(--mute)]">{a.courseName}</td>
+                      <td className="px-4 py-2.5 font-mono text-[var(--mute)]">{formatDay(a.assessmentDate)}</td>
+                      <td className="px-4 py-2.5">
+                        {a.avgPercent === null ? (
+                          <span className="text-[var(--mute)]">— / {a.maxScore}</span>
+                        ) : (
+                          <span className="inline-flex items-baseline gap-1.5">
+                            <span className="font-bold" style={{ color: 'var(--g1)' }}>
+                              {Math.round(a.avgPercent)}%
+                            </span>
+                            <span className="text-[var(--mute)]">
+                              ({a.avgScore} / {a.maxScore})
+                            </span>
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-2.5 text-[var(--mute)]">
+                        {a.resultsCount > 0 ? (
+                          `${a.resultsCount} graded`
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-[#854d0e]">
+                            Not graded
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-2.5">
+                        {a.resultsCount > 0 ? (
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[#1b7a4b] font-bold">{a.passCount} pass</span>
+                            <span className="text-[var(--mute)]">/</span>
+                            <span className="text-[#b53c37] font-semibold">{a.failCount} fail</span>
+                          </div>
+                        ) : (
+                          <span className="text-[var(--mute)]">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* Tab 3: Attendance Watchlist (< LOW_ATTENDANCE_PERCENT in the period) */}
+        {activeTab === 'students' && (
+          <div className="bg-[var(--card)] rounded-xl border border-[var(--border)] shadow-xs overflow-x-auto">
+            <div className="p-4 border-b border-[var(--border)] flex items-center justify-between gap-3">
+              <div>
+                <h3 className="text-xs font-bold text-[var(--text)] uppercase tracking-wider flex items-center gap-1.5">
+                  <AlertTriangle size={15} className="text-[#854d0e]" />
+                  Students with Attendance Below {LOW_ATTENDANCE_PERCENT}%
+                </h3>
+                <p className="text-[11px] text-[var(--mute)] mt-0.5">
+                  In the selected period, per course. Students need at least {WATCHLIST_MIN_SESSIONS} counted sessions
+                  to be listed.
+                </p>
+              </div>
+              <span className="shrink-0 text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-[#854d0e]">
+                {visibleWatchlist.length} Students At Risk
+              </span>
+            </div>
+
+            <table className="min-w-full divide-y divide-[var(--border)] text-xs">
+              <thead className="bg-[var(--panel)]">
+                <tr>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Student Name</th>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Register ID</th>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Course</th>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Sessions Attended</th>
+                  <th className="px-4 py-3 text-left font-bold text-[var(--mute)]">Attendance Rate</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border)]">
+                {visibleWatchlist.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-8 text-center text-[#1b7a4b] font-bold">
+                      {searchTerm
+                        ? 'No at-risk students match this search.'
+                        : `No student is below ${LOW_ATTENDANCE_PERCENT}% attendance in this period.`}
+                    </td>
+                  </tr>
+                ) : (
+                  visibleWatchlist.map((s) => (
+                    <tr key={`${s.studentId}|${s.courseId}`} className="hover:bg-[var(--panel)] transition-colors">
+                      <td className="px-4 py-2.5 font-bold text-[var(--text)]">{s.name}</td>
+                      <td className="px-4 py-2.5 font-mono text-[var(--mute)]">#{s.registerId}</td>
+                      <td className="px-4 py-2.5 text-[var(--mute)]">{s.course}</td>
+                      <td className="px-4 py-2.5 text-[var(--mute)]">
+                        {s.attended} of {s.counted} sessions
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500/20 text-[#b53c37]">
+                          {s.rate}%
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </div>
   )
 }

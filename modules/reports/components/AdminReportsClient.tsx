@@ -6,13 +6,17 @@ import type { Student, Payment, Course, CourseCategory } from '@/lib/types'
 import type { AcademicReportData } from '@/modules/reports/service'
 import { ReportsView } from '@/modules/reports/components/ReportsView'
 import { StaffReportsView } from '@/modules/reports/components/StaffReportsView'
-import { useReportDateRange } from '@/modules/reports/components/report/dateRange'
+import { presetRange, useReportDateRange, type ReportDateRange } from '@/modules/reports/components/report/dateRange'
+import { useAcademicReportData } from '@/modules/reports/components/report/useAcademicReportData'
 import { attendanceWatchlist, filterAttendance } from '@/modules/reports/components/report/academicMetrics'
 
 interface AdminReportsClientProps {
   students: Student[]
   payments: Payment[]
+  /** Academic data the server loaded for `initialRange`. */
   academicData: AcademicReportData
+  /** The window the server loaded; defaults to the current month. */
+  initialRange?: ReportDateRange
   categories?: CourseCategory[]
   courses?: Course[]
 }
@@ -20,13 +24,18 @@ interface AdminReportsClientProps {
 export function AdminReportsClient({
   students,
   payments,
-  academicData,
+  academicData: initialAcademicData,
+  initialRange,
   categories = [],
   courses = [],
 }: AdminReportsClientProps) {
   const [activeView, setActiveView] = useState<'financial' | 'staff'>('financial')
   // One range for both sections, so switching tabs keeps the selected dates.
-  const { range, setRange } = useReportDateRange()
+  const [startRange] = useState(() => initialRange ?? presetRange('month'))
+  const { range, setRange } = useReportDateRange(startRange)
+  // Payments are loaded in full (balances need every payment); academic data is loaded per window.
+  const academic = useAcademicReportData(initialAcademicData, startRange, range)
+  const academicData = academic.data
 
   useEffect(() => {
     try {
@@ -141,6 +150,8 @@ export function AdminReportsClient({
           <StaffReportsView
             students={students}
             academicData={academicData}
+            loading={academic.loading}
+            error={academic.error}
             categories={categories}
             courses={courses}
             dateRange={range}

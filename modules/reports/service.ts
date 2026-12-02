@@ -120,9 +120,15 @@ export async function getStaffAcademicReportData(
       if (range.endDate) query = query.lte('assessment_date', range.endDate)
       return query.order('assessment_date', { ascending: false }).order('id', { ascending: false }).range(from, to)
     }),
-    fetchAllRows<ResultRow>((from, to) =>
-      supabase.from('assessment_results').select('id, assessment_id, score').order('id').range(from, to),
-    ),
+    // Only results whose assessment falls in the window (inner join, filtered on the assessment's date).
+    fetchAllRows<ResultRow>((from, to) => {
+      let query = supabase
+        .from('assessment_results')
+        .select('id, assessment_id, score, assessments!inner(assessment_date)')
+      if (range.startDate) query = query.gte('assessments.assessment_date', range.startDate)
+      if (range.endDate) query = query.lte('assessments.assessment_date', range.endDate)
+      return query.order('id').range(from, to)
+    }),
   ])
 
   const resultsByAssessment = new Map<string, number[]>()
