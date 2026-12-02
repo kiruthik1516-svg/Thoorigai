@@ -62,9 +62,9 @@ export function StudentDrillDown({
         role="dialog"
         aria-modal="true"
         aria-labelledby="student-drilldown-title"
-        className="relative z-10 flex h-full w-full max-w-xl flex-col bg-[var(--card)] text-[var(--text)] shadow-2xl border-l border-[var(--border)] overflow-y-auto"
+        className="relative z-10 flex h-full w-full max-w-xl flex-col bg-[var(--bg-canvas-color)] text-[var(--text)] shadow-2xl border-l border-[var(--border)] overflow-y-auto"
       >
-        <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-[var(--border)] bg-[var(--card)] px-5 py-4">
+        <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-[var(--border)] bg-[var(--bg-canvas-color)] px-5 py-4">
           <div className="min-w-0">
             <h2 id="student-drilldown-title" className="text-base font-bold truncate">
               {detail.name} <span className="font-mono text-xs text-[var(--mute)]">#{detail.registerId}</span>
