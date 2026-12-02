@@ -78,8 +78,12 @@ export function GradingStudio({
     const maxScore = assessment.maxScore || 100
     const currentScoreStr = bulkScores[String(student.register_id)] ?? (existing ? String(existing.score) : '')
     const numericScore = parseFloat(currentScoreStr)
-    const percentage = !isNaN(numericScore) && maxScore > 0 ? ((numericScore / maxScore) * 100).toFixed(1) : null
-    // Judged on the score itself, so a rounded "40.0%" can never show as passing when it is just under.
+    // One decimal, rounded down, so 39.96% shows as 39.9% (red) rather than a failing "40.0%".
+    const percentage =
+      !isNaN(numericScore) && maxScore > 0
+        ? (Math.floor((numericScore / maxScore) * 1000 + 1e-9) / 10).toFixed(1)
+        : null
+    // Pass/fail is judged on the score itself.
     const passed = !isNaN(numericScore) && isPassingScore(numericScore, maxScore)
     return { existing, currentScoreStr, percentage, passed }
   }

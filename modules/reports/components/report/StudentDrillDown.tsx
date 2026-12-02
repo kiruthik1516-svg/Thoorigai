@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { ExternalLink, X } from 'lucide-react'
 import { useDialog } from '@/lib/hooks/useDialog'
 import { LOW_ATTENDANCE_PERCENT } from '@/lib/attendance'
-import { PASS_PERCENT } from '@/lib/grading'
+import { PASS_PERCENT, displayPercent } from '@/lib/grading'
 import type { StudentDetail } from './academicMetrics'
 
 /** Sessions shown before "showing the latest N"; the attendance tab and CSV have the full list. */
@@ -169,7 +169,7 @@ export function StudentDrillDown({
                           r.passed ? 'bg-emerald-500/15 text-[#1b7a4b]' : 'bg-rose-500/15 text-[#b53c37]'
                         }`}
                       >
-                        {r.percent === null ? (r.passed ? 'Pass' : 'Fail') : `${Math.round(r.percent)}%`}
+                        {r.percent === null ? (r.passed ? 'Pass' : 'Fail') : `${displayPercent(r.score, r.maxScore)}%`}
                       </span>
                     </div>
                   </li>

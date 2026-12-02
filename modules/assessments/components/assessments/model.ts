@@ -2,6 +2,7 @@ import { format, parseISO } from 'date-fns'
 import { csvCell } from '@/lib/csv'
 import type { StudentOption } from '../../utils/google-form-parser'
 import { indiaToday } from '@/lib/dates'
+import { GRADE_BANDS, gradeFor, type Grade } from '@/lib/grading'
 
 export type Assessment = {
   id: string
@@ -126,20 +127,20 @@ export function scoresByStudent(results: AssessmentResult[]): Record<string, str
   return Object.fromEntries(results.map((item) => [String(item.studentId), String(item.score)]))
 }
 
-const GRADE_BANDS = [
-  { label: '0–49%', min: 0, max: 50, color: 'bg-rose-500' },
-  { label: '50–69%', min: 50, max: 70, color: 'bg-amber-500' },
-  { label: '70–84%', min: 70, max: 85, color: 'bg-indigo-500' },
-  { label: '85–100%', min: 85, max: 101, color: 'bg-emerald-500' },
-]
+const BAND_COLOR: Record<Grade, string> = {
+  Remedial: 'bg-rose-500',
+  Pass: 'bg-amber-500',
+  'First Class': 'bg-indigo-500',
+  Distinction: 'bg-emerald-500',
+}
 
+/** Results per grade band (the shared bands in lib/grading, so the fail band ends at the pass mark). */
 export function gradeDistribution(results: AssessmentResult[], maxScore: number) {
   const bands = GRADE_BANDS.map((band) => ({
-    ...band,
-    count: results.filter((result) => {
-      const percent = maxScore > 0 ? (result.score / maxScore) * 100 : 0
-      return percent >= band.min && percent < band.max
-    }).length,
+    label: `${band.grade} · ${band.label}`,
+    grade: band.grade,
+    color: BAND_COLOR[band.grade],
+    count: results.filter((result) => gradeFor(result.score, maxScore) === band.grade).length,
   }))
   const gradedCount = results.length
   const averageScore = gradedCount > 0 ? (results.reduce((acc, r) => acc + r.score, 0) / gradedCount).toFixed(1) : '0'

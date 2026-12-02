@@ -6,7 +6,7 @@ import type { Payment, Student } from '@/lib/types'
 import { money } from '@/lib/formatters'
 import { brand } from '@/lib/brand'
 import { differenceRupees, percentageOfRupees } from '@/lib/money'
-import { isPassingScore } from '@/lib/grading'
+import { displayPercent, gradeFor, isPassingScore } from '@/lib/grading'
 import {
   Award,
   CalendarCheck,
@@ -616,9 +616,8 @@ export function StudentPrintDossier({
               <tbody className="divide-y divide-slate-100">
                 {assessments.length > 0 ? (
                   assessments.map((a) => {
-                    const pct = Math.round((a.score / (a.maxScore || 100)) * 100)
-                    const passed = isPassingScore(a.score, a.maxScore || 100)
-                    const grade = pct >= 85 ? 'Distinction' : pct >= 70 ? 'First Class' : passed ? 'Pass' : 'Remedial'
+                    const pct = displayPercent(a.score, a.maxScore || 100)
+                    const grade = gradeFor(a.score, a.maxScore || 100)
                     return (
                       <tr key={a.id}>
                         <td className="py-1.5 px-2 font-bold text-slate-900">{a.title}</td>
@@ -630,9 +629,9 @@ export function StudentPrintDossier({
                         <td className="py-1.5 px-2 text-center">
                           <span
                             className={`text-[8px] font-bold px-1.5 py-0.5 rounded border ${
-                              pct >= 70
+                              grade === 'Distinction' || grade === 'First Class'
                                 ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                : passed
+                                : grade === 'Pass'
                                   ? 'bg-indigo-50 text-indigo-800 border-indigo-200'
                                   : 'bg-rose-50 text-rose-800 border-rose-200'
                             }`}

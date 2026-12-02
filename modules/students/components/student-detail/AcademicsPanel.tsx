@@ -3,7 +3,7 @@ import { assessmentSummary, type AssessmentRecord } from './model'
 import { ArrowUpRight, Award, BookOpen } from 'lucide-react'
 import Link from 'next/link'
 import { buttonVariants } from '@/components/ui/button'
-import { isPassingScore } from '@/lib/grading'
+import { displayPercent, isPassingScore } from '@/lib/grading'
 
 export function AcademicsPanel({ student, assessments }: { student: Student; assessments: AssessmentRecord[] }) {
   const { totalEvaluations, avgScore, passedEvaluations } = assessmentSummary(assessments)
@@ -65,7 +65,7 @@ export function AcademicsPanel({ student, assessments }: { student: Student; ass
           {assessments.length > 0 ? (
             <div className="space-y-2">
               {assessments.slice(0, 4).map((ass) => {
-                const pct = Math.round((ass.score / (ass.maxScore || 100)) * 100)
+                const pct = displayPercent(ass.score, ass.maxScore || 100)
                 const passed = isPassingScore(ass.score, ass.maxScore || 100)
                 return (
                   <div
