@@ -4,8 +4,12 @@ import { withApi } from '@/lib/http/handler'
 import { getSupabaseAdminClient } from '@/lib/supabase/admin'
 import { logger } from '@/lib/logger'
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '@/lib/http/errors'
+import { RELEASE_EMAIL_STAGE, findIncompleteRemovals, removedEmailFor } from '@/lib/users/removal'
 
 const bodySchema = z.object({ userId: z.guid() })
+
+/** How many of the most recent removals the Users page checks for an unreleased email. */
+const REMOVAL_CHECK_LIMIT = 50
 
 // Same effectively-permanent ban the disable action uses.
 const BAN_DURATION = '876000h'
@@ -39,7 +43,7 @@ export const POST = withApi(
 
     const adminClient = getSupabaseAdminClient(requestId, user?.id)
     const { error: authError } = await adminClient.auth.admin.updateUserById(body.userId, {
-      email: `removed-${body.userId}@removed.invalid`,
+      email: removedEmailFor(body.userId),
       email_confirm: true,
       // Nobody knows this password; the account is banned as well.
       password: `${randomBytes(32).toString('base64url')}aA1`,
@@ -52,8 +56,11 @@ export const POST = withApi(
         { event: 'user_removal_auth_failed', requestId, userId: body.userId, status: authError.status },
         'Removed profile but could not release the sign-in email',
       )
+      // The profile is already removed, so it leaves the users list. The Users page lists these
+      // under "Removal incomplete" (lib/users/removal) with a Retry button that calls this route again.
       throw new ConflictError(
-        'The account was cleared but its email could not be released yet. Remove it again to retry.',
+        'The account was cleared but its sign-in email could not be released yet. It is listed under "Removal incomplete" on the Users page; retry from there.',
+        { stage: RELEASE_EMAIL_STAGE, userId: body.userId },
       )
     }
 
@@ -64,3 +71,27 @@ export const POST = withApi(
     return { removed: true, userId: body.userId }
   },
 )
+
+/**
+ * Admin: removals whose second step failed. The profile is cleared, so it is no longer in the users
+ * list, but the Auth email was never released. The Users page lists these with a Retry button
+ * (which POSTs here again). Only the most recent REMOVAL_CHECK_LIMIT removals are checked.
+ */
+export const GET = withApi({ roles: ['admin'] }, async ({ supabase, requestId, user }) => {
+  const { data, error } = await supabase!
+    .from('profiles')
+    .select('id,removed_at')
+    .not('removed_at', 'is', null)
+    .order('removed_at', { ascending: false })
+    .limit(REMOVAL_CHECK_LIMIT)
+  if (error) throw error
+  if (!data?.length) return { incomplete: [] }
+
+  const adminClient = getSupabaseAdminClient(requestId, user?.id)
+  const incomplete = await findIncompleteRemovals(data, async (userId) => {
+    const { data: found, error: authError } = await adminClient.auth.admin.getUserById(userId)
+    if (authError) throw authError
+    return found.user?.email
+  })
+  return { incomplete }
+})
