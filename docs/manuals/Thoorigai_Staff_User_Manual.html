@@ -295,6 +295,10 @@
         background: #eff6ff;
         color: #2563eb;
       }
+      .permission-mod {
+        background: #f0fdfa;
+        color: #0f766e;
+      }
       .screenshot-box {
         margin: 12px 0;
         border: 1px solid var(--border-color);
@@ -1330,7 +1334,7 @@
         </div>
         <div class="cover-footer">
           <span>ThoorigAI Infotech LLP &bull; Confidential &amp; Proprietary</span
-          ><span>Document Ref: THOOR-STAFF-OPS-2026-v4 &bull; October 2026</span>
+          ><span>Document Ref: THOOR-STAFF-OPS-2026-v5 &bull; December 2026</span>
         </div>
       </div>
       <div class="page-break"></div>
@@ -1373,6 +1377,15 @@
             <td>Academic Delivery Team</td>
             <td>
               Added visual classroom pipelines, assessment data dictionary, and Section 29 Classroom Emergency Playbook.
+            </td>
+          </tr>
+          <tr>
+            <td><span class="btn-name">v2.3.0</span></td>
+            <td>December 2026</td>
+            <td>Executive Security &amp; Ops</td>
+            <td>
+              Added the Moderator role: moderators, as well as administrators, can now send you an invite code, approve
+              your account and reset your password (sections 01 and 25).
             </td>
           </tr>
         </tbody>
@@ -1714,7 +1727,8 @@
       </h2>
       <p class="desc">
         To protect institutional security, ThoorigAI accounts cannot be self-registered without authorization. An
-        administrator generates an encrypted, single-use OTP invite code specifically authorized for the Staff role.
+        administrator or a moderator generates an encrypted, single-use OTP invite code specifically authorized for the
+        Staff role.
       </p>
       <table class="steps-table avoid-break">
         <thead>
@@ -1730,7 +1744,7 @@
           <tr>
             <td><span class="badge-callout">1</span></td>
             <td><span class="btn-name">Receive Code</span></td>
-            <td>Admin generates code via /settings/users &rarr; Staff Access</td>
+            <td>An admin or moderator generates the code via /settings/users &rarr; Staff Access</td>
             <td>Receive code formatted as STAFF-XXXX-YYYY via official institutional channel</td>
             <td><span style="color: #94a3b8; font-size: 9px">Email / SMS</span></td>
           </tr>
@@ -1844,7 +1858,7 @@
       </div>
       <div class="page-break" id="ss03"></div>
       <h2 class="section-title"><span class="section-num">03</span> Daily Authentication Portal & Password Masking</h2>
-      <span class="route-pill">Route: /login</span><span class="permission-badge permission-both">Admin + Staff</span>
+      <span class="route-pill">Route: /login</span><span class="permission-badge permission-both">All Roles</span>
       <p class="desc">
         Faculty members sign in daily via the authentication portal using their registered email and password.
       </p>
@@ -1915,8 +1929,7 @@
       <h2 class="section-title">
         <span class="section-num">04</span> Global Shell Controls: Topbar, Search & Notifications
       </h2>
-      <span class="route-pill">Route: Global Shell</span
-      ><span class="permission-badge permission-both">Admin + Staff</span>
+      <span class="route-pill">Route: Global Shell</span><span class="permission-badge permission-both">All Roles</span>
       <p class="desc">
         The persistent global shell provides navigation controls, rapid learner lookup, system notification feeds, and
         secure sign-out controls.
@@ -2120,8 +2133,7 @@
       </div>
       <div class="page-break" id="ss07"></div>
       <h2 class="section-title"><span class="section-num">07</span> Student Roster Management & Directory Filtering</h2>
-      <span class="route-pill">Route: /students</span
-      ><span class="permission-badge permission-both">Admin + Staff</span>
+      <span class="route-pill">Route: /students</span><span class="permission-badge permission-both">All Roles</span>
       <p class="desc">
         Explore, filter, and inspect learner records. Faculty can view rosters across all active tiers, search by
         multiple criteria, and switch between table and visual card views.
@@ -2192,7 +2204,7 @@
       <div class="page-break" id="ss08"></div>
       <h2 class="section-title"><span class="section-num">08</span> Student Enrollment & New Admission Form</h2>
       <span class="route-pill">Route: /students/new</span
-      ><span class="permission-badge permission-both">Admin + Staff</span>
+      ><span class="permission-badge permission-both">All Roles</span>
       <p class="desc">
         Faculty members authorized by administration can enroll incoming learners with academic course tier and contact
         information.
@@ -2286,7 +2298,7 @@
         <span class="section-num">09</span> Comprehensive Student Dossier & Academic History
       </h2>
       <span class="route-pill">Route: /students/[id]</span
-      ><span class="permission-badge permission-both">Admin + Staff</span>
+      ><span class="permission-badge permission-both">All Roles</span>
       <p class="desc">
         Complete 360-degree academic record for an individual learner. Displays personal demographics, attendance
         history calendar, evaluation results, and printable transcript view.
@@ -2356,8 +2368,7 @@
       </div>
       <div class="page-break" id="ss10"></div>
       <h2 class="section-title"><span class="section-num">10</span> Daily Attendance Session Picker & Date Controls</h2>
-      <span class="route-pill">Route: /attendance</span
-      ><span class="permission-badge permission-both">Admin + Staff</span>
+      <span class="route-pill">Route: /attendance</span><span class="permission-badge permission-both">All Roles</span>
       <p class="desc">
         Configure and target the specific batch and date session for attendance marking. Features one-click date
         navigation and historical audit records.
@@ -2435,7 +2446,7 @@
       <div class="page-break" id="ss11"></div>
       <h2 class="section-title"><span class="section-num">11</span> Live Daily Attendance Marking Sheet</h2>
       <span class="route-pill">Route: /attendance?courseId=...&amp;date=...</span
-      ><span class="permission-badge permission-both">Admin + Staff</span>
+      ><span class="permission-badge permission-both">All Roles</span>
       <p class="desc">
         The live roll-call worksheet with active batch roster loaded. Features one-click bulk marking shortcuts,
         individual student status toggles, and qualitative absence remarks.
@@ -2535,8 +2546,7 @@
       <h2 class="section-title">
         <span class="section-num">12</span> Assessments Studio Catalog & Evaluation Overview
       </h2>
-      <span class="route-pill">Route: /assessments</span
-      ><span class="permission-badge permission-both">Admin + Staff</span>
+      <span class="route-pill">Route: /assessments</span><span class="permission-badge permission-both">All Roles</span>
       <p class="desc">
         Manage and conduct examinations, quizzes, and project evaluations. Displays high-level examination KPIs, search
         filters, and action cards for every assessment.
@@ -2609,7 +2619,7 @@
         <span class="section-num">13</span> Creating a New Course Assessment & Google Quiz Setup
       </h2>
       <span class="route-pill">Route: /assessments (Create Tab)</span
-      ><span class="permission-badge permission-both">Admin + Staff</span>
+      ><span class="permission-badge permission-both">All Roles</span>
       <p class="desc">
         Create an evaluation for an assigned course. Link Google Forms quizzes or Google Sheets to automatically
         generate live student test links and QR projection codes.
@@ -2696,7 +2706,7 @@
         <span class="section-num">14</span> Google Forms & Sheets Response Import Synchronization
       </h2>
       <span class="route-pill">Route: Modal Component</span
-      ><span class="permission-badge permission-both">Admin + Staff</span>
+      ><span class="permission-badge permission-both">All Roles</span>
       <p class="desc">
         Synchronize test scores directly from Google Sheets or Google Forms response spreadsheets with automated column
         matching.
@@ -2746,7 +2756,7 @@
       <div class="page-break" id="ss15"></div>
       <h2 class="section-title"><span class="section-num">15</span> Instant Classroom Live QR Code Projection Modal</h2>
       <span class="route-pill">Route: Modal Component</span
-      ><span class="permission-badge permission-both">Admin + Staff</span>
+      ><span class="permission-badge permission-both">All Roles</span>
       <p class="desc">
         Instant full-screen projection of high-contrast QR codes directly onto classroom projectors for zero-friction
         student quiz access.
@@ -2803,7 +2813,7 @@
       <div class="page-break" id="ss16"></div>
       <h2 class="section-title"><span class="section-num">16</span> Inline Evaluation & Grading Studio Workflow</h2>
       <span class="route-pill">Route: /assessments (Grading Studio)</span
-      ><span class="permission-badge permission-both">Admin + Staff</span>
+      ><span class="permission-badge permission-both">All Roles</span>
       <p class="desc">
         Score student evaluations directly in the browser with inline grading cells, qualitative remarks, and real-time
         pass/fail metric calculations.
@@ -2941,8 +2951,7 @@
       </table>
       <div class="page-break" id="ss17"></div>
       <h2 class="section-title"><span class="section-num">17</span> Course Materials Repository Directory</h2>
-      <span class="route-pill">Route: /materials</span
-      ><span class="permission-badge permission-both">Admin + Staff</span>
+      <span class="route-pill">Route: /materials</span><span class="permission-badge permission-both">All Roles</span>
       <p class="desc">
         Browse courses to access learning resources, lecture slides, code repositories, and lab documentation.
       </p>
@@ -3000,7 +3009,7 @@
         <span class="section-num">18</span> Managing Program Materials & Presigned Cloud Downloads
       </h2>
       <span class="route-pill">Route: /courses/[id]/materials</span
-      ><span class="permission-badge permission-both">Admin + Staff</span>
+      ><span class="permission-badge permission-both">All Roles</span>
       <p class="desc">
         Inspect, download, and manage study materials uploaded to an assigned curriculum program with presigned cloud
         storage URLs.
@@ -3050,7 +3059,7 @@
       <div class="page-break" id="ss19"></div>
       <h2 class="section-title"><span class="section-num">19</span> Uploading Lesson Materials Modal</h2>
       <span class="route-pill">Route: Modal Component</span
-      ><span class="permission-badge permission-both">Admin + Staff</span>
+      ><span class="permission-badge permission-both">All Roles</span>
       <p class="desc">
         Upload slides, lab guides, and reference documents (up to 50 MB per file) with instant cloud streaming and MIME
         type verification.
@@ -3115,7 +3124,7 @@
       <h2 class="section-title">
         <span class="section-num">20</span> Academic Reports: Attendance Trends & Date Filters
       </h2>
-      <span class="route-pill">Route: /reports</span><span class="permission-badge permission-both">Admin + Staff</span>
+      <span class="route-pill">Route: /reports</span><span class="permission-badge permission-both">All Roles</span>
       <p class="desc">
         Analyze batch attendance compliance over customizable date ranges with interactive trend graphs and CSV exports.
       </p>
@@ -3173,7 +3182,7 @@
         <span class="section-num">21</span> Academic Reports: Examination Analytics & Score Rosters
       </h2>
       <span class="route-pill">Route: /reports (Assessments Tab)</span
-      ><span class="permission-badge permission-both">Admin + Staff</span>
+      ><span class="permission-badge permission-both">All Roles</span>
       <p class="desc">
         Review examination score averages, pass rates, and grade distribution across all completed tests and quizzes.
       </p>
@@ -3222,7 +3231,7 @@
       <div class="page-break" id="ss22"></div>
       <h2 class="section-title"><span class="section-num">22</span> Instructor Account & Personal Profile Settings</h2>
       <span class="route-pill">Route: /settings/user</span
-      ><span class="permission-badge permission-both">Admin + Staff</span>
+      ><span class="permission-badge permission-both">All Roles</span>
       <p class="desc">
         Update faculty display name, contact phone number, and teaching bio. Display name is stamped on grading
         transcripts.
@@ -3288,7 +3297,7 @@
         <span class="section-num">23</span> Custom Profile Metadata & Structured JSON Inspector
       </h2>
       <span class="route-pill">Route: /settings/user</span
-      ><span class="permission-badge permission-both">Admin + Staff</span>
+      ><span class="permission-badge permission-both">All Roles</span>
       <p class="desc">
         Manage dynamic custom key-value profile attributes and inspect the live structured JSON representation.
       </p>
@@ -3360,25 +3369,25 @@
             <td><code class="method-get">GET/POST</code></td>
             <td><code>/api/admin/audit</code></td>
             <td>N/A</td>
-            <td>Public or Session</td>
+            <td>Admin Only</td>
           </tr>
           <tr>
             <td><code class="method-get">GET/POST</code></td>
             <td><code>/api/admin/invite-codes</code></td>
             <td>invite_codes, profiles</td>
-            <td>Public or Session</td>
+            <td>Admin + Moderator (staff codes)</td>
           </tr>
           <tr>
             <td><code class="method-get">GET/POST</code></td>
             <td><code>/api/admin/users</code></td>
             <td>profiles, audit_log</td>
-            <td>Public or Session</td>
+            <td>Admin + Moderator (staff accounts)</td>
           </tr>
           <tr>
             <td><code class="method-get">GET/POST</code></td>
             <td><code>/api/admin/users/search</code></td>
             <td>profiles</td>
-            <td>Public or Session</td>
+            <td>Admin + Moderator</td>
           </tr>
           <tr>
             <td><code class="method-get">GET/POST</code></td>
@@ -3438,7 +3447,7 @@
             <td><code class="method-get">GET/POST</code></td>
             <td><code>/api/certificates</code></td>
             <td>profiles, students, certificates, verifiable_documents</td>
-            <td>Admin Only</td>
+            <td>Admin + Moderator (revoke: Admin)</td>
           </tr>
           <tr>
             <td><code class="method-get">GET/POST</code></td>
@@ -3456,7 +3465,7 @@
             <td><code class="method-get">GET/POST</code></td>
             <td><code>/api/course-trainers</code></td>
             <td>profiles, course_trainers</td>
-            <td>Admin Only</td>
+            <td>Admin + Moderator</td>
           </tr>
           <tr>
             <td><code class="method-get">GET/POST</code></td>
@@ -3468,7 +3477,7 @@
             <td><code class="method-get">GET/POST</code></td>
             <td><code>/api/gst</code></td>
             <td>profiles, gst_settings</td>
-            <td>Admin Only</td>
+            <td>Admin (Moderator: read)</td>
           </tr>
           <tr>
             <td><code class="method-get">GET/POST</code></td>
@@ -3480,7 +3489,7 @@
             <td><code class="method-get">GET/POST</code></td>
             <td><code>/api/invoices/[invoice]/download</code></td>
             <td>profiles, payments, verifiable_documents, students, gst_settings</td>
-            <td>Admin Only</td>
+            <td>Admin + Moderator</td>
           </tr>
           <tr>
             <td><code class="method-get">GET/POST</code></td>
@@ -3610,6 +3619,12 @@
           </tr>
         </tbody>
       </table>
+      <div class="callout-box callout-important">
+        <div class="callout-title">&#8505; Who manages your account</div>
+        Roles form a hierarchy: Admin &gt; Moderator &gt; Staff. Both administrators and moderators can approve your
+        sign-up, edit your profile details, reset your password, assign you to courses and disable your account.
+        Moderators work across every course; you see only the courses you are assigned to.
+      </div>
       <div class="page-break" id="ss26"></div>
       <h2 class="section-title">
         <span class="section-num">26</span> Faculty Keyboard Shortcuts &amp; Rapid Roll-Call Navigation
@@ -3705,6 +3720,13 @@
           <tr>
             <td><strong>Register ID</strong></td>
             <td>Permanent student registration number assigned during institutional admission.</td>
+          </tr>
+          <tr>
+            <td><strong>Moderator</strong></td>
+            <td>
+              Senior role between administrator and staff: runs daily operations on every course and manages staff
+              accounts.
+            </td>
           </tr>
           <tr>
             <td><strong>Attendance Watchlist</strong></td>

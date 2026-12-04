@@ -295,6 +295,10 @@
         background: #eff6ff;
         color: #2563eb;
       }
+      .permission-mod {
+        background: #f0fdfa;
+        color: #0f766e;
+      }
       .screenshot-box {
         margin: 12px 0;
         border: 1px solid var(--border-color);
@@ -1313,7 +1317,7 @@
             </div>
             <div class="meta-item"><strong>Software</strong><span>ThoorigAI Core v1.0.0 (Production)</span></div>
             <div class="meta-item">
-              <strong>Authorized Role</strong><span>Executive Administrator (role = admin)</span>
+              <strong>Authorized Roles</strong><span>Administrator (admin) &bull; Moderator (moderator), see 04.4</span>
             </div>
             <div class="meta-item">
               <strong>Verification</strong><span>E2E Playwright Audited &amp; DOM-Extracted Live UI</span>
@@ -1322,7 +1326,7 @@
         </div>
         <div class="cover-footer">
           <span>ThoorigAI Infotech LLP &bull; Confidential &amp; Proprietary</span
-          ><span>Document Ref: THOOR-ADM-OPS-2026-v4 &bull; October 2026</span>
+          ><span>Document Ref: THOOR-ADM-OPS-2026-v5 &bull; December 2026</span>
         </div>
       </div>
       <div class="page-break"></div>
@@ -1369,6 +1373,15 @@
               operational troubleshooting matrix.
             </td>
           </tr>
+          <tr>
+            <td><span class="btn-name">v3.0.0</span></td>
+            <td>December 2026</td>
+            <td>Executive Security &amp; Ops</td>
+            <td>
+              Added the Moderator role (Admin &gt; Moderator &gt; Staff): new section 04.4, role badges on every
+              section, a Moderator column in the permissions matrix, and MOD- invite codes.
+            </td>
+          </tr>
         </tbody>
       </table>
       <h2 class="section-title" style="margin-top: 18px">
@@ -1395,7 +1408,10 @@
             <td><span class="badge-callout">2</span> <strong>11:00 AM</strong></td>
             <td><span class="btn-name">Admissions &amp; Onboarding</span></td>
             <td><code>/settings/users</code></td>
-            <td>Approve pending staff signups &rarr; generate one-time invite codes (1h-7d TTL).</td>
+            <td>
+              Approve pending staff signups &rarr; generate one-time invite codes (1h-7d TTL). Moderators can do this
+              for staff accounts.
+            </td>
           </tr>
           <tr>
             <td><span class="badge-callout">3</span> <strong>02:00 PM</strong></td>
@@ -1437,99 +1453,99 @@
       </div>
       <div class="toc-section">
         <a href="#s04">04 &mdash; Users &amp; Roles Management</a><span class="toc-dots"></span
-        ><span class="toc-page" id="toc-pg-s04">Page 11</span>
+        ><span class="toc-page" id="toc-pg-s04">Page 10</span>
       </div>
       <div class="toc-section">
         <a href="#s05">05 &mdash; Students Directory</a><span class="toc-dots"></span
-        ><span class="toc-page" id="toc-pg-s05">Page 16</span>
+        ><span class="toc-page" id="toc-pg-s05">Page 14</span>
       </div>
       <div class="toc-section">
         <a href="#s06">06 &mdash; Invoices &amp; Billing Ledger</a><span class="toc-dots"></span
-        ><span class="toc-page" id="toc-pg-s06">Page 21</span>
+        ><span class="toc-page" id="toc-pg-s06">Page 16</span>
       </div>
       <div class="toc-section">
         <a href="#s07">07 &mdash; Courses &amp; Curriculum Management</a><span class="toc-dots"></span
-        ><span class="toc-page" id="toc-pg-s07">Page 17</span>
+        ><span class="toc-page" id="toc-pg-s07">Page 18</span>
       </div>
       <div class="toc-section">
         <a href="#s08">08 &mdash; Course Materials Repository</a><span class="toc-dots"></span
-        ><span class="toc-page" id="toc-pg-s08">Page 18</span>
+        ><span class="toc-page" id="toc-pg-s08">Page 19</span>
       </div>
       <div class="toc-section">
         <a href="#s09">09 &mdash; Daily Attendance Tracker</a><span class="toc-dots"></span
-        ><span class="toc-page" id="toc-pg-s09">Page 19</span>
+        ><span class="toc-page" id="toc-pg-s09">Page 20</span>
       </div>
       <div class="toc-section">
         <a href="#s10">10 &mdash; Assessments Studio</a><span class="toc-dots"></span
-        ><span class="toc-page" id="toc-pg-s10">Page 20</span>
+        ><span class="toc-page" id="toc-pg-s10">Page 21</span>
       </div>
       <div class="toc-section">
         <a href="#s11">11 &mdash; Certificates Registry &amp; Issuance</a><span class="toc-dots"></span
-        ><span class="toc-page" id="toc-pg-s11">Page 21</span>
+        ><span class="toc-page" id="toc-pg-s11">Page 22</span>
       </div>
       <div class="toc-section">
         <a href="#s12">12 &mdash; Reports &amp; Business Analytics</a><span class="toc-dots"></span
-        ><span class="toc-page" id="toc-pg-s12">Page 35</span>
+        ><span class="toc-page" id="toc-pg-s12">Page 24</span>
       </div>
       <div class="toc-section">
         <a href="#s13">13 &mdash; Audit Log Forensics</a><span class="toc-dots"></span
-        ><span class="toc-page" id="toc-pg-s13">Page 25</span>
+        ><span class="toc-page" id="toc-pg-s13">Page 26</span>
       </div>
       <div class="toc-section">
         <a href="#s14">14 &mdash; GST Compliance Settings</a><span class="toc-dots"></span
-        ><span class="toc-page" id="toc-pg-s14">Page 26</span>
+        ><span class="toc-page" id="toc-pg-s14">Page 27</span>
       </div>
       <div class="toc-section">
         <a href="#s15">15 &mdash; Brand Information Settings</a><span class="toc-dots"></span
-        ><span class="toc-page" id="toc-pg-s15">Page 27</span>
+        ><span class="toc-page" id="toc-pg-s15">Page 28</span>
       </div>
       <div class="toc-section">
         <a href="#s16">16 &mdash; Instructor Assignments</a><span class="toc-dots"></span
-        ><span class="toc-page" id="toc-pg-s16">Page 28</span>
+        ><span class="toc-page" id="toc-pg-s16">Page 29</span>
       </div>
       <div class="toc-section">
         <a href="#s17">17 &mdash; Course Categories</a><span class="toc-dots"></span
-        ><span class="toc-page" id="toc-pg-s17">Page 29</span>
+        ><span class="toc-page" id="toc-pg-s17">Page 30</span>
       </div>
       <div class="toc-section">
         <a href="#s18">18 &mdash; Skill Tags Management</a><span class="toc-dots"></span
-        ><span class="toc-page" id="toc-pg-s18">Page 30</span>
+        ><span class="toc-page" id="toc-pg-s18">Page 31</span>
       </div>
       <div class="toc-section">
         <a href="#s19">19 &mdash; Personal Account Settings</a><span class="toc-dots"></span
-        ><span class="toc-page" id="toc-pg-s19">Page 31</span>
+        ><span class="toc-page" id="toc-pg-s19">Page 32</span>
       </div>
       <div class="toc-section">
         <a href="#s20">20 &mdash; Public Certificate Verification Portal</a><span class="toc-dots"></span
-        ><span class="toc-page" id="toc-pg-s20">Page 22</span>
+        ><span class="toc-page" id="toc-pg-s20">Page 23</span>
       </div>
       <div class="toc-section">
         <a href="#s21">21 &mdash; Complete API Endpoint Reference</a><span class="toc-dots"></span
-        ><span class="toc-page" id="toc-pg-s21">Page 32</span>
+        ><span class="toc-page" id="toc-pg-s21">Page 33</span>
       </div>
       <div class="toc-section">
         <a href="#s22">22 &mdash; Role &amp; Permissions Authority Matrix</a><span class="toc-dots"></span
-        ><span class="toc-page" id="toc-pg-s22">Page 33</span>
+        ><span class="toc-page" id="toc-pg-s22">Page 34</span>
       </div>
       <div class="toc-section">
         <a href="#s23">23 &mdash; Keyboard Shortcuts &amp; Accessibility Guide</a><span class="toc-dots"></span
-        ><span class="toc-page" id="toc-pg-s23">Page 34</span>
+        ><span class="toc-page" id="toc-pg-s23">Page 35</span>
       </div>
       <div class="toc-section">
         <a href="#s24">24 &mdash; Disaster Recovery &amp; Offline Data Export SOP</a><span class="toc-dots"></span
-        ><span class="toc-page" id="toc-pg-s24">Page 35</span>
+        ><span class="toc-page" id="toc-pg-s24">Page 36</span>
       </div>
       <div class="toc-section">
         <a href="#s25">25 &mdash; System Requirements &amp; Browser Compatibility</a><span class="toc-dots"></span
-        ><span class="toc-page" id="toc-pg-s25">Page 36</span>
+        ><span class="toc-page" id="toc-pg-s25">Page 37</span>
       </div>
       <div class="toc-section">
         <a href="#s26">26 &mdash; Institutional Terminology &amp; Glossary</a><span class="toc-dots"></span
-        ><span class="toc-page" id="toc-pg-s26">Page 37</span>
+        ><span class="toc-page" id="toc-pg-s26">Page 38</span>
       </div>
       <div class="toc-section">
         <a href="#s27">27 &mdash; Operational Troubleshooting &amp; FAQ Matrix</a><span class="toc-dots"></span
-        ><span class="toc-page" id="toc-pg-s27">Page 38</span>
+        ><span class="toc-page" id="toc-pg-s27">Page 39</span>
       </div>
       <div class="page-break" id="s00"></div>
       <h2 class="section-title"><span class="section-num">00</span> System Architecture &amp; Complete Sitemap</h2>
@@ -1697,7 +1713,7 @@
           </div>
           <div class="sitemap-node-path">Identity &amp; Access Control</div>
           <ul>
-            <li>Active, pending, and staff user tabs</li>
+            <li>Pending, staff, moderator and admin user tabs</li>
             <li>Generate OTP single-use invite codes</li>
             <li>Approve self-registered pending users</li>
             <li>Edit user info &amp; revoke access</li>
@@ -1719,7 +1735,7 @@
       </div>
       <div class="page-break" id="s01"></div>
       <h2 class="section-title"><span class="section-num">01</span> System Authentication & Administrator Login</h2>
-      <span class="route-pill">Route: /login</span><span class="permission-badge permission-both">Admin + Staff</span>
+      <span class="route-pill">Route: /login</span><span class="permission-badge permission-both">All Roles</span>
       <p class="desc">Secure authentication gateway for administrators. Sets encrypted HttpOnly session cookies.</p>
       <div class="op-unit avoid-break">
         <div class="screenshot-box avoid-break">
@@ -1786,7 +1802,7 @@
       </div>
       <div class="page-break" id="s03"></div>
       <h2 class="section-title"><span class="section-num">03</span> Executive Dashboard & Financial Overview</h2>
-      <span class="route-pill">Route: /</span><span class="permission-badge permission-admin">Admin Only</span>
+      <span class="route-pill">Route: /</span><span class="permission-badge permission-mod">Admin + Moderator</span>
       <p class="desc">
         Real-time financial command center showing aggregated collections, course mix, and quick action docks.
       </p>
@@ -1869,7 +1885,7 @@
       </div>
       <div class="page-break" id="s03"></div>
       <h2 class="section-title"><span class="section-num">03.2</span> Executive Dashboard & Academic Operations Tab</h2>
-      <span class="route-pill">Route: /</span><span class="permission-badge permission-admin">Admin Only</span>
+      <span class="route-pill">Route: /</span><span class="permission-badge permission-mod">Admin + Moderator</span>
       <p class="desc">
         Academic health overview tracking total active learners and institutional daily attendance rates.
       </p>
@@ -1926,8 +1942,7 @@
       <h2 class="section-title">
         <span class="section-num">02</span> Top Navigation Bar, Global Search & Notifications
       </h2>
-      <span class="route-pill">Route: Global Shell</span
-      ><span class="permission-badge permission-both">Admin + Staff</span>
+      <span class="route-pill">Route: Global Shell</span><span class="permission-badge permission-both">All Roles</span>
       <p class="desc">
         Persistent header controls with sidebar rail toggle, live student quick-search, and notifications drawer.
       </p>
@@ -2006,7 +2021,7 @@
       <div class="page-break" id="s04"></div>
       <h2 class="section-title"><span class="section-num">04.1</span> Users & Roles Management Directory</h2>
       <span class="route-pill">Route: /settings/users</span
-      ><span class="permission-badge permission-admin">Admin Only</span>
+      ><span class="permission-badge permission-mod">Admin + Moderator (staff accounts)</span>
       <p class="desc">
         Manage system users across roles, review pending approvals, and inspect disposable invite tokens.
       </p>
@@ -2057,6 +2072,16 @@
               <td><span style="color: #94a3b8; font-size: 9px">UI State</span></td>
             </tr>
             <tr>
+              <td><span class="badge-callout">3a</span></td>
+              <td><span class="btn-name">Staff / Moderators / Admins Tabs</span></td>
+              <td>Click a role tab</td>
+              <td>
+                Lists only that role. Moderators see every account but can change only staff and pending ones: the role
+                menu and actions are hidden on admin and moderator rows.
+              </td>
+              <td><span style="color: #94a3b8; font-size: 9px">UI State</span></td>
+            </tr>
+            <tr>
               <td><span class="badge-callout">4</span></td>
               <td><span class="btn-name">One-Time Invite Codes Ledger Tab</span></td>
               <td>Click "One-Time Invite Codes" tab</td>
@@ -2078,7 +2103,7 @@
       <div class="page-break" id="s04"></div>
       <h2 class="section-title"><span class="section-num">04.2</span> Generate Single-Use OTP Invite Code Modal</h2>
       <span class="route-pill">Route: Modal Component</span
-      ><span class="permission-badge permission-admin">Admin Only</span>
+      ><span class="permission-badge permission-mod">Admin + Moderator (staff codes)</span>
       <p class="desc">
         Create cryptographically secure one-time invite codes with role locks and time-to-live expiration.
       </p>
@@ -2117,8 +2142,15 @@
             <tr>
               <td><span class="badge-callout">2</span></td>
               <td><span class="btn-name">Admin Access Role Selector</span></td>
-              <td>Select "Admin Access" radio button</td>
-              <td>Generates token with ADM- prefix authorized for executive administrative features</td>
+              <td>Select "Admin Access" radio button (admins only)</td>
+              <td>Generates token with ADMIN- prefix authorized for executive administrative features</td>
+              <td><span style="color: #94a3b8; font-size: 9px">UI State</span></td>
+            </tr>
+            <tr>
+              <td><span class="badge-callout">2a</span></td>
+              <td><span class="btn-name">Moderator Access Role Selector</span></td>
+              <td>Select "Moderator Access" radio button (admins only)</td>
+              <td>Generates token with MOD- prefix: the account becomes a moderator on sign-up (see 04.4)</td>
               <td><span style="color: #94a3b8; font-size: 9px">UI State</span></td>
             </tr>
             <tr>
@@ -2146,6 +2178,11 @@
             </tr>
           </tbody>
         </table>
+      </div>
+      <div class="callout-box callout-important">
+        <div class="callout-title">&#8505; Moderators create staff codes only</div>
+        A moderator's modal offers Staff Access only, and their One-Time Invite Codes tab lists staff codes only: an
+        unused admin or moderator code would let anyone holding it sign up with that role.
       </div>
       <div class="diagram-wrapper avoid-break">
         <div class="diagram-header">
@@ -2176,7 +2213,7 @@
       <div class="page-break" id="s04"></div>
       <h2 class="section-title"><span class="section-num">04.3</span> Edit User Info & Access Revocation Modal</h2>
       <span class="route-pill">Route: Modal Component</span
-      ><span class="permission-badge permission-admin">Admin Only</span>
+      ><span class="permission-badge permission-mod">Admin + Moderator (staff accounts)</span>
       <p class="desc">
         Modify user profile attributes or immediately terminate active sessions via danger zone access revocation.
       </p>
@@ -2243,10 +2280,128 @@
           </tbody>
         </table>
       </div>
+      <div class="callout-box callout-warning">
+        <div class="callout-title">&#9888; Moderators manage staff and pending accounts only</div>
+        On admin and moderator rows, a moderator sees no Settings &amp; Info, Reset password or Revoke Access controls.
+        Remove permanently is for admins only.
+      </div>
+      <div class="page-break" id="s04-moderators"></div>
+      <h2 class="section-title"><span class="section-num">04.4</span> Moderator Role: Delegated Daily Operations</h2>
+      <span class="route-pill">Route: /settings/users</span
+      ><span class="permission-badge permission-admin">Admin Only (to assign)</span>
+      <p class="desc">
+        Roles form a hierarchy: Admin &gt; Moderator &gt; Staff. A moderator runs the academy day to day across every
+        course, without the powers that delete records, undo money or change who is an administrator.
+      </p>
+      <table class="steps-table avoid-break">
+        <thead>
+          <tr>
+            <th style="width: 22%">Area</th>
+            <th style="width: 39%">A moderator can</th>
+            <th style="width: 39%">Admins only</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Courses seen</strong></td>
+            <td>Every course, without a trainer assignment</td>
+            <td>&mdash;</td>
+          </tr>
+          <tr>
+            <td><strong>Students</strong></td>
+            <td>View, admit and edit students</td>
+            <td>Delete a student</td>
+          </tr>
+          <tr>
+            <td><strong>Invoices &amp; payments</strong></td>
+            <td>View invoices, record payments, download receipts</td>
+            <td>Cancel a payment, change a course fee</td>
+          </tr>
+          <tr>
+            <td><strong>Courses</strong></td>
+            <td>Create and edit courses</td>
+            <td>Delete a course</td>
+          </tr>
+          <tr>
+            <td><strong>Certificates</strong></td>
+            <td>Issue certificates</td>
+            <td>Revoke a certificate</td>
+          </tr>
+          <tr>
+            <td><strong>Classroom</strong></td>
+            <td>Attendance, assessments and grading, course materials</td>
+            <td>&mdash;</td>
+          </tr>
+          <tr>
+            <td><strong>Dashboard &amp; reports</strong></td>
+            <td>Executive dashboard, financial and academic reports, CSV export</td>
+            <td>&mdash;</td>
+          </tr>
+          <tr>
+            <td><strong>Settings</strong></td>
+            <td>Instructor assignments, course categories, skill tags; view GST</td>
+            <td>Change GST, brand settings, audit log</td>
+          </tr>
+          <tr>
+            <td><strong>Accounts</strong></td>
+            <td>
+              Staff and pending accounts: approve sign-ups as staff, create staff logins and STAFF- codes, edit, reset
+              passwords, disable
+            </td>
+            <td>Admin and moderator accounts, granting either role, removing a user permanently</td>
+          </tr>
+        </tbody>
+      </table>
+      <table class="steps-table avoid-break">
+        <thead>
+          <tr>
+            <th style="width: 7%">Step</th>
+            <th style="width: 23%">Control / Action</th>
+            <th style="width: 33%">How to Use / Details</th>
+            <th style="width: 25%">System Outcome</th>
+            <th style="width: 12%">API / Route</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="badge-callout">1</span></td>
+            <td><span class="btn-name">Make an existing user a moderator</span></td>
+            <td>In the user's row, choose "Moderator" in the role menu, then save</td>
+            <td>Role changes at once; the change is written to the audit log</td>
+            <td>
+              <code class="method-get" style="font-size: 8.5px; padding: 1px 4px">PATCH /api/admin/users</code>
+            </td>
+          </tr>
+          <tr>
+            <td><span class="badge-callout">2</span></td>
+            <td><span class="btn-name">Invite a new moderator</span></td>
+            <td>Generate Invite Code &rarr; "Moderator Access" (see 04.2)</td>
+            <td>MOD- code; the person signs up at /signup and starts as a moderator</td>
+            <td>
+              <code class="method-get" style="font-size: 8.5px; padding: 1px 4px">POST /api/admin/invite-codes</code>
+            </td>
+          </tr>
+          <tr>
+            <td><span class="badge-callout">3</span></td>
+            <td><span class="btn-name">Take the role back</span></td>
+            <td>Choose "Staff" or "Pending" in the role menu, or Disable User</td>
+            <td>Moderator powers end on the user's next page load</td>
+            <td>
+              <code class="method-get" style="font-size: 8.5px; padding: 1px 4px">PATCH /api/admin/users</code>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="callout-box callout-important">
+        <div class="callout-title">&#8505; Safeguards</div>
+        Nobody can change their own role. The last active admin cannot be demoted or disabled. A moderator who tries an
+        admin-only action gets &ldquo;You are not allowed&rdquo; (HTTP 403); the database refuses it too, so the rule
+        holds even outside the app.
+      </div>
       <div class="page-break" id="s05"></div>
       <h2 class="section-title"><span class="section-num">05.1</span> Students Directory & Admission Roster</h2>
       <span class="route-pill">Route: /students</span
-      ><span class="permission-badge permission-both">Admin + Staff</span>
+      ><span class="permission-badge permission-both">All Roles (delete: Admin)</span>
       <p class="desc">
         Explore registered learners across curriculum tiers, search by multiple criteria, and switch presentation views.
       </p>
@@ -2316,7 +2471,7 @@
       <div class="page-break" id="s05"></div>
       <h2 class="section-title"><span class="section-num">05.2</span> New Student Admission & Enrollment Modal</h2>
       <span class="route-pill">Route: /students/new</span
-      ><span class="permission-badge permission-both">Admin + Staff</span>
+      ><span class="permission-badge permission-both">All Roles</span>
       <p class="desc">
         Multi-step admission form capturing personal demographics, enrolled course program, and tuition fee schedules.
       </p>
@@ -2406,7 +2561,8 @@
       </div>
       <div class="page-break" id="s06"></div>
       <h2 class="section-title"><span class="section-num">06.1</span> Invoices & Tax-Compliant Billing Ledger</h2>
-      <span class="route-pill">Route: /invoices</span><span class="permission-badge permission-admin">Admin Only</span>
+      <span class="route-pill">Route: /invoices</span
+      ><span class="permission-badge permission-mod">Admin + Moderator (cancel: Admin)</span>
       <p class="desc">
         Tax-compliant GST billing ledger with automated CGST/SGST tax split and PDF receipt generation.
       </p>
@@ -2500,7 +2656,7 @@
       <div class="page-break" id="s06"></div>
       <h2 class="section-title"><span class="section-num">06.2</span> Record Payment Receipt Modal</h2>
       <span class="route-pill">Route: Modal Component</span
-      ><span class="permission-badge permission-admin">Admin Only</span>
+      ><span class="permission-badge permission-mod">Admin + Moderator</span>
       <p class="desc">
         Record incoming student tuition fee payments via UPI, Net Banking, Card, or Cash with UTR tracking.
       </p>
@@ -2569,7 +2725,8 @@
       </div>
       <div class="page-break" id="s07"></div>
       <h2 class="section-title"><span class="section-num">07</span> Courses & Curriculum Catalog Management</h2>
-      <span class="route-pill">Route: /courses</span><span class="permission-badge permission-admin">Admin Only</span>
+      <span class="route-pill">Route: /courses</span
+      ><span class="permission-badge permission-mod">Admin + Moderator (delete: Admin)</span>
       <p class="desc">Manage academic courses, tuition fees, duration schedules, and assigned pedagogical faculty.</p>
       <div class="op-unit avoid-break">
         <div class="screenshot-box avoid-break">
@@ -2622,8 +2779,7 @@
       </div>
       <div class="page-break" id="s08"></div>
       <h2 class="section-title"><span class="section-num">08</span> Course Materials Cloud Repository</h2>
-      <span class="route-pill">Route: /materials</span
-      ><span class="permission-badge permission-both">Admin + Staff</span>
+      <span class="route-pill">Route: /materials</span><span class="permission-badge permission-both">All Roles</span>
       <p class="desc">
         Encrypted cloud document repository for syllabus slides, lab manuals, and code starter archives.
       </p>
@@ -2678,8 +2834,7 @@
       </div>
       <div class="page-break" id="s09"></div>
       <h2 class="section-title"><span class="section-num">09</span> Daily Cohort Attendance Hub & Roll-Call</h2>
-      <span class="route-pill">Route: /attendance</span
-      ><span class="permission-badge permission-both">Admin + Staff</span>
+      <span class="route-pill">Route: /attendance</span><span class="permission-badge permission-both">All Roles</span>
       <p class="desc">
         Cohort attendance marking with bulk Present/Absent shortcuts, session date navigation, and audit logs.
       </p>
@@ -2755,8 +2910,7 @@
       </div>
       <div class="page-break" id="s10"></div>
       <h2 class="section-title"><span class="section-num">10</span> Assessments Studio & Examination Catalog</h2>
-      <span class="route-pill">Route: /assessments</span
-      ><span class="permission-badge permission-both">Admin + Staff</span>
+      <span class="route-pill">Route: /assessments</span><span class="permission-badge permission-both">All Roles</span>
       <p class="desc">
         Manage examinations, quizzes, and capstones with Google Forms linking and classroom QR projection.
       </p>
@@ -2819,7 +2973,7 @@
       <div class="page-break" id="s11"></div>
       <h2 class="section-title"><span class="section-num">11</span> Certificates Registry & Credential Issuance</h2>
       <span class="route-pill">Route: /certificates</span
-      ><span class="permission-badge permission-admin">Admin Only</span>
+      ><span class="permission-badge permission-mod">Admin + Moderator (revoke: Admin)</span>
       <p class="desc">
         Issue tamper-proof graduation certificates with cryptographic verification hashes and public QR links.
       </p>
@@ -2874,8 +3028,7 @@
       </div>
       <div class="page-break" id="s20"></div>
       <h2 class="section-title"><span class="section-num">20</span> Public Certificate Verification Portal</h2>
-      <span class="route-pill">Route: /verify/[code]</span
-      ><span class="permission-badge permission-both">Admin + Staff</span>
+      <span class="route-pill">Route: /verify/[code]</span><span class="permission-badge permission-both">Public</span>
       <p class="desc">
         Public credential page, no sign-in needed. Students share this link on resumes and LinkedIn; it shows the
         holder's full name and course, and lets them add the certificate to their LinkedIn profile. Invoices have the
@@ -2952,7 +3105,8 @@
       </div>
       <div class="page-break" id="s12"></div>
       <h2 class="section-title"><span class="section-num">12.1</span> Business Reports & Financial Intelligence</h2>
-      <span class="route-pill">Route: /reports</span><span class="permission-badge permission-admin">Admin Only</span>
+      <span class="route-pill">Route: /reports</span
+      ><span class="permission-badge permission-mod">Admin + Moderator</span>
       <p class="desc">
         Comprehensive financial reporting showing gross fee collections, pending receivables, and batch margins.
       </p>
@@ -3009,7 +3163,7 @@
       <h2 class="section-title">
         <span class="section-num">12.2</span> Business Reports & Academic Performance Analytics
       </h2>
-      <span class="route-pill">Route: /reports</span><span class="permission-badge permission-both">Admin + Staff</span>
+      <span class="route-pill">Route: /reports</span><span class="permission-badge permission-both">All Roles</span>
       <p class="desc">Cohort attendance trend graphs and at-risk student rosters for retention monitoring.</p>
       <div class="op-unit avoid-break">
         <div class="screenshot-box avoid-break">
@@ -3118,7 +3272,7 @@
       <div class="page-break" id="s14"></div>
       <h2 class="section-title"><span class="section-num">14</span> GST Compliance & Taxation Configuration</h2>
       <span class="route-pill">Route: /settings/gst</span
-      ><span class="permission-badge permission-admin">Admin Only</span>
+      ><span class="permission-badge permission-admin">Admin Only (Moderator: view)</span>
       <p class="desc">Configure institutional GSTIN number and tax split percentages for state tax compliance.</p>
       <div class="op-unit avoid-break">
         <div class="screenshot-box avoid-break">
@@ -3228,7 +3382,7 @@
       <div class="page-break" id="s16"></div>
       <h2 class="section-title"><span class="section-num">16</span> Instructor Assignments & Pedagogical Faculty</h2>
       <span class="route-pill">Route: /settings/trainers</span
-      ><span class="permission-badge permission-admin">Admin Only</span>
+      ><span class="permission-badge permission-mod">Admin + Moderator</span>
       <p class="desc">Assign faculty trainers to active course syllabi and manage teaching responsibilities.</p>
       <div class="op-unit avoid-break">
         <div class="screenshot-box avoid-break">
@@ -3275,7 +3429,7 @@
       <div class="page-break" id="s17"></div>
       <h2 class="section-title"><span class="section-num">17</span> Course Categories & Tier Architecture</h2>
       <span class="route-pill">Route: /settings/course-categories</span
-      ><span class="permission-badge permission-admin">Admin Only</span>
+      ><span class="permission-badge permission-mod">Admin + Moderator</span>
       <p class="desc">
         Configure curriculum categories (Elite, Essential, Internship) with default duration parameters.
       </p>
@@ -3324,7 +3478,7 @@
       <div class="page-break" id="s18"></div>
       <h2 class="section-title"><span class="section-num">18</span> Skill Tags Catalog Management</h2>
       <span class="route-pill">Route: /settings/skills</span
-      ><span class="permission-badge permission-admin">Admin Only</span>
+      ><span class="permission-badge permission-mod">Admin + Moderator</span>
       <p class="desc">
         Maintain taxonomy of technology skill tags (e.g. React, PostgreSQL, Docker) printed on certificates.
       </p>
@@ -3373,7 +3527,7 @@
       <div class="page-break" id="s19"></div>
       <h2 class="section-title"><span class="section-num">19</span> Personal Administrator Account Settings</h2>
       <span class="route-pill">Route: /settings/user</span
-      ><span class="permission-badge permission-both">Admin + Staff</span>
+      ><span class="permission-badge permission-both">All Roles</span>
       <p class="desc">
         Configure personal administrator profile, emergency contact number, and custom JSON attributes.
       </p>
@@ -3452,25 +3606,25 @@
             <td><code class="method-get">GET/POST</code></td>
             <td><code>/api/admin/audit</code></td>
             <td>N/A</td>
-            <td>Public or Session</td>
+            <td>Admin Only</td>
           </tr>
           <tr>
             <td><code class="method-get">GET/POST</code></td>
             <td><code>/api/admin/invite-codes</code></td>
             <td>invite_codes, profiles</td>
-            <td>Public or Session</td>
+            <td>Admin + Moderator (staff codes)</td>
           </tr>
           <tr>
             <td><code class="method-get">GET/POST</code></td>
             <td><code>/api/admin/users</code></td>
             <td>profiles, audit_log</td>
-            <td>Public or Session</td>
+            <td>Admin + Moderator (staff accounts)</td>
           </tr>
           <tr>
             <td><code class="method-get">GET/POST</code></td>
             <td><code>/api/admin/users/search</code></td>
             <td>profiles</td>
-            <td>Public or Session</td>
+            <td>Admin + Moderator</td>
           </tr>
           <tr>
             <td><code class="method-get">GET/POST</code></td>
@@ -3530,7 +3684,7 @@
             <td><code class="method-get">GET/POST</code></td>
             <td><code>/api/certificates</code></td>
             <td>profiles, students, certificates, verifiable_documents</td>
-            <td>Admin Only</td>
+            <td>Admin + Moderator (revoke: Admin)</td>
           </tr>
           <tr>
             <td><code class="method-get">GET/POST</code></td>
@@ -3548,7 +3702,7 @@
             <td><code class="method-get">GET/POST</code></td>
             <td><code>/api/course-trainers</code></td>
             <td>profiles, course_trainers</td>
-            <td>Admin Only</td>
+            <td>Admin + Moderator</td>
           </tr>
           <tr>
             <td><code class="method-get">GET/POST</code></td>
@@ -3560,7 +3714,7 @@
             <td><code class="method-get">GET/POST</code></td>
             <td><code>/api/gst</code></td>
             <td>profiles, gst_settings</td>
-            <td>Admin Only</td>
+            <td>Admin (Moderator: read)</td>
           </tr>
           <tr>
             <td><code class="method-get">GET/POST</code></td>
@@ -3572,7 +3726,7 @@
             <td><code class="method-get">GET/POST</code></td>
             <td><code>/api/invoices/[invoice]/download</code></td>
             <td>profiles, payments, verifiable_documents, students, gst_settings</td>
-            <td>Admin Only</td>
+            <td>Admin + Moderator</td>
           </tr>
           <tr>
             <td><code class="method-get">GET/POST</code></td>
@@ -3639,60 +3793,71 @@
       <div class="page-break" id="s22"></div>
       <h2 class="section-title"><span class="section-num">22</span> Role &amp; Permissions Authority Matrix</h2>
       <p class="desc">
-        Institutional authorization boundaries enforced at Next.js proxy middleware and Supabase Row Level Security.
+        Institutional authorization boundaries (Admin &gt; Moderator &gt; Staff) enforced by the API and by Supabase Row
+        Level Security.
       </p>
       <table class="steps-table avoid-break">
         <thead>
           <tr>
-            <th style="width: 25%">System Resource</th>
-            <th style="width: 35%">Executive Administrator (admin)</th>
-            <th style="width: 40%">Staff Instructor (staff)</th>
+            <th style="width: 19%">System Resource</th>
+            <th style="width: 27%">Executive Administrator (admin)</th>
+            <th style="width: 27%">Moderator (moderator)</th>
+            <th style="width: 27%">Staff Instructor (staff)</th>
           </tr>
         </thead>
         <tbody>
           <tr>
             <td><strong>Executive Dashboard</strong></td>
             <td>Full Financial &amp; Academic Access</td>
+            <td>Full Financial &amp; Academic Access</td>
             <td>Classroom Dashboard Only</td>
           </tr>
           <tr>
             <td><strong>Students &amp; Admissions</strong></td>
             <td>Full Read / Write / Delete / Export</td>
+            <td>Read / Create / Edit (no delete)</td>
             <td>Read / Create Admission / Dossier View</td>
           </tr>
           <tr>
             <td><strong>Billing &amp; Invoices</strong></td>
             <td>Full GST Invoicing, Payments &amp; Refunds</td>
+            <td>View &amp; Record Payments (no cancel, no fee change)</td>
             <td>Blocked (HTTP 403 / Redirected)</td>
           </tr>
           <tr>
             <td><strong>Attendance Roll-Call</strong></td>
             <td>All Batches Read / Write / Audit Logs</td>
+            <td>All Batches Read / Write</td>
             <td>Assigned Batches Read / Write</td>
           </tr>
           <tr>
             <td><strong>Assessments Studio</strong></td>
             <td>Full Creation, QR &amp; Grade Overrides</td>
+            <td>Full Creation, QR &amp; Grading</td>
             <td>Create, QR Projection &amp; Inline Grading</td>
           </tr>
           <tr>
             <td><strong>Course Materials</strong></td>
             <td>Upload, Download &amp; Asset Management</td>
             <td>Upload, Download &amp; Delete</td>
+            <td>Upload, Download &amp; Delete</td>
           </tr>
           <tr>
             <td><strong>Certificates Registry</strong></td>
             <td>Generate, Sign, Revoke &amp; Verify</td>
+            <td>Issue &amp; Verify (no revoke)</td>
             <td>Blocked from Issuance (/verify public)</td>
           </tr>
           <tr>
             <td><strong>Audit Forensics</strong></td>
             <td>Full Chronological Append Log View</td>
             <td>Blocked (HTTP 403 / Redirected)</td>
+            <td>Blocked (HTTP 403 / Redirected)</td>
           </tr>
           <tr>
             <td><strong>System Settings</strong></td>
             <td>Users, GST, Brand, Trainers, Categories</td>
+            <td>Staff Accounts, Trainers, Categories, Skills; GST view</td>
             <td>Personal Account Profile Only (/settings/user)</td>
           </tr>
         </tbody>
@@ -3821,6 +3986,13 @@
             </td>
           </tr>
           <tr>
+            <td><strong>Moderator</strong></td>
+            <td>
+              Role between admin and staff: runs daily operations on every course and manages staff accounts, but cannot
+              delete, cancel payments, revoke certificates or manage admins (section 04.4).
+            </td>
+          </tr>
+          <tr>
             <td><strong>Correlation ID</strong></td>
             <td>
               Unique UUID tagged in x-request-id headers to trace client operations through server actions and audit
@@ -3866,7 +4038,10 @@
           <tr>
             <td><strong>HTTP 403 Forbidden Redirect</strong></td>
             <td>Logged-in account role lacks permissions for the target module.</td>
-            <td>Check role in /settings/users. Sensitive billing/audit modules require admin role.</td>
+            <td>
+              Check role in /settings/users. Deleting, cancelling, revoking, audit, GST changes and brand require the
+              admin role; moderators see the rest (04.4).
+            </td>
           </tr>
           <tr>
             <td><strong>Invoice Generation Blocked</strong></td>
