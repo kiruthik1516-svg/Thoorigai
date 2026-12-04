@@ -4,12 +4,14 @@ import { rateLimit } from '@/lib/security/rate-limit'
 import { logProductEvent } from '@/lib/logger'
 import { rateLimitedPageHtml } from '@/lib/verification/rate-limited-page'
 
-function securityHeaders(response: NextResponse, csp: string, requestId: string) {
+function securityHeaders(response: NextResponse, csp: string, requestId: string, path: string) {
   response.headers.set('Content-Security-Policy', csp)
   response.headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload')
   response.headers.set('X-Content-Type-Options', 'nosniff')
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
-  response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
+  // The camera is allowed on one page only: /verify, where a visitor can scan a certificate's or invoice's QR code.
+  const camera = path === '/verify' ? 'camera=(self)' : 'camera=()'
+  response.headers.set('Permissions-Policy', `${camera}, microphone=(), geolocation=()`)
   response.headers.set('Cross-Origin-Opener-Policy', 'same-origin')
   response.headers.set('Cross-Origin-Resource-Policy', 'same-origin')
   response.headers.set('X-Frame-Options', 'DENY')
@@ -64,7 +66,7 @@ export async function proxy(request: NextRequest) {
               'x-request-id': requestId,
             },
           })
-          return securityHeaders(page, csp, requestId)
+          return securityHeaders(page, csp, requestId, path)
         }
         const response = NextResponse.json(
           { error: 'Too many requests.' },
@@ -73,7 +75,7 @@ export async function proxy(request: NextRequest) {
             headers: { 'Retry-After': String(result.retryAfterSeconds), 'x-request-id': requestId },
           },
         )
-        return securityHeaders(response, csp, requestId)
+        return securityHeaders(response, csp, requestId, path)
       }
     } catch {
       const response = NextResponse.json(
@@ -83,15 +85,15 @@ export async function proxy(request: NextRequest) {
           headers: { 'x-request-id': requestId },
         },
       )
-      return securityHeaders(response, csp, requestId)
+      return securityHeaders(response, csp, requestId, path)
     }
   }
   if (path === '/api/health' || path === '/api/ready') {
     const response = NextResponse.next({ request: { headers: request.headers } })
-    return securityHeaders(response, csp, requestId)
+    return securityHeaders(response, csp, requestId, path)
   }
   const response = await updateSession(request)
-  return securityHeaders(response, csp, requestId)
+  return securityHeaders(response, csp, requestId, path)
 }
 
 function clientIp(request: NextRequest) {

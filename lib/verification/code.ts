@@ -26,3 +26,13 @@ export function codeFromInput(input: string): string | null {
   const fromLink = /\/verify\/([^/?#\s]+)/.exec(text)
   return parseVerificationCode(fromLink?.[1] ?? text)
 }
+
+/**
+ * The code in a scanned QR code, or null. Stricter than typed input: our certificates and invoices encode a whole
+ * verify link, so a QR code that is not one (a payment QR, a website) is rejected rather than treated as a code.
+ * The host is not checked: only the code is used, always against this site.
+ */
+export function codeFromScan(text: string): string | null {
+  const fromLink = /\/verify\/([^/?#\s]+)/.exec(text.trim())
+  return fromLink ? parseVerificationCode(fromLink[1]) : null
+}

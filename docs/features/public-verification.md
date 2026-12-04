@@ -4,10 +4,20 @@ Every certificate and invoice gets a random verification code when it is issued.
 
 ## Pages
 
-| Route            | What it shows                                                                                                                       |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `/verify`        | A form for checking a credential. It accepts a code or a pasted verify link. `/verify?code=<code>` redirects to `/verify/<code>`.   |
-| `/verify/<code>` | The credential page for a valid code. An invalid code shows "We couldn't verify this credential" with the form to try another code. |
+| Route            | What it shows                                                                                                                                                               |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/verify`        | A QR scanner for the code printed on a certificate or invoice, with "Type the code instead" for a code or pasted link. `/verify?code=<code>` redirects to `/verify/<code>`. |
+| `/verify/<code>` | The credential page for a valid code. An invalid code shows "We couldn't verify this credential" with the form to try another code.                                         |
+
+### Scanning a QR code
+
+`/verify` opens with a scanner (`app/verify/QrScanner.tsx`):
+
+- **Camera:** starts only when the visitor taps **Scan QR code**, using the back camera on phones. It stops as soon as a code is found, on **Stop camera**, or when the visitor leaves the page.
+- **Decoding:** happens on the device; the image is never uploaded. It uses the browser's built-in reader where there is one (Chrome on Android, Edge). Elsewhere, such as Safari, it loads jsQR, but only once the camera is started.
+- **What counts:** a QR code is accepted only if it holds a verify link (`codeFromScan` in `lib/verification/code.ts`). Only the code is used, always against this site, so a link to another host cannot send the visitor elsewhere. Any other QR code, such as a payment QR, gets "That QR code is not a credential link" and scanning continues.
+- **When the camera is unavailable** (blocked, missing, or in use by another app), the page says so and points to **Type the code instead**. That folded form also serves desktops and screen readers, and works without JavaScript. It opens by itself after a typed code is rejected.
+- **Permissions:** the proxy sends `Permissions-Policy: camera=(self)` on `/verify` only. Every other page keeps `camera=()`.
 
 ### Valid certificate
 
@@ -25,7 +35,7 @@ Every certificate and invoice gets a random verification code when it is issued.
 
 - **Verified invoice** banner naming the issuer, followed by the invoice number as the heading.
 - Details: billed to, course, invoice date, issued by, and amount paid including GST.
-- Share, Copy link and Print actions, and the About the issuer card. Invoices have no LinkedIn profile button.
+- Copy link and Print actions, and the About the issuer card. There are no LinkedIn buttons: an invoice shows what someone paid, and is not something to post.
 
 A verifier can compare the amount with the PDF they were given, so an edited invoice amount does not pass as genuine.
 
@@ -96,7 +106,7 @@ Checked with Lighthouse (mobile, simulated throttling) on a local production bui
   - `lib/verification/rate-limited-page.test.ts` covers the 429 page.
 - **Database tests:** `supabase/tests/public_verify_credential.test.sql` checks the returned fields and that revoked, cancelled and unknown codes return identical rows.
 - **End-to-end:** the Playwright API spec (`tests/api.spec.ts`) issues a certificate and checks that its public page shows the course, "Verified certificate", the full name and the LinkedIn button.
-- **Credential pages, end to end:** `tests/credential-pages.spec.ts` issues a certificate and an invoice, then checks each page as an anonymous visitor: the certificate with both signatories and its QR, the details and share links, the phone layout at 360 px, printing (the certificate alone on one A4 page), the share image, and an axe WCAG 2.2 AA scan. It then revokes the certificate and cancels the invoice and checks both stop verifying straight away, which also proves the cache is cleared. Unknown and malformed codes and the verify form (a pasted link, a bad entry) are covered too. The unavailable state needs the database down, so it stays in the unit tests.
+- **Credential pages, end to end:** `tests/credential-pages.spec.ts` issues a certificate and an invoice, then checks each page as an anonymous visitor: the certificate with both signatories and its QR, the details and share links, the phone layout at 360 px, printing (the certificate alone on one A4 page), the share image, and an axe WCAG 2.2 AA scan. It then revokes the certificate and cancels the invoice and checks both stop verifying straight away, which also proves the cache is cleared. Unknown and malformed codes, the scanner page (camera allowed on `/verify` only) and the typed form (a pasted link, a bad entry) are covered too; the scanner's camera handling is unit-tested in `tests/components/QrScanner.test.tsx`. The unavailable state needs the database down, so it stays in the unit tests.
 - **Uptime:** the `Uptime` workflow (`.github/workflows/uptime.yml`) checks production every 15 minutes with a code that matches no document. See [alerts](../operations/alerts.md).
 
 Related: [certificates](certificates.md), [invoices](invoices.md), [security](../security.md).

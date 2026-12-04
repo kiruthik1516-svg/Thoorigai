@@ -197,8 +197,10 @@ test.describe('public credential pages', () => {
     await expect(details).toContainText('Professional Course')
     // The amount on the invoice, GST included (so not simply the ₹1,000 paid when GST is charged on top).
     await expect(details).toContainText(/Amount paid \(incl\. GST\)₹[\d,]+\.\d{2}/)
-    // An invoice is not a credential for a profile: share and copy only.
-    await expect(page.getByRole('link', { name: /Add to LinkedIn profile/ })).toHaveCount(0)
+    // An invoice shows what someone paid: nothing to post or add to a profile, so no LinkedIn links at all.
+    await expect(page.getByRole('link', { name: /LinkedIn/ })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Copy link' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Print' })).toBeVisible()
     await expect(page.getByRole('img', { name: /^Certificate of completion/ })).toHaveCount(0)
 
     expect(await seriousViolations(page)).toEqual([])
@@ -258,8 +260,21 @@ test.describe('credential codes that do not verify', () => {
     })
   }
 
+  test('the verify page offers a QR scanner, with the camera allowed there and nowhere else', async ({ page }) => {
+    const response = await page.goto('/verify')
+    expect(response?.headers()['permissions-policy']).toContain('camera=(self)')
+    await expect(page.getByRole('button', { name: 'Scan QR code' })).toBeVisible()
+    // Typing the code is folded away until asked for.
+    await expect(page.getByLabel('Credential code or link')).toBeHidden()
+    expect(await seriousViolations(page)).toEqual([])
+
+    const elsewhere = await page.goto('/verify/NoSuchCode42')
+    expect(elsewhere?.headers()['permissions-policy']).toContain('camera=()')
+  })
+
   test('the verify form accepts a pasted link and explains a bad entry', async ({ page, baseURL }) => {
     await page.goto('/verify')
+    await page.getByText('Type the code instead').click()
     expect(await seriousViolations(page)).toEqual([])
 
     const input = page.getByLabel('Credential code or link')
