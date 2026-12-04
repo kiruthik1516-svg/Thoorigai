@@ -324,7 +324,7 @@ export function AttendanceClientView({
         <div
           role="tablist"
           aria-label="Attendance views"
-          className="flex max-w-full overflow-x-auto items-center p-1 rounded-full bg-[var(--panel)] [scrollbar-width:none]"
+          className="flex flex-wrap max-w-full items-center p-1 rounded-[22px] sm:rounded-full bg-[var(--panel)]"
         >
           <button
             type="button"
@@ -333,15 +333,16 @@ export function AttendanceClientView({
             aria-selected={activeTab === 'marking'}
             aria-controls="panel-marking"
             onClick={() => handleTabChange('marking')}
-            className={`inline-flex shrink-0 whitespace-nowrap items-center gap-2 px-4 py-2 min-h-11 rounded-full text-xs font-bold transition-all cursor-pointer ${
+            className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 sm:gap-2 px-2 sm:px-4 py-2 min-h-11 rounded-full text-xs font-bold transition-all cursor-pointer ${
               activeTab === 'marking' ? 'text-white shadow-md' : 'text-[var(--mute)] hover:text-[var(--text)]'
             }`}
             style={{
               background: activeTab === 'marking' ? 'linear-gradient(135deg, var(--g1), var(--g1b))' : 'transparent',
             }}
           >
-            <UserCheck size={14} />
-            <span>Daily Marking</span>
+            <UserCheck size={14} className="hidden sm:block" aria-hidden="true" />
+            <span className="sm:hidden">Marking</span>
+            <span className="hidden sm:inline">Daily Marking</span>
           </button>
 
           <button
@@ -351,15 +352,15 @@ export function AttendanceClientView({
             aria-selected={activeTab === 'analytics'}
             aria-controls="panel-analytics"
             onClick={() => handleTabChange('analytics')}
-            className={`inline-flex shrink-0 whitespace-nowrap items-center gap-2 px-4 py-2 min-h-11 rounded-full text-xs font-bold transition-all cursor-pointer ${
+            className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 sm:gap-2 px-2 sm:px-4 py-2 min-h-11 rounded-full text-xs font-bold transition-all cursor-pointer ${
               activeTab === 'analytics' ? 'text-white shadow-md' : 'text-[var(--mute)] hover:text-[var(--text)]'
             }`}
             style={{
               background: activeTab === 'analytics' ? 'linear-gradient(135deg, var(--g1), var(--g1b))' : 'transparent',
             }}
           >
-            <BarChart3 size={14} />
-            {/* Phones get the short name so both tabs fit without a hidden scroll. */}
+            <BarChart3 size={14} className="hidden sm:block" aria-hidden="true" />
+            {/* Phones get short names and no icons, so all three tabs fit without a hidden scroll. */}
             <span className="sm:hidden">Analytics</span>
             <span className="hidden sm:inline">Course & Student Analytics</span>
             {kpiData.atRiskCount > 0 && (
@@ -383,15 +384,16 @@ export function AttendanceClientView({
             aria-selected={activeTab === 'records'}
             aria-controls="panel-records"
             onClick={() => handleTabChange('records')}
-            className={`inline-flex shrink-0 whitespace-nowrap items-center gap-2 px-4 py-2 min-h-11 rounded-full text-xs font-bold transition-all cursor-pointer ${
+            className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 sm:gap-2 px-2 sm:px-4 py-2 min-h-11 rounded-full text-xs font-bold transition-all cursor-pointer ${
               activeTab === 'records' ? 'text-white shadow-md' : 'text-[var(--mute)] hover:text-[var(--text)]'
             }`}
             style={{
               background: activeTab === 'records' ? 'linear-gradient(135deg, var(--g1), var(--g1b))' : 'transparent',
             }}
           >
-            <FileText size={14} />
-            <span>Records & Audit Log</span>
+            <FileText size={14} className="hidden sm:block" aria-hidden="true" />
+            <span className="sm:hidden">Records</span>
+            <span className="hidden sm:inline">Records & Audit Log</span>
           </button>
         </div>
       </div>

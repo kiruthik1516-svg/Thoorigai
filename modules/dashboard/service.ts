@@ -66,7 +66,7 @@ export async function getDashboardSummaryForPeriod(startDate: string, endDate: s
 
 /** What the "Needs attention" panel needs beyond the student list (see modules/dashboard/attention.ts). */
 export async function getAttentionInputs(): Promise<{
-  certifiedStudentIds: Set<string>
+  certifiedRegisterIds: Set<number>
   markedToday: number
   lastMarkedDate: string | null
 }> {
@@ -76,8 +76,9 @@ export async function getAttentionInputs(): Promise<{
     return result
   }
   const [certified, today, last] = await Promise.all([
-    fetchAllRows<{ student_id: string | null }>((from, to) =>
-      supabase.from('certificates').select('student_id').is('revoked_at', null).order('id').range(from, to),
+    // Matched on the register number: the dashboard's student list does not carry row ids.
+    fetchAllRows<{ student_register_id: number | null }>((from, to) =>
+      supabase.from('certificates').select('student_register_id').is('revoked_at', null).order('id').range(from, to),
     ),
     supabase
       .from('attendance')
@@ -87,7 +88,9 @@ export async function getAttentionInputs(): Promise<{
     supabase.from('attendance').select('session_date').order('session_date', { ascending: false }).limit(1).then(check),
   ])
   return {
-    certifiedStudentIds: new Set(certified.flatMap((row) => (row.student_id ? [String(row.student_id)] : []))),
+    certifiedRegisterIds: new Set(
+      certified.flatMap((row) => (row.student_register_id == null ? [] : [Number(row.student_register_id)])),
+    ),
     markedToday: today.count ?? 0,
     lastMarkedDate: last.data?.[0]?.session_date ? String(last.data[0].session_date) : null,
   }

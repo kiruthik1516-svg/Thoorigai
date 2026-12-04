@@ -11,14 +11,15 @@ import { ATTENTION_PREVIEW, type AttentionItem, type AttentionStudent } from '@/
 export function NeedsAttentionPanel({ items }: { items: AttentionItem[] }) {
   if (items.length === 0) return null
   return (
-    <section aria-labelledby="needs-attention-heading" className="panel mb-6 overflow-hidden">
+    // shrink-0: the page body is a flex column, and an overflow-hidden child would otherwise collapse to its border.
+    <section aria-labelledby="needs-attention-heading" className="panel mb-6 shrink-0 overflow-hidden">
       <div className="panel-header">
         <div>
           <h2 id="needs-attention-heading">Needs attention</h2>
           <p className="text-xs text-[var(--mute)] mt-0.5">Work waiting on you, with the students it concerns</p>
         </div>
       </div>
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 p-4 pt-1">
+      <div className="grid grid-cols-1 items-start lg:grid-cols-3 gap-4 p-4 pt-1">
         {items.map((item) => (
           <AttentionCard key={item.kind} item={item} />
         ))}
