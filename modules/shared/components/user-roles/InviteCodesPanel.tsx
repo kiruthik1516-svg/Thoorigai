@@ -119,7 +119,9 @@ export function InviteCodesPanel({
                       className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider ${
                         invite.role === 'admin'
                           ? 'bg-purple-100 text-purple-800 border border-purple-200'
-                          : 'bg-indigo-100 text-indigo-800 border border-indigo-200'
+                          : invite.role === 'moderator'
+                            ? 'bg-teal-100 text-teal-800 border border-teal-200'
+                            : 'bg-indigo-100 text-indigo-800 border border-indigo-200'
                       }`}
                     >
                       {invite.role}

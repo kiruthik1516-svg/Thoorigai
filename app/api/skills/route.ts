@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { apiResult, withApi } from '@/lib/http/handler'
+import { activeRoles, rolesFor } from '@/lib/auth/permissions'
 import { listSkillTags, createSkillTag, updateSkillTag, deleteSkillTag } from '@/modules/skills/service'
 
 const createSkillSchema = z.object({
@@ -15,14 +16,14 @@ const deleteSkillQuerySchema = z.object({
   id: z.string().min(1),
 })
 
-export const GET = withApi({ roles: ['admin', 'staff'] as const }, async () => {
+export const GET = withApi({ roles: activeRoles }, async () => {
   const skills = await listSkillTags()
   return apiResult(skills)
 })
 
 export const POST = withApi(
   {
-    roles: ['admin'] as const,
+    roles: rolesFor('catalog', 'update'),
     body: createSkillSchema,
     successStatus: 201,
   },
@@ -34,7 +35,7 @@ export const POST = withApi(
 
 export const PATCH = withApi(
   {
-    roles: ['admin'] as const,
+    roles: rolesFor('catalog', 'update'),
     body: updateSkillSchema,
   },
   async ({ body }) => {
@@ -45,7 +46,7 @@ export const PATCH = withApi(
 
 export const DELETE = withApi(
   {
-    roles: ['admin'] as const,
+    roles: rolesFor('catalog', 'update'),
     query: deleteSkillQuerySchema,
   },
   async ({ query }) => {

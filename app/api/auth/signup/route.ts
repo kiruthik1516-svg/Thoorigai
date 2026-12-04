@@ -86,7 +86,7 @@ async function postSignup(request: Request, requestId: string) {
     }
 
     const userId = authData.user.id
-    let assignedRole: 'staff' | 'admin' | 'pending' = 'pending'
+    let assignedRole: 'staff' | 'moderator' | 'admin' | 'pending' = 'pending'
     let inviteFailure: string | null = null
 
     if (inviteCode) {

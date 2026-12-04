@@ -26,7 +26,7 @@ export const GET = withApi({ roles: rolesFor('courses', 'read') }, async () => {
 
 export const POST = withApi(
   {
-    roles: ['admin'] as const,
+    roles: rolesFor('catalog', 'update'),
     body: courseCategorySchema,
     successStatus: 201,
   },
@@ -38,7 +38,7 @@ export const POST = withApi(
 
 export const PATCH = withApi(
   {
-    roles: ['admin'] as const,
+    roles: rolesFor('catalog', 'update'),
     body: updateCategorySchema,
   },
   async ({ body }) => {
@@ -50,7 +50,7 @@ export const PATCH = withApi(
 
 export const DELETE = withApi(
   {
-    roles: ['admin'] as const,
+    roles: rolesFor('catalog', 'update'),
     query: deleteCategoryQuerySchema,
   },
   async ({ query }) => {

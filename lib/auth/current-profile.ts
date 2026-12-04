@@ -3,7 +3,7 @@ import { cache } from 'react'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import type { Role } from '@/lib/types'
-import { can, type Action, type Resource } from '@/lib/auth/permissions'
+import { activeRoles, can, type Action, type Resource } from '@/lib/auth/permissions'
 
 export type CurrentProfile = { id: string; role: Role; fullName: string }
 
@@ -16,7 +16,7 @@ export const getCurrentProfile = cache(async (): Promise<CurrentProfile> => {
   if (authError || !user) redirect('/login')
 
   const { data, error } = await supabase.from('profiles').select('id, role, full_name').eq('id', user.id).maybeSingle()
-  if (error || !data || !['admin', 'staff'].includes(data.role)) redirect('/login')
+  if (error || !data || !activeRoles.includes(data.role as Role)) redirect('/login')
 
   return { id: user.id, role: data.role as Role, fullName: data.full_name ?? '' }
 })

@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { z } from 'zod'
 import { withApi } from '@/lib/http/handler'
+import { rolesFor } from '@/lib/auth/permissions'
 import { getSupabaseAdminClient } from '@/lib/supabase/admin'
 import { logger } from '@/lib/logger'
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '@/lib/http/errors'
@@ -30,7 +31,7 @@ function removalError(error: { code?: string; message: string }) {
  * Safe to repeat if the second step failed the first time.
  */
 export const POST = withApi(
-  { roles: ['admin'], body: bodySchema, userRateLimit: { limit: 5, window: '1 m' } },
+  { roles: rolesFor('users', 'delete'), body: bodySchema, userRateLimit: { limit: 5, window: '1 m' } },
   async ({ body, user, requestId, supabase }) => {
     // Database first: it checks every rule (admin, not yourself, already disabled) before anything
     // irreversible happens to the sign-in.
@@ -77,7 +78,7 @@ export const POST = withApi(
  * list, but the Auth email was never released. The Users page lists these with a Retry button
  * (which POSTs here again). Only the most recent REMOVAL_CHECK_LIMIT removals are checked.
  */
-export const GET = withApi({ roles: ['admin'] }, async ({ supabase, requestId, user }) => {
+export const GET = withApi({ roles: rolesFor('users', 'delete') }, async ({ supabase, requestId, user }) => {
   const { data, error } = await supabase!
     .from('profiles')
     .select('id,removed_at')

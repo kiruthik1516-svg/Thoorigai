@@ -3,6 +3,7 @@ import { listStudentPage } from '@/modules/students/service'
 import { listCourseCategories, listCourseOptions } from '@/modules/courses/service'
 import { parseListQuery } from '@/modules/shared/list-query'
 import { StudentsView } from '@/modules/students/components/StudentsView'
+import { can } from '@/lib/auth/permissions'
 
 export const dynamic = 'force-dynamic'
 
@@ -37,7 +38,7 @@ export default async function StudentsPage({ searchParams }: PageProps<'/student
       page={query.page}
       pageSize={query.pageSize}
       search={query.search}
-      canCreate={profile.role === 'admin' || profile.role === 'staff'}
+      canCreate={can(profile.role, 'students', 'create')}
       role={profile.role}
     />
   )

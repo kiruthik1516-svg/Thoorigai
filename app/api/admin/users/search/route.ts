@@ -1,6 +1,7 @@
 import { withApi } from '@/lib/http/handler'
+import { rolesFor } from '@/lib/auth/permissions'
 
-export const GET = withApi({ roles: ['admin'] }, async ({ request, supabase }) => {
+export const GET = withApi({ roles: rolesFor('users', 'read') }, async ({ request, supabase }) => {
   const { searchParams } = new URL(request.url)
   const q = searchParams.get('q')?.trim() ?? ''
 

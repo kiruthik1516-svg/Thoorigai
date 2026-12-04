@@ -7,6 +7,8 @@ import { rateLimit } from '@/lib/security/rate-limit'
 import { withApi } from '@/lib/http/handler'
 import { logger, logProductEvent } from '@/lib/logger'
 import { getSupabaseAdminClient } from '@/lib/supabase/admin'
+import { activeRoles } from '@/lib/auth/permissions'
+import type { Role } from '@/lib/types'
 
 // F-31: callers get fixed messages; logs carry the request id and error code, never the email.
 const GENERIC_FAILURE = 'Unable to sign in. Please try again.'
@@ -81,9 +83,9 @@ async function postLogin(request: Request, requestId: string) {
         )
       }
 
-      // If user is active in profiles (admin or staff), ensure app_metadata is synchronized
+      // If user is active in profiles (admin, moderator or staff), ensure app_metadata is synchronized
       const metaRole = (authData.user.app_metadata?.role as string | undefined)?.toLowerCase()
-      if (profile?.role && profile.role !== metaRole && (profile.role === 'admin' || profile.role === 'staff')) {
+      if (profile?.role && profile.role !== metaRole && activeRoles.includes(profile.role as Role)) {
         await adminClient.auth.admin
           .updateUserById(authData.user.id, {
             app_metadata: { role: profile.role },

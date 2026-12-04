@@ -63,6 +63,7 @@ describe('UserRoles: incomplete removals', () => {
       <UserRoles
         users={[]}
         currentUserId="admin-1"
+        actorRole="admin"
         incompleteRemovals={[{ id: stuckId, removedAt: '2026-12-02T12:10:43Z' }]}
       />,
     )
@@ -79,7 +80,7 @@ describe('UserRoles: incomplete removals', () => {
 
   it('loads stuck removals from the server when the page does not pass them', async () => {
     incompleteFromServer = [{ id: stuckId, removedAt: '2026-12-02T12:10:43Z' }]
-    render(<UserRoles users={[]} currentUserId="admin-1" />)
+    render(<UserRoles users={[]} currentUserId="admin-1" actorRole="admin" />)
     expect(await screen.findByRole('region', { name: /removal incomplete \(1\)/i })).toBeInTheDocument()
   })
 
@@ -90,6 +91,7 @@ describe('UserRoles: incomplete removals', () => {
       <UserRoles
         users={[]}
         currentUserId="admin-1"
+        actorRole="admin"
         incompleteRemovals={[{ id: stuckId, removedAt: '2026-12-02T12:10:43Z' }]}
       />,
     )
@@ -101,7 +103,7 @@ describe('UserRoles: incomplete removals', () => {
   it('moves a user into the notice when only the email step of a removal fails', async () => {
     const user = userEvent.setup()
     removeResponses = [releaseFailed(leaverId)]
-    render(<UserRoles users={[leaver]} currentUserId="admin-1" />)
+    render(<UserRoles users={[leaver]} currentUserId="admin-1" actorRole="admin" />)
 
     await user.click(screen.getByRole('button', { name: /remove permanently/i }))
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: /remove permanently/i }))
@@ -117,7 +119,7 @@ describe('UserRoles: incomplete removals', () => {
     removeResponses = [
       { status: 409, body: { error: { code: 'CONFLICT', message: 'Disable the account before removing it' } } },
     ]
-    render(<UserRoles users={[leaver]} currentUserId="admin-1" />)
+    render(<UserRoles users={[leaver]} currentUserId="admin-1" actorRole="admin" />)
     await user.click(screen.getByRole('button', { name: /remove permanently/i }))
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: /remove permanently/i }))
 

@@ -1,8 +1,11 @@
 import { z } from 'zod'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { withApi } from '@/lib/http/handler'
 import { getSupabaseAdminClient } from '@/lib/supabase/admin'
 import { logger } from '@/lib/logger'
 import type { Json } from '@/lib/supabase/database.types'
+import { assignableRoles, canManageAccount, rolesFor } from '@/lib/auth/permissions'
+import type { Role } from '@/lib/types'
 
 // Effectively permanent; Supabase Auth takes a Go duration string.
 const DISABLED_BAN_DURATION = '876000h'
@@ -34,13 +37,25 @@ async function syncAuthUser(
 function roleChangeError(error: { code?: string; message: string }) {
   if (error.code === 'P0002') return Response.json({ error: 'User profile was not found.' }, { status: 404 })
   if (error.code === '22023' || error.code === '23514') return Response.json({ error: error.message }, { status: 409 })
-  if (error.code === '42501') return Response.json({ error: 'Admin access required.' }, { status: 403 })
+  if (error.code === '42501')
+    return Response.json({ error: error.message || 'Admin access required.' }, { status: 403 })
+  return null
+}
+
+const ADMIN_ACCOUNTS_ONLY = 'Only admins can manage admin and moderator accounts.'
+
+/** Moderators manage staff and pending accounts only; the database enforces the same rule. */
+async function forbidUnmanageable(supabase: SupabaseClient, actor: Role | undefined, userId: string) {
+  const { data: target } = await supabase.from('profiles').select('role').eq('id', userId).maybeSingle()
+  if (!target) return Response.json({ error: 'User profile was not found.' }, { status: 404 })
+  if (!canManageAccount(actor, target.role as Role))
+    return Response.json({ error: ADMIN_ACCOUNTS_ONLY }, { status: 403 })
   return null
 }
 
 const updateUserSchema = z.object({
   userId: z.guid(),
-  role: z.enum(['admin', 'staff', 'pending']).optional(),
+  role: z.enum(['admin', 'moderator', 'staff', 'pending']).optional(),
   fullName: z.string().min(1).max(200).optional(),
   contactDetails: z.record(z.string(), z.unknown()).optional(),
   metadata: z.record(z.string(), z.unknown()).optional(),
@@ -49,13 +64,13 @@ const updateUserSchema = z.object({
 const createUserSchema = z.object({
   email: z.string().email().max(254),
   fullName: z.string().min(1).max(200),
-  role: z.enum(['admin', 'staff', 'pending']).default('staff'),
+  role: z.enum(['admin', 'moderator', 'staff', 'pending']).default('staff'),
   password: z.string().min(8).max(1024).optional(),
   contactDetails: z.record(z.string(), z.unknown()).optional(),
   metadata: z.record(z.string(), z.unknown()).optional(),
 })
 
-export const GET = withApi({ roles: ['admin'] }, async ({ supabase }) => {
+export const GET = withApi({ roles: rolesFor('users', 'read') }, async ({ supabase }) => {
   const { data, error } = await supabase!
     .from('profiles')
     .select('id,full_name,role,created_at,contact_details,metadata,disabled_at')
@@ -67,8 +82,14 @@ export const GET = withApi({ roles: ['admin'] }, async ({ supabase }) => {
 })
 
 export const PATCH = withApi(
-  { roles: ['admin'], body: updateUserSchema, userRateLimit: { limit: 20, window: '1 m' } },
-  async ({ supabase, body, requestId, user }) => {
+  { roles: rolesFor('users', 'update'), body: updateUserSchema, userRateLimit: { limit: 20, window: '1 m' } },
+  async ({ supabase, body, requestId, user, role }) => {
+    const forbidden = await forbidUnmanageable(supabase!, role, body.userId)
+    if (forbidden) return forbidden
+    if (body.role && !assignableRoles(role).includes(body.role)) {
+      return Response.json({ error: ADMIN_ACCOUNTS_ONLY }, { status: 403 })
+    }
+
     let authSynced = true
     if (body.role) {
       // A removed account cannot come back; stop before anything is changed.
@@ -139,8 +160,11 @@ export const PATCH = withApi(
 )
 
 export const POST = withApi(
-  { roles: ['admin'], body: createUserSchema, userRateLimit: { limit: 10, window: '1 m' } },
-  async ({ body, requestId, user }) => {
+  { roles: rolesFor('users', 'create'), body: createUserSchema, userRateLimit: { limit: 10, window: '1 m' } },
+  async ({ body, requestId, user, role }) => {
+    if (!assignableRoles(role).includes(body.role)) {
+      return Response.json({ error: ADMIN_ACCOUNTS_ONLY }, { status: 403 })
+    }
     const adminClient = getSupabaseAdminClient(requestId, user?.id)
     // The profile row decides access; if it cannot be written the new account must not look ready.
     const saveProfile = async (userId: string) => {
@@ -211,11 +235,13 @@ const deleteUserQuerySchema = z.object({
 
 // F-12: accounts are disabled, never deleted, so the audit log keeps who did what.
 export const DELETE = withApi(
-  { roles: ['admin'], query: deleteUserQuerySchema, userRateLimit: { limit: 10, window: '1 m' } },
-  async ({ query, user, requestId, supabase }) => {
+  { roles: rolesFor('users', 'update'), query: deleteUserQuerySchema, userRateLimit: { limit: 10, window: '1 m' } },
+  async ({ query, user, requestId, supabase, role }) => {
     if (query.userId === user?.id) {
       return Response.json({ error: 'You cannot disable your own account.' }, { status: 400 })
     }
+    const forbidden = await forbidUnmanageable(supabase!, role, query.userId)
+    if (forbidden) return forbidden
 
     // Role drops to pending (access ends immediately) under the role-change lock, which also
     // enforces that at least one admin remains (F-32).

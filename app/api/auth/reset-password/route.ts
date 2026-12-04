@@ -1,4 +1,5 @@
 import { withApi } from '@/lib/http/handler'
+import { activeRoles } from '@/lib/auth/permissions'
 import { logger } from '@/lib/logger'
 import { passwordSchema } from '@/lib/validation'
 import { ForbiddenError, ValidationError } from '@/lib/http/errors'
@@ -12,7 +13,7 @@ const resetSchema = z.object({ password: passwordSchema })
  * a stolen or stale login cannot outlive the reset.
  */
 export const POST = withApi(
-  { roles: ['admin', 'staff', 'pending'], body: resetSchema, userRateLimit: { limit: 5, window: '15 m' } },
+  { roles: [...activeRoles, 'pending'], body: resetSchema, userRateLimit: { limit: 5, window: '15 m' } },
   async ({ body, user, requestId, supabase }) => {
     const { data: profile } = await supabase!.from('profiles').select('disabled_at').eq('id', user!.id).maybeSingle()
     if (profile?.disabled_at) {

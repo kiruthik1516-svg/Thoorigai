@@ -21,6 +21,7 @@ import type { Payment, Role, Student } from '@/lib/types'
 import { money } from '@/lib/formatters'
 import { NotificationPanel } from '@/components/NotificationPanel'
 import { useTheme } from '@/lib/ThemeContext'
+import { can } from '@/lib/auth/permissions'
 
 type BreadcrumbSegment = {
   label: string
@@ -48,7 +49,7 @@ export function Topbar({ onMenu, role }: { onMenu: () => void; role: Role }) {
 
   // F-39: search on the server as the user types (debounced) instead of downloading the first
   // 100 students and payments on every page load and searching only those.
-  const canReadPayments = role === 'admin'
+  const canReadPayments = can(role, 'payments', 'read')
   useEffect(() => {
     const q = query.trim()
     if (q.length < 2) {

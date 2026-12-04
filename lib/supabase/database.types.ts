@@ -1130,6 +1130,7 @@ export type Database = {
       }
       india_today: { Args: never; Returns: string }
       is_current_user_admin: { Args: never; Returns: boolean }
+      is_current_user_manager: { Args: never; Returns: boolean }
       issue_certificate: {
         Args: {
           p_custom_note: string

@@ -19,6 +19,7 @@ import {
   UserMinus,
 } from 'lucide-react'
 import type { Role } from '@/lib/types'
+import { assignableRoles, can, canManageAccount, roleLabels } from '@/lib/auth/permissions'
 import { Button } from '@/components/ui/button'
 import type { FilterTab, UserProfile } from './model'
 
@@ -29,6 +30,8 @@ export function UsersTable({
   search,
   onSearchChange,
   currentUserId,
+  actorRole,
+  savedRoles,
   pendingChanges,
   saving,
   approvingId,
@@ -49,6 +52,10 @@ export function UsersTable({
   search: string
   onSearchChange: (value: string) => void
   currentUserId: string
+  /** The signed-in user's role. Moderators manage staff and pending accounts only; admins manage everyone. */
+  actorRole: Role
+  /** Each user's role as saved on the server (rows may hold an unsaved selection). */
+  savedRoles: Record<string, Role>
   pendingChanges: Record<string, Role>
   saving: boolean
   approvingId: string | null
@@ -64,6 +71,8 @@ export function UsersTable({
 }) {
   const changedCount = Object.keys(pendingChanges).length
   const hasChanges = changedCount > 0
+  const giveableRoles = assignableRoles(actorRole)
+  const canRemove = can(actorRole, 'users', 'delete')
 
   return (
     <>
@@ -78,8 +87,9 @@ export function UsersTable({
             </span>
           </div>
           <p className="text-xs text-[var(--mute)]">
-            Role changes require an admin account. Your own role cannot be changed here, and at least one admin must
-            remain.
+            {actorRole === 'admin'
+              ? 'Your own role cannot be changed here, and at least one admin must remain.'
+              : 'You can approve, change and disable staff accounts. Only admins can change admin and moderator accounts.'}
           </p>
         </div>
 
@@ -173,6 +183,8 @@ export function UsersTable({
               const isModified = pendingChanges[user.id] !== undefined
               const isSelf = user.id === currentUserId
               const isPending = user.role === 'pending'
+              // Decided by the saved role, so picking "admin" in the list does not lock the row mid-edit.
+              const manageable = canManageAccount(actorRole, savedRoles[user.id] ?? user.role)
               const isApproving = approvingId === user.id
 
               return (
@@ -245,12 +257,16 @@ export function UsersTable({
                             : 'border-gray-300 bg-white text-slate-800 focus:ring-indigo-500/20'
                       }`}
                       value={user.role}
-                      disabled={saving || approvingId !== null || isSelf}
+                      disabled={saving || approvingId !== null || isSelf || !manageable}
                       onChange={(event) => onRoleSelect(user.id, event.target.value as Role)}
                     >
-                      <option value="admin">Admin</option>
-                      <option value="staff">Staff</option>
-                      <option value="pending">Pending</option>
+                      {(['admin', 'moderator', 'staff', 'pending'] as const)
+                        .filter((role) => role === user.role || (manageable && giveableRoles.includes(role)))
+                        .map((role) => (
+                          <option key={role} value={role}>
+                            {roleLabels[role]}
+                          </option>
+                        ))}
                     </select>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-xs text-slate-500 font-mono">
@@ -265,18 +281,20 @@ export function UsersTable({
                       <History size={13} className="mr-1 text-slate-500" />
                       User Log
                     </Link>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => onEdit(user)}
-                      className="text-xs text-slate-700 hover:text-slate-900 border-slate-200 hover:bg-slate-50 px-2.5 py-1"
-                      title="Edit user settings, contact details & metadata"
-                    >
-                      <UserCog size={13} className="mr-1 text-slate-500" />
-                      Settings & Info
-                    </Button>
-                    {!user.disabled_at && (
+                    {manageable && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => onEdit(user)}
+                        className="text-xs text-slate-700 hover:text-slate-900 border-slate-200 hover:bg-slate-50 px-2.5 py-1"
+                        title="Edit user settings, contact details & metadata"
+                      >
+                        <UserCog size={13} className="mr-1 text-slate-500" />
+                        Settings & Info
+                      </Button>
+                    )}
+                    {!user.disabled_at && manageable && (
                       <Button
                         type="button"
                         size="sm"
@@ -290,7 +308,7 @@ export function UsersTable({
                         Reset password
                       </Button>
                     )}
-                    {user.disabled_at && !isSelf && (
+                    {user.disabled_at && !isSelf && canRemove && (
                       <Button
                         type="button"
                         size="sm"
@@ -304,7 +322,7 @@ export function UsersTable({
                         Remove permanently
                       </Button>
                     )}
-                    {!isSelf && user.role !== 'pending' && (
+                    {!isSelf && user.role !== 'pending' && manageable && (
                       <Button
                         type="button"
                         size="sm"
@@ -338,23 +356,25 @@ export function UsersTable({
                             </>
                           )}
                         </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          disabled={saving || isApproving}
-                          onClick={() => onQuickApprove(user.id, 'admin')}
-                          className="text-xs font-semibold bg-purple-600 hover:bg-purple-700 text-white shadow-2xs px-2.5 py-1"
-                          title="Approve user with Administrator privileges"
-                        >
-                          {isApproving ? (
-                            'Approving...'
-                          ) : (
-                            <>
-                              <Shield size={13} className="mr-1 text-purple-200" />
-                              Approve as Admin
-                            </>
-                          )}
-                        </Button>
+                        {giveableRoles.includes('admin') && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            disabled={saving || isApproving}
+                            onClick={() => onQuickApprove(user.id, 'admin')}
+                            className="text-xs font-semibold bg-purple-600 hover:bg-purple-700 text-white shadow-2xs px-2.5 py-1"
+                            title="Approve user with Administrator privileges"
+                          >
+                            {isApproving ? (
+                              'Approving...'
+                            ) : (
+                              <>
+                                <Shield size={13} className="mr-1 text-purple-200" />
+                                Approve as Admin
+                              </>
+                            )}
+                          </Button>
+                        )}
                       </div>
                     )}
                   </td>

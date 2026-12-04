@@ -2,23 +2,82 @@
 
 import { useRef, useState } from 'react'
 import { useDialog } from '@/lib/hooks/useDialog'
-import { Check, Copy, ExternalLink, KeyRound, Shield, Sparkles, UserCheck, X } from 'lucide-react'
+import { Check, Copy, ExternalLink, KeyRound, Shield, ShieldHalf, Sparkles, UserCheck, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { assignableRoles, roleLabels } from '@/lib/auth/permissions'
+import type { Role } from '@/lib/types'
 import { inviteSignupUrl, type GeneratedInvite } from './model'
 import { useCopyFeedback } from './useCopyFeedback'
 import type { GenerateInviteInput } from './useInviteCodes'
 
+type InviteRole = GenerateInviteInput['role']
+
+const INVITE_ROLES: Array<{
+  role: InviteRole
+  title: string
+  code: string
+  Icon: typeof Shield
+  on: string
+  iconOn: string
+  textOn: string
+  button: string
+}> = [
+  {
+    role: 'staff',
+    title: 'Staff Access',
+    code: 'STAFF-XXXX',
+    Icon: UserCheck,
+    on: 'bg-indigo-50/80 border-indigo-300 ring-2 ring-indigo-500/20 shadow-xs',
+    iconOn: 'text-indigo-600',
+    textOn: 'text-indigo-950',
+    button: 'bg-indigo-600 hover:bg-indigo-700',
+  },
+  {
+    role: 'moderator',
+    title: 'Moderator Access',
+    code: 'MOD-XXXX',
+    Icon: ShieldHalf,
+    on: 'bg-teal-50/90 border-teal-300 ring-2 ring-teal-500/20 shadow-xs',
+    iconOn: 'text-teal-600',
+    textOn: 'text-teal-950',
+    button: 'bg-teal-700 hover:bg-teal-800',
+  },
+  {
+    role: 'admin',
+    title: 'Admin Access',
+    code: 'ADMIN-XXXX',
+    Icon: Shield,
+    on: 'bg-purple-50/90 border-purple-300 ring-2 ring-purple-500/20 shadow-xs',
+    iconOn: 'text-purple-600',
+    textOn: 'text-purple-950',
+    button: 'bg-purple-600 hover:bg-purple-700',
+  },
+]
+
+const GRID_COLUMNS = ['grid-cols-1', 'grid-cols-1', 'grid-cols-2', 'grid-cols-3']
+
+const ROLE_DESCRIPTIONS: Record<InviteRole, string> = {
+  staff: 'Staff (their assigned courses)',
+  moderator: 'Moderator (every course, staff accounts; no deleting or cancelling)',
+  admin: 'Admin (Full System Privilege)',
+}
+
 export function GenerateInviteModal({
+  actorRole,
   onGenerate,
   onClose,
 }: {
+  /** The signed-in user's role: only the roles it may give are offered (moderators: staff). */
+  actorRole: Role
   /** Creates the invite; resolves to null when it failed (the error is shown by the page). */
   onGenerate: (input: GenerateInviteInput) => Promise<GeneratedInvite | null>
   onClose: () => void
 }) {
   const dialogRef = useRef<HTMLDivElement>(null)
   useDialog(true, onClose, dialogRef)
-  const [role, setRole] = useState<'staff' | 'admin'>('staff')
+  const options = INVITE_ROLES.filter((option) => assignableRoles(actorRole).includes(option.role))
+  const [role, setRole] = useState<InviteRole>('staff')
+  const selected = INVITE_ROLES.find((option) => option.role === role) ?? INVITE_ROLES[0]
   const [expiresInHours, setExpiresInHours] = useState(24)
   const [recipientEmail, setRecipientEmail] = useState('')
   const [generating, setGenerating] = useState(false)
@@ -141,65 +200,39 @@ export function GenerateInviteModal({
                 <label htmlFor="invite-role-select" className="block text-xs font-semibold text-slate-700 mb-1.5">
                   Assigned Role
                 </label>
-                <div className="grid grid-cols-2 gap-2 mb-2">
-                  <button
-                    type="button"
-                    onClick={() => setRole('staff')}
-                    className={`flex items-start gap-2 p-2.5 rounded-xl border text-left transition-all ${
-                      role === 'staff'
-                        ? 'bg-indigo-50/80 border-indigo-300 ring-2 ring-indigo-500/20 shadow-xs'
-                        : 'bg-white border-slate-200 hover:bg-slate-50'
-                    }`}
-                  >
-                    <UserCheck
-                      size={16}
-                      className={`mt-0.5 shrink-0 ${role === 'staff' ? 'text-indigo-600' : 'text-slate-400'}`}
-                    />
-                    <div>
-                      <span
-                        className={`block text-xs font-bold ${role === 'staff' ? 'text-indigo-950' : 'text-slate-700'}`}
-                      >
-                        Staff Access
-                      </span>
-                      <span className="block text-[10px] text-slate-500 font-mono mt-0.5">Code: STAFF-XXXX</span>
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setRole('admin')}
-                    className={`flex items-start gap-2 p-2.5 rounded-xl border text-left transition-all ${
-                      role === 'admin'
-                        ? 'bg-purple-50/90 border-purple-300 ring-2 ring-purple-500/20 shadow-xs'
-                        : 'bg-white border-slate-200 hover:bg-slate-50'
-                    }`}
-                  >
-                    <Shield
-                      size={16}
-                      className={`mt-0.5 shrink-0 ${role === 'admin' ? 'text-purple-600' : 'text-slate-400'}`}
-                    />
-                    <div>
-                      <span
-                        className={`block text-xs font-bold ${role === 'admin' ? 'text-purple-950' : 'text-slate-700'}`}
-                      >
-                        Admin Access
-                      </span>
-                      <span className="block text-[10px] text-purple-600 font-mono font-medium mt-0.5">
-                        Code: ADMIN-XXXX
-                      </span>
-                    </div>
-                  </button>
+                <div className={`grid ${GRID_COLUMNS[options.length]} gap-2 mb-2`}>
+                  {options.map(({ role: value, title, code, Icon, on, iconOn, textOn }) => (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => setRole(value)}
+                      className={`flex items-start gap-2 p-2.5 rounded-xl border text-left transition-all ${
+                        role === value ? on : 'bg-white border-slate-200 hover:bg-slate-50'
+                      }`}
+                    >
+                      <Icon size={16} className={`mt-0.5 shrink-0 ${role === value ? iconOn : 'text-slate-400'}`} />
+                      <div>
+                        <span className={`block text-xs font-bold ${role === value ? textOn : 'text-slate-700'}`}>
+                          {title}
+                        </span>
+                        <span className="block text-[10px] text-slate-500 font-mono mt-0.5">Code: {code}</span>
+                      </div>
+                    </button>
+                  ))}
                 </div>
 
                 <select
                   id="invite-role-select"
                   aria-label="Assigned Role"
                   value={role}
-                  onChange={(e) => setRole(e.target.value as 'staff' | 'admin')}
+                  onChange={(e) => setRole(e.target.value as InviteRole)}
                   className="sr-only"
                 >
-                  <option value="staff">Staff (Standard Academy Access)</option>
-                  <option value="admin">Admin (Full System Privilege)</option>
+                  {options.map((option) => (
+                    <option key={option.role} value={option.role}>
+                      {ROLE_DESCRIPTIONS[option.role]}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -247,11 +280,9 @@ export function GenerateInviteModal({
                 type="submit"
                 disabled={generating}
                 size="sm"
-                className={`text-xs font-semibold text-white shadow-xs ${
-                  role === 'admin' ? 'bg-purple-600 hover:bg-purple-700' : 'bg-indigo-600 hover:bg-indigo-700'
-                }`}
+                className={`text-xs font-semibold text-white shadow-xs ${selected.button}`}
               >
-                {generating ? 'Generating...' : `Generate ${role === 'admin' ? 'Admin' : 'Staff'} Code`}
+                {generating ? 'Generating...' : `Generate ${roleLabels[role]} Code`}
               </Button>
             </div>
           </form>

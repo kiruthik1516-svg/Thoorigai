@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { apiResult, withApi } from '@/lib/http/handler'
+import { activeRoles } from '@/lib/auth/permissions'
 
 // F-45: any signed-in account may sign out (it was gated on the reports permission).
 // scope=global signs out every device ("sign out everywhere").
@@ -7,7 +8,7 @@ const logoutQuerySchema = z.object({ scope: z.enum(['local', 'global']).default(
 
 export const POST = withApi(
   {
-    roles: ['admin', 'staff', 'pending'],
+    roles: [...activeRoles, 'pending'],
     query: logoutQuerySchema,
     mutationContentTypes: ['application/json', ''],
   },

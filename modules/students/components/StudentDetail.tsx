@@ -14,6 +14,7 @@ import { StudentProfileHero } from './student-detail/StudentProfileHero'
 import { StudentFeeSummary } from './student-detail/StudentFeeSummary'
 import { AttendancePanel } from './student-detail/AttendancePanel'
 import { AcademicsPanel } from './student-detail/AcademicsPanel'
+import { can } from '@/lib/auth/permissions'
 
 export function StudentDetail({
   student,
@@ -45,7 +46,7 @@ export function StudentDetail({
   /** Active verification code of the student's latest certificate (admin only). */
   certificateVerificationCode?: string | null
 }) {
-  const isStaff = role === 'staff' || Boolean(student.moneyHidden)
+  const isStaff = !can(role, 'payments', 'read') || Boolean(student.moneyHidden)
   const balance = differenceRupees(student.total, student.paid)
   const history = payments.filter((p) => p.studentId === student.registerId)
 
@@ -64,7 +65,7 @@ export function StudentDetail({
   const router = useRouter()
   const [editing, setEditing] = useState(false)
   const [deleting, setDeleting] = useState(false)
-  const isAdmin = role === 'admin'
+  const canDelete = can(role, 'students', 'delete')
   const deleteStudent = async () => {
     if (
       !window.confirm(
@@ -136,7 +137,7 @@ export function StudentDetail({
               <Pencil size={15} />
               <span className="ml-1.5 hidden sm:inline">Edit</span>
             </Button>
-            {isAdmin && (
+            {canDelete && (
               <Button
                 variant="outline"
                 size="sm"
@@ -260,7 +261,7 @@ export function StudentDetail({
           <EditStudentModal
             student={student}
             courses={courses ?? []}
-            canEditFee={isAdmin && !student.moneyHidden}
+            canEditFee={can(role, 'payments', 'update') && !student.moneyHidden}
             onClose={() => setEditing(false)}
           />
         )}

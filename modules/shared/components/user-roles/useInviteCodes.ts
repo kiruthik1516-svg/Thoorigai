@@ -7,7 +7,11 @@ import type { GeneratedInvite } from './model'
 
 type Notify = { onError: (message: string) => void; onSuccess: (message: string, durationMs: number) => void }
 
-export type GenerateInviteInput = { role: 'staff' | 'admin'; expiresInHours: number; recipientEmail: string }
+export type GenerateInviteInput = {
+  role: 'staff' | 'moderator' | 'admin'
+  expiresInHours: number
+  recipientEmail: string
+}
 
 /** Loads, creates and revokes one-time invite codes through /api/admin/invite-codes. */
 export function useInviteCodes({ onError, onSuccess }: Notify) {

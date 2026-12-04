@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { can, permissions, rolesFor } from './permissions'
+import { assignableRoles, can, canManageAccount, permissions, rolesFor } from './permissions'
 import { requireRole } from './requireRole'
 
 describe('permissions matrix', () => {
@@ -12,14 +12,80 @@ describe('permissions matrix', () => {
   })
 
   it('derives route role sets from the same matrix used by the UI', () => {
-    expect(rolesFor('courses', 'read')).toEqual(['admin'])
+    expect(rolesFor('courses', 'read')).toEqual(['admin', 'moderator'])
     expect(rolesFor('courses', 'delete')).toEqual(['admin'])
-    expect(Object.keys(permissions)).toEqual(['admin', 'staff', 'pending'])
+    expect(Object.keys(permissions)).toEqual(['admin', 'moderator', 'staff', 'pending'])
   })
 
   it('requires authentication and enforces route roles', () => {
     expect(() => requireRole(undefined, ['admin'])).toThrowError('Authentication is required.')
     expect(() => requireRole('staff', ['admin'])).toThrowError('You are not allowed')
     expect(() => requireRole('admin', ['admin'])).not.toThrow()
+  })
+})
+
+// The access plan decided on 2026-12-04. The database enforces the same rules
+// (supabase/tests/role_hierarchy.test.sql).
+describe('moderators', () => {
+  it.each([
+    ['students', 'read'],
+    ['students', 'create'],
+    ['students', 'update'],
+    ['payments', 'read'],
+    ['payments', 'create'],
+    ['courses', 'create'],
+    ['courses', 'update'],
+    ['certificates', 'create'],
+    ['attendance', 'update'],
+    ['assessments', 'grade'],
+    ['materials', 'delete'],
+    ['reports', 'export'],
+    ['gst', 'read'],
+    ['users', 'read'],
+    ['users', 'create'],
+    ['users', 'update'],
+    ['catalog', 'update'],
+  ] as const)('can %s: %s', (resource, action) => {
+    expect(can('moderator', resource, action)).toBe(true)
+  })
+
+  it.each([
+    ['students', 'delete'],
+    // Cancelling a payment and changing a fee.
+    ['payments', 'update'],
+    ['courses', 'delete'],
+    // Revoking a certificate.
+    ['certificates', 'update'],
+    ['audit', 'read'],
+    ['gst', 'update'],
+    ['brand', 'update'],
+    // Permanently removing a user.
+    ['users', 'delete'],
+  ] as const)('cannot %s: %s (admin only)', (resource, action) => {
+    expect(can('moderator', resource, action)).toBe(false)
+    expect(can('admin', resource, action)).toBe(true)
+  })
+})
+
+describe('managing accounts', () => {
+  it('lets admins give and manage every role', () => {
+    expect(assignableRoles('admin')).toEqual(['admin', 'moderator', 'staff', 'pending'])
+    expect(canManageAccount('admin', 'admin')).toBe(true)
+    expect(canManageAccount('admin', 'moderator')).toBe(true)
+  })
+
+  it('limits moderators to staff and pending accounts', () => {
+    expect(assignableRoles('moderator')).toEqual(['staff', 'pending'])
+    expect(canManageAccount('moderator', 'staff')).toBe(true)
+    expect(canManageAccount('moderator', 'pending')).toBe(true)
+    expect(canManageAccount('moderator', 'moderator')).toBe(false)
+    expect(canManageAccount('moderator', 'admin')).toBe(false)
+  })
+
+  it('gives staff and pending accounts no account management', () => {
+    expect(assignableRoles('staff')).toEqual([])
+    expect(assignableRoles('pending')).toEqual([])
+    expect(canManageAccount('staff', 'pending')).toBe(false)
+    expect(canManageAccount(undefined, 'staff')).toBe(false)
   })
 })

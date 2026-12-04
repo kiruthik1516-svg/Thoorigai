@@ -22,9 +22,10 @@ function formatRelativeTime(dateStr: string): string {
 
 const NOTIFICATION_LIMIT = 50
 
+/** Moderators also get the notices sent to admins (sign-ups to approve, payments, new students). */
 function accessibleFilter(userId: string, role: string) {
-  const safeRole = role === 'admin' ? 'admin' : 'staff'
-  return `user_id.eq.${userId},and(user_id.is.null,recipient_role.in.(${safeRole},all))`
+  const roles = role === 'admin' ? 'admin' : role === 'moderator' ? 'admin,moderator' : 'staff'
+  return `user_id.eq.${userId},and(user_id.is.null,recipient_role.in.(${roles},all))`
 }
 
 export async function listUserNotifications(userId: string, role: string): Promise<AppNotification[]> {

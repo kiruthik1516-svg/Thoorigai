@@ -11,7 +11,7 @@ export type UserProfile = {
   disabled_at?: string | null
 }
 
-export type FilterTab = 'all' | 'pending' | 'staff' | 'admin' | 'invites'
+export type FilterTab = 'all' | 'pending' | 'staff' | 'moderator' | 'admin' | 'invites'
 
 export type GeneratedInvite = {
   code: string
@@ -46,7 +46,7 @@ export type UserDetailsPayload = {
   metadata: UserMetadata
 }
 
-const FILTER_TABS: FilterTab[] = ['pending', 'staff', 'admin', 'invites']
+const FILTER_TABS: FilterTab[] = ['pending', 'staff', 'moderator', 'admin', 'invites']
 const KNOWN_METADATA_KEYS = new Set(['department', 'designation', 'employeeId', 'bio', 'timezone'])
 const EDITED_METADATA_KEYS = new Set(['department', 'designation', 'employeeId', 'bio'])
 const EDITED_CONTACT_KEYS = new Set(['phone', 'altPhone', 'email', 'address', 'city', 'emergencyContact'])

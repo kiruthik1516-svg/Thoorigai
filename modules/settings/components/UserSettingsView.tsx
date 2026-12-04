@@ -43,6 +43,7 @@ import {
   payloadFromForm,
   validateForm,
 } from '../user-settings-form'
+import { can, roleLabels } from '@/lib/auth/permissions'
 
 type SavedProfile = {
   fullName: string
@@ -74,7 +75,7 @@ function saveErrorMessage(body: unknown): string {
 }
 
 function roleLabel(role: Role) {
-  return role.charAt(0).toUpperCase() + role.slice(1)
+  return roleLabels[role]
 }
 
 function FieldError({ id, message }: { id: string; message?: string }) {
@@ -292,7 +293,7 @@ export function UserSettingsView({ initialProfile }: UserSettingsViewProps) {
               <span className="block text-xs font-semibold text-[var(--ink)] mb-1.5">Role</span>
               <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs rounded-full border border-[var(--border)] bg-[var(--panel)] text-[var(--mute)]">
                 <span className="font-medium">{roleLabel(initialProfile.role)}</span>
-                {initialProfile.role === 'admin' ? (
+                {can(initialProfile.role, 'users', 'read') ? (
                   <Link href="/settings/users" className="font-semibold text-[var(--g1)] hover:underline">
                     Manage roles
                   </Link>

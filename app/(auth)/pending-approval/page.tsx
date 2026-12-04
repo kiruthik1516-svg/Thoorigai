@@ -13,7 +13,7 @@ export default function PendingApprovalPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [activatedRole, setActivatedRole] = useState<'admin' | 'staff' | null>(null)
+  const [activatedRole, setActivatedRole] = useState<'admin' | 'moderator' | 'staff' | null>(null)
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -59,7 +59,7 @@ export default function PendingApprovalPage() {
       }
 
       const role = result?.data?.role
-      setActivatedRole(role === 'admin' ? 'admin' : 'staff')
+      setActivatedRole(role === 'admin' || role === 'moderator' ? role : 'staff')
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Unable to activate account. Please try again.')
     } finally {
@@ -93,7 +93,11 @@ export default function PendingApprovalPage() {
           </span>
 
           <h1 id="activated-title" className="text-2xl font-extrabold text-slate-900 tracking-tight mb-2">
-            {isAdmin ? 'Administrator Access Granted' : 'Staff Access Granted'}
+            {isAdmin
+              ? 'Administrator Access Granted'
+              : activatedRole === 'moderator'
+                ? 'Moderator Access Granted'
+                : 'Staff Access Granted'}
           </h1>
 
           <p className="text-xs sm:text-sm text-slate-700 mb-6 leading-relaxed">

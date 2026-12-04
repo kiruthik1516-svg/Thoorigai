@@ -106,8 +106,8 @@ export function Sidebar({
           })}
       </nav>
 
-      {/* Admin Settings Section */}
-      {role === 'admin' && (
+      {/* Settings: admins and moderators (each link checks its own permission) */}
+      {(can(role, 'users', 'read') || can(role, 'catalog', 'update') || can(role, 'brand', 'update')) && (
         <div className="mt-4">
           {!collapsed && <p className="nav-group-label">SETTINGS</p>}
           <div className="space-y-1">
@@ -123,7 +123,7 @@ export function Sidebar({
                 {!collapsed && <span className="flex-1 text-left truncate">GST settings</span>}
               </Link>
             )}
-            {can(role, 'users', 'manage') && (
+            {can(role, 'users', 'read') && (
               <Link
                 href="/settings/users"
                 onClick={onNavigate}
@@ -135,7 +135,7 @@ export function Sidebar({
                 {!collapsed && <span className="flex-1 text-left truncate">Users and roles</span>}
               </Link>
             )}
-            {can(role, 'courses', 'manage') && (
+            {can(role, 'catalog', 'update') && (
               <Link
                 href="/settings/trainers"
                 onClick={onNavigate}
@@ -147,7 +147,7 @@ export function Sidebar({
                 {!collapsed && <span className="flex-1 text-left truncate">Instructor assignments</span>}
               </Link>
             )}
-            {can(role, 'courses', 'manage') && (
+            {can(role, 'catalog', 'update') && (
               <Link
                 href="/settings/course-categories"
                 onClick={onNavigate}
@@ -159,26 +159,30 @@ export function Sidebar({
                 {!collapsed && <span className="flex-1 text-left truncate">Course categories</span>}
               </Link>
             )}
-            <Link
-              href="/settings/skills"
-              onClick={onNavigate}
-              aria-current={pathname.startsWith('/settings/skills') ? 'page' : undefined}
-              className={`nav-item${pathname.startsWith('/settings/skills') ? ' active' : ''}`}
-              title="Skill tags"
-            >
-              <Tags size={16} className="shrink-0" />
-              {!collapsed && <span className="flex-1 text-left truncate">Skill tags</span>}
-            </Link>
-            <Link
-              href="/settings/brand"
-              onClick={onNavigate}
-              aria-current={pathname.startsWith('/settings/brand') ? 'page' : undefined}
-              className={`nav-item${pathname.startsWith('/settings/brand') ? ' active' : ''}`}
-              title="Brand information"
-            >
-              <Building2 size={16} className="shrink-0" />
-              {!collapsed && <span className="flex-1 text-left truncate">Brand information</span>}
-            </Link>
+            {can(role, 'catalog', 'update') && (
+              <Link
+                href="/settings/skills"
+                onClick={onNavigate}
+                aria-current={pathname.startsWith('/settings/skills') ? 'page' : undefined}
+                className={`nav-item${pathname.startsWith('/settings/skills') ? ' active' : ''}`}
+                title="Skill tags"
+              >
+                <Tags size={16} className="shrink-0" />
+                {!collapsed && <span className="flex-1 text-left truncate">Skill tags</span>}
+              </Link>
+            )}
+            {can(role, 'brand', 'update') && (
+              <Link
+                href="/settings/brand"
+                onClick={onNavigate}
+                aria-current={pathname.startsWith('/settings/brand') ? 'page' : undefined}
+                className={`nav-item${pathname.startsWith('/settings/brand') ? ' active' : ''}`}
+                title="Brand information"
+              >
+                <Building2 size={16} className="shrink-0" />
+                {!collapsed && <span className="flex-1 text-left truncate">Brand information</span>}
+              </Link>
+            )}
           </div>
         </div>
       )}
