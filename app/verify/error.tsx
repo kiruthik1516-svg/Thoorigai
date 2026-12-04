@@ -3,7 +3,7 @@
 import * as Sentry from '@sentry/nextjs'
 import { RotateCw, ShieldAlert } from 'lucide-react'
 import { useEffect } from 'react'
-import { brand } from '@/lib/brand'
+import { brandIdentity } from '@/lib/brand-identity'
 import { VerifyChrome } from './VerifyChrome'
 
 /**
@@ -49,8 +49,8 @@ export default function VerifyError({ error, retry }: { error: unknown; retry: (
         </div>
         <div className="mt-6 text-xs text-[#64748b]">
           If it keeps happening, write to{' '}
-          <a className="underline" href={`mailto:${brand.supportEmail}`}>
-            {brand.supportEmail}
+          <a className="underline" href={`mailto:${brandIdentity.supportEmail}`}>
+            {brandIdentity.supportEmail}
           </a>
           {reference ? (
             <>

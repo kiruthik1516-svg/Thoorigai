@@ -1,7 +1,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { ShieldCheck } from 'lucide-react'
-import { brand } from '@/lib/brand'
+import { brandIdentity } from '@/lib/brand-identity'
 
 /**
  * Header and footer shared by every public verification page. globals.css locks html/body scrolling for the
@@ -13,8 +13,14 @@ export function VerifyChrome({ children }: { children: React.ReactNode }) {
       <header className="border-b border-black/5 bg-white/90 backdrop-blur print:border-0">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-3.5">
           <Link href="/verify" className="flex items-center gap-2.5 min-w-0">
-            <Image src={brand.logoPath} alt="" width={32} height={32} className="h-8 w-8 rounded-lg object-contain" />
-            <span className="truncate text-sm font-bold">{brand.displayName}</span>
+            <Image
+              src={brandIdentity.logoPath}
+              alt=""
+              width={32}
+              height={32}
+              className="h-8 w-8 rounded-lg object-contain"
+            />
+            <span className="truncate text-sm font-bold">{brandIdentity.displayName}</span>
           </Link>
           <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-[#1b7a4b]">
             <ShieldCheck size={15} />
@@ -28,9 +34,9 @@ export function VerifyChrome({ children }: { children: React.ReactNode }) {
       <footer className="border-t border-black/5 bg-white/70 print:hidden">
         <div className="mx-auto flex max-w-5xl flex-col gap-2 px-5 py-5 text-[11px] text-[#64748b] sm:flex-row sm:items-center sm:justify-between">
           <p>
-            Credentials are checked against the records of {brand.legalName}. Questions:{' '}
-            <a className="underline hover:text-[#0f172a]" href={`mailto:${brand.supportEmail}`}>
-              {brand.supportEmail}
+            Credentials are checked against the records of {brandIdentity.legalName}. Questions:{' '}
+            <a className="underline hover:text-[#0f172a]" href={`mailto:${brandIdentity.supportEmail}`}>
+              {brandIdentity.supportEmail}
             </a>
           </p>
           <Link href="/verify" className="font-semibold text-[#1b7a4b] hover:underline">

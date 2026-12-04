@@ -12,6 +12,11 @@ function LinkedInMark({ size = 14 }: { size?: number }) {
   )
 }
 
+/** Screen readers announce that a link leaves this tab (WCAG 3.2.5). */
+function NewTab() {
+  return <span className="sr-only"> (opens in a new tab)</span>
+}
+
 type Props = {
   url: string
   shareUrl: string
@@ -47,6 +52,7 @@ export function CredentialActions({ url, shareUrl, addToProfileUrl }: Props) {
         >
           <LinkedInMark size={15} />
           Add to LinkedIn profile
+          <NewTab />
         </a>
       )}
       <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-3">
@@ -58,6 +64,8 @@ export function CredentialActions({ url, shareUrl, addToProfileUrl }: Props) {
         >
           <LinkedInMark />
           Share
+          <span className="sr-only"> on LinkedIn</span>
+          <NewTab />
         </a>
         <button
           type="button"

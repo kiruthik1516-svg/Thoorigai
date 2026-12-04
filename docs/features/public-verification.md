@@ -39,7 +39,7 @@ If the database cannot be reached, the page says verification is temporarily una
 
 ### Other states
 
-- **Loading:** while a credential is looked up, the page shows its outline (`app/verify/[code]/loading.tsx`).
+- **Loading:** there is no loading skeleton. Visitors arrive by a full page load (a QR scan or a shared link), and with a skeleton the credential would arrive as a streamed swap after the first paint, which delayed the main content by about 2.5 s on a throttled phone in Lighthouse. Lookups are cached, so the page is rendered in one pass instead.
 - **Unexpected error:** `app/verify/error.tsx` says something went wrong, that this says nothing about the credential, and offers Try again. It reports to Sentry and shows a reference to quote.
 - **Too many requests:** over the rate limit, the proxy returns a short branded page with status 429 and a `Retry-After` header (`lib/verification/rate-limited-page.ts`).
 
@@ -47,7 +47,7 @@ If the database cannot be reached, the page says verification is temporarily una
 
 Each credential page sets its title, description and canonical URL from the credential, and has a 1200×630 share image (`app/verify/[code]/opengraph-image.tsx`), so the link shows a proper preview on LinkedIn, WhatsApp and similar sites. Absolute URLs use `NEXT_PUBLIC_VERIFY_BASE_URL` (via the brand settings). In local development Next.js points the image at `localhost`; production uses the configured domain.
 
-Pages are `noindex, nofollow`: they are reached through the holder's link or QR code, not through search engines.
+Pages are `noindex, nofollow`: they are reached through the holder's link or QR code, not through search engines. `app/robots.txt` still allows them (only `/api/` is disallowed): link-preview bots such as LinkedIn's obey robots.txt, and a crawler has to fetch a page to see its `noindex`.
 
 ## How the lookup works
 
@@ -86,6 +86,7 @@ Pages are `noindex, nofollow`: they are reached through the holder's link or QR 
   - `lib/verification/rate-limited-page.test.ts` covers the 429 page.
 - **Database tests:** `supabase/tests/public_verify_credential.test.sql` checks the returned fields and that revoked, cancelled and unknown codes return identical rows.
 - **End-to-end:** the Playwright API spec (`tests/api.spec.ts`) issues a certificate and checks that its public page shows the course, "Verified certificate", the full name and the LinkedIn button.
+- **Credential pages, end to end:** `tests/credential-pages.spec.ts` issues a certificate and an invoice, then checks each page as an anonymous visitor: the certificate with both signatories and its QR, the details and share links, the phone layout at 360 px, printing (the certificate alone on one A4 page), the share image, and an axe WCAG 2.2 AA scan. It then revokes the certificate and cancels the invoice and checks both stop verifying straight away, which also proves the cache is cleared. Unknown and malformed codes and the verify form (a pasted link, a bad entry) are covered too. The unavailable state needs the database down, so it stays in the unit tests.
 - **Uptime:** the `Uptime` workflow (`.github/workflows/uptime.yml`) checks production every 15 minutes with a code that matches no document. See [alerts](../operations/alerts.md).
 
 Related: [certificates](certificates.md), [invoices](invoices.md), [security](../security.md).
