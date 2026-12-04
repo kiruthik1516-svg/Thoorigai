@@ -5,6 +5,7 @@ import type { InviteCode } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { inviteSignupUrl, inviteStatus } from './model'
 import { useCopyFeedback } from './useCopyFeedback'
+import { formatIndiaDate } from '@/lib/dates'
 
 export function InviteCodesPanel({
   inviteCodes,
@@ -110,7 +111,7 @@ export function InviteCodesPanel({
                       </button>
                     </div>
                     <span className="text-[10px] text-slate-400 block mt-0.5">
-                      Created {new Date(invite.createdAt).toLocaleDateString('en-IN')}
+                      Created {formatIndiaDate(invite.createdAt)}
                     </span>
                   </td>
 

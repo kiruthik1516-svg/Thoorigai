@@ -43,3 +43,51 @@ export function isIsoDate(value: string): boolean {
   const parsed = new Date(`${value}T00:00:00.000Z`)
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
 }
+
+type DateInput = Date | string | null | undefined
+
+/** A Date for a timestamp, or for a YYYY-MM-DD calendar day (read as that day in India); null when unreadable. */
+function toInstant(value: DateInput): Date | null {
+  if (value === null || value === undefined || value === '') return null
+  const date = value instanceof Date ? value : new Date(isIsoDate(value) ? `${value}T00:00:00+05:30` : value)
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
+const DISPLAY_DATE = new Intl.DateTimeFormat('en-IN', {
+  timeZone: 'Asia/Kolkata',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+})
+const DISPLAY_DATE_WITH_WEEKDAY = new Intl.DateTimeFormat('en-IN', {
+  timeZone: 'Asia/Kolkata',
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+})
+const DISPLAY_DATE_TIME = new Intl.DateTimeFormat('en-IN', {
+  timeZone: 'Asia/Kolkata',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+  hour12: true,
+})
+
+/**
+ * "4 Dec 2026": how the app shows a date. Always on the India calendar, so the server (UTC) and the
+ * browser render the same text; formatting in the runtime's own zone made them disagree (React error 418).
+ */
+export function formatIndiaDate(value: DateInput, options: { weekday?: boolean; fallback?: string } = {}): string {
+  const date = toInstant(value)
+  if (!date) return options.fallback ?? '—'
+  return (options.weekday ? DISPLAY_DATE_WITH_WEEKDAY : DISPLAY_DATE).format(date)
+}
+
+/** "4 Dec 2026, 6:05 pm" in India time, the same on the server and in the browser. */
+export function formatIndiaDateTime(value: DateInput, fallback = '—'): string {
+  const date = toInstant(value)
+  return date ? DISPLAY_DATE_TIME.format(date) : fallback
+}

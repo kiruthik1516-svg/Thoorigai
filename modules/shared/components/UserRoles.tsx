@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { AlertCircle, Check } from 'lucide-react'
 import type { Role } from '@/lib/types'
+import { can } from '@/lib/auth/permissions'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { apiErrorMessage } from '@/lib/api/error-message'
 import {
@@ -87,7 +88,7 @@ export function UserRoles({
 
   // Removals whose email step failed are no longer in `users`; ask the remove endpoint for them.
   useEffect(() => {
-    if (incompleteRemovals) return
+    if (incompleteRemovals || !can(actorRole, 'users', 'delete')) return
     let cancelled = false
     fetch('/api/admin/users/remove')
       .then((res) => (res.ok ? res.json() : null))
@@ -103,7 +104,7 @@ export function UserRoles({
     return () => {
       cancelled = true
     }
-  }, [incompleteRemovals])
+  }, [incompleteRemovals, actorRole])
   const [retryingId, setRetryingId] = useState<string | null>(null)
   const [confirmDeleteUser, setConfirmDeleteUser] = useState<UserProfile | null>(null)
   const [deletingUserId, setDeletingUserId] = useState<string | null>(null)
@@ -395,6 +396,7 @@ export function UserRoles({
           onSave={handleSaveUserDetails}
           onRevokeAccess={handleRevokeUserAccess}
           onRequestDisable={setConfirmDeleteUser}
+          canViewLog={can(actorRole, 'audit', 'read')}
         />
       )}
 

@@ -1,11 +1,12 @@
 import { requirePermission } from '@/lib/auth/current-profile'
+import { can } from '@/lib/auth/permissions'
 import { listCertificatePage } from '@/modules/certificates/service'
 import { parseListQuery } from '@/modules/shared/list-query'
 import { getCachedCourseOptions, listCourseCategories } from '@/modules/courses/service'
 import { CertificatesManagerClient } from '@/modules/certificates/components/CertificatesManagerClient'
 
 export default async function CertificatesPage({ searchParams }: PageProps<'/certificates'>) {
-  await requirePermission('certificates', 'read')
+  const profile = await requirePermission('certificates', 'read')
   const params = await searchParams
   const query = parseListQuery(params)
   const categoryId = typeof params.categoryId === 'string' && params.categoryId ? params.categoryId : undefined
@@ -37,6 +38,7 @@ export default async function CertificatesPage({ searchParams }: PageProps<'/cer
       course={course}
       courseCategoryMap={courseCategoryObject}
       categories={categories}
+      canRevoke={can(profile.role, 'certificates', 'update')}
     />
   )
 }

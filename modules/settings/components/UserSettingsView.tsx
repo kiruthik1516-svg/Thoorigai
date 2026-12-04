@@ -44,6 +44,7 @@ import {
   validateForm,
 } from '../user-settings-form'
 import { can, roleLabels } from '@/lib/auth/permissions'
+import { formatIndiaDate } from '@/lib/dates'
 
 type SavedProfile = {
   fullName: string
@@ -257,16 +258,7 @@ export function UserSettingsView({ initialProfile }: UserSettingsViewProps) {
 
           <div className="flex items-center gap-2 text-xs text-white/90 bg-white/10 px-3.5 py-2 rounded-full backdrop-blur-xs border border-white/20 font-medium">
             <Clock size={14} />
-            <span>
-              Member since{' '}
-              {initialProfile.createdAt
-                ? new Date(initialProfile.createdAt).toLocaleDateString('en-IN', {
-                    day: 'numeric',
-                    month: 'short',
-                    year: 'numeric',
-                  })
-                : '—'}
-            </span>
+            <span>Member since {formatIndiaDate(initialProfile.createdAt)}</span>
           </div>
         </div>
       </div>

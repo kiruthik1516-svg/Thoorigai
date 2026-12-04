@@ -41,6 +41,8 @@ interface CertificatesManagerClientProps {
   course?: string
   courseCategoryMap: Record<string, string>
   categories: CourseCategory[]
+  /** Revoking is for admins only; moderators issue but do not revoke. */
+  canRevoke?: boolean
 }
 
 export function CertificatesManagerClient({
@@ -55,6 +57,7 @@ export function CertificatesManagerClient({
   course,
   courseCategoryMap,
   categories,
+  canRevoke = false,
 }: CertificatesManagerClientProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -393,7 +396,14 @@ export function CertificatesManagerClient({
               <tbody>
                 {certificates.map((certificate) => {
                   const catName = courseCategoryMap[certificate.course_name.trim().toLowerCase()]
-                  return <CertificateTableRow key={certificate.id} certificate={certificate} categoryName={catName} />
+                  return (
+                    <CertificateTableRow
+                      key={certificate.id}
+                      certificate={certificate}
+                      categoryName={catName}
+                      canRevoke={canRevoke}
+                    />
+                  )
                 })}
               </tbody>
             </table>

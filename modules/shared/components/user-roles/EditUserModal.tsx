@@ -28,6 +28,7 @@ export function EditUserModal({
   onSave,
   onRevokeAccess,
   onRequestDisable,
+  canViewLog = false,
 }: {
   user: UserProfile
   currentUserId: string
@@ -38,6 +39,8 @@ export function EditUserModal({
   onSave: (payload: UserDetailsPayload) => Promise<void>
   onRevokeAccess: (userId: string) => void
   onRequestDisable: (user: UserProfile) => void
+  /** The audit log is admin-only, so moderators get no link to it. */
+  canViewLog?: boolean
 }) {
   const dialogRef = useRef<HTMLDivElement>(null)
   useDialog(true, onClose, dialogRef)
@@ -89,14 +92,16 @@ export function EditUserModal({
             </h3>
             <p className="text-xs text-slate-500 font-mono mt-0.5">ID: {user.id}</p>
           </div>
-          <Link
-            href={`/audit-log?userName=${encodeURIComponent(user.full_name || '')}&search=${encodeURIComponent(user.id)}`}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-colors shrink-0"
-            title="View user activity & audit log"
-          >
-            <History size={14} className="text-slate-600" />
-            View User Log
-          </Link>
+          {canViewLog && (
+            <Link
+              href={`/audit-log?userName=${encodeURIComponent(user.full_name || '')}&search=${encodeURIComponent(user.id)}`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-colors shrink-0"
+              title="View user activity & audit log"
+            >
+              <History size={14} className="text-slate-600" />
+              View User Log
+            </Link>
+          )}
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
