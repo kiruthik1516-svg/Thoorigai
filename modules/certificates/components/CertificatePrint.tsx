@@ -7,11 +7,12 @@ import { useEffect, useRef, useState, cloneElement } from 'react'
 import { createPortal } from 'react-dom'
 import { brand } from '@/lib/brand'
 import { apiErrorMessage } from '@/lib/api/error-message'
+import { CertificateArtwork, DEFAULT_CERTIFICATE_SKILLS } from './CertificateArtwork'
 
 const CERT_W = 620
 const CERT_H = 877
 
-const DEFAULT_SKILLS = ['Project Development', 'Data Analysis', 'Team Collaboration', 'Problem Solving']
+const DEFAULT_SKILLS = DEFAULT_CERTIFICATE_SKILLS
 
 function todayISO() {
   const today = new Date()
@@ -22,13 +23,6 @@ function todayISO() {
     '-' +
     String(today.getDate()).padStart(2, '0')
   )
-}
-
-function fmtDate(v: string) {
-  if (!v) return '—'
-  const d = new Date(v + 'T00:00:00')
-  if (isNaN(d.getTime())) return '—'
-  return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
 /** Placeholder shown until the certificate is issued; the database assigns the real number. */
@@ -234,121 +228,18 @@ export function CertificatePrint({
   }
 
   const certificate = (
-    <article className="ttk-certificate">
-      <div className="corner-tri tl" />
-      <div className="corner-tri tr" />
-      <div className="corner-tri bl" />
-      <div className="corner-tri br" />
-      <div className="corner-gold tl" />
-      <div className="corner-gold tr" />
-      <div className="corner-gold bl" />
-      <div className="corner-gold br" />
-      <div className="frame-border" />
-      <div className="frame-gold" />
-
-      <div className="cert-inner">
-        <div className="cert-logo">
-          <img src={brand.logoPath} alt={brand.shortName} />
-        </div>
-
-        <div className="cert-title">
-          CERTIFICATE OF
-          <br />
-          COMPLETION
-        </div>
-        <div className="divider">
-          <span className="ln" />
-          <span className="star">★</span>
-          <span className="ln" />
-        </div>
-
-        <div className="cert-lead">This is to certify that</div>
-        <div className="cert-name">{form.studentName || 'Student Name'}</div>
-        <div className="cert-name-rule" />
-
-        <div className="cert-body">
-          has successfully completed the <b>{form.courseName || 'Course Name'}</b> Program at <b>{brand.legalName}</b>
-          {form.startDate && form.endDate ? (
-            <>
-              , from <b>{fmtDate(form.startDate)}</b> to <b>{fmtDate(form.endDate)}</b>
-            </>
-          ) : form.endDate ? (
-            <>
-              , on <b>{fmtDate(form.endDate)}</b>
-            </>
-          ) : null}
-          .
-        </div>
-
-        <div className="cert-note">
-          During the Course, the candidate demonstrated dedication, professionalism, and technical proficiency in:
-        </div>
-        <ul className="skills-list">
-          {skillsArray.length > 0
-            ? skillsArray.map((skill, i) => <li key={i}>{skill}</li>)
-            : DEFAULT_SKILLS.map((skill) => <li key={skill}>{skill}</li>)}
-        </ul>
-
-        <div className="cert-footer-strip">
-          <div className="idrow">
-            <div className="id-block">
-              <div className="lbl">Certificate ID</div>
-              <div className="val">{form.certId || genCertId()}</div>
-            </div>
-            {verificationCode ? (
-              <div className="cert-qr">
-                {qrCode ? (
-                  <img src={qrCode} alt="Scan to verify this certificate" />
-                ) : (
-                  <div className="cert-qr-blank" />
-                )}
-                <span>Scan to verify</span>
-              </div>
-            ) : null}
-            <div className="id-block" style={{ textAlign: 'right' }}>
-              <div className="lbl">Date Issued</div>
-              <div className="val">{fmtDate(form.issueDate)}</div>
-            </div>
-          </div>
-
-          <div className="sig-row">
-            <div className="sig-block">
-              <div className="sig-mark" />
-              <div className="sig-line" />
-              <div className="sig-name">{form.director || 'Director'}</div>
-              <div className="sig-role">Director</div>
-            </div>
-
-            <div className="seal">
-              <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-                <circle cx="50" cy="50" r="46" fill="#0e1c3d" />
-                <circle cx="50" cy="50" r="46" fill="none" stroke="#d4af37" strokeWidth="3" />
-                <circle cx="50" cy="50" r="36" fill="none" stroke="#d4af37" strokeWidth="1" />
-                <polygon points="50,28 54,40 66,40 56,48 60,60 50,52 40,60 44,48 34,40 46,40" fill="#d4af37" />
-                <text
-                  x="50"
-                  y="82"
-                  textAnchor="middle"
-                  fill="#f2d375"
-                  fontSize="7"
-                  fontFamily="Poppins,sans-serif"
-                  letterSpacing="1"
-                >
-                  CERTIFIED
-                </text>
-              </svg>
-            </div>
-
-            <div className="sig-block">
-              <div className="sig-mark" />
-              <div className="sig-line" />
-              <div className="sig-name">{form.trainer || 'Trainer'}</div>
-              <div className="sig-role">Trainer</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </article>
+    <CertificateArtwork
+      studentName={form.studentName}
+      courseName={form.courseName}
+      startDate={form.startDate}
+      endDate={form.endDate}
+      issueDate={form.issueDate}
+      certificateId={form.certId || genCertId()}
+      skills={skillsArray}
+      directorName={form.director}
+      trainerName={form.trainer}
+      qrCode={verificationCode ? qrCode : undefined}
+    />
   )
 
   return (

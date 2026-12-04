@@ -5,11 +5,14 @@ import {
   Clock3,
   FileCheck2,
   Hash,
+  IndianRupee,
   Landmark,
   ShieldAlert,
   ShieldX,
+  Sparkles,
   UserRound,
 } from 'lucide-react'
+import Image from 'next/image'
 import { brand } from '@/lib/brand'
 import {
   type Credential,
@@ -20,8 +23,10 @@ import {
   linkedInShareUrl,
 } from '@/lib/verification/credential'
 import { lookupCredential } from '@/lib/verification/lookup'
+import { CertificateArtwork } from '@/modules/certificates/components/CertificateArtwork'
 import { VerifyChrome } from '../VerifyChrome'
 import { VerifyCodeForm } from '../VerifyCodeForm'
+import { CertificateStage } from './CertificateStage'
 import { CredentialActions } from './CredentialActions'
 
 type Params = { params: Promise<{ code: string }> }
@@ -88,61 +93,81 @@ function todayIso() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())
 }
 
-/** A rendering of the certificate itself, like the preview other credential platforms show. */
-function CertificateFace({ credential }: { credential: Valid }) {
+function IssuerCard({ issuerName }: { issuerName: string }) {
   return (
-    <div className="relative overflow-hidden rounded-[22px] border border-black/5 bg-white p-2.5 shadow-[0_20px_50px_-24px_rgba(15,23,42,0.35)]">
-      <div className="relative flex aspect-[1.414] flex-col items-center justify-center rounded-[16px] border-2 border-[#1f7d52]/25 bg-[radial-gradient(circle_at_top,#f1f8f4,white_60%)] px-6 py-8 text-center">
-        <div className="absolute inset-2.5 rounded-[12px] border border-[#1f7d52]/15" aria-hidden="true" />
-        <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#1f7d52]">{credential.issuerName}</div>
-        <div className="mt-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#64748b]">
-          Certificate of completion
-        </div>
-        <div className="mt-4 text-[11px] text-[#64748b]">This certifies that</div>
-        <div className="mt-1 font-serif text-2xl font-bold text-[#0f172a] sm:text-3xl">{credential.holderName}</div>
-        <div className="mt-3 text-[11px] text-[#64748b]">has successfully completed</div>
-        <div className="mt-1 text-base font-bold text-[#0f172a] sm:text-lg">
-          {credential.courseName ?? 'the course'}
-        </div>
-        <div className="mt-6 flex items-center gap-2 text-[10px] font-semibold text-[#64748b]">
-          <BadgeCheck size={14} className="text-[#1b7a4b]" />
-          Issued {formatCredentialDate(credential.issueDate)}
-          {credential.credentialId && <span className="font-mono">· {credential.credentialId}</span>}
+    <section aria-labelledby="issuer-heading" className="rounded-2xl bg-[#f6f8f7] p-4">
+      <h2 id="issuer-heading" className="text-[11px] font-semibold uppercase tracking-wider text-[#64748b]">
+        About the issuer
+      </h2>
+      <div className="mt-3 flex items-center gap-3">
+        <Image
+          src={brand.logoPath}
+          alt=""
+          width={40}
+          height={40}
+          className="h-10 w-10 shrink-0 rounded-xl bg-white object-contain p-1"
+        />
+        <div className="min-w-0">
+          <div className="text-sm font-bold">{issuerName}</div>
+          <div className="text-xs text-[#64748b]">
+            {brand.legalName} · {brand.tagline}
+          </div>
         </div>
       </div>
-    </div>
+      <div className="mt-3 text-xs text-[#64748b]">
+        Questions about this credential:{' '}
+        <a className="font-semibold text-[#0f172a] underline" href={`mailto:${brand.supportEmail}`}>
+          {brand.supportEmail}
+        </a>
+      </div>
+    </section>
   )
 }
 
-function CertificateView({ credential }: { credential: Valid }) {
+/** The verification QR printed on the certificate, pointing back at this page. */
+async function verificationQr(url: string): Promise<string | null> {
+  try {
+    const QRCode = (await import('qrcode')).default
+    return await QRCode.toDataURL(url, { width: 120, margin: 1 })
+  } catch {
+    return null
+  }
+}
+
+async function CertificateView({ credential }: { credential: Valid }) {
   const url = credentialUrl(credential.code)
+  const qrCode = await verificationQr(url)
   const period =
     credential.startDate && credential.endDate
       ? `${formatCredentialDate(credential.startDate)} – ${formatCredentialDate(credential.endDate)}`
       : null
 
   return (
-    <div className="mx-auto grid max-w-5xl gap-8 lg:grid-cols-[1.35fr_1fr] lg:items-start">
-      <div className="space-y-5">
-        <CertificateFace credential={credential} />
-        {credential.skills.length > 0 && (
-          <section aria-labelledby="skills-heading" className="rounded-[22px] border border-black/5 bg-white p-6">
-            <h2 id="skills-heading" className="text-sm font-bold">
-              Skills
-            </h2>
-            <ul className="mt-3 flex flex-wrap gap-2">
-              {credential.skills.map((skill) => (
-                <li key={skill} className="rounded-full bg-[#eef2f0] px-3 py-1 text-xs font-semibold text-[#334155]">
-                  {skill}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+    // One banner: first on narrow screens, top of the right-hand column from lg up (the certificate spans both rows).
+    <div className="mx-auto grid max-w-5xl gap-5 lg:grid-cols-[1.35fr_1fr] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8">
+      <div className="lg:col-start-2 lg:row-start-1">
+        <VerifiedBanner kind="certificate" issuerName={credential.issuerName} />
+      </div>
+      <div className="lg:col-start-1 lg:row-span-2 lg:row-start-1">
+        <CertificateStage
+          label={`Certificate of completion for ${credential.courseName ?? 'the course'}, awarded to ${credential.holderName}`}
+        >
+          <CertificateArtwork
+            studentName={credential.holderName}
+            courseName={credential.courseName ?? ''}
+            startDate={credential.startDate}
+            endDate={credential.endDate}
+            issueDate={credential.issueDate}
+            certificateId={credential.credentialId ?? '—'}
+            skills={credential.skills}
+            directorName={credential.directorName}
+            trainerName={credential.trainerName}
+            qrCode={qrCode}
+          />
+        </CertificateStage>
       </div>
 
-      <aside className="space-y-5 rounded-[22px] border border-black/5 bg-white p-6 sm:p-7">
-        <VerifiedBanner kind="certificate" issuerName={credential.issuerName} />
+      <aside className="space-y-5 rounded-[22px] border border-black/5 bg-white p-6 sm:p-7 lg:sticky lg:top-6 lg:col-start-2 lg:row-start-2">
         <div>
           <h1 className="text-xl font-extrabold tracking-tight">{credential.courseName ?? 'Certificate'}</h1>
           <div className="mt-1 text-sm text-[#64748b]">Issued to {credential.holderName}</div>
@@ -167,12 +192,27 @@ function CertificateView({ credential }: { credential: Valid }) {
               <span className="font-mono">{credential.credentialId}</span>
             </Detail>
           )}
+          {credential.skills.length > 0 && (
+            <Detail icon={<Sparkles size={16} />} label="Skills">
+              <ul className="mt-1 flex flex-wrap gap-1.5">
+                {credential.skills.map((skill) => (
+                  <li
+                    key={skill}
+                    className="rounded-full bg-[#eef2f0] px-2.5 py-0.5 text-xs font-semibold text-[#334155]"
+                  >
+                    {skill}
+                  </li>
+                ))}
+              </ul>
+            </Detail>
+          )}
         </dl>
         <CredentialActions
           url={url}
           shareUrl={linkedInShareUrl(credential.code)}
           addToProfileUrl={linkedInAddToProfileUrl(credential)}
         />
+        <IssuerCard issuerName={credential.issuerName} />
         <div className="text-[11px] text-[#64748b] break-all">
           Verification link: <span className="font-mono">{url}</span>
         </div>
@@ -207,7 +247,7 @@ function InvoiceView({ credential }: { credential: Valid }) {
           {formatCredentialDate(credential.issueDate)}
         </Detail>
         {credential.amountPaise !== null && (
-          <Detail icon={<Hash size={16} />} label="Amount paid (incl. GST)">
+          <Detail icon={<IndianRupee size={16} />} label="Amount paid (incl. GST)">
             {formatRupees(credential.amountPaise)}
           </Detail>
         )}
@@ -216,6 +256,7 @@ function InvoiceView({ credential }: { credential: Valid }) {
         </Detail>
       </dl>
       <CredentialActions url={url} shareUrl={linkedInShareUrl(credential.code)} />
+      <IssuerCard issuerName={credential.issuerName} />
     </div>
   )
 }

@@ -71,6 +71,7 @@ export function CredentialActions({ url, shareUrl, addToProfileUrl }: Props) {
         <button
           type="button"
           onClick={() => window.print()}
+          title="Print, or choose Save as PDF in the print dialog"
           className={`${button} border border-[var(--border)] bg-white text-[var(--ink)] hover:bg-[var(--panel)]`}
         >
           <Printer size={14} />

@@ -1159,6 +1159,7 @@ export type Database = {
           amount_paise: number
           course_name: string
           credential_id: string
+          director_name: string
           document_type: string
           end_date: string
           invoice_number: string
@@ -1168,6 +1169,7 @@ export type Database = {
           start_date: string
           status: string
           student_name: string
+          trainer_name: string
         }[]
       }
       record_payment: {

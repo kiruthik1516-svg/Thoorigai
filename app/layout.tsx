@@ -12,6 +12,7 @@ import { QueryProvider } from '@/lib/query/QueryProvider'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
 import { NonceProvider } from '@/components/NonceProvider'
 import { RecoveryLinkRedirect } from '@/components/auth/RecoveryLinkRedirect'
+import { certificateFonts } from '@/modules/certificates/fonts'
 
 const outfit = localFont({
   src: '../public/fonts/outfit-latin-variable.woff2',
@@ -76,7 +77,11 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     .join(';')
 
   return (
-    <html lang="en" className={`${outfit.variable} ${inter.variable} ${jakarta.variable}`} data-theme="light">
+    <html
+      lang="en"
+      className={`${outfit.variable} ${inter.variable} ${jakarta.variable} ${certificateFonts}`}
+      data-theme="light"
+    >
       <head>
         <style nonce={nonce}>{`:root{${brandVariables}}`}</style>
         <script
