@@ -125,8 +125,7 @@ export function TrainerAssignments({
       {error && (
         <p
           role="alert"
-          className="p-3.5 rounded-2xl border border-[var(--g5)] text-xs text-[var(--g1b)] font-medium shadow-2xs"
-          style={{ background: 'linear-gradient(135deg, var(--g4) 0%, var(--panel) 100%)' }}
+          className="p-3.5 rounded-2xl border border-[var(--danger-border)] bg-[var(--danger-bg)] text-xs text-[var(--danger)] font-medium shadow-2xs"
         >
           {error}
         </p>

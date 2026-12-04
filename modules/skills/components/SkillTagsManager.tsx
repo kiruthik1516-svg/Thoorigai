@@ -354,17 +354,16 @@ export function SkillTagsManager({
       {error && (
         <div
           role="alert"
-          className="p-3.5 rounded-2xl border border-[var(--g5)] text-xs text-[var(--g1b)] flex items-center justify-between gap-2 shadow-2xs"
-          style={{ background: 'linear-gradient(135deg, var(--g4) 0%, var(--panel) 100%)' }}
+          className="p-3.5 rounded-2xl border border-[var(--danger-border)] bg-[var(--danger-bg)] text-xs text-[var(--danger)] flex items-center justify-between gap-2 shadow-2xs"
         >
           <div className="flex items-center gap-2">
-            <AlertCircle size={16} className="text-[var(--g1)] shrink-0" />
+            <AlertCircle size={16} className="shrink-0" />
             <span className="font-medium">{error}</span>
           </div>
           <button
             type="button"
             onClick={() => setError(null)}
-            className="p-1 text-[var(--g1)] hover:opacity-75 rounded transition-opacity cursor-pointer"
+            className="p-1 hover:opacity-75 rounded transition-opacity cursor-pointer"
           >
             <X size={14} />
           </button>

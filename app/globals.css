@@ -75,8 +75,10 @@
   --success-bg: var(--g4);
   --warning: var(--g1b);
   --warning-bg: var(--g4);
-  --danger: var(--g1b);
-  --danger-bg: var(--g4);
+  /* Errors stay red whatever the accent colour, so they never read as success. */
+  --danger: #b53c37;
+  --danger-bg: #fdf0ef;
+  --danger-border: rgba(181, 60, 55, 0.28);
   --info: var(--g1);
   --info-bg: var(--g4);
   --amber-bg: var(--g4);
@@ -176,7 +178,9 @@
 
   --success-bg: var(--g4);
   --warning-bg: var(--g4);
-  --danger-bg: var(--g4);
+  --danger: #f2948e;
+  --danger-bg: rgba(181, 60, 55, 0.18);
+  --danger-border: rgba(242, 148, 142, 0.35);
   --info-bg: var(--g4);
 
   --g4: rgba(31, 125, 82, 0.2);
@@ -192,11 +196,11 @@
 }
 
 /* ═══════════════════════════════════════════════════════
-   UNIFIED THEME: Highlight Boxes, Warnings, Alerts & Badges
+   UNIFIED THEME: Highlight Boxes, Warnings, Status Messages & Badges
    Use exclusively the gradients and tones of the selected theme color.
+   Error messages (role=alert) are the exception: they are red, below.
    ═══════════════════════════════════════════════════════ */
 
-[role='alert'],
 [role='status'],
 .highlight-box,
 .warning-box,
@@ -206,7 +210,6 @@
   color: var(--g1b) !important;
 }
 
-[role='alert'] svg,
 [role='status'] svg,
 .highlight-box svg,
 .warning-box svg,
@@ -214,12 +217,19 @@
   color: var(--g1) !important;
 }
 
-[role='alert'] button,
 [role='status'] button,
 .highlight-box button,
 .warning-box button,
 .info-box button {
   color: var(--g1) !important;
+}
+
+/* Error messages: red text by default. In a layer so an alert's own
+   Tailwind classes (bg-rose-50, text-rose-900 …) still win. */
+@layer base {
+  [role='alert'] {
+    color: var(--danger);
+  }
 }
 
 /* ── Reset ── */

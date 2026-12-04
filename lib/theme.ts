@@ -350,13 +350,12 @@ export function applyTheme(theme: ThemeMode, accentHex: string, config?: Gradien
   root.style.setProperty('--g1b', palette.g1b)
   root.style.setProperty('--g2b', palette.g2b)
 
-  // Map all semantic variables to the selected color palette (no extra greens, ambers, reds)
+  // Map the semantic variables to the selected color palette (no extra greens or ambers).
+  // --danger is left alone: errors stay red (globals.css) whatever the accent is.
   root.style.setProperty('--success', palette.g1)
   root.style.setProperty('--success-bg', palette.g4)
   root.style.setProperty('--warning', palette.g1b)
   root.style.setProperty('--warning-bg', palette.g4)
-  root.style.setProperty('--danger', palette.g1b)
-  root.style.setProperty('--danger-bg', palette.g4)
   root.style.setProperty('--info', palette.g1)
   root.style.setProperty('--info-bg', palette.g4)
   root.style.setProperty('--amber-bg', palette.g4)
