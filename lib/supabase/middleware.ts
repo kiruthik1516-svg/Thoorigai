@@ -62,6 +62,7 @@ export async function updateSession(request: NextRequest) {
     pathname === '/api/health' ||
     pathname === '/api/ready' ||
     pathname === '/manifest.webmanifest' ||
+    pathname === '/robots.txt' ||
     pathname === '/verify' ||
     pathname.startsWith('/verify/') ||
     pathname.startsWith('/api/verify/')

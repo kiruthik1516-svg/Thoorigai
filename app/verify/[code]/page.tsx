@@ -65,12 +65,13 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 function Detail({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
   return (
-    <div className="flex gap-3 py-3">
-      <span className="mt-0.5 text-[#64748b]">{icon}</span>
-      <div className="min-w-0">
-        <dt className="text-[11px] font-semibold uppercase tracking-wider text-[#64748b]">{label}</dt>
-        <dd className="mt-0.5 text-sm font-semibold break-words">{children}</dd>
-      </div>
+    // A <div> inside a <dl> may hold only <dt> and <dd>, so the icon sits inside the <dt>, pulled into the gutter.
+    <div className="relative min-w-0 py-3 pl-7">
+      <dt className="text-[11px] font-semibold uppercase tracking-wider text-[#64748b]">
+        <span className="absolute left-0 top-3.5 text-[#64748b]">{icon}</span>
+        {label}
+      </dt>
+      <dd className="mt-0.5 text-sm font-semibold break-words">{children}</dd>
     </div>
   )
 }
@@ -93,10 +94,11 @@ function todayIso() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())
 }
 
+// Muted text here is #475569, not the page's #64748b: on this tinted card #64748b falls just under 4.5:1.
 function IssuerCard({ issuerName }: { issuerName: string }) {
   return (
     <section aria-labelledby="issuer-heading" className="rounded-2xl bg-[#f6f8f7] p-4">
-      <h2 id="issuer-heading" className="text-[11px] font-semibold uppercase tracking-wider text-[#64748b]">
+      <h2 id="issuer-heading" className="text-[11px] font-semibold uppercase tracking-wider text-[#475569]">
         About the issuer
       </h2>
       <div className="mt-3 flex items-center gap-3">
@@ -109,12 +111,12 @@ function IssuerCard({ issuerName }: { issuerName: string }) {
         />
         <div className="min-w-0">
           <div className="text-sm font-bold">{issuerName}</div>
-          <div className="text-xs text-[#64748b]">
+          <div className="text-xs text-[#475569]">
             {brand.legalName} · {brand.tagline}
           </div>
         </div>
       </div>
-      <div className="mt-3 text-xs text-[#64748b]">
+      <div className="mt-3 text-xs text-[#475569]">
         Questions about this credential:{' '}
         <a className="font-semibold text-[#0f172a] underline" href={`mailto:${brand.supportEmail}`}>
           {brand.supportEmail}

@@ -1,13 +1,8 @@
 import { clientEnv } from '@/lib/env'
+import { brandIdentity } from '@/lib/brand-identity'
 
 export const brand = {
-  displayName: 'ThoorigAI Infotech',
-  legalName: 'ThoorigAI Infotech LLP',
-  shortName: 'ThoorigAI',
-  tagline: 'Professional Learning & Training',
-  logoPath: '/thoorigai-logo.webp',
-  invoicePrefix: 'TAI',
-  supportEmail: 'support@thoorigai.in',
+  ...brandIdentity,
   websiteUrl: clientEnv.NEXT_PUBLIC_APP_URL,
   verifyBaseUrl: clientEnv.NEXT_PUBLIC_VERIFY_BASE_URL.replace(/\/+$/, ''),
   theme: {

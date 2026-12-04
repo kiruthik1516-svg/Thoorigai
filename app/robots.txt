@@ -1,0 +1,5 @@
+# Public credential pages must stay fetchable: link previews (LinkedIn, chat apps) obey this file, and crawlers
+# need to fetch a page to see its noindex. Everything else is behind sign-in.
+User-Agent: *
+Allow: /
+Disallow: /api/
