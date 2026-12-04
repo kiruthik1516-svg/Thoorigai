@@ -22,6 +22,7 @@ import {
   LogOut,
   Palette,
   Sparkles,
+  NotebookPen,
 } from 'lucide-react'
 import { brand } from '@/lib/brand'
 import { can, type Resource } from '@/lib/auth/permissions'
@@ -38,6 +39,7 @@ const nav: { label: string; href: string; Icon: typeof LayoutDashboard; resource
   { label: 'Attendance', href: '/attendance', Icon: CalendarDays, resource: 'attendance' },
   { label: 'Assessments', href: '/assessments', Icon: ClipboardCheck, resource: 'assessments' },
   { label: 'Reports', href: '/reports', Icon: BarChart3, resource: 'reports' },
+  { label: 'Daily updates', href: '/daily-updates', Icon: NotebookPen, resource: 'updates' },
   { label: 'Audit Log', href: '/audit-log', Icon: List, resource: 'audit' },
 ]
 
