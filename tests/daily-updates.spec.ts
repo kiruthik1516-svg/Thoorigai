@@ -17,7 +17,7 @@ test('staff post a daily update and an admin marks it as seen', async ({ page, b
     const card = admin.locator('article').filter({ hasText: text })
     await expect(card).toBeVisible()
     await card.getByRole('button', { name: /Mark as seen/ }).click()
-    await expect(card.getByText(/^Seen by /)).toBeVisible()
+    await expect(card.getByText(/Seen by S/)).toBeVisible()
   } finally {
     await context.close()
   }
