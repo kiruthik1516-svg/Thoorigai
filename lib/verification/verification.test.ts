@@ -53,6 +53,17 @@ describe('credentialFromRow', () => {
       credentialId: 'TAI-2026-0042',
       skills: ['React', 'SQL'],
       amountPaise: null,
+      directorName: null,
+      trainerName: null,
+    })
+  })
+
+  it('reads the signatories of a certificate, and ignores them on an invoice', () => {
+    const signed = { ...certRow, director_name: ' Dr. Rao ', trainer_name: '' }
+    expect(credentialFromRow('code123', signed)).toMatchObject({ directorName: 'Dr. Rao', trainerName: null })
+    expect(credentialFromRow('code123', { ...signed, document_type: 'invoice' })).toMatchObject({
+      directorName: null,
+      trainerName: null,
     })
   })
 
@@ -77,7 +88,13 @@ describe('credentialFromRow', () => {
       issue_date: '2026-11-30',
       invoice_number: null,
     })
-    expect(credential).toMatchObject({ status: 'valid', skills: [], credentialId: null, startDate: null })
+    expect(credential).toMatchObject({
+      status: 'valid',
+      skills: [],
+      credentialId: null,
+      startDate: null,
+      directorName: null,
+    })
   })
 
   it('treats Invalid, missing dates and unknown types as invalid', () => {

@@ -17,6 +17,9 @@ export type Credential =
       skills: string[]
       amountPaise: number | null
       issuerName: string
+      /** Signatories printed on a certificate; null when not recorded or for invoices. */
+      directorName: string | null
+      trainerName: string | null
     }
   | { status: 'invalid' }
   | { status: 'unavailable' }
@@ -34,6 +37,8 @@ type Row = {
   skills?: string[] | null
   amount_paise?: number | string | null
   issuer_name?: string | null
+  director_name?: string | null
+  trainer_name?: string | null
 }
 
 const isoDate = (value: string | null | undefined) =>
@@ -61,6 +66,8 @@ export function credentialFromRow(code: string, row: Row | null | undefined): Cr
     skills: Array.isArray(row.skills) ? row.skills.filter((skill) => typeof skill === 'string' && skill.trim()) : [],
     amountPaise: amount !== null && Number.isFinite(amount) ? amount : null,
     issuerName: row.issuer_name?.trim() || brand.displayName,
+    directorName: kind === 'certificate' ? row.director_name?.trim() || null : null,
+    trainerName: kind === 'certificate' ? row.trainer_name?.trim() || null : null,
   }
 }
 
