@@ -171,12 +171,14 @@ test('staff enrols a student and admin pays in instalments, issues a certificate
     try {
       const publicPage = await publicContext.newPage()
       await publicPage.goto(`${baseURL}/verify/${certificate!.verificationCode}`)
-      await expect(publicPage.getByRole('heading', { name: 'Certificate Verified' })).toBeVisible()
-      await expect(publicPage.getByText('Valid', { exact: true })).toBeVisible()
+      await expect(publicPage.getByRole('heading', { level: 1, name: 'Professional Course' })).toBeVisible()
+      await expect(publicPage.getByText('Verified certificate', { exact: true })).toBeVisible()
+      await expect(publicPage.getByRole('link', { name: 'Add to LinkedIn profile' })).toBeVisible()
       const verification = await publicPage.request.get(`/api/verify/${certificate!.verificationCode}`)
       const verificationBody = await verification.json()
       expect(verificationBody.data).toMatchObject({ status: 'Valid', course_name: 'Professional Course' })
-      expect(verificationBody.data.student_name).toMatch(new RegExp(`^${name[0]}`))
+      // Credential pages are shared on resumes and LinkedIn, so the full name is public.
+      expect(verificationBody.data.student_name).toBe(name)
     } finally {
       await publicContext.close()
     }

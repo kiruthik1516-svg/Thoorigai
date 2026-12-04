@@ -27,7 +27,7 @@ export default async function UserSettingsPage() {
             SETTINGS
           </span>
         </div>
-        <h1 className="text-3xl font-extrabold tracking-tight text-[var(--ink)]">Your settings</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight text-[var(--ink)]">User settings</h1>
         <p className="text-xs text-[var(--mute)] mt-1">Your name, contact and work details, password and sessions.</p>
       </div>
       <UserSettingsView
