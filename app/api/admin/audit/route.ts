@@ -1,7 +1,8 @@
 import { withApi } from '@/lib/http/handler'
+import { rolesFor } from '@/lib/auth/permissions'
 import { listAuditPage } from '@/modules/audit/service'
 
-export const GET = withApi({ roles: ['admin'] }, async ({ request }) => {
+export const GET = withApi({ roles: rolesFor('audit', 'read') }, async ({ request }) => {
   const { searchParams } = new URL(request.url)
   const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10))
   const pageSize = Math.min(100, Math.max(1, parseInt(searchParams.get('pageSize') || '25', 10)))

@@ -14,7 +14,7 @@ const redeemSchema = z.object({
   code: z.string().trim().min(1, 'Invite code or OTP is required').max(100),
 })
 
-const roleRank = { pending: 0, staff: 1, admin: 2 } as const
+const roleRank = { pending: 0, staff: 1, moderator: 2, admin: 3 } as const
 
 async function postRedeemInvite(request: Request, requestId: string) {
   const csrfResponse = validateMutationRequest(request)

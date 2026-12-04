@@ -4,8 +4,7 @@ import { listCourseCategories } from '@/modules/courses/service'
 import { CourseCategoriesManager } from '@/modules/courses/components/CourseCategoriesManager'
 
 export default async function CourseCategoriesSettingsPage() {
-  const profile = await requirePermission('courses', 'manage')
-  if (profile.role !== 'admin') throw new Error('Not found')
+  const profile = await requirePermission('catalog', 'update')
   const categories = await listCourseCategories()
 
   return (
@@ -23,7 +22,7 @@ export default async function CourseCategoriesSettingsPage() {
           </p>
         </div>
       </div>
-      <CourseCategoriesManager initialCategories={categories} canManage={can(profile.role, 'courses', 'manage')} />
+      <CourseCategoriesManager initialCategories={categories} canManage={can(profile.role, 'catalog', 'update')} />
     </div>
   )
 }

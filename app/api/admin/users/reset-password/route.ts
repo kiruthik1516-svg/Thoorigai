@@ -3,7 +3,9 @@ import { withApi } from '@/lib/http/handler'
 import { getSupabaseAdminClient } from '@/lib/supabase/admin'
 import { logger } from '@/lib/logger'
 import { generatePasswordResetLink, sendPasswordResetEmail } from '@/lib/auth/password-reset'
-import { ConflictError, InternalError, NotFoundError } from '@/lib/http/errors'
+import { ConflictError, ForbiddenError, InternalError, NotFoundError } from '@/lib/http/errors'
+import { canManageAccount, rolesFor } from '@/lib/auth/permissions'
+import type { Role } from '@/lib/types'
 
 const bodySchema = z.object({
   userId: z.guid(),
@@ -11,17 +13,21 @@ const bodySchema = z.object({
   mode: z.enum(['email', 'link']).default('email'),
 })
 
-/** Admin action: give a user who cannot sign in a way to choose a new password. */
+/** Admin (or, for staff accounts, moderator) action: give a user who cannot sign in a way to choose a new password. */
 export const POST = withApi(
-  { roles: ['admin'], body: bodySchema, userRateLimit: { limit: 10, window: '1 m' } },
-  async ({ body, user, requestId }) => {
+  { roles: rolesFor('users', 'update'), body: bodySchema, userRateLimit: { limit: 10, window: '1 m' } },
+  async ({ body, user, requestId, role }) => {
     const adminClient = getSupabaseAdminClient(requestId, user?.id)
     const { data: profile } = await adminClient
       .from('profiles')
-      .select('id, disabled_at')
+      .select('id, disabled_at, role')
       .eq('id', body.userId)
       .maybeSingle()
     if (!profile) throw new NotFoundError('User not found.')
+    // This runs with the service role, so the database cannot check the caller: a reset link signs in as the user.
+    if (!canManageAccount(role, profile.role as Role)) {
+      throw new ForbiddenError('Only admins can reset the password of an admin or moderator.')
+    }
     if (profile.disabled_at) throw new ConflictError('This account is disabled. Approve it again before resetting.')
 
     const { data, error: lookupError } = await adminClient.auth.admin.getUserById(body.userId)

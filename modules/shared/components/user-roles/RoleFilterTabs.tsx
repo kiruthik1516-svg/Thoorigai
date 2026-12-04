@@ -1,9 +1,16 @@
 'use client'
 
-import { Clock, KeyRound, Plus, Shield, UserCheck, Users } from 'lucide-react'
+import { Clock, KeyRound, Plus, Shield, ShieldHalf, UserCheck, Users } from 'lucide-react'
 import type { FilterTab } from './model'
 
-export type RoleCounts = { all: number; pending: number; staff: number; admin: number; activeInvites: number }
+export type RoleCounts = {
+  all: number
+  pending: number
+  staff: number
+  moderator: number
+  admin: number
+  activeInvites: number
+}
 
 export function RoleFilterTabs({
   activeTab,
@@ -80,6 +87,26 @@ export function RoleFilterTabs({
             }`}
           >
             {counts.staff}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onChange('moderator')}
+          className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+            activeTab === 'moderator'
+              ? 'bg-[var(--g1)] text-white shadow-xs'
+              : 'bg-[var(--card)] text-[var(--ink)] border border-[var(--border)] hover:bg-[var(--panel)]'
+          }`}
+        >
+          <ShieldHalf size={13} />
+          Moderators
+          <span
+            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+              activeTab === 'moderator' ? 'bg-white/20 text-white' : 'bg-[var(--panel)] text-[var(--mute)]'
+            }`}
+          >
+            {counts.moderator}
           </span>
         </button>
 

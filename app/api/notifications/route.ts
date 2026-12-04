@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { apiResult, withApi } from '@/lib/http/handler'
+import { activeRoles } from '@/lib/auth/permissions'
 import { getCurrentProfile } from '@/lib/auth/current-profile'
 import { listUserNotifications, markNotificationRead, markAllNotificationsRead } from '@/modules/notifications/service'
 import type { AppNotification } from '@/modules/notifications/types'
@@ -11,7 +12,7 @@ const patchNotificationSchema = z.object({
   all: z.boolean().optional(),
 })
 
-export const GET = withApi({ roles: ['admin', 'staff'] as const }, async ({ user, role }) => {
+export const GET = withApi({ roles: activeRoles }, async ({ user, role }) => {
   const profile = await getCurrentProfile()
   const userId = user?.id || profile.id
   const userRole = role || profile.role || 'staff'
@@ -21,7 +22,7 @@ export const GET = withApi({ roles: ['admin', 'staff'] as const }, async ({ user
 
 export const PATCH = withApi(
   {
-    roles: ['admin', 'staff'] as const,
+    roles: activeRoles,
     body: patchNotificationSchema,
   },
   async ({ user, role, body }) => {

@@ -3,8 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { TrainerAssignments } from '@/modules/courses/components/TrainerAssignments'
 
 export default async function TrainerSettingsPage() {
-  const profile = await requirePermission('courses', 'manage')
-  if (profile.role !== 'admin') throw new Error('Not found')
+  await requirePermission('catalog', 'update')
   const supabase = await createClient()
   const [
     { data: courses, error: courseError },

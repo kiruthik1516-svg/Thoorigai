@@ -9,6 +9,7 @@ import * as Sentry from '@sentry/nextjs'
 import { createHash } from 'node:crypto'
 import { withRequestContext } from '@/lib/observability/request-context'
 import { requireRole } from '@/lib/auth/requireRole'
+import { activeRoles } from '@/lib/auth/permissions'
 import { AppError, InternalError, RateLimitError, UnauthorizedError, ValidationError } from '@/lib/http/errors'
 import { rateLimit } from '@/lib/security/rate-limit'
 import { validateMutationRequest } from '@/lib/security/csrf'
@@ -191,7 +192,7 @@ export function withApi<TOptions extends ApiOptions, TResult>(
 
         // Pending accounts are only let through to routes that name them (signing out).
         const allowsPending = (options.roles ?? []).includes('pending')
-        if (profile?.role !== 'admin' && profile?.role !== 'staff' && !(allowsPending && profile?.role === 'pending')) {
+        if (!activeRoles.includes(profile?.role as Role) && !(allowsPending && profile?.role === 'pending')) {
           throw new UnauthorizedError('An authorized profile is required.')
         }
         role = profile.role as Role

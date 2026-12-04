@@ -12,7 +12,7 @@ export default async function StudentPage({ params }: PageProps<'/students/[regi
   const registerId = Number(rawId)
   if (!Number.isSafeInteger(registerId) || registerId <= 0) notFound()
 
-  const isStaff = profile.role === 'staff'
+  const isStaff = !can(profile.role, 'payments', 'read')
 
   const [result, gst, courses, academicHistory] = await Promise.all([
     getStudentDetail(registerId),

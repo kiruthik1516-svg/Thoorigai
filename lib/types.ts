@@ -1,4 +1,4 @@
-export type Role = 'admin' | 'staff' | 'pending'
+export type Role = 'admin' | 'moderator' | 'staff' | 'pending'
 
 export type GstSettings = {
   rate: number
@@ -169,7 +169,7 @@ export type CertificateRecord = {
 export type InviteCode = {
   id: string
   code: string
-  role: 'staff' | 'admin'
+  role: 'staff' | 'moderator' | 'admin'
   createdBy?: string | null
   createdByName?: string | null
   recipientEmail?: string | null

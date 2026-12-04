@@ -33,10 +33,10 @@ export default function SignupPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [submittedStatus, setSubmittedStatus] = useState<'pending' | 'active' | null>(null)
-  const [registeredRole, setRegisteredRole] = useState<'staff' | 'admin' | null>(null)
+  const [registeredRole, setRegisteredRole] = useState<'staff' | 'moderator' | 'admin' | null>(null)
   const [verifiedCode, setVerifiedCode] = useState<{
     valid: boolean
-    role?: 'staff' | 'admin'
+    role?: 'staff' | 'moderator' | 'admin'
     emailRestricted?: boolean
     error?: string
   } | null>(null)
@@ -160,8 +160,9 @@ export default function SignupPage() {
       }
 
       const role = result?.data?.role
-      setRegisteredRole(role === 'admin' ? 'admin' : role === 'staff' ? 'staff' : null)
-      setSubmittedStatus(role === 'staff' || role === 'admin' ? 'active' : 'pending')
+      const activeRole = role === 'admin' || role === 'moderator' || role === 'staff' ? role : null
+      setRegisteredRole(activeRole)
+      setSubmittedStatus(activeRole ? 'active' : 'pending')
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Unable to complete registration. Please try again.')
     } finally {
@@ -239,13 +240,19 @@ export default function SignupPage() {
           </span>
 
           <h1 id="approved-title" className="text-2xl font-extrabold text-slate-900 tracking-tight mb-2">
-            {isAdmin ? 'Administrator Access Granted' : 'Staff Access Granted'}
+            {isAdmin
+              ? 'Administrator Access Granted'
+              : registeredRole === 'moderator'
+                ? 'Moderator Access Granted'
+                : 'Staff Access Granted'}
           </h1>
 
           <p className="text-xs sm:text-sm text-slate-700 mb-6 leading-relaxed">
             {isAdmin
               ? 'Your administrator invite code was verified. Your administrative account is active and ready for immediate operations.'
-              : 'Your academy invite code was verified. Your faculty staff account is active and ready for immediate operations.'}
+              : registeredRole === 'moderator'
+                ? 'Your moderator invite code was verified. Your moderator account is active and ready for immediate operations.'
+                : 'Your academy invite code was verified. Your faculty staff account is active and ready for immediate operations.'}
           </p>
 
           <Link
@@ -354,8 +361,13 @@ export default function SignupPage() {
                     <div className="p-2.5 rounded-xl bg-emerald-100/90 border border-emerald-300 text-xs font-bold text-emerald-950 flex items-center gap-2">
                       <Check size={15} className="text-emerald-800 shrink-0" aria-hidden="true" />
                       <span>
-                        Valid {verifiedCode.role === 'admin' ? 'Administrator' : 'Staff'} Code — Instant activation
-                        granted!
+                        Valid{' '}
+                        {verifiedCode.role === 'admin'
+                          ? 'Administrator'
+                          : verifiedCode.role === 'moderator'
+                            ? 'Moderator'
+                            : 'Staff'}{' '}
+                        Code — Instant activation granted!
                       </span>
                     </div>
                   ) : (

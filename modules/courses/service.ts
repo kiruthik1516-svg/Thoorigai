@@ -4,7 +4,7 @@ import { paiseToRupees } from '@/lib/money'
 import { unstable_cache, revalidateTag } from 'next/cache'
 import { getSupabaseAdminClient } from '@/lib/supabase/admin'
 import { getCurrentProfile } from '@/lib/auth/current-profile'
-import { can } from '@/lib/auth/permissions'
+import { activeRoles, can } from '@/lib/auth/permissions'
 import { ForbiddenError } from '@/lib/http/errors'
 import type { Course, CourseCategory } from '@/lib/types'
 import type { TablesUpdate } from '@/lib/supabase/database.types'
@@ -52,7 +52,8 @@ export async function listCourseCategories(): Promise<CourseCategory[]> {
 
 export async function createCourseCategory(input: { name: string; duration: string }): Promise<CourseCategory> {
   const profile = await getCurrentProfile()
-  if (!can(profile.role, 'courses', 'manage')) throw new ForbiddenError('Only admins can create categories.')
+  if (!can(profile.role, 'catalog', 'update'))
+    throw new ForbiddenError('Only admins and moderators can create categories.')
 
   const supabase = await createClient()
   const { data, error } = await supabase
@@ -80,7 +81,8 @@ export async function updateCourseCategory(
   input: { name?: string; duration?: string },
 ): Promise<CourseCategory> {
   const profile = await getCurrentProfile()
-  if (!can(profile.role, 'courses', 'manage')) throw new ForbiddenError('Only admins can update categories.')
+  if (!can(profile.role, 'catalog', 'update'))
+    throw new ForbiddenError('Only admins and moderators can update categories.')
 
   const supabase = await createClient()
   const updates: TablesUpdate<'course_categories'> = { updated_at: new Date().toISOString() }
@@ -106,7 +108,8 @@ export async function updateCourseCategory(
 
 export async function deleteCourseCategory(id: string): Promise<void> {
   const profile = await getCurrentProfile()
-  if (!can(profile.role, 'courses', 'manage')) throw new ForbiddenError('Only admins can delete categories.')
+  if (!can(profile.role, 'catalog', 'update'))
+    throw new ForbiddenError('Only admins and moderators can delete categories.')
 
   const supabase = await createClient()
   const { error } = await supabase.from('course_categories').delete().eq('id', id)
@@ -209,9 +212,10 @@ export async function listCourseOptions(): Promise<Course[]> {
  */
 export async function getCachedCourseOptions() {
   const profile = await getCurrentProfile()
-  if (!['admin', 'staff'].includes(profile.role)) throw new ForbiddenError()
+  if (!activeRoles.includes(profile.role)) throw new ForbiddenError()
   const courses = await readCachedCourseOptions()
-  if (profile.role === 'admin') return courses
+  // Admins and moderators work on every course.
+  if (profile.role === 'admin' || profile.role === 'moderator') return courses
   // F-28: staff only see the courses they are assigned to (RLS on course_trainers: own rows).
   const supabase = await createClient()
   const { data, error } = await supabase.from('course_trainers').select('course_id').eq('trainer_id', profile.id)

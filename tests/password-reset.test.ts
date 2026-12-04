@@ -14,6 +14,8 @@ const state = vi.hoisted(() => ({
   sentTo: [] as string[],
   signedIn: true,
   role: 'staff' as string,
+  /** Role of the account whose password is being reset. */
+  targetRole: 'staff' as string,
   disabledAt: null as string | null,
   updateError: null as null | { code: string; message: string },
   updatedPassword: null as string | null,
@@ -47,7 +49,10 @@ const profiles = () => {
     if (!state.auditError) state.auditRows.push(row)
     return { error: state.auditError }
   }
-  query.maybeSingle = async () => ({ data: { id: 'u1', disabled_at: state.disabledAt }, error: null })
+  query.maybeSingle = async () => ({
+    data: { id: 'u1', disabled_at: state.disabledAt, role: state.targetRole },
+    error: null,
+  })
   return query
 }
 
@@ -95,6 +100,7 @@ beforeEach(() => {
     sentTo: [],
     signedIn: true,
     role: 'staff',
+    targetRole: 'staff',
     disabledAt: null,
     updateError: null,
     updatedPassword: null,
@@ -193,12 +199,29 @@ describe('POST /api/admin/users/reset-password', () => {
     expect((await response.json()).data.email).toBe('p***@example.test')
   })
 
-  it('is admin only', async () => {
+  it('is not for staff', async () => {
     state.role = 'staff'
     const { POST } = await import('@/app/api/admin/users/reset-password/route')
     const response = await POST(post('/api/admin/users/reset-password', { userId }))
     expect(response.status).toBe(403)
     expect(state.sentTo).toEqual([])
+  })
+
+  it('lets a moderator reset a staff account', async () => {
+    state.role = 'moderator'
+    const { POST } = await import('@/app/api/admin/users/reset-password/route')
+    const response = await POST(post('/api/admin/users/reset-password', { userId }))
+    expect(response.status).toBe(200)
+    expect(state.sentTo).toEqual(['person@example.test'])
+  })
+
+  it('does not let a moderator reset an admin, whose reset link would sign in as that admin', async () => {
+    state.role = 'moderator'
+    state.targetRole = 'admin'
+    const { POST } = await import('@/app/api/admin/users/reset-password/route')
+    const response = await POST(post('/api/admin/users/reset-password', { userId, mode: 'link' }))
+    expect(response.status).toBe(403)
+    expect(state.auditRows).toEqual([])
   })
 
   it('does not email a disabled account', async () => {

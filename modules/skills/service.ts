@@ -1,6 +1,7 @@
 import 'server-only'
 import { createClient } from '@/lib/supabase/server'
 import { getCurrentProfile } from '@/lib/auth/current-profile'
+import { can } from '@/lib/auth/permissions'
 import { ForbiddenError, ValidationError } from '@/lib/http/errors'
 import { DEFAULT_SKILL_TAGS, type SkillTag } from './types'
 
@@ -39,7 +40,8 @@ export async function listSkillTags(): Promise<SkillTag[]> {
 
 export async function createSkillTag(name: string): Promise<SkillTag> {
   const profile = await getCurrentProfile()
-  if (profile.role !== 'admin') throw new ForbiddenError('Only admins can create skill tags.')
+  if (!can(profile.role, 'catalog', 'update'))
+    throw new ForbiddenError('Only admins and moderators can create skill tags.')
 
   const trimmed = name.trim()
   if (!trimmed) throw new ValidationError('Skill name is required.')
@@ -80,7 +82,8 @@ export async function createSkillTag(name: string): Promise<SkillTag> {
 
 export async function updateSkillTag(id: string, name: string): Promise<SkillTag> {
   const profile = await getCurrentProfile()
-  if (profile.role !== 'admin') throw new ForbiddenError('Only admins can edit skill tags.')
+  if (!can(profile.role, 'catalog', 'update'))
+    throw new ForbiddenError('Only admins and moderators can edit skill tags.')
 
   const trimmed = name.trim()
   if (!trimmed) throw new ValidationError('Skill name is required.')
@@ -112,7 +115,8 @@ export async function updateSkillTag(id: string, name: string): Promise<SkillTag
 
 export async function deleteSkillTag(id: string): Promise<void> {
   const profile = await getCurrentProfile()
-  if (profile.role !== 'admin') throw new ForbiddenError('Only admins can delete skill tags.')
+  if (!can(profile.role, 'catalog', 'update'))
+    throw new ForbiddenError('Only admins and moderators can delete skill tags.')
 
   const supabase = await createClient()
   const { error } = await supabase.from('skill_tags').delete().eq('id', id)

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { withApi } from '@/lib/http/handler'
+import { activeRoles } from '@/lib/auth/permissions'
 import { logger } from '@/lib/logger'
 import { passwordSchema } from '@/lib/validation'
 import { ValidationError } from '@/lib/http/errors'
@@ -16,7 +17,7 @@ const changeSchema = z.object({
  * password-guessing oracle, and other sessions are signed out afterwards.
  */
 export const POST = withApi(
-  { roles: ['admin', 'staff'], body: changeSchema, userRateLimit: { limit: 5, window: '15 m' } },
+  { roles: activeRoles, body: changeSchema, userRateLimit: { limit: 5, window: '15 m' } },
   async ({ body, user, requestId, supabase }) => {
     if (!user?.email) throw new ValidationError('This account has no sign-in email.')
     if (body.newPassword === body.currentPassword) {

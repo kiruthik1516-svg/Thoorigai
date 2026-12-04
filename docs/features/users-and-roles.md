@@ -1,16 +1,42 @@
 # Users and roles flow
 
-1. An admin opens **Settings → Users and roles**. (The app has no MFA; admin sessions must sign in again after 12 hours.)
-2. The admin chooses Admin, Staff or Pending for another profile. The control saves optimistically and restores the previous role if the request fails.
-3. `admin_change_profile_role` checks that the caller is an admin, prevents changing your own role, keeps at least one admin (under an advisory lock), changes the profile and writes an audit-log row in one transaction.
+## The three roles
+
+Decided 2026-12-04. The full table is [role-permissions.md](../architecture/role-permissions.md), generated from `lib/auth/permissions.ts`; the database enforces the same rules in its functions and row-level security (`20261206120000_role_hierarchy.sql`, tested by `supabase/tests/role_hierarchy.test.sql`).
+
+|                                                        | Admin            | Moderator                                      | Staff                              |
+| ------------------------------------------------------ | ---------------- | ---------------------------------------------- | ---------------------------------- |
+| Courses seen                                           | All              | All                                            | Only the ones they are assigned to |
+| Students                                               | Everything       | View, add, edit (not delete)                   | View, add, edit (no fees)          |
+| Payments                                               | Everything       | View and record (not cancel, not change a fee) | None                               |
+| Courses                                                | Everything       | Create and edit (not delete)                   | None                               |
+| Certificates                                           | Issue and revoke | Issue only                                     | None                               |
+| Attendance, assessments, materials                     | Everything       | Same as staff                                  | Their courses                      |
+| Reports                                                | View and export  | View and export                                | Their courses                      |
+| GST                                                    | View and change  | View only                                      | None                               |
+| Categories, skills, trainer assignments                | Yes              | Yes                                            | No                                 |
+| Users and roles                                        | Every account    | Staff and pending accounts only                | No                                 |
+| Audit log, brand settings, removing a user permanently | Yes              | No                                             | No                                 |
+
+Rules for accounts:
+
+- Only an admin can make someone an admin or a moderator, create admin or moderator logins or invite codes, or change, disable or reset the password of an admin or moderator. Moderators do not even see admin or moderator invite codes, because an unused one would let them sign up with that role.
+- Nobody can change their own role, and the last active admin cannot be demoted or disabled.
+- Moderators see the notices sent to admins.
+
+## Managing accounts
+
+1. An admin or moderator opens **Settings → Users and roles**. (The app has no MFA; sessions must sign in again after 12 hours.)
+2. They choose a role for another profile from the roles they may give: an admin can pick Admin, Moderator, Staff or Pending; a moderator only Staff or Pending, and only for staff and pending accounts (the controls are hidden on admin and moderator rows). The control saves optimistically and restores the previous role if the request fails.
+3. `admin_change_profile_role` checks the caller's role and the rules above, prevents changing your own role, keeps at least one admin (under an advisory lock), changes the profile and writes an audit-log row in one transaction.
 4. **Disable User** never deletes the account: the role drops to Pending, the account is banned in Supabase Auth and its audit history stays intact. Approving the user again re-enables it.
 
-5. **Remove permanently** (shown only for disabled accounts) is for someone who has left and will not return (`POST /api/admin/users/remove`). It clears the profile (name becomes "Former staff member", contact details and notifications are erased), removes them from every course, writes an audit entry, renames their sign-in to an unusable address so their email can be used again, and hides them from this page. Their past activity stays in the audit log. It cannot be undone, and you cannot remove yourself. If the second step (releasing the email) fails, the account still leaves the list, because its profile is already cleared, and appears under **Removal incomplete** at the top of this page with a **Retry** button. That list comes from `GET /api/admin/users/remove`, which checks the 50 most recent removals for a sign-in email that was not released.
-6. **Reset password** opens a dialog with two options (`POST /api/admin/users/reset-password`, never offered for disabled accounts):
+5. **Remove permanently** (admins only, shown only for disabled accounts) is for someone who has left and will not return (`POST /api/admin/users/remove`). It clears the profile (name becomes "Former staff member", contact details and notifications are erased), removes them from every course, writes an audit entry, renames their sign-in to an unusable address so their email can be used again, and hides them from this page. Their past activity stays in the audit log. It cannot be undone, and you cannot remove yourself. If the second step (releasing the email) fails, the account still leaves the list, because its profile is already cleared, and appears under **Removal incomplete** at the top of this page with a **Retry** button. That list comes from `GET /api/admin/users/remove`, which checks the 50 most recent removals for a sign-in email that was not released.
+6. **Reset password** opens a dialog with two options (`POST /api/admin/users/reset-password`, never offered for disabled accounts, and for moderators only on staff and pending accounts):
    - **Email them a reset link**: a one-hour, single-use link sent by Supabase.
    - **Create a link instead**: shows the one-time link on screen so you can send it yourself (WhatsApp, in person) when mail fails. It points straight at this app (`/reset-password?token_hash=...`), so it needs neither SMTP nor the redirect allow-list. It expires in an hour, works once, and creating another cancels the earlier one. Because whoever holds it can set that account's password, each link is recorded in the audit log, and no link is returned if that record cannot be written.
 
-The page is read-only for non-admin users. New account creation/invitations and email addresses are not part of this page.
+Staff cannot open this page.
 
 ## Forgot password
 

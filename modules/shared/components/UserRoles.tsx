@@ -56,11 +56,14 @@ async function patchUser(body: Record<string, unknown>, fallback: string) {
 export function UserRoles({
   users,
   currentUserId,
+  actorRole,
   initialFilter,
   incompleteRemovals,
 }: {
   users: UserProfile[]
   currentUserId: string
+  /** The signed-in user's role: moderators manage staff and pending accounts only. */
+  actorRole: Role
   initialFilter?: string
   /** Removed accounts whose sign-in email is still held; loaded from the remove endpoint when omitted. */
   incompleteRemovals?: IncompleteRemoval[]
@@ -304,6 +307,7 @@ export function UserRoles({
     all: rows.length,
     pending: rows.filter((r) => r.role === 'pending').length,
     staff: rows.filter((r) => r.role === 'staff').length,
+    moderator: rows.filter((r) => r.role === 'moderator').length,
     admin: rows.filter((r) => r.role === 'admin').length,
     activeInvites: invites.inviteCodes.filter((code) => isActiveInvite(code)).length,
   }
@@ -356,6 +360,8 @@ export function UserRoles({
           search={search}
           onSearchChange={setSearch}
           currentUserId={currentUserId}
+          actorRole={actorRole}
+          savedRoles={Object.fromEntries(savedRows.map((row) => [row.id, row.role]))}
           pendingChanges={pendingChanges}
           saving={saving}
           approvingId={approvingId}
@@ -372,7 +378,11 @@ export function UserRoles({
       )}
 
       {showGenerateModal && (
-        <GenerateInviteModal onGenerate={invites.generate} onClose={() => setShowGenerateModal(false)} />
+        <GenerateInviteModal
+          actorRole={actorRole}
+          onGenerate={invites.generate}
+          onClose={() => setShowGenerateModal(false)}
+        />
       )}
 
       {editingUser && (

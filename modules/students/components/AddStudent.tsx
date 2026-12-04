@@ -7,6 +7,7 @@ import { CategoryBadge } from '@/components/CategoryBadge'
 import { DEFAULT_SKILL_TAGS } from '@/modules/skills/types'
 import type { StudentFormValues } from '@/lib/validation'
 import { indiaToday } from '@/lib/dates'
+import { can } from '@/lib/auth/permissions'
 
 const DEFAULT_COURSE_OPTIONS = [
   'Professional Course',
@@ -45,6 +46,8 @@ export function AddStudent({
   gstRate?: number
   role?: Role
 }) {
+  // Admins and moderators set the fee and can take a first payment; staff enrol at the course fee.
+  const setsFees = can(role, 'payments', 'create')
   const courseList = courses && courses.length > 0 ? courses.map((c) => c.name) : DEFAULT_COURSE_OPTIONS
   const initialCourse = courseList[0]
   const initialFee = courses?.find((c) => c.name === initialCourse)?.fee
@@ -106,7 +109,7 @@ export function AddStudent({
       setError('Please enter a valid 10-digit mobile number.')
       return
     }
-    const isStaff = role === 'staff'
+    const isStaff = !setsFees
     // Staff do not see or set fees: the database enrols at the course fee.
     const totalNum = isStaff ? 0 : Number(total)
     const paidNum = isStaff ? 0 : Number(paid || 0)
@@ -352,7 +355,7 @@ export function AddStudent({
           </div>
 
           {/* Row 4: City, Area / Street, Student Source */}
-          <div className={`grid grid-cols-1 ${role === 'staff' ? 'md:grid-cols-2' : 'md:grid-cols-3'} gap-4`}>
+          <div className={`grid grid-cols-1 ${!setsFees ? 'md:grid-cols-2' : 'md:grid-cols-3'} gap-4`}>
             <div>
               <label htmlFor="student-city" className="block text-xs font-semibold text-gray-700 mb-1">
                 City
@@ -385,7 +388,7 @@ export function AddStudent({
               />
             </div>
 
-            {role !== 'staff' && (
+            {setsFees && (
               <div>
                 <label htmlFor="student-source" className="block text-xs font-semibold text-gray-700 mb-1">
                   Student Source <span className="text-red-500">*</span>
@@ -467,7 +470,7 @@ export function AddStudent({
                         Duration: <strong className="text-slate-800">{selectedObj.duration}</strong>
                       </span>
                     </div>
-                    {role !== 'staff' && (
+                    {setsFees && (
                       <div className="text-slate-600">
                         Standard Fee: <strong className="text-slate-900">{money(selectedObj.fee)}</strong>
                       </div>
@@ -533,7 +536,7 @@ export function AddStudent({
           </div>
 
           {/* Row 8: Tuition Fee & Initial Payment (Admin Only) */}
-          {role !== 'staff' && (
+          {setsFees && (
             <>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-gray-100">
                 <div>

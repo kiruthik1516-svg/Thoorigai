@@ -11,6 +11,7 @@ import { money } from '@/lib/formatters'
 import { Status } from '@/components/Status'
 import { CategoryBadge } from '@/components/CategoryBadge'
 import { Avatar } from '@/components/ui/Avatar'
+import { can } from '@/lib/auth/permissions'
 
 export function StudentsView({
   students,
@@ -129,7 +130,7 @@ export function StudentsView({
   }
 
   const hasActiveFilters = Boolean(searchTerm || categoryFilter || courseFilter)
-  const isStaff = role === 'staff'
+  const isStaff = !can(role, 'payments', 'read')
 
   return (
     <>

@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic'
 
 export default async function UsersSettingsPage({ searchParams }: { searchParams?: Promise<{ filter?: string }> }) {
   const params = await searchParams
-  const profile = await requirePermission('users', 'manage')
+  const profile = await requirePermission('users', 'read')
   const supabase = await createClient()
   let userRows: Array<{
     id: string
@@ -51,7 +51,9 @@ export default async function UsersSettingsPage({ searchParams }: { searchParams
           </div>
           <h1 className="text-3xl font-extrabold tracking-tight text-[var(--ink)]">Users and roles</h1>
           <p className="text-xs text-[var(--mute)] mt-1">
-            Review app access. Role changes are recorded in the audit log.
+            {profile.role === 'admin'
+              ? 'Review app access. Role changes are recorded in the audit log.'
+              : 'Invite, approve and manage staff accounts. Changes are recorded in the audit log.'}
           </p>
         </div>
       </div>
@@ -66,6 +68,7 @@ export default async function UsersSettingsPage({ searchParams }: { searchParams
           disabled_at: user.disabled_at ?? null,
         }))}
         currentUserId={profile.id}
+        actorRole={profile.role}
         initialFilter={params?.filter}
       />
     </div>
