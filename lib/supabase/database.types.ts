@@ -1156,10 +1156,16 @@ export type Database = {
       public_verify_document: {
         Args: { p_code: string }
         Returns: {
+          amount_paise: number
           course_name: string
+          credential_id: string
           document_type: string
+          end_date: string
           invoice_number: string
           issue_date: string
+          issuer_name: string
+          skills: string[]
+          start_date: string
           status: string
           student_name: string
         }[]

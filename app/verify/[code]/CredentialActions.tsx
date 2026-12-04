@@ -1,0 +1,82 @@
+'use client'
+
+import { useState } from 'react'
+import { Check, Link2, Printer } from 'lucide-react'
+
+/** LinkedIn's "in" mark (lucide no longer ships brand icons). */
+function LinkedInMark({ size = 14 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z" />
+    </svg>
+  )
+}
+
+type Props = {
+  url: string
+  shareUrl: string
+  /** Certificates only: LinkedIn's prefilled "Add licence or certification" form. */
+  addToProfileUrl?: string
+}
+
+const button =
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full [&_svg]:shrink-0 px-4 py-2.5 text-xs font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--g1)]'
+
+/** Copy, share and print controls for a public credential page. Hidden when printing. */
+export function CredentialActions({ url, shareUrl, addToProfileUrl }: Props) {
+  const [copied, setCopied] = useState(false)
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2500)
+    } catch {
+      window.prompt('Copy this link:', url)
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-2.5 text-xs font-semibold print:hidden">
+      {addToProfileUrl && (
+        <a
+          href={addToProfileUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`${button} bg-[#0a66c2] text-white hover:bg-[#004182]`}
+        >
+          <LinkedInMark size={15} />
+          Add to LinkedIn profile
+        </a>
+      )}
+      <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-3">
+        <a
+          href={shareUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`${button} border border-[var(--border)] bg-white text-[var(--ink)] hover:bg-[var(--panel)]`}
+        >
+          <LinkedInMark />
+          Share
+        </a>
+        <button
+          type="button"
+          onClick={() => void copy()}
+          className={`${button} border border-[var(--border)] bg-white text-[var(--ink)] hover:bg-[var(--panel)]`}
+          aria-live="polite"
+        >
+          {copied ? <Check size={14} /> : <Link2 size={14} />}
+          {copied ? 'Copied' : 'Copy link'}
+        </button>
+        <button
+          type="button"
+          onClick={() => window.print()}
+          className={`${button} border border-[var(--border)] bg-white text-[var(--ink)] hover:bg-[var(--panel)]`}
+        >
+          <Printer size={14} />
+          Print
+        </button>
+      </div>
+    </div>
+  )
+}
