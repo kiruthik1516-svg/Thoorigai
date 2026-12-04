@@ -65,6 +65,7 @@ These pages are opened from a QR code or a shared link, often on a phone, so the
 
 - **JavaScript:** only the framework and the page's own components, about 190 KB compressed. The theme settings, React Query and the loading bar live in `components/AppProviders.tsx`, used by the `(auth)` and `(dashboard)` layouts, not the root layout. Sentry loads only if an error happens (`lib/observability/client-sentry.ts`).
 - **No zod:** client components here import `lib/brand-identity.ts`, not `lib/brand.ts`, whose environment check uses zod.
+- **CSS:** `app/globals.css` holds only what these pages use: Tailwind, the design tokens, the element reset, the print and `@page` rules and the certificate design. The dashboard and sign-in styles are in `app/app.css`, which `components/AppProviders.tsx` imports, so these pages never download it. That makes the stylesheet that blocks the first paint about 25 KB compressed instead of 37 KB. A rule a credential page needs must go in `globals.css`.
 - **Fonts:** only Plus Jakarta Sans is preloaded. Characters it lacks fall back to the system font, so Inter is never fetched. The certificate's fonts load only on certificate pages.
 
 Checked with Lighthouse (mobile, simulated throttling) on a local production build: the certificate page went from 76 to 82 and the invoice page from 86 to 87. Most of what is left is React and the Next.js runtime.
