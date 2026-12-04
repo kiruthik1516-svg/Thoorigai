@@ -177,21 +177,26 @@ export function InvoicesManagerClient({
         </div>
       </div>
 
-      {/* Metric Cards Banner */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      {/* Metric Cards Banner. The amounts cover only the invoices listed on this page. */}
+      {/* Phones get one line instead of three stacked cards, so the list starts on the first screen. */}
+      <p className="sm:hidden text-xs text-[var(--mute)]">
+        <strong className="text-[var(--text-heading)]">{totalCount}</strong> invoices in all ·{' '}
+        <strong className="text-[var(--text-heading)]">{money(totalVolume)}</strong> on this page
+      </p>
+      <div className="hidden sm:grid grid-cols-3 gap-4">
         <KpiCard
-          title="Page Collections Volume"
+          title="Amount on this page"
           value={money(totalVolume)}
-          subtitle="Aggregated payments on this page"
+          subtitle={`Total of the ${payments.length} ${payments.length === 1 ? 'invoice' : 'invoices'} listed below`}
           icon={TrendingUp}
         />
 
-        <KpiCard title="Total Invoices" value={totalCount} subtitle="All-time issued invoices" icon={Receipt} />
+        <KpiCard title="Invoices" value={totalCount} subtitle="All invoices issued so far" icon={Receipt} />
 
         <KpiCard
-          title="Average Receipt"
+          title="Average payment"
           value={money(avgPayment)}
-          subtitle="Average ticket size per transaction"
+          subtitle="Per invoice listed below"
           icon={CreditCard}
         />
       </div>

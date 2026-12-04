@@ -64,6 +64,35 @@ export async function getDashboardSummaryForPeriod(startDate: string, endDate: s
   }
 }
 
+/** What the "Needs attention" panel needs beyond the student list (see modules/dashboard/attention.ts). */
+export async function getAttentionInputs(): Promise<{
+  certifiedStudentIds: Set<string>
+  markedToday: number
+  lastMarkedDate: string | null
+}> {
+  const supabase = await createClient()
+  const check = <T extends { error: unknown }>(result: T): T => {
+    if (result.error) throw result.error
+    return result
+  }
+  const [certified, today, last] = await Promise.all([
+    fetchAllRows<{ student_id: string | null }>((from, to) =>
+      supabase.from('certificates').select('student_id').is('revoked_at', null).order('id').range(from, to),
+    ),
+    supabase
+      .from('attendance')
+      .select('id', { count: 'exact', head: true })
+      .eq('session_date', indiaToday())
+      .then(check),
+    supabase.from('attendance').select('session_date').order('session_date', { ascending: false }).limit(1).then(check),
+  ])
+  return {
+    certifiedStudentIds: new Set(certified.flatMap((row) => (row.student_id ? [String(row.student_id)] : []))),
+    markedToday: today.count ?? 0,
+    lastMarkedDate: last.data?.[0]?.session_date ? String(last.data[0].session_date) : null,
+  }
+}
+
 export async function getRecentPayments() {
   const supabase = await createClient()
   return listPayments(supabase, { page: 1, pageSize: 5 })

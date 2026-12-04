@@ -1,6 +1,13 @@
 import { requirePermission } from '@/lib/auth/current-profile'
 import { can } from '@/lib/auth/permissions'
-import { getDashboardSummary, getRecentPayments, getStaffDashboardData } from '@/modules/dashboard/service'
+import {
+  getAttentionInputs,
+  getDashboardSummary,
+  getRecentPayments,
+  getStaffDashboardData,
+} from '@/modules/dashboard/service'
+import { buildAttentionItems } from '@/modules/dashboard/attention'
+import { indiaToday } from '@/lib/dates'
 import { getAllStudents } from '@/modules/reports/service'
 import { DashboardMetrics } from '@/modules/dashboard/components/DashboardMetrics'
 import { StaffDashboardView } from '@/modules/dashboard/components/StaffDashboardView'
@@ -19,16 +26,19 @@ export default async function DashboardPage() {
 
   // Admin Executive Dashboard
   const supabase = await createClient()
-  const [summary, payments, students, categories, courses, pendingUsersRes, academicData] = await Promise.all([
-    getDashboardSummary(),
-    getRecentPayments(),
-    getAllStudents(),
-    listCourseCategories().catch(() => []),
-    getCachedCourseOptions().catch(() => []),
-    // Disabled accounts also hold the pending role (F-12); they are not access requests.
-    supabase.from('profiles').select('id, full_name, created_at').eq('role', 'pending').is('disabled_at', null),
-    getStaffDashboardData().catch(() => null),
-  ])
+  const [summary, payments, students, categories, courses, pendingUsersRes, academicData, attention] =
+    await Promise.all([
+      getDashboardSummary(),
+      getRecentPayments(),
+      getAllStudents(),
+      listCourseCategories().catch(() => []),
+      getCachedCourseOptions().catch(() => []),
+      // Disabled accounts also hold the pending role (F-12); they are not access requests.
+      supabase.from('profiles').select('id, full_name, created_at').eq('role', 'pending').is('disabled_at', null),
+      getStaffDashboardData().catch(() => null),
+      // The panel is a helper: if it cannot load, the rest of the dashboard still shows.
+      getAttentionInputs().catch(() => null),
+    ])
 
   const pendingUsers = (pendingUsersRes.data ?? []).map((u) => ({
     id: String(u.id),
@@ -45,6 +55,7 @@ export default async function DashboardPage() {
       courses={courses}
       pendingUsers={pendingUsers}
       academicData={academicData}
+      attentionItems={attention ? buildAttentionItems({ students, ...attention, today: indiaToday() }) : []}
       canCreateStudent={can(profile.role, 'students', 'create')}
     />
   )

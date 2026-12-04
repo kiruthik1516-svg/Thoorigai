@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'vitest'
+import type { Student } from '@/lib/types'
+import { buildAttentionItems } from './attention'
+
+function student(registerId: number, total: number, paid: number): Student {
+  return {
+    id: `id-${registerId}`,
+    registerId,
+    name: `Student ${registerId}`,
+    course: 'Full Stack',
+    batch: '2026-11-01',
+    total,
+    paid,
+    phone: '9000000000',
+    status: paid >= total ? 'Fully Paid' : 'Pending',
+  }
+}
+
+const none = new Set<string>()
+
+describe('buildAttentionItems', () => {
+  it('lists students who have paid in full but hold no certificate, newest first', () => {
+    const items = buildAttentionItems({
+      students: [student(1001, 10000, 10000), student(1002, 10000, 10000), student(1003, 10000, 10000)],
+      certifiedStudentIds: new Set(['id-1002']),
+      markedToday: 4,
+      lastMarkedDate: '2026-12-04',
+      today: '2026-12-04',
+    })
+    expect(items).toEqual([
+      {
+        kind: 'certificates',
+        count: 2,
+        students: [
+          { registerId: 1003, name: 'Student 1003', course: 'Full Stack' },
+          { registerId: 1001, name: 'Student 1001', course: 'Full Stack' },
+        ],
+      },
+    ])
+  })
+
+  it('totals what is owed and names the largest balances first', () => {
+    const items = buildAttentionItems({
+      students: [student(1001, 20000, 5000), student(1002, 10000, 9000), student(1003, 30000, 0)],
+      certifiedStudentIds: none,
+      markedToday: 1,
+      lastMarkedDate: '2026-12-04',
+      today: '2026-12-04',
+    })
+    expect(items).toEqual([
+      {
+        kind: 'fees',
+        count: 3,
+        totalBalance: 46000,
+        students: [
+          { registerId: 1003, name: 'Student 1003', course: 'Full Stack', balance: 30000 },
+          { registerId: 1001, name: 'Student 1001', course: 'Full Stack', balance: 15000 },
+          { registerId: 1002, name: 'Student 1002', course: 'Full Stack', balance: 1000 },
+        ],
+      },
+    ])
+  })
+
+  it('lists newer students first and keeps every one', () => {
+    const students = Array.from({ length: 8 }, (_, i) => student(1001 + i, 10000, 10000))
+    const [certificates] = buildAttentionItems({
+      students,
+      certifiedStudentIds: none,
+      markedToday: 1,
+      lastMarkedDate: null,
+      today: '2026-12-04',
+    })
+    expect(certificates).toMatchObject({ kind: 'certificates', count: 8 })
+    expect(certificates.kind === 'certificates' && certificates.students.map((s) => s.registerId)).toEqual([
+      1008, 1007, 1006, 1005, 1004, 1003, 1002, 1001,
+    ])
+  })
+
+  it('flags a day with no attendance marked, with the last day that was', () => {
+    const items = buildAttentionItems({
+      students: [student(1001, 10000, 10000)],
+      certifiedStudentIds: new Set(['id-1001']),
+      markedToday: 0,
+      lastMarkedDate: '2026-11-28',
+      today: '2026-12-04',
+    })
+    expect(items).toEqual([{ kind: 'attendance', lastMarkedDate: '2026-11-28', daysSinceLastMarked: 6 }])
+  })
+
+  it('has nothing to say about an academy with no students', () => {
+    expect(
+      buildAttentionItems({
+        students: [],
+        certifiedStudentIds: none,
+        markedToday: 0,
+        lastMarkedDate: null,
+        today: '2026-12-04',
+      }),
+    ).toEqual([])
+  })
+
+  it('leaves out students whose fees are hidden from this role (no id, no money)', () => {
+    const hidden = { ...student(1001, 0, 0), id: undefined, status: 'Fully Paid' as const }
+    expect(
+      buildAttentionItems({
+        students: [hidden],
+        certifiedStudentIds: none,
+        markedToday: 1,
+        lastMarkedDate: null,
+        today: '2026-12-04',
+      }),
+    ).toEqual([])
+  })
+})
