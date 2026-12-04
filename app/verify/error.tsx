@@ -1,6 +1,6 @@
 'use client'
 
-import * as Sentry from '@sentry/nextjs'
+import { reportClientError } from '@/lib/observability/client-sentry'
 import { RotateCw, ShieldAlert } from 'lucide-react'
 import { useEffect } from 'react'
 import { brandIdentity } from '@/lib/brand-identity'
@@ -18,10 +18,9 @@ export default function VerifyError({ error, retry }: { error: unknown; retry: (
       : null
 
   useEffect(() => {
-    Sentry.withScope((scope) => {
+    reportClientError(error, (scope) => {
       if (reference) scope.setTag('next_error_digest', reference)
       scope.setTag('route', '/verify')
-      Sentry.captureException(error)
     })
   }, [error, reference])
 

@@ -87,8 +87,9 @@
   --highlight-text: var(--g1b);
   --highlight-icon: var(--g1);
 
-  /* Fonts */
-  --font-jakarta: var(--font-jakarta-local, 'Plus Jakarta Sans'), var(--font-inter-local, system-ui), sans-serif;
+  /* Fonts. Characters Jakarta lacks (such as the certificate's star) fall back to the system font, not Inter:
+     with Inter here, one such character downloaded its 48 KB file. */
+  --font-jakarta: var(--font-jakarta-local, 'Plus Jakarta Sans'), system-ui, sans-serif;
   --font-ui: var(--font-jakarta);
   --font-display: var(--font-jakarta);
   --font-outfit: var(--font-outfit-local, 'Outfit');

@@ -7,6 +7,11 @@ const { withSentryConfig } = sentryConfig
 const nextConfig = {
   // F-31: do not advertise the framework.
   poweredByHeader: false,
+  compiler: {
+    // Strips the Sentry SDK's debug logging from the bundles. withSentryConfig only sets this flag for webpack
+    // builds, and this app builds with Turbopack.
+    define: { __SENTRY_DEBUG__: false },
+  },
   images: {
     formats: ['image/avif', 'image/webp'],
   },
