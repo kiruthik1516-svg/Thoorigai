@@ -26,7 +26,7 @@ Rules for accounts:
 
 ## Managing accounts
 
-1. An admin or moderator opens **Settings → Users and roles**. (The app has no MFA; sessions must sign in again after 12 hours.)
+1. An admin or moderator opens **Settings → Users and roles**. (The app has no MFA; admin and moderator sessions must sign in again after 12 hours.)
 2. They choose a role for another profile from the roles they may give: an admin can pick Admin, Moderator, Staff or Pending; a moderator only Staff or Pending, and only for staff and pending accounts (the controls are hidden on admin and moderator rows). The control saves optimistically and restores the previous role if the request fails.
 3. `admin_change_profile_role` checks the caller's role and the rules above, prevents changing your own role, keeps at least one admin (under an advisory lock), changes the profile and writes an audit-log row in one transaction.
 4. **Disable User** never deletes the account: the role drops to Pending, the account is banned in Supabase Auth and its audit history stays intact. Approving the user again re-enables it.

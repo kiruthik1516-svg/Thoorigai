@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { ADMIN_SESSION_MAX_AGE_SECONDS, authenticatedAt, isAdminSessionExpired } from './session-age'
+import { MANAGER_SESSION_MAX_AGE_SECONDS, authenticatedAt, isManagerSessionExpired } from './session-age'
 
 const now = 1_800_000_000
+const old = now - MANAGER_SESSION_MAX_AGE_SECONDS - 1
+const fresh = now - 60
 
-describe('admin session age (F-27)', () => {
+describe('admin and moderator session age (F-27)', () => {
   it('reads the latest sign-in time from amr', () => {
     expect(
       authenticatedAt({
@@ -16,16 +18,17 @@ describe('admin session age (F-27)', () => {
     expect(authenticatedAt({})).toBeNull()
   })
 
-  it('expires admin sessions older than 12 hours', () => {
-    const old = now - ADMIN_SESSION_MAX_AGE_SECONDS - 1
-    const fresh = now - 60
-    expect(isAdminSessionExpired({ app_metadata: { role: 'admin' }, amr: [{ timestamp: old }] }, now)).toBe(true)
-    expect(isAdminSessionExpired({ app_metadata: { role: 'admin' }, amr: [{ timestamp: fresh }] }, now)).toBe(false)
+  it.each(['admin', 'moderator'])('expires %s sessions older than 12 hours', (role) => {
+    expect(isManagerSessionExpired({ app_metadata: { role }, amr: [{ timestamp: old }] }, now)).toBe(true)
+    expect(isManagerSessionExpired({ app_metadata: { role }, amr: [{ timestamp: fresh }] }, now)).toBe(false)
   })
 
-  it('leaves staff sessions and tokens without amr alone', () => {
-    const old = now - ADMIN_SESSION_MAX_AGE_SECONDS * 3
-    expect(isAdminSessionExpired({ app_metadata: { role: 'staff' }, amr: [{ timestamp: old }] }, now)).toBe(false)
-    expect(isAdminSessionExpired({ app_metadata: { role: 'admin' } }, now)).toBe(false)
+  it('leaves staff and pending sessions and tokens without amr alone', () => {
+    const veryOld = now - MANAGER_SESSION_MAX_AGE_SECONDS * 3
+    expect(isManagerSessionExpired({ app_metadata: { role: 'staff' }, amr: [{ timestamp: veryOld }] }, now)).toBe(false)
+    expect(isManagerSessionExpired({ app_metadata: { role: 'pending' }, amr: [{ timestamp: veryOld }] }, now)).toBe(
+      false,
+    )
+    expect(isManagerSessionExpired({ app_metadata: { role: 'moderator' } }, now)).toBe(false)
   })
 })
