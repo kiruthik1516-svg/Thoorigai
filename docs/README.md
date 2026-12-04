@@ -31,6 +31,7 @@
 - [Students](features/students.md)
 - [Invoices](features/invoices.md)
 - [Certificates](features/certificates.md)
+- [Public credential verification](features/public-verification.md)
 - [Attendance](features/attendance.md)
 - [Assessments](features/assessments.md)
 - [Course materials](features/course-materials.md)
