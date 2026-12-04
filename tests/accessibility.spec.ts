@@ -28,6 +28,7 @@ test.describe('authenticated admin pages', () => {
     ['/materials', 'materials'],
     ['/certificates', 'certificates'],
     ['/reports', 'reports'],
+    ['/daily-updates?view=team', 'daily updates team'],
     ['/settings/brand', 'brand settings'],
     ['/settings/gst', 'GST settings'],
   ] as const) {
@@ -45,6 +46,7 @@ test.describe('authenticated staff pages', () => {
   for (const [path, name] of [
     ['/', 'staff dashboard'],
     ['/reports', 'staff reports'],
+    ['/daily-updates', 'daily updates'],
   ] as const) {
     test(`${name} page has no axe WCAG 2.2 AA serious or critical violations`, async ({ page }) => {
       await page.goto(path)
