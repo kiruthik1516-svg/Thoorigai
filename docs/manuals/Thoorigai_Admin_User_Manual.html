@@ -2877,7 +2877,9 @@
       <span class="route-pill">Route: /verify/[code]</span
       ><span class="permission-badge permission-both">Admin + Staff</span>
       <p class="desc">
-        Zero-authentication public verification portal confirming credential authenticity and student completion.
+        Public credential page, no sign-in needed. Students share this link on resumes and LinkedIn; it shows the
+        holder's full name and course, and lets them add the certificate to their LinkedIn profile. Invoices have the
+        same page, showing the amount paid so the recipient can check a PDF has not been altered.
       </p>
       <div class="op-unit avoid-break">
         <div class="screenshot-box avoid-break">
@@ -2906,31 +2908,44 @@
           <tbody>
             <tr>
               <td><span class="badge-callout">1</span></td>
-              <td><span class="btn-name">Tamper-Proof Status Badge</span></td>
-              <td>Inspect official certificate verification badge</td>
-              <td>Shows cryptographic "Valid" badge verified directly against Supabase records</td>
+              <td><span class="btn-name">Verified Banner</span></td>
+              <td>Shows "Verified certificate" (or "Verified invoice") and the issuer name</td>
+              <td>
+                Checked live against the records on every visit. Revoked certificates, cancelled invoices and unknown
+                codes all show "We couldn't verify this credential"
+              </td>
               <td><span style="color: #94a3b8; font-size: 9px">UI State</span></td>
             </tr>
             <tr>
               <td><span class="badge-callout">2</span></td>
-              <td><span class="btn-name">Privacy-Masked Learner Name</span></td>
-              <td>Inspect masked student name (e.g. "K…")</td>
-              <td>GDPR/DPDP compliant masking protects learner privacy on public network</td>
+              <td><span class="btn-name">Holder's Full Name</span></td>
+              <td>The student's full name as recorded on the student record</td>
+              <td>Shown in full so employers can match it to the resume or LinkedIn profile that links here</td>
               <td><span style="color: #94a3b8; font-size: 9px">UI State</span></td>
             </tr>
             <tr>
               <td><span class="badge-callout">3</span></td>
-              <td><span class="btn-name">Verified Course Qualification</span></td>
-              <td>Inspect certified course title</td>
-              <td>Displays accredited program completed by the candidate</td>
+              <td><span class="btn-name">Course, Credential ID &amp; Skills</span></td>
+              <td>Course title, credential ID (TAI-&lt;year&gt;-nnnn), course period and skills</td>
+              <td>The details a verifier needs to confirm what was completed</td>
               <td><span style="color: #94a3b8; font-size: 9px">UI State</span></td>
             </tr>
             <tr>
               <td><span class="badge-callout">4</span></td>
-              <td><span class="btn-name">Official Issue Date Stamp</span></td>
-              <td>Inspect credential issuance date</td>
-              <td>Confirms graduation anniversary date recorded in institutional registry</td>
+              <td><span class="btn-name">Issue Date</span></td>
+              <td>Date the certificate was issued</td>
+              <td>Confirms when the credential was awarded</td>
               <td><span style="color: #94a3b8; font-size: 9px">UI State</span></td>
+            </tr>
+            <tr>
+              <td><span class="badge-callout">5</span></td>
+              <td><span class="btn-name">Add to LinkedIn Profile / Share / Copy link / Print</span></td>
+              <td>Holder adds the certificate to LinkedIn, shares the page, copies the link or prints it</td>
+              <td>
+                LinkedIn's "Add licence or certification" form opens prefilled with course, issuer, date, credential ID
+                and this link
+              </td>
+              <td><span style="color: #94a3b8; font-size: 9px">UI Action</span></td>
             </tr>
           </tbody>
         </table>
