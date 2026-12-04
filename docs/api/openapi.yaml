@@ -251,6 +251,8 @@ paths:
                       amount_paise:
                         { type: integer, nullable: true, description: Invoice total including GST, in paise }
                       issuer_name: { type: string, nullable: true }
+                      director_name: { type: string, nullable: true, description: Certificate signatory }
+                      trainer_name: { type: string, nullable: true, description: Certificate signatory }
         '429': { description: Per-IP verification rate limit reached (10 a minute) }
         '503': { description: 'Verification is temporarily unavailable (VERIFICATION_UNAVAILABLE); Retry-After: 30' }
   /api/reports:

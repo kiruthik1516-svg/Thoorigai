@@ -3,6 +3,7 @@ import { rolesFor } from '@/lib/auth/permissions'
 import { paginationQuerySchema } from '@/lib/pagination'
 import { createStudentSchema, studentRegisterIdQuerySchema, updateStudentSchema } from '@/modules/students/schema'
 import { createStudent, deleteStudent, listStudentPage, updateStudent } from '@/modules/students/service'
+import { forgetCachedCredentials } from '@/lib/verification/invalidate'
 
 import { z } from 'zod'
 
@@ -34,10 +35,14 @@ export const POST = withApi(
     apiResult(await createStudent(body, request.headers.get('Idempotency-Key')), { status: 201 }),
 )
 
-/** PATCH /api/students?registerId=1048 — edit a student. */
+/** PATCH /api/students?registerId=1048 — edit a student. Invoice pages show the student's current name. */
 export const PATCH = withApi(
   { roles: rolesFor('students', 'update'), query: studentRegisterIdQuerySchema, body: updateStudentSchema },
-  async ({ query, body }) => apiResult(await updateStudent(query.registerId, body)),
+  async ({ query, body }) => {
+    const student = await updateStudent(query.registerId, body)
+    forgetCachedCredentials()
+    return apiResult(student)
+  },
 )
 
 /** DELETE /api/students?registerId=1048 — remove a student with no invoices or certificates. */

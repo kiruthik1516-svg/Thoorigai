@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { updateSession } from '@/lib/supabase/middleware'
 import { rateLimit } from '@/lib/security/rate-limit'
 import { logProductEvent } from '@/lib/logger'
+import { rateLimitedPageHtml } from '@/lib/verification/rate-limited-page'
 
 function securityHeaders(response: NextResponse, csp: string, requestId: string) {
   response.headers.set('Content-Security-Policy', csp)
@@ -54,17 +55,15 @@ export async function proxy(request: NextRequest) {
       if (!result.success) {
         logProductEvent('verification_rate_limited', requestId)
         if (!path.startsWith('/api/')) {
-          const page = new NextResponse(
-            'Too many verification requests from this network. Please try again in a minute.',
-            {
-              status: 429,
-              headers: {
-                'Content-Type': 'text/plain; charset=utf-8',
-                'Retry-After': String(result.retryAfterSeconds),
-                'x-request-id': requestId,
-              },
+          const page = new NextResponse(rateLimitedPageHtml(result.retryAfterSeconds), {
+            status: 429,
+            headers: {
+              'Content-Type': 'text/html; charset=utf-8',
+              'Cache-Control': 'no-store',
+              'Retry-After': String(result.retryAfterSeconds),
+              'x-request-id': requestId,
             },
-          )
+          })
           return securityHeaders(page, csp, requestId)
         }
         const response = NextResponse.json(
