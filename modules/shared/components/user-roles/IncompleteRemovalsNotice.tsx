@@ -2,18 +2,10 @@
 
 import { AlertTriangle, RotateCcw } from 'lucide-react'
 import type { IncompleteRemoval } from '@/lib/users/removal'
+import { formatIndiaDateTime } from '@/lib/dates'
 
 function formatRemovedAt(iso: string): string {
-  const date = new Date(iso)
-  return Number.isNaN(date.getTime())
-    ? 'earlier'
-    : date.toLocaleString('en-IN', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      })
+  return formatIndiaDateTime(iso, 'earlier')
 }
 
 /**

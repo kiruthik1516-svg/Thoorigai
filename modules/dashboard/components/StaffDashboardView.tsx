@@ -22,6 +22,7 @@ import { KpiCard } from '@/components/ui/KpiCard'
 import { ModernTable } from '@/components/ui/ModernTable'
 import { TodayAttendanceSummary } from './TodayAttendanceSummary'
 import { AttendanceWatchlistCard } from './AttendanceWatchlistCard'
+import { formatIndiaDate } from '@/lib/dates'
 
 export function StaffDashboardView({
   data,
@@ -258,7 +259,7 @@ export function StaffDashboardView({
                         <span>•</span>
                         <span>Max: {a.maxScore}</span>
                         <span>•</span>
-                        <span>{new Date(a.assessmentDate).toLocaleDateString('en-IN')}</span>
+                        <span>{formatIndiaDate(a.assessmentDate)}</span>
                       </div>
                     </div>
                     <Link

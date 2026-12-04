@@ -33,6 +33,7 @@ import { PillButton } from '@/components/ui/PillButton'
 import { Tag } from '@/components/ui/Tag'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { apiErrorMessage, errorMessage } from '@/lib/api/error-message'
+import { formatIndiaDate } from '@/lib/dates'
 
 type SkillCategory = 'all' | 'frontend' | 'backend' | 'ai_data' | 'cloud_devops' | 'levels' | 'general'
 
@@ -668,9 +669,7 @@ export function SkillTagsManager({
 
                 <div className="mt-3.5 pt-2.5 border-t border-[var(--border-subtle)] flex items-center justify-between text-[11px] text-[var(--mute)]">
                   <span className="font-mono text-[10px]">#Index: {index + 1}</span>
-                  <span>
-                    {skill.createdAt ? new Date(skill.createdAt).toLocaleDateString('en-IN') : 'Standard Tag'}
-                  </span>
+                  <span>{formatIndiaDate(skill.createdAt, { fallback: 'Standard Tag' })}</span>
                 </div>
               </Card>
             )
@@ -741,7 +740,7 @@ export function SkillTagsManager({
                         <Tag variant={domain.tagVariant}>{domain.label}</Tag>
                       </td>
                       <td className="py-3.5 px-5 text-xs text-[var(--mute)] font-mono">
-                        {skill.createdAt ? new Date(skill.createdAt).toLocaleDateString('en-IN') : 'Default'}
+                        {formatIndiaDate(skill.createdAt, { fallback: 'Default' })}
                       </td>
                       <td className="py-3.5 px-5 text-right">
                         {isEditing ? (

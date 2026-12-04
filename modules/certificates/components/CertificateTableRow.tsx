@@ -24,9 +24,11 @@ export interface CertificateRowItem {
 export function CertificateTableRow({
   certificate,
   categoryName,
+  canRevoke = false,
 }: {
   certificate: CertificateRowItem
   categoryName?: string | null
+  canRevoke?: boolean
 }) {
   const router = useRouter()
   const [revoking, setRevoking] = useState(false)
@@ -128,7 +130,7 @@ Reason:`,
             View
           </PillButton>
         </Link>
-        {!revoked && (
+        {!revoked && canRevoke && (
           <button
             type="button"
             onClick={revoke}

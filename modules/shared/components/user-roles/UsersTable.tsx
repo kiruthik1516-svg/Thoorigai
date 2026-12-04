@@ -22,6 +22,7 @@ import type { Role } from '@/lib/types'
 import { assignableRoles, can, canManageAccount, roleLabels } from '@/lib/auth/permissions'
 import { Button } from '@/components/ui/button'
 import type { FilterTab, UserProfile } from './model'
+import { formatIndiaDate } from '@/lib/dates'
 
 export function UsersTable({
   users,
@@ -73,6 +74,7 @@ export function UsersTable({
   const hasChanges = changedCount > 0
   const giveableRoles = assignableRoles(actorRole)
   const canRemove = can(actorRole, 'users', 'delete')
+  const canViewLog = can(actorRole, 'audit', 'read')
 
   return (
     <>
@@ -249,12 +251,15 @@ export function UsersTable({
                     </label>
                     <select
                       id={`role-${user.id}`}
-                      className={`border rounded-lg shadow-2xs px-2.5 py-1 text-sm font-medium transition-colors ${
-                        isPending
-                          ? 'border-amber-300 bg-amber-50/50 text-amber-900 font-semibold'
-                          : isModified
-                            ? 'border-amber-400 bg-amber-50/60 text-amber-900 focus:ring-amber-500/20'
-                            : 'border-gray-300 bg-white text-slate-800 focus:ring-indigo-500/20'
+                      className={`border rounded-lg px-2.5 py-1 text-sm font-medium transition-colors ${
+                        isSelf || !manageable
+                          ? // Locked (your own role, or an account you cannot manage): no arrow, so it reads as a label.
+                            'appearance-none cursor-not-allowed border-transparent bg-slate-100 text-slate-600'
+                          : isPending
+                            ? 'shadow-2xs border-amber-300 bg-amber-50/50 text-amber-900 font-semibold'
+                            : isModified
+                              ? 'shadow-2xs border-amber-400 bg-amber-50/60 text-amber-900 focus:ring-amber-500/20'
+                              : 'shadow-2xs border-gray-300 bg-white text-slate-800 focus:ring-indigo-500/20'
                       }`}
                       value={user.role}
                       disabled={saving || approvingId !== null || isSelf || !manageable}
@@ -270,17 +275,19 @@ export function UsersTable({
                     </select>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-xs text-slate-500 font-mono">
-                    {user.created_at ? new Date(user.created_at).toLocaleDateString('en-IN') : '—'}
+                    {formatIndiaDate(user.created_at)}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right space-x-1.5">
-                    <Link
-                      href={`/audit-log?userName=${encodeURIComponent(user.full_name || '')}&search=${encodeURIComponent(user.id)}`}
-                      className="inline-flex items-center justify-center px-2.5 py-1 text-xs font-medium text-slate-700 hover:text-slate-900 border border-slate-200 rounded-md hover:bg-slate-50 transition-colors"
-                      title="View user activity and audit log"
-                    >
-                      <History size={13} className="mr-1 text-slate-500" />
-                      User Log
-                    </Link>
+                    {canViewLog && (
+                      <Link
+                        href={`/audit-log?userName=${encodeURIComponent(user.full_name || '')}&search=${encodeURIComponent(user.id)}`}
+                        className="inline-flex items-center justify-center px-2.5 py-1 text-xs font-medium text-slate-700 hover:text-slate-900 border border-slate-200 rounded-md hover:bg-slate-50 transition-colors"
+                        title="View user activity and audit log"
+                      >
+                        <History size={13} className="mr-1 text-slate-500" />
+                        User Log
+                      </Link>
+                    )}
                     {manageable && (
                       <Button
                         type="button"

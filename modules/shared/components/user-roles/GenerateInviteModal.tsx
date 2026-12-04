@@ -9,6 +9,7 @@ import type { Role } from '@/lib/types'
 import { inviteSignupUrl, type GeneratedInvite } from './model'
 import { useCopyFeedback } from './useCopyFeedback'
 import type { GenerateInviteInput } from './useInviteCodes'
+import { formatIndiaDateTime } from '@/lib/dates'
 
 type InviteRole = GenerateInviteInput['role']
 
@@ -134,7 +135,7 @@ export function GenerateInviteModal({
                 {generatedInvite.code}
               </p>
               <span className="text-[10px] text-slate-500 block mt-1">
-                Expires {new Date(generatedInvite.expiresAt).toLocaleString('en-IN')} · Single use only
+                Expires {formatIndiaDateTime(generatedInvite.expiresAt)} · Single use only
               </span>
             </div>
 

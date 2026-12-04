@@ -7,6 +7,7 @@ import { money } from '@/lib/formatters'
 import { amountInWords, calculateGstExclusive, calculateGstInclusive, paiseToRupees, rupeesToPaise } from '@/lib/money'
 import { useEffect, useRef, useState } from 'react'
 import { brand } from '@/lib/brand'
+import { formatIndiaDate } from '@/lib/dates'
 
 const INVOICE_W = 794
 const INVOICE_H = 562
@@ -83,6 +84,7 @@ export function InvoicePrint({
   gstin,
   courses,
   balanceAfter,
+  canCancel = false,
 }: {
   payment: Payment
   student?: Student
@@ -92,6 +94,8 @@ export function InvoicePrint({
   courses?: Course[]
   /** Rupees still due after this payment (printed under the amount in words). */
   balanceAfter?: number
+  /** Cancelling an invoice is for admins only; moderators record payments but do not undo them. */
+  canCancel?: boolean
 }) {
   const invoiceStudent = student ?? {
     registerId: payment.studentId,
@@ -437,7 +441,7 @@ export function InvoicePrint({
                 <RefreshCw size={16} className="mr-2" /> Reset
               </Button>
             </div>
-            <CancelInvoiceControl payment={payment} />
+            <CancelInvoiceControl payment={payment} canCancel={canCancel} />
           </div>
         </aside>
 
@@ -680,7 +684,7 @@ function InvoiceCopy({
 }
 
 /** Cancelling keeps the invoice number on record; it stops counting toward paid and revenue. */
-function CancelInvoiceControl({ payment }: { payment: Payment }) {
+function CancelInvoiceControl({ payment, canCancel }: { payment: Payment; canCancel: boolean }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState('')
@@ -691,12 +695,12 @@ function CancelInvoiceControl({ payment }: { payment: Payment }) {
   if (payment.cancelledAt) {
     return (
       <p role="status" className="mt-2 text-xs font-semibold text-red-700">
-        Cancelled on{' '}
-        {new Date(payment.cancelledAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+        Cancelled on {formatIndiaDate(payment.cancelledAt)}
         {payment.cancelReason ? `: ${payment.cancelReason}` : ''}
       </p>
     )
   }
+  if (!canCancel) return null
   if (!open) {
     return (
       <Button variant="ghost" size="sm" className="mt-2 text-red-700" onClick={() => setOpen(true)}>

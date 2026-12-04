@@ -7,22 +7,12 @@ import type { AuditEntry } from '@/modules/audit/service'
 import { Tag } from '@/components/ui/Tag'
 import { Card } from '@/components/ui/Card'
 import { PillButton } from '@/components/ui/PillButton'
+import { formatIndiaDateTime } from '@/lib/dates'
 
 /* ── Helpers ── */
 
 function formatDateTime(iso: string): string {
-  try {
-    return new Date(iso).toLocaleString('en-IN', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true,
-    })
-  } catch {
-    return iso
-  }
+  return formatIndiaDateTime(iso, iso)
 }
 
 function actionLabel(action: string): string {
