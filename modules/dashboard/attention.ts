@@ -24,8 +24,8 @@ export const ATTENTION_PREVIEW = 5
  */
 export function buildAttentionItems(input: {
   students: Student[]
-  /** Students holding a certificate that is not revoked. */
-  certifiedStudentIds: ReadonlySet<string>
+  /** Register numbers of students holding a certificate that is not revoked. */
+  certifiedRegisterIds: ReadonlySet<number>
   /** Attendance marks recorded today (India time). */
   markedToday: number
   /** Most recent day with any attendance mark, YYYY-MM-DD. */
@@ -42,8 +42,9 @@ export function buildAttentionItems(input: {
   })
 
   // Newest students first: the people most likely still waiting for their certificate.
+  // A zero fee means the fee is hidden from this role, so "paid in full" cannot be judged.
   const uncertified = input.students
-    .filter((s) => s.status === 'Fully Paid' && s.id && !input.certifiedStudentIds.has(s.id))
+    .filter((s) => s.total > 0 && s.status === 'Fully Paid' && !input.certifiedRegisterIds.has(s.registerId))
     .sort((a, b) => b.registerId - a.registerId)
   if (uncertified.length > 0) {
     items.push({

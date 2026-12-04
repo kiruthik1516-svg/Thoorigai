@@ -174,12 +174,15 @@ describe('dashboard service', () => {
     it("collects certified students, today's marks and the last marked day", async () => {
       const calls = mockTables((table, query) => {
         if (table === 'certificates')
-          return { data: [{ student_id: 's1' }, { student_id: null }, { student_id: 's2' }], error: null }
+          return {
+            data: [{ student_register_id: 1001 }, { student_register_id: null }, { student_register_id: 1002 }],
+            error: null,
+          }
         if (query.filters.some(([m]: unknown[]) => m === 'eq')) return { count: 0, error: null }
         return { data: [{ session_date: '2026-11-28' }], error: null }
       })
       await expect(getAttentionInputs()).resolves.toEqual({
-        certifiedStudentIds: new Set(['s1', 's2']),
+        certifiedRegisterIds: new Set([1001, 1002]),
         markedToday: 0,
         lastMarkedDate: '2026-11-28',
       })
@@ -194,7 +197,7 @@ describe('dashboard service', () => {
         return { data: [], error: null }
       })
       await expect(getAttentionInputs()).resolves.toEqual({
-        certifiedStudentIds: new Set(),
+        certifiedRegisterIds: new Set(),
         markedToday: 0,
         lastMarkedDate: null,
       })

@@ -16,13 +16,13 @@ function student(registerId: number, total: number, paid: number): Student {
   }
 }
 
-const none = new Set<string>()
+const none = new Set<number>()
 
 describe('buildAttentionItems', () => {
   it('lists students who have paid in full but hold no certificate, newest first', () => {
     const items = buildAttentionItems({
       students: [student(1001, 10000, 10000), student(1002, 10000, 10000), student(1003, 10000, 10000)],
-      certifiedStudentIds: new Set(['id-1002']),
+      certifiedRegisterIds: new Set([1002]),
       markedToday: 4,
       lastMarkedDate: '2026-12-04',
       today: '2026-12-04',
@@ -42,7 +42,7 @@ describe('buildAttentionItems', () => {
   it('totals what is owed and names the largest balances first', () => {
     const items = buildAttentionItems({
       students: [student(1001, 20000, 5000), student(1002, 10000, 9000), student(1003, 30000, 0)],
-      certifiedStudentIds: none,
+      certifiedRegisterIds: none,
       markedToday: 1,
       lastMarkedDate: '2026-12-04',
       today: '2026-12-04',
@@ -65,7 +65,7 @@ describe('buildAttentionItems', () => {
     const students = Array.from({ length: 8 }, (_, i) => student(1001 + i, 10000, 10000))
     const [certificates] = buildAttentionItems({
       students,
-      certifiedStudentIds: none,
+      certifiedRegisterIds: none,
       markedToday: 1,
       lastMarkedDate: null,
       today: '2026-12-04',
@@ -79,7 +79,7 @@ describe('buildAttentionItems', () => {
   it('flags a day with no attendance marked, with the last day that was', () => {
     const items = buildAttentionItems({
       students: [student(1001, 10000, 10000)],
-      certifiedStudentIds: new Set(['id-1001']),
+      certifiedRegisterIds: new Set([1001]),
       markedToday: 0,
       lastMarkedDate: '2026-11-28',
       today: '2026-12-04',
@@ -91,7 +91,7 @@ describe('buildAttentionItems', () => {
     expect(
       buildAttentionItems({
         students: [],
-        certifiedStudentIds: none,
+        certifiedRegisterIds: none,
         markedToday: 0,
         lastMarkedDate: null,
         today: '2026-12-04',
@@ -99,16 +99,29 @@ describe('buildAttentionItems', () => {
     ).toEqual([])
   })
 
-  it('leaves out students whose fees are hidden from this role (no id, no money)', () => {
-    const hidden = { ...student(1001, 0, 0), id: undefined, status: 'Fully Paid' as const }
+  it('leaves out students whose fees are hidden from this role', () => {
+    const hidden = { ...student(1001, 0, 0), status: 'Fully Paid' as const }
     expect(
       buildAttentionItems({
         students: [hidden],
-        certifiedStudentIds: none,
+        certifiedRegisterIds: none,
         markedToday: 1,
         lastMarkedDate: null,
         today: '2026-12-04',
       }),
     ).toEqual([])
+  })
+
+  it('matches certificates by register number, since the student list has no row ids', () => {
+    const withoutId = { ...student(1001, 10000, 10000), id: undefined }
+    expect(
+      buildAttentionItems({
+        students: [withoutId, student(1002, 10000, 10000)],
+        certifiedRegisterIds: new Set([1001]),
+        markedToday: 1,
+        lastMarkedDate: null,
+        today: '2026-12-04',
+      }),
+    ).toMatchObject([{ kind: 'certificates', count: 1, students: [{ registerId: 1002 }] }])
   })
 })
