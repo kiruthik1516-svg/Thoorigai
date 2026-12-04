@@ -22,3 +22,11 @@ The app wrote sanitized error rows to a second `error_logs` table, but no operat
 - Sentry organization/project and protected upload credentials must be configured outside the repository. Until then, builds succeed but events/source maps are not externally verified.
 - A database outage no longer blocks application error capture. Sentry retention and access controls are managed by the Sentry project owner.
 - The configured error scrubber preserves exception type and stack, but removes exception messages to avoid sending user data embedded in database/provider errors.
+
+## Update 2026-12-04: the browser SDK loads after the page
+
+The browser SDK (about 80 KB of compressed JavaScript) no longer loads with the page. `instrumentation-client.ts` calls `startSentryAfterLoad()` in `lib/observability/client-sentry.ts`, which holds the browser options:
+
+- Signed-in and sign-in pages start Sentry once the page has loaded and the browser is idle. Page-load traces still work, because the SDK reads the navigation's own timings.
+- Public credential pages (`/verify`) load Sentry only when an error happens. They are short visits from outside the organisation, where load speed matters most.
+- Uncaught errors and unhandled rejections from before Sentry starts are kept and sent once it does. Error boundaries report through `reportClientError()`, which loads Sentry first if needed. Client components should use it, not import `@sentry/nextjs` directly, because a static import puts the SDK back in the page's first download.

@@ -49,6 +49,16 @@ Each credential page sets its title, description and canonical URL from the cred
 
 Pages are `noindex, nofollow`: they are reached through the holder's link or QR code, not through search engines. `app/robots.txt` still allows them (only `/api/` is disallowed): link-preview bots such as LinkedIn's obey robots.txt, and a crawler has to fetch a page to see its `noindex`.
 
+## Page weight
+
+These pages are opened from a QR code or a shared link, often on a phone, so they download as little as possible:
+
+- **JavaScript:** only the framework and the page's own components, about 190 KB compressed. The theme settings, React Query and the loading bar live in `components/AppProviders.tsx`, used by the `(auth)` and `(dashboard)` layouts, not the root layout. Sentry loads only if an error happens (`lib/observability/client-sentry.ts`).
+- **No zod:** client components here import `lib/brand-identity.ts`, not `lib/brand.ts`, whose environment check uses zod.
+- **Fonts:** only Plus Jakarta Sans is preloaded. Characters it lacks fall back to the system font, so Inter is never fetched. The certificate's fonts load only on certificate pages.
+
+Checked with Lighthouse (mobile, simulated throttling) on a local production build: the certificate page went from 76 to 82 and the invoice page from 86 to 87. Most of what is left is React and the Next.js runtime.
+
 ## How the lookup works
 
 - **Lookup path:**

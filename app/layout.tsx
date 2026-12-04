@@ -6,19 +6,18 @@ import type { Metadata, Viewport } from 'next'
 import { connection } from 'next/server'
 import { headers } from 'next/headers'
 import { brand, brandCssVariables } from '@/lib/brand'
-import { ThemeProvider } from '@/lib/ThemeContext'
 import './globals.css'
-import { QueryProvider } from '@/lib/query/QueryProvider'
-import { LoadingSpinner } from '@/components/LoadingSpinner'
 import { NonceProvider } from '@/components/NonceProvider'
-import { RecoveryLinkRedirect } from '@/components/auth/RecoveryLinkRedirect'
 import { certificateFonts } from '@/modules/certificates/fonts'
 
+// Outfit and Inter are not preloaded: no rule renders with them, and preloading them cost every page about 80 KB
+// of font downloads competing with the first paint.
 const outfit = localFont({
   src: '../public/fonts/outfit-latin-variable.woff2',
   variable: '--font-outfit-local',
   display: 'swap',
   weight: '100 900',
+  preload: false,
 })
 
 // F-25: self-hosted at build time. The old Google Fonts @import was blocked by the CSP on every page.
@@ -34,6 +33,7 @@ const inter = localFont({
   variable: '--font-inter-local',
   display: 'swap',
   weight: '100 900',
+  preload: false,
 })
 
 export const metadata: Metadata = {
@@ -92,15 +92,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         />
       </head>
       <body className="antialiased">
-        <NonceProvider nonce={nonce}>
-          <ThemeProvider>
-            <QueryProvider>
-              <RecoveryLinkRedirect />
-              {children}
-              <LoadingSpinner />
-            </QueryProvider>
-          </ThemeProvider>
-        </NonceProvider>
+        {/* Theme, React Query and the loading bar live in AppProviders, in the (auth) and (dashboard) layouts. */}
+        <NonceProvider nonce={nonce}>{children}</NonceProvider>
         <Analytics />
         <SpeedInsights />
       </body>

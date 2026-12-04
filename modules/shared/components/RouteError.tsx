@@ -1,14 +1,13 @@
 'use client'
 
-import * as Sentry from '@sentry/nextjs'
+import { reportClientError } from '@/lib/observability/client-sentry'
 import { useEffect } from 'react'
 
 export default function RouteError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   const errorReference = error.digest ?? 'Unavailable'
   useEffect(() => {
-    Sentry.withScope((scope) => {
+    reportClientError(error, (scope) => {
       scope.setTag('next_error_digest', errorReference)
-      Sentry.captureException(error)
     })
   }, [error, errorReference])
 
