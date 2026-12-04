@@ -14,7 +14,13 @@ vi.mock('@/lib/supabase/server', () => ({
 }))
 vi.mock('@/lib/server-data', () => ({ listPayments: mocks.listPayments }))
 
-import { getDashboardSummary, getDashboardSummaryForPeriod, getRecentPayments, getStaffDashboardData } from './service'
+import {
+  getAttentionInputs,
+  getDashboardSummary,
+  getDashboardSummaryForPeriod,
+  getRecentPayments,
+  getStaffDashboardData,
+} from './service'
 
 const summary = {
   studentCount: 12,
@@ -139,5 +145,67 @@ describe('dashboard service', () => {
     // Bob attended 1 of 4 counted sessions (25%), below the 75% watchlist line.
     expect(staffData.lowAttendanceStudents.map((s) => s.name)).toEqual(['Bob'])
     expect(staffData.lowAttendanceStudents[0].rate).toBe(25)
+  })
+
+  describe('getAttentionInputs', () => {
+    // A chainable query that records its filters and answers from `answer`.
+    function mockTables(answer: (table: string, query: any) => any) {
+      const calls: Record<string, any> = {}
+      mocks.from.mockImplementation((table: string) => {
+        const query: any = { table, filters: [] as unknown[][], from: 0 }
+        for (const m of ['select', 'order', 'limit', 'eq', 'is']) {
+          query[m] = vi.fn((...args: unknown[]) => {
+            query.filters.push([m, ...args])
+            return query
+          })
+        }
+        query.range = vi.fn((from: number) => {
+          query.from = from
+          return query
+        })
+        query.then = (resolve: (val: any) => any, reject?: (err: unknown) => any) =>
+          Promise.resolve(query.from > 0 ? { data: [], error: null } : answer(table, query)).then(resolve, reject)
+        ;(calls[table] ??= []).push(query)
+        return query
+      })
+      return calls
+    }
+
+    it("collects certified students, today's marks and the last marked day", async () => {
+      const calls = mockTables((table, query) => {
+        if (table === 'certificates')
+          return { data: [{ student_id: 's1' }, { student_id: null }, { student_id: 's2' }], error: null }
+        if (query.filters.some(([m]: unknown[]) => m === 'eq')) return { count: 0, error: null }
+        return { data: [{ session_date: '2026-11-28' }], error: null }
+      })
+      await expect(getAttentionInputs()).resolves.toEqual({
+        certifiedStudentIds: new Set(['s1', 's2']),
+        markedToday: 0,
+        lastMarkedDate: '2026-11-28',
+      })
+      // Revoked certificates do not count.
+      expect(calls.certificates[0].filters).toContainEqual(['is', 'revoked_at', null])
+    })
+
+    it('copes with no attendance at all', async () => {
+      mockTables((table, query) => {
+        if (table === 'certificates') return { data: [], error: null }
+        if (query.filters.some(([m]: unknown[]) => m === 'eq')) return { count: null, error: null }
+        return { data: [], error: null }
+      })
+      await expect(getAttentionInputs()).resolves.toEqual({
+        certifiedStudentIds: new Set(),
+        markedToday: 0,
+        lastMarkedDate: null,
+      })
+    })
+
+    it('fails when a read fails, so the page can leave the panel out', async () => {
+      mockTables((table) => {
+        if (table === 'attendance') return { data: null, error: new Error('offline') }
+        return { data: [], error: null }
+      })
+      await expect(getAttentionInputs()).rejects.toThrow('offline')
+    })
   })
 })
