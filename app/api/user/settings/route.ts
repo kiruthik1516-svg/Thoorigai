@@ -1,10 +1,12 @@
 import { z } from 'zod'
 import { withApi } from '@/lib/http/handler'
+import { contactDetailsSchema, fullNameSchema, userMetadataSchema } from '@/lib/validation/user-profile'
 
+// The name is trimmed before the length check, so a name of only spaces is rejected.
 const updateSettingsSchema = z.object({
-  fullName: z.string().min(1).max(200).optional(),
-  contactDetails: z.record(z.string(), z.unknown()).optional(),
-  metadata: z.record(z.string(), z.unknown()).optional(),
+  fullName: fullNameSchema.optional(),
+  contactDetails: contactDetailsSchema.optional(),
+  metadata: userMetadataSchema.optional(),
 })
 
 export const GET = withApi({ roles: ['admin', 'staff'] }, async ({ supabase, user }) => {
@@ -32,7 +34,7 @@ export const PATCH = withApi(
   async ({ supabase, user, body }) => {
     const updatePayload: Record<string, unknown> = {}
     if (body.fullName !== undefined) {
-      updatePayload.full_name = body.fullName.trim()
+      updatePayload.full_name = body.fullName
     }
     if (body.contactDetails !== undefined) {
       updatePayload.contact_details = body.contactDetails

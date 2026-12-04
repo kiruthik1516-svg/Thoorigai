@@ -35,6 +35,9 @@ export type UserDetailsForm = {
   employeeId: string
   bio: string
   customMeta: CustomMetaEntry[]
+  /** Stored fields this form has no input for (e.g. the user's timezone); saved back unchanged. */
+  preservedContact?: Record<string, unknown>
+  preservedMeta?: Record<string, unknown>
 }
 
 export type UserDetailsPayload = {
@@ -45,6 +48,8 @@ export type UserDetailsPayload = {
 
 const FILTER_TABS: FilterTab[] = ['pending', 'staff', 'admin', 'invites']
 const KNOWN_METADATA_KEYS = new Set(['department', 'designation', 'employeeId', 'bio', 'timezone'])
+const EDITED_METADATA_KEYS = new Set(['department', 'designation', 'employeeId', 'bio'])
+const EDITED_CONTACT_KEYS = new Set(['phone', 'altPhone', 'email', 'address', 'city', 'emergencyContact'])
 
 export function initialFilterTab(filter: string | undefined): FilterTab {
   return filter && (FILTER_TABS as string[]).includes(filter) ? (filter as FilterTab) : 'all'
@@ -76,12 +81,16 @@ export function userDetailsForm(user: UserProfile): UserDetailsForm {
         key,
         value: typeof value === 'object' ? JSON.stringify(value) : String(value ?? ''),
       })),
+    preservedContact: Object.fromEntries(Object.entries(contact).filter(([key]) => !EDITED_CONTACT_KEYS.has(key))),
+    preservedMeta: Object.fromEntries(
+      Object.entries(meta).filter(([key]) => KNOWN_METADATA_KEYS.has(key) && !EDITED_METADATA_KEYS.has(key)),
+    ),
   }
 }
 
 /** Trims every field, drops empty ones, and parses custom values that look like JSON. */
 export function userDetailsPayload(form: UserDetailsForm): UserDetailsPayload {
-  const contactDetails: Record<string, unknown> = {}
+  const contactDetails: Record<string, unknown> = { ...form.preservedContact }
   if (form.phone.trim()) contactDetails.phone = form.phone.trim()
   if (form.altPhone.trim()) contactDetails.altPhone = form.altPhone.trim()
   if (form.email.trim()) contactDetails.email = form.email.trim()
@@ -89,7 +98,7 @@ export function userDetailsPayload(form: UserDetailsForm): UserDetailsPayload {
   if (form.city.trim()) contactDetails.city = form.city.trim()
   if (form.emergencyContact.trim()) contactDetails.emergencyContact = form.emergencyContact.trim()
 
-  const metadata: Record<string, unknown> = {}
+  const metadata: Record<string, unknown> = { ...form.preservedMeta }
   if (form.department.trim()) metadata.department = form.department.trim()
   if (form.designation.trim()) metadata.designation = form.designation.trim()
   if (form.employeeId.trim()) metadata.employeeId = form.employeeId.trim()
