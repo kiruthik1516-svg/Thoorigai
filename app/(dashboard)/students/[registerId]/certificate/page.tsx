@@ -4,7 +4,8 @@ import { getStudentDetail } from '@/modules/students/service'
 import { CertificatePrintDynamic } from '@/modules/certificates/components/CertificatePrintDynamic'
 
 export default async function NewCertificatePage({ params }: PageProps<'/students/[registerId]/certificate'>) {
-  await requirePermission('certificates', 'issue')
+  // The same permission the certificates API checks: admins and moderators issue certificates.
+  await requirePermission('certificates', 'create')
   const { registerId: rawId } = await params
   const registerId = Number(rawId)
   if (!Number.isSafeInteger(registerId) || registerId <= 0) notFound()
