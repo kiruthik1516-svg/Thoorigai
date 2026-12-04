@@ -19,7 +19,8 @@ function NewTab() {
 
 type Props = {
   url: string
-  shareUrl: string
+  /** Certificates only: LinkedIn's share dialog. An invoice is not something to post. */
+  shareUrl?: string
   /** Certificates only: LinkedIn's prefilled "Add licence or certification" form. */
   addToProfileUrl?: string
 }
@@ -55,18 +56,20 @@ export function CredentialActions({ url, shareUrl, addToProfileUrl }: Props) {
           <NewTab />
         </a>
       )}
-      <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-3">
-        <a
-          href={shareUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={`${button} border border-[var(--border)] bg-white text-[var(--ink)] hover:bg-[var(--panel)]`}
-        >
-          <LinkedInMark />
-          Share
-          <span className="sr-only"> on LinkedIn</span>
-          <NewTab />
-        </a>
+      <div className={`grid grid-cols-1 gap-2 ${shareUrl ? 'min-[380px]:grid-cols-3' : 'min-[380px]:grid-cols-2'}`}>
+        {shareUrl && (
+          <a
+            href={shareUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${button} border border-[var(--border)] bg-white text-[var(--ink)] hover:bg-[var(--panel)]`}
+          >
+            <LinkedInMark />
+            Share
+            <span className="sr-only"> on LinkedIn</span>
+            <NewTab />
+          </a>
+        )}
         <button
           type="button"
           onClick={() => void copy()}

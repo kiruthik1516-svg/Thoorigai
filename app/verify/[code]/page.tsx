@@ -257,7 +257,8 @@ function InvoiceView({ credential }: { credential: Valid }) {
           {credential.issuerName}
         </Detail>
       </dl>
-      <CredentialActions url={url} shareUrl={linkedInShareUrl(credential.code)} />
+      {/* No LinkedIn share: an invoice shows what someone paid, and is not something to post. */}
+      <CredentialActions url={url} />
       <IssuerCard issuerName={credential.issuerName} />
     </div>
   )

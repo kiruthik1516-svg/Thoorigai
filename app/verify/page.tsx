@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
-import { ShieldCheck } from 'lucide-react'
+import { ChevronDown, ShieldCheck } from 'lucide-react'
 import { brand } from '@/lib/brand'
 import { codeFromInput } from '@/lib/verification/code'
 import { VerifyChrome } from './VerifyChrome'
 import { VerifyCodeForm } from './VerifyCodeForm'
+import { QrScanner } from './QrScanner'
 
 export const metadata: Metadata = {
   title: 'Verify a credential',
@@ -33,12 +34,21 @@ export default async function VerifyIndexPage({
         </div>
         <h1 className="text-2xl font-extrabold tracking-tight">Verify a credential</h1>
         <div className="mt-2 text-sm text-[#64748b]">
-          Enter the code printed on a {brand.displayName} certificate or invoice, or paste its verification link. You
-          can also scan the QR code on the document.
+          Scan the QR code printed on a {brand.displayName} certificate or invoice to check it is genuine.
         </div>
         <div className="mt-6">
-          <VerifyCodeForm defaultValue={input ?? ''} error={error} />
+          <QrScanner />
         </div>
+        {/* For devices without a camera, a blocked camera, or a screen reader. Works without JavaScript. */}
+        <details className="group mt-6 border-t border-black/5 pt-5" open={error !== undefined}>
+          <summary className="flex cursor-pointer list-none items-center justify-center gap-1.5 text-sm font-semibold text-[#1b7a4b] hover:underline [&::-webkit-details-marker]:hidden">
+            Type the code instead
+            <ChevronDown size={16} aria-hidden="true" className="transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="mt-4">
+            <VerifyCodeForm defaultValue={input ?? ''} error={error} />
+          </div>
+        </details>
       </div>
     </VerifyChrome>
   )

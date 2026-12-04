@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 vi.mock('@/lib/env', () => ({
   clientEnv: { NEXT_PUBLIC_APP_URL: 'https://app.test', NEXT_PUBLIC_VERIFY_BASE_URL: 'https://verify.test/' },
 }))
-import { codeFromInput, parseVerificationCode } from './code'
+import { codeFromInput, codeFromScan, parseVerificationCode } from './code'
 import {
   credentialFromRow,
   formatCredentialDate,
@@ -41,6 +41,15 @@ describe('verification codes', () => {
     expect(codeFromInput('example.com/verify/Xk3_9pQa2B/')).toBe('Xk3_9pQa2B')
     expect(codeFromInput('  Xk3_9pQa2B ')).toBe('Xk3_9pQa2B')
     expect(codeFromInput('https://example.com/other/Xk3_9pQa2B')).toBeNull()
+  })
+
+  it('accepts a scanned QR code only when it holds a verify link', () => {
+    expect(codeFromScan('https://thoorigai-infotech.vercel.app/verify/Xk3_9pQa2B')).toBe('Xk3_9pQa2B')
+    expect(codeFromScan(' https://example.com/verify/Xk3_9pQa2B?src=qr ')).toBe('Xk3_9pQa2B')
+    // A bare code is fine to type, but a QR code that is only text is not one of ours.
+    expect(codeFromScan('Xk3_9pQa2B')).toBeNull()
+    expect(codeFromScan('upi://pay?pa=someone@bank&am=100')).toBeNull()
+    expect(codeFromScan('https://example.com/verify/bad code!')).toBeNull()
   })
 })
 
