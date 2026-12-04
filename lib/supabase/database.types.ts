@@ -520,6 +520,111 @@ export type Database = {
           },
         ]
       }
+      daily_update_replies: {
+        Row: {
+          author_id: string | null
+          author_name: string
+          body: string
+          created_at: string
+          id: string
+          update_id: string
+        }
+        Insert: {
+          author_id?: string | null
+          author_name: string
+          body: string
+          created_at?: string
+          id?: string
+          update_id: string
+        }
+        Update: {
+          author_id?: string | null
+          author_name?: string
+          body?: string
+          created_at?: string
+          id?: string
+          update_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_update_replies_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "daily_update_replies_update_id_fkey"
+            columns: ["update_id"]
+            isOneToOne: false
+            referencedRelation: "daily_updates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      daily_updates: {
+        Row: {
+          acknowledged_at: string | null
+          acknowledged_by: string | null
+          acknowledged_by_name: string | null
+          activity: Json
+          blockers: string
+          created_at: string
+          done: string
+          id: string
+          next_plan: string
+          status: string
+          updated_at: string
+          user_id: string
+          work_date: string
+        }
+        Insert: {
+          acknowledged_at?: string | null
+          acknowledged_by?: string | null
+          acknowledged_by_name?: string | null
+          activity?: Json
+          blockers?: string
+          created_at?: string
+          done?: string
+          id?: string
+          next_plan?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+          work_date: string
+        }
+        Update: {
+          acknowledged_at?: string | null
+          acknowledged_by?: string | null
+          acknowledged_by_name?: string | null
+          activity?: Json
+          blockers?: string
+          created_at?: string
+          done?: string
+          id?: string
+          next_plan?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+          work_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_updates_acknowledged_by_fkey"
+            columns: ["acknowledged_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "daily_updates_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       gst_settings: {
         Row: {
           enabled: boolean
@@ -1051,6 +1156,11 @@ export type Database = {
       }
     }
     Functions: {
+      acknowledge_daily_update: { Args: { p_update_id: string }; Returns: Json }
+      add_daily_update_reply: {
+        Args: { p_body: string; p_update_id: string }
+        Returns: Json
+      }
       admin_cancel_payment: {
         Args: { p_payment_id: string; p_reason: string }
         Returns: Json
@@ -1108,6 +1218,7 @@ export type Database = {
         }
         Returns: Json
       }
+      current_india_date: { Args: never; Returns: string }
       get_app_readiness: {
         Args: { p_expected_migration: string }
         Returns: {
@@ -1131,6 +1242,7 @@ export type Database = {
       india_today: { Args: never; Returns: string }
       is_current_user_admin: { Args: never; Returns: boolean }
       is_current_user_manager: { Args: never; Returns: boolean }
+      is_current_user_team_member: { Args: never; Returns: boolean }
       issue_certificate: {
         Args: {
           p_custom_note: string
@@ -1145,6 +1257,7 @@ export type Database = {
         }
         Returns: Json
       }
+      my_daily_activity: { Args: { p_work_date?: string }; Returns: Json }
       ordinal_label: { Args: { p_n: number }; Returns: string }
       profile_display_names: {
         Args: { p_ids: string[] }
@@ -1204,6 +1317,16 @@ export type Database = {
       redeem_invite_code: {
         Args: { p_code: string; p_email: string; p_user_id: string }
         Returns: string
+      }
+      save_daily_update: {
+        Args: {
+          p_blockers?: string
+          p_done: string
+          p_next_plan?: string
+          p_status: string
+          p_work_date: string
+        }
+        Returns: Json
       }
       sync_student_paid_from_ledger: {
         Args: { p_student_id: string }
