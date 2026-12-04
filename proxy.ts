@@ -41,14 +41,32 @@ export async function proxy(request: NextRequest) {
   request.headers.set('x-request-id', requestId)
   request.headers.set('Content-Security-Policy', csp)
   const path = request.nextUrl.pathname
+  // The credential pages look codes up on the server, so they share the API's guessing limit. Pages get a
+  // separate, larger bucket: one visit also fetches the share image.
   const rule = path.startsWith('/api/verify/')
     ? { key: `verify:${clientIp(request)}`, limit: 10, window: '1 m' as const }
-    : null
+    : path.startsWith('/verify/')
+      ? { key: `verify-page:${clientIp(request)}`, limit: 20, window: '1 m' as const }
+      : null
   if (rule) {
     try {
       const result = await rateLimit(rule.key, rule.limit, rule.window)
       if (!result.success) {
         logProductEvent('verification_rate_limited', requestId)
+        if (!path.startsWith('/api/')) {
+          const page = new NextResponse(
+            'Too many verification requests from this network. Please try again in a minute.',
+            {
+              status: 429,
+              headers: {
+                'Content-Type': 'text/plain; charset=utf-8',
+                'Retry-After': String(result.retryAfterSeconds),
+                'x-request-id': requestId,
+              },
+            },
+          )
+          return securityHeaders(page, csp, requestId)
+        }
         const response = NextResponse.json(
           { error: 'Too many requests.' },
           {
