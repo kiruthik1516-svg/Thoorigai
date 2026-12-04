@@ -98,10 +98,9 @@ export function GstSettingsPage({
           {error && (
             <div
               role="alert"
-              className="p-3.5 rounded-2xl border border-[var(--g5)] text-xs text-[var(--g1b)] flex items-center gap-2 font-medium shadow-2xs"
-              style={{ background: 'linear-gradient(135deg, var(--g4) 0%, var(--panel) 100%)' }}
+              className="p-3.5 rounded-2xl border border-[var(--danger-border)] bg-[var(--danger-bg)] text-xs text-[var(--danger)] flex items-center gap-2 font-medium shadow-2xs"
             >
-              <AlertCircle size={16} className="text-[var(--g1)]" />
+              <AlertCircle size={16} className="shrink-0" />
               <span>{error}</span>
             </div>
           )}
