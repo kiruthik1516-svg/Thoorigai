@@ -1,0 +1,84 @@
+import type { Student } from '@/lib/types'
+
+/** A student named in a "Needs attention" item, linked to their page. */
+export type AttentionStudent = {
+  registerId: number
+  name: string
+  course: string
+  /** Rupees still owed; only for the fees item. */
+  balance?: number
+}
+
+export type AttentionItem =
+  | { kind: 'certificates'; count: number; students: AttentionStudent[] }
+  | { kind: 'fees'; count: number; totalBalance: number; students: AttentionStudent[] }
+  | { kind: 'attendance'; lastMarkedDate: string | null; daysSinceLastMarked: number | null }
+
+/** How many students the panel shows before "Show all". */
+export const ATTENTION_PREVIEW = 5
+
+/**
+ * Work the dashboard should put in front of the admin, most useful first:
+ * students who have paid in full but hold no certificate, students who still owe fees,
+ * and a day with no attendance marked yet. Items with nothing to do are left out.
+ */
+export function buildAttentionItems(input: {
+  students: Student[]
+  /** Students holding a certificate that is not revoked. */
+  certifiedStudentIds: ReadonlySet<string>
+  /** Attendance marks recorded today (India time). */
+  markedToday: number
+  /** Most recent day with any attendance mark, YYYY-MM-DD. */
+  lastMarkedDate: string | null
+  /** Today in India, YYYY-MM-DD. */
+  today: string
+}): AttentionItem[] {
+  const items: AttentionItem[] = []
+  const toEntry = (s: Student, balance?: number): AttentionStudent => ({
+    registerId: s.registerId,
+    name: s.name,
+    course: s.course,
+    ...(balance === undefined ? {} : { balance }),
+  })
+
+  // Newest students first: the people most likely still waiting for their certificate.
+  const uncertified = input.students
+    .filter((s) => s.status === 'Fully Paid' && s.id && !input.certifiedStudentIds.has(s.id))
+    .sort((a, b) => b.registerId - a.registerId)
+  if (uncertified.length > 0) {
+    items.push({
+      kind: 'certificates',
+      count: uncertified.length,
+      students: uncertified.map((s) => toEntry(s)),
+    })
+  }
+
+  // Largest balance first.
+  const owing = input.students
+    .map((s) => ({ s, balance: Math.max(0, s.total - s.paid) }))
+    .filter(({ balance }) => balance > 0)
+    .sort((a, b) => b.balance - a.balance || a.s.registerId - b.s.registerId)
+  if (owing.length > 0) {
+    items.push({
+      kind: 'fees',
+      count: owing.length,
+      totalBalance: owing.reduce((sum, { balance }) => sum + balance, 0),
+      students: owing.map(({ s, balance }) => toEntry(s, balance)),
+    })
+  }
+
+  if (input.markedToday === 0 && input.students.length > 0) {
+    items.push({
+      kind: 'attendance',
+      lastMarkedDate: input.lastMarkedDate,
+      daysSinceLastMarked: input.lastMarkedDate ? daysBetween(input.lastMarkedDate, input.today) : null,
+    })
+  }
+
+  return items
+}
+
+function daysBetween(fromIso: string, toIso: string): number {
+  const ms = Date.parse(`${toIso}T00:00:00Z`) - Date.parse(`${fromIso}T00:00:00Z`)
+  return Math.max(0, Math.round(ms / 86_400_000))
+}

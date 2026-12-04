@@ -34,6 +34,8 @@ import { PillButton } from '@/components/ui/PillButton'
 import { ModernTable } from '@/components/ui/ModernTable'
 import { TodayAttendanceSummary } from './TodayAttendanceSummary'
 import { AttendanceWatchlistCard } from './AttendanceWatchlistCard'
+import { NeedsAttentionPanel } from './NeedsAttentionPanel'
+import type { AttentionItem } from '@/modules/dashboard/attention'
 
 export function DashboardMetrics({
   summary,
@@ -43,6 +45,7 @@ export function DashboardMetrics({
   courses = [],
   pendingUsers = [],
   academicData = null,
+  attentionItems = [],
   canCreateStudent = false,
 }: {
   summary: DashboardSummary
@@ -52,6 +55,8 @@ export function DashboardMetrics({
   courses?: Course[]
   pendingUsers?: Array<{ id: string; fullName: string; createdAt?: string }>
   academicData?: StaffDashboardData | null
+  /** The "Needs attention" panel (modules/dashboard/attention.ts). */
+  attentionItems?: AttentionItem[]
   canCreateStudent?: boolean
 }) {
   const router = useRouter()
@@ -326,6 +331,8 @@ export function DashboardMetrics({
           </Link>
         </div>
       )}
+
+      <NeedsAttentionPanel items={attentionItems} />
 
       {/* Admin View Switcher Toggle */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6 p-2 rounded-[22px] bg-[var(--card)] border border-[var(--border)] shadow-[var(--shadow-card)]">

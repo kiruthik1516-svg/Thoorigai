@@ -359,16 +359,19 @@ export function AttendanceClientView({
             }}
           >
             <BarChart3 size={14} />
-            <span>Course & Student Analytics</span>
+            {/* Phones get the short name so both tabs fit without a hidden scroll. */}
+            <span className="sm:hidden">Analytics</span>
+            <span className="hidden sm:inline">Course & Student Analytics</span>
             {kpiData.atRiskCount > 0 && (
               <span
-                className="ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold"
+                className="ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap"
                 style={{
                   background: activeTab === 'analytics' ? 'rgba(255,255,255,0.25)' : 'var(--danger-bg)',
                   color: activeTab === 'analytics' ? '#fff' : '#b53c37',
                 }}
               >
-                {kpiData.atRiskCount} at risk
+                {kpiData.atRiskCount}
+                <span className="sr-only sm:not-sr-only"> at risk</span>
               </span>
             )}
           </button>
@@ -782,7 +785,7 @@ export function AttendanceClientView({
                           <td className="py-3 px-4 font-semibold text-slate-900">
                             <Link
                               href={`/students/${row.register_id}`}
-                              className="text-indigo-600 hover:text-indigo-800 hover:underline"
+                              className="inline-flex min-h-6 items-center text-indigo-600 hover:text-indigo-800 hover:underline"
                             >
                               {row.student_name}
                             </Link>
@@ -818,7 +821,7 @@ export function AttendanceClientView({
                           <td className="py-3 px-4 text-right">
                             <Link
                               href={`/students/${row.register_id}`}
-                              className="text-xs font-semibold text-slate-600 hover:text-indigo-600 hover:underline"
+                              className="inline-flex min-h-6 items-center text-xs font-semibold text-slate-600 hover:text-indigo-600 hover:underline"
                             >
                               View &rarr;
                             </Link>

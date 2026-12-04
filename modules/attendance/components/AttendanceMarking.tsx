@@ -576,7 +576,7 @@ export function AttendanceMarking({
                           <div className="flex items-center gap-2 flex-wrap">
                             <Link
                               href={`/students/${row.registerId}`}
-                              className="font-semibold text-slate-900 hover:text-indigo-600 text-sm sm:text-base hover:underline truncate"
+                              className="inline-block max-w-full min-h-6 leading-6 font-semibold text-slate-900 hover:text-indigo-600 text-sm sm:text-base hover:underline truncate"
                               title={`View profile for ${row.name}`}
                             >
                               {row.name}
