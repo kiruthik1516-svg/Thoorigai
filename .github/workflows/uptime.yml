@@ -1,0 +1,58 @@
+name: Uptime
+
+# Checks production every 15 minutes: readiness, and the public credential check end to end. A failed run
+# fails this workflow, which GitHub reports to the repository's watchers (Actions notifications).
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BASE_URL: ${{ vars.UPTIME_BASE_URL || 'https://thoorigai-infotech.vercel.app' }}
+      # A code no document has. The JSON API looks codes up live (uncached), so its normal "Invalid" answer proves
+      # the database path works; an outage shows as 503. The page caches lookups for a few minutes, so its check
+      # proves the page renders rather than that the database is up.
+      PROBE_CODE: uptime-probe-0000
+    steps:
+      - name: Readiness
+        run: |
+          for attempt in 1 2; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$BASE_URL/api/ready") || code=000
+            [ "$code" = 200 ] && { echo "ready 200"; exit 0; }
+            echo "attempt $attempt: /api/ready returned $code"; sleep 20
+          done
+          echo "::error::/api/ready is not 200"; exit 1
+
+      - name: Verification API answers from the database
+        run: |
+          for attempt in 1 2; do
+            body=$(curl -s --max-time 20 -w '\n%{http_code}' "$BASE_URL/api/verify/$PROBE_CODE") || body=$'\n000'
+            code=${body##*$'\n'}
+            if [ "$code" = 200 ] && printf '%s' "$body" | grep -q '"status":"Invalid"'; then echo "verify API ok"; exit 0; fi
+            echo "attempt $attempt: /api/verify returned $code"; sleep 20
+          done
+          echo "::error::/api/verify did not return a normal Invalid answer"; exit 1
+
+      - name: Credential page renders
+        run: |
+          for attempt in 1 2; do
+            body=$(curl -s --max-time 30 -w '\n%{http_code}' "$BASE_URL/verify/$PROBE_CODE") || body=$'\n000'
+            code=${body##*$'\n'}
+            if [ "$code" = 200 ] && printf '%s' "$body" | grep -q "couldn&#x27;t verify this credential"; then
+              echo "credential page ok"; exit 0
+            fi
+            printf '%s' "$body" | grep -q 'temporarily unavailable' && echo "page reports verification unavailable"
+            echo "attempt $attempt: /verify returned $code"; sleep 20
+          done
+          echo "::error::the credential page did not render its normal not-verified answer"; exit 1

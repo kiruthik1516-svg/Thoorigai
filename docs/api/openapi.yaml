@@ -217,14 +217,44 @@ paths:
       operationId: verifyDocument
       security: []
       summary: Public verification of invoice or certificate status
+      description: >-
+        Exact match on the document's random verification code. Unknown, malformed, revoked and cancelled codes
+        all return the same row with status Invalid and every other field null. The human-readable page for the
+        same code is /verify/{code}. Responses are no-store and noindex.
       parameters:
         - name: code
           in: path
           required: true
-          schema: { type: string }
+          schema: { type: string, pattern: '^[A-Za-z0-9_-]{6,128}$' }
       responses:
-        '200': { description: Live verification status and minimal document details }
-        '404': { description: Code is invalid or not found }
+        '200':
+          description: Live verification result (Valid or Invalid)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      status: { type: string, enum: [Valid, Invalid] }
+                      document_type: { type: string, enum: [certificate, invoice], nullable: true }
+                      student_name: { type: string, nullable: true, description: Full name of the holder }
+                      course_name: { type: string, nullable: true }
+                      issue_date: { type: string, format: date, nullable: true }
+                      invoice_number: { type: string, nullable: true }
+                      credential_id:
+                        { type: string, nullable: true, description: 'Certificate number, TAI-<year>-nnnn' }
+                      start_date: { type: string, format: date, nullable: true }
+                      end_date: { type: string, format: date, nullable: true }
+                      skills: { type: array, items: { type: string }, nullable: true }
+                      amount_paise:
+                        { type: integer, nullable: true, description: Invoice total including GST, in paise }
+                      issuer_name: { type: string, nullable: true }
+                      director_name: { type: string, nullable: true, description: Certificate signatory }
+                      trainer_name: { type: string, nullable: true, description: Certificate signatory }
+        '429': { description: Per-IP verification rate limit reached (10 a minute) }
+        '503': { description: 'Verification is temporarily unavailable (VERIFICATION_UNAVAILABLE); Retry-After: 30' }
   /api/reports:
     get:
       operationId: getDashboardSummary

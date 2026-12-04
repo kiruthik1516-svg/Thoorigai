@@ -28,7 +28,7 @@ export function VerifyChrome({ children }: { children: React.ReactNode }) {
       <footer className="border-t border-black/5 bg-white/70 print:hidden">
         <div className="mx-auto flex max-w-5xl flex-col gap-2 px-5 py-5 text-[11px] text-[#64748b] sm:flex-row sm:items-center sm:justify-between">
           <p>
-            Credentials are checked live against the records of {brand.legalName}. Questions:{' '}
+            Credentials are checked against the records of {brand.legalName}. Questions:{' '}
             <a className="underline hover:text-[#0f172a]" href={`mailto:${brand.supportEmail}`}>
               {brand.supportEmail}
             </a>

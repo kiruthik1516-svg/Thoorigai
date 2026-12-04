@@ -9,6 +9,7 @@ import { unexpectedApiError } from '@/lib/api-response'
 import { pagePaginationFromSearchParams } from '@/lib/pagination'
 import { withApi } from '@/lib/http/handler'
 import { rolesFor } from '@/lib/auth/permissions'
+import { forgetCachedCredentials } from '@/lib/verification/invalidate'
 
 // F-29: authentication, the admin check, CSRF, rate limiting and body validation happen in withApi.
 async function getCertificates(request: Request, supabase: SupabaseClient) {
@@ -145,6 +146,7 @@ export const PATCH = withApi(
         return NextResponse.json({ error: { message: 'Admin access required.' } }, { status: 403 })
       throw error
     }
+    forgetCachedCredentials()
     return NextResponse.json({ data: { revoked: true, id: body.id }, message: 'Certificate revoked' })
   },
 )
