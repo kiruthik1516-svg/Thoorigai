@@ -29,6 +29,13 @@ describe('validation schemas', () => {
     expect(paymentSchema.safeParse({ studentId: 1, amount: 1, method: 'UPI', date: '2999-01-01' }).success).toBe(false)
   })
 
+  it('refuses payment dates before 2020', () => {
+    const pay = (date: string) => paymentSchema.safeParse({ studentId: 1, amount: 1, method: 'UPI', date }).success
+    expect(pay('2006-04-12')).toBe(false)
+    expect(pay('2019-12-31')).toBe(false)
+    expect(pay('2020-01-01')).toBe(true)
+  })
+
   it('accepts only the listed payment methods and stores their canonical names', () => {
     expect(paymentSchema.parse({ studentId: 1, amount: 1, method: ' online transfer ' }).method).toBe('Bank Transfer')
     expect(paymentSchema.safeParse({ studentId: 1, amount: 1, method: 'Barter' }).success).toBe(false)

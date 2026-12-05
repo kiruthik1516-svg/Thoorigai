@@ -29,6 +29,8 @@ function paymentRpcError(error: unknown): never {
   if (message.includes('PAYMENT_EXCEEDS_BALANCE')) throw new ValidationError('Payment exceeds the remaining balance.')
   if (message.includes('STUDENT_NOT_FOUND')) throw new NotFoundError('Student not found.')
   if (message.includes('PAYMENT_DATE_IN_FUTURE')) throw new ValidationError('The payment date cannot be in the future.')
+  if (message.includes('payments_payment_date_from_2020'))
+    throw new ValidationError('The payment date cannot be before 2020. Check the year.')
   if (message.includes('INVALID_PAYMENT_METHOD')) throw new ValidationError('Choose a payment method from the list.')
   if (message.includes('PAYMENT_NOT_FOUND')) throw new NotFoundError('Payment not found.')
   if (message.includes('CERTIFICATE_ISSUED'))

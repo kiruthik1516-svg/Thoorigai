@@ -32,6 +32,7 @@ import { calculateGstForRupees, differenceRupees, percentageOfRupees } from '@/l
 import { useRecordPaymentMutation } from '@/lib/query/mutations'
 import { indiaToday } from '@/lib/dates'
 import { PAYMENT_METHODS } from '@/lib/payment-methods'
+import { EARLIEST_PAYMENT_DATE } from '@/lib/validation'
 
 export interface StudentPaymentCandidate {
   id: string
@@ -168,6 +169,10 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
     }
     if (!method) {
       setFormError('Please select a payment method.')
+      return
+    }
+    if (date && date < EARLIEST_PAYMENT_DATE) {
+      setFormError('The payment date cannot be before 2020. Check the year.')
       return
     }
 
@@ -663,6 +668,8 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                     <input
                       id="payment-date"
                       type="date"
+                      min={EARLIEST_PAYMENT_DATE}
+                      max={indiaToday()}
                       value={date}
                       onChange={(e) => setDate(e.target.value)}
                       className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 shadow-2xs"
