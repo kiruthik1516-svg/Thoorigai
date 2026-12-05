@@ -13,9 +13,17 @@ export const pastOrTodaySchema = isoDateSchema.refine((value) => value <= indiaT
 /** Payments are dated from 2020 (the database refuses earlier dates; it catches typos like 2006). */
 export const EARLIEST_PAYMENT_DATE = '2020-01-01'
 
+/** Certificates are issued from 2020, like payments (the database refuses earlier issue dates). */
+export const EARLIEST_CERTIFICATE_DATE = '2020-01-01'
+
 /** A payment date: a real date, not in the future and not before 2020. */
 export const paymentDateSchema = pastOrTodaySchema.refine((value) => value >= EARLIEST_PAYMENT_DATE, {
   message: 'The payment date cannot be before 2020. Check the year.',
+})
+
+/** A certificate issue date: a real date, not in the future and not before 2020. */
+export const certificateIssueDateSchema = pastOrTodaySchema.refine((value) => value >= EARLIEST_CERTIFICATE_DATE, {
+  message: 'The issue date cannot be before 2020. Check the year.',
 })
 
 /** One of the app's payment methods (common spellings such as "Online Transfer" are accepted). */
@@ -131,7 +139,7 @@ export const certificateSchema = z.object({
   studentRegisterId: z.number().int().positive({ message: 'Student register ID must be a positive integer' }),
   courseName: z.string().optional(),
   studentName: z.string().optional(),
-  issueDate: pastOrTodaySchema.optional(),
+  issueDate: certificateIssueDateSchema.optional(),
   studentRowId: z.union([z.string(), z.null()]).optional(),
   startDate: z.preprocess(blankToNull, z.union([isoDateSchema, z.null()]).optional()),
   endDate: z.preprocess(blankToNull, z.union([isoDateSchema, z.null()]).optional()),

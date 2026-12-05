@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { attendanceSchema, paymentSchema, studentSchema, passwordSchema } from './validation'
+import { attendanceSchema, certificateSchema, paymentSchema, studentSchema, passwordSchema } from './validation'
 
 describe('validation schemas', () => {
   it('accepts valid student and payment payloads and rejects invalid boundaries', () => {
@@ -34,6 +34,14 @@ describe('validation schemas', () => {
     expect(pay('2006-04-12')).toBe(false)
     expect(pay('2019-12-31')).toBe(false)
     expect(pay('2020-01-01')).toBe(true)
+  })
+
+  it('refuses certificate issue dates before 2020', () => {
+    const issue = (issueDate: string) => certificateSchema.safeParse({ studentRegisterId: 1, issueDate }).success
+    expect(issue('2006-04-12')).toBe(false)
+    expect(issue('2019-12-31')).toBe(false)
+    expect(issue('2020-01-01')).toBe(true)
+    expect(issue('2999-01-01')).toBe(false)
   })
 
   it('accepts only the listed payment methods and stores their canonical names', () => {
