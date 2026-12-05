@@ -95,7 +95,12 @@ describe.skipIf(shouldSkip)('atomic money operations (local Supabase)', () => {
     ])
     expect(results.filter((result) => !result.error)).toHaveLength(1)
     expect(results.filter((result) => result.error)).toHaveLength(1)
-    const { data, error } = await userClient.from('students').select('paid').eq('register_id', registerId).single()
+    // Fees are read through manager_students(): the table no longer shows them to signed-in users.
+    const { data, error } = await userClient
+      .rpc('manager_students')
+      .select('paid')
+      .eq('register_id', registerId)
+      .single()
     if (error) throw error
     expect(Number(data?.paid)).toBe(7_000)
   })

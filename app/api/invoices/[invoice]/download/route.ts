@@ -5,6 +5,7 @@ import { resolve } from 'node:path'
 import { NextResponse } from 'next/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { paymentFromRow, studentFromRow } from '@/lib/server-data'
+import { selectStudents } from '@/lib/supabase/students'
 import { unexpectedApiError } from '@/lib/api-response'
 import QRCode from 'qrcode'
 import { brand } from '@/lib/brand'
@@ -82,9 +83,8 @@ async function getInvoicePdf(supabase: SupabaseClient, context: { params: Promis
     ...paymentRow,
     verification_code: verification?.verification_code,
   })
-  const { data: studentRow, error: studentError } = await supabase
-    .from('students')
-    .select('*')
+  // Whole row with fees: the table hides them from signed-in users, admins read them here.
+  const { data: studentRow, error: studentError } = await selectStudents(supabase, { withFees: true })
     .eq('id', paymentRow.student_id)
     .maybeSingle()
   if (studentError) return unexpectedApiError(studentError, 'Failed to load invoice student')

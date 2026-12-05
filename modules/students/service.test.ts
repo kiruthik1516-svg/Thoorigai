@@ -10,34 +10,39 @@ const mocks = vi.hoisted(() => ({
   getCurrentProfile: vi.fn(),
   error: null as null | { code?: string; message?: string },
   updateSpy: vi.fn(),
+  rpcSpy: vi.fn(),
   createNotification: vi.fn(),
   notifyCourseTrainers: vi.fn(),
 }))
 vi.mock('server-only', () => ({}))
-vi.mock('@/lib/supabase/server', () => ({
-  createClient: async () => ({
-    from: (table: string) => {
-      const query = {
-        select: () => query,
-        eq: () => query,
-        order: () => query,
-        limit: () => query,
-        update: (values: unknown) => {
-          mocks.updateSpy(values)
-          return query
-        },
-        delete: () => query,
-        maybeSingle: async () =>
-          mocks.error ? { data: null, error: mocks.error } : { data: mocks.rows[table] ?? null, error: null },
-        then: (onfulfilled: any) =>
-          Promise.resolve(
-            mocks.error ? { data: null, error: mocks.error } : { data: mocks.rows[table] ?? [], error: null },
-          ).then(onfulfilled),
-      }
-      return query
-    },
-  }),
-}))
+vi.mock('@/lib/supabase/server', () => {
+  const from = (table: string) => {
+    const query = {
+      select: () => query,
+      eq: () => query,
+      order: () => query,
+      limit: () => query,
+      update: (values: unknown) => {
+        mocks.updateSpy(values)
+        return query
+      },
+      delete: () => query,
+      maybeSingle: async () =>
+        mocks.error ? { data: null, error: mocks.error } : { data: mocks.rows[table] ?? null, error: null },
+      then: (onfulfilled: any) =>
+        Promise.resolve(
+          mocks.error ? { data: null, error: mocks.error } : { data: mocks.rows[table] ?? [], error: null },
+        ).then(onfulfilled),
+    }
+    return query
+  }
+  // Admins and moderators read whole student rows (fees included) through manager_students().
+  const rpc = (name: string) => {
+    mocks.rpcSpy(name)
+    return from(name === 'manager_students' ? 'students' : name)
+  }
+  return { createClient: async () => ({ from, rpc }) }
+})
 vi.mock('@/lib/server-data', () => ({
   listStudents: mocks.listStudents,
   listPayments: mocks.listPayments,
@@ -261,6 +266,8 @@ describe('student edits, deletes and enrolment rules', () => {
       knowledge_tags: ['SQL'],
     })
     expect(updated).toMatchObject({ registerId: 7, total: 0, paid: 0, moneyHidden: true })
+    // Staff read the student back from the table (no fee columns), never through manager_students().
+    expect(mocks.rpcSpy).not.toHaveBeenCalled()
   })
 
   it('only lets admins change the fee, and stores it in paise', async () => {
@@ -274,6 +281,7 @@ describe('student edits, deletes and enrolment rules', () => {
     expect(mocks.updateSpy).toHaveBeenCalledWith({ total: 50000 })
     expect(updated).toMatchObject({ total: 500 })
     expect(updated).not.toHaveProperty('moneyHidden')
+    expect(mocks.rpcSpy).toHaveBeenCalledWith('manager_students')
   })
 
   it('rejects edits from accounts without permission and reports a missing student', async () => {

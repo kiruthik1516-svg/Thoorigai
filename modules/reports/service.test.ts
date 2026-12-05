@@ -17,7 +17,9 @@ function setResults(table: string, ...results: { data?: any; error?: Error | nul
 }
 
 function makeClient() {
-  return {
+  const client: any = {
+    // Admins and moderators read whole student rows through manager_students() (same queue as the table).
+    rpc: vi.fn((name: string) => client.from(name === 'manager_students' ? 'students' : name)),
     from: vi.fn((table: string) => {
       const queue = mocks.results[table] ?? []
       const current = queue.shift() ?? { data: [], error: null }
@@ -31,6 +33,7 @@ function makeClient() {
       return query
     }),
   }
+  return client
 }
 
 describe('reports service', () => {
@@ -66,6 +69,7 @@ describe('reports service', () => {
     })
     const [student] = await getAllStudents()
     expect(student).toMatchObject({ total: 0, paid: 0, moneyHidden: true })
+    expect(mocks.client.rpc).not.toHaveBeenCalled()
   })
 
   it('fetches all students and maps them', async () => {

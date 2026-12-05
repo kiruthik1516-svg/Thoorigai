@@ -16,9 +16,11 @@ const mocks = vi.hoisted(() => ({
 vi.mock('server-only', () => ({}))
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
-    rpc: async (name: string, args: unknown) => {
+    rpc(name: string, args: unknown) {
       mocks.rpcSpy(name, args)
-      return mocks.rpcResult
+      // manager_students() is read like a table (fees are not readable from students itself).
+      if (name === 'manager_students') return this.from(name)
+      return Promise.resolve(mocks.rpcResult)
     },
     from: (table: string) => {
       const query: any = {
@@ -155,10 +157,9 @@ describe('payment service', () => {
         phone: '9',
         course: 'Web',
         batch: '2026',
-        total: 20000,
-        paid: 10000,
       },
     }
+    mocks.rows.manager_students = { total: 20000, paid: 10000 }
     mocks.rows.verifiable_documents = { verification_code: 'verify-1' }
     await expect(getPaymentByInvoice('TAI-1')).resolves.toEqual({
       payment: { invoice: 'TAI-1' },

@@ -2,6 +2,7 @@ import 'server-only'
 import { createClient } from '@/lib/supabase/server'
 import { normalizeJoined } from '@/lib/supabase/relations'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
+import { selectStudents } from '@/lib/supabase/students'
 import { studentFromRow, paymentFromRow, withoutMoney } from '@/lib/server-data'
 import { getCurrentProfile } from '@/lib/auth/current-profile'
 import { can } from '@/lib/auth/permissions'
@@ -11,11 +12,12 @@ import { isPassingScore } from '@/lib/grading'
 /** Every student the caller can see. Staff never receive fees, paid amounts or paid status. */
 export async function getAllStudents(): Promise<Student[]> {
   const [{ role }, supabase] = await Promise.all([getCurrentProfile(), createClient()])
+  const withFees = can(role, 'payments', 'read')
   const rows = await fetchAllRows<Record<string, unknown>>((from, to) =>
-    supabase.from('students').select('*').order('register_id', { ascending: true }).range(from, to),
+    selectStudents(supabase, { withFees }).order('register_id', { ascending: true }).range(from, to),
   )
   const students = rows.map(studentFromRow)
-  return can(role, 'payments', 'read') ? students : students.map(withoutMoney)
+  return withFees ? students : students.map(withoutMoney)
 }
 
 /** Every payment that counts (cancelled invoices are left out). Admin only through RLS. */

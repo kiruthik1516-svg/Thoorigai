@@ -3,6 +3,7 @@ import type { Payment, Student } from '@/lib/types'
 import { captureError } from '@/lib/errorReporting'
 import { normalizeJoined } from '@/lib/supabase/relations'
 import { pagePagination } from '@/lib/pagination'
+import { selectStudents } from '@/lib/supabase/students'
 import { paiseToRupees } from '@/lib/money'
 import { decodeCursor, encodeCursor } from '@/lib/pagination'
 import { z } from 'zod'
@@ -134,13 +135,15 @@ export async function listStudents(
     direction?: 'asc' | 'desc'
     categoryId?: string
     course?: string
+    /** Admins and moderators: include total, paid and status (staff cannot read them). */
+    withFees?: boolean
   } = {},
 ) {
   const page = options.page ?? 1
   const pageSize = options.pageSize ?? 25
   const pagination = pagePagination(page, pageSize)
 
-  let query = supabaseClient.from('students').select('*', { count: 'exact' })
+  let query = selectStudents(supabaseClient, { withFees: options.withFees ?? false, count: 'exact' })
   const search = options.search?.trim().slice(0, 100)
   if (search) {
     const safeSearch = search.replace(/[\\%_,()]/g, ' ').trim()

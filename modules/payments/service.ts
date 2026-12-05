@@ -1,5 +1,6 @@
 import 'server-only'
 import { createClient } from '@/lib/supabase/server'
+import { selectStudents } from '@/lib/supabase/students'
 import { paymentFromRow } from '@/lib/server-data'
 import { balanceAfterPayment } from './balance'
 import { listPayments } from '@/lib/server-data'
@@ -148,7 +149,7 @@ export async function getPaymentByInvoice(invoice: string) {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('payments')
-    .select('*,students!payments_student_id_fkey(id,register_id,name,phone,course,batch,total,paid)')
+    .select('*,students!payments_student_id_fkey(id,register_id,name,phone,course,batch)')
     .eq('invoice', invoice)
     .maybeSingle()
   if (error) throw error
@@ -160,7 +161,14 @@ export async function getPaymentByInvoice(invoice: string) {
     .eq('reference_id', String(data.id))
     .maybeSingle()
   if (documentError) throw documentError
-  const studentRow = Array.isArray(data.students) ? data.students[0] : data.students
+  const joined = Array.isArray(data.students) ? data.students[0] : data.students
+  // Fees are not readable from the table (staff are kept out of them); admins and moderators
+  // read them through manager_students().
+  const { data: fees, error: feesError } = joined
+    ? await selectStudents(supabase, { withFees: true, columns: 'total,paid' }).eq('id', joined.id).maybeSingle()
+    : { data: null, error: null }
+  if (feesError) throw feesError
+  const studentRow = joined ? { ...joined, total: Number(fees?.total ?? 0), paid: Number(fees?.paid ?? 0) } : null
   // The balance printed on an invoice is what was left after this payment, not today's balance.
   const { data: ledger, error: ledgerError } = await supabase
     .from('payments')
