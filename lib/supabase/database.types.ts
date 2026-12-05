@@ -1264,6 +1264,40 @@ export type Database = {
         }
         Returns: Json
       }
+      manager_students: {
+        Args: never
+        Returns: {
+          alt_phone: string | null
+          area: string | null
+          batch: string
+          city: string | null
+          comments: string | null
+          country: string | null
+          course: string
+          created_at: string
+          dob: string | null
+          email: string | null
+          gender: string | null
+          id: string
+          knowledge_tags: string[]
+          lead_source: string | null
+          marital_status: string | null
+          name: string
+          paid: number
+          phone: string
+          register_id: number
+          state: string | null
+          status: string
+          total: number
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "students"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       my_daily_activity: { Args: { p_work_date?: string }; Returns: Json }
       normalize_payment_method: { Args: { p_method: string }; Returns: string }
       ordinal_label: { Args: { p_n: number }; Returns: string }

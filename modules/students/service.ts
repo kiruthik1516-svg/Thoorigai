@@ -1,5 +1,7 @@
 import 'server-only'
 import { createClient } from '@/lib/supabase/server'
+import { selectStudents } from '@/lib/supabase/students'
+import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { listStudents, listPayments, studentFromRow, withoutMoney } from '@/lib/server-data'
 import { normalizeJoined } from '@/lib/supabase/relations'
 import type { Role } from '@/lib/types'
@@ -43,6 +45,7 @@ export async function listStudentPage(options: {
     direction: options.direction,
     categoryId: options.categoryId,
     course: options.course,
+    withFees: can(role, 'payments', 'read'),
   })
   return can(role, 'payments', 'read') ? result : { ...result, data: result.data.map(withoutMoney) }
 }
@@ -97,16 +100,23 @@ export async function updateStudent(registerId: number, input: StudentUpdateInpu
   if (input.total !== undefined) updates.total = rupeesToPaise(input.total)
 
   const supabase = await createClient()
-  const { data, error } = await supabase
+  const { data: updated, error } = await supabase
     .from('students')
     .update(updates as TablesUpdate<'students'>)
     .eq('register_id', registerId)
-    .select('*')
+    .select('id')
     .maybeSingle()
   if (error) studentWriteError(error)
+  if (!updated) throw new NotFoundError('Student not found.')
+  // Read back as the caller may see it (staff cannot read fees, so they are not returned to them).
+  const withFees = can(role, 'payments', 'read')
+  const { data, error: readError } = await selectStudents(supabase, { withFees })
+    .eq('register_id', registerId)
+    .maybeSingle()
+  if (readError) throw readError
   if (!data) throw new NotFoundError('Student not found.')
   const student = studentFromRow(data)
-  return can(role, 'payments', 'read') ? student : withoutMoney(student)
+  return withFees ? student : withoutMoney(student)
 }
 
 /** Deletes a student who has no invoices or certificates (admins only). */
@@ -208,7 +218,9 @@ export async function getStudentDetail(registerId: number) {
   const { role } = await getCurrentProfile()
   authorizeStudent(role, 'read')
   const supabase = await createClient()
-  const { data: row, error } = await supabase.from('students').select('*').eq('register_id', registerId).maybeSingle()
+  const { data: row, error } = await selectStudents(supabase, { withFees: can(role, 'payments', 'read') })
+    .eq('register_id', registerId)
+    .maybeSingle()
   if (error) throw error
   if (!row) return null
   // F-03: only roles that may read payments get the payment history (RLS enforces the same rule).
@@ -296,14 +308,16 @@ export async function getStudentAcademicHistory(registerId: number) {
 export async function listStudentsForPayment() {
   authorizeStudent((await getCurrentProfile()).role, 'read')
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('students')
-    .select('id, register_id, name, course, batch, total, paid, phone, email')
-    .order('register_id', { ascending: false })
-    .limit(500)
-
-  if (error) throw error
-  return (data ?? []).map((row) => ({
+  // Every student (not just the newest 500), with fees; manager_students() returns none to staff.
+  const data = await fetchAllRows<Record<string, unknown>>((from, to) =>
+    selectStudents(supabase, {
+      withFees: true,
+      columns: 'id, register_id, name, course, batch, total, paid, phone, email',
+    })
+      .order('register_id', { ascending: false })
+      .range(from, to),
+  )
+  return data.map((row) => ({
     id: String(row.id),
     registerId: Number(row.register_id),
     name: String(row.name),
