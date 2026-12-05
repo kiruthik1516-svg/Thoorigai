@@ -12,9 +12,9 @@ vi.mock('next/navigation', () => ({
   },
 }))
 vi.mock('@/lib/auth/current-profile', () => ({
-  // The real guard sends anyone without the permission to the dashboard.
+  // The real guard sends anyone without the permission to the "no access" page.
   requirePermission: async (resource: Resource, action: Action) => {
-    if (!can(state.role, resource, action)) throw new Redirected('/')
+    if (!can(state.role, resource, action)) throw new Redirected(`/no-access?section=${resource}`)
     return { role: state.role }
   },
 }))
