@@ -18,10 +18,10 @@ import { getCachedCourseOptions, listCourseCategories } from '@/modules/courses/
 import { createClient } from '@/lib/supabase/server'
 
 /** The nudge about the person's own missing daily update; a helper, so a failure only hides it. */
-async function loadUpdatePrompt(now: Date) {
+async function loadUpdatePrompt(now: Date, joinedOn: string | null) {
   const today = indiaToday(now)
   const posted = await getMyUpdateDates([addDaysIso(today, -1), today]).catch(() => null)
-  return posted ? updatePrompt(posted, now) : null
+  return posted ? updatePrompt(posted, now, joinedOn) : null
 }
 
 export default async function DashboardPage() {
@@ -30,7 +30,7 @@ export default async function DashboardPage() {
 
   // If staff, serve the Academic & Classroom Operations Dashboard (no financial data fetched or leaked)
   if (profile.role === 'staff') {
-    const [staffData, prompt] = await Promise.all([getStaffDashboardData(), loadUpdatePrompt(now)])
+    const [staffData, prompt] = await Promise.all([getStaffDashboardData(), loadUpdatePrompt(now, profile.joinedOn)])
     return (
       <StaffDashboardView
         data={staffData}
@@ -66,7 +66,7 @@ export default async function DashboardPage() {
     // The panel is a helper: if it cannot load, the rest of the dashboard still shows.
     getAttentionInputs().catch(() => null),
     can(profile.role, 'updates', 'manage') ? getTeamDay(updatesDay).catch(() => null) : Promise.resolve(null),
-    loadUpdatePrompt(now),
+    loadUpdatePrompt(now, profile.joinedOn),
   ])
 
   const pendingUsers = (pendingUsersRes.data ?? []).map((u) => ({

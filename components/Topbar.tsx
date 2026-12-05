@@ -268,7 +268,9 @@ export function Topbar({ onMenu, role }: { onMenu: () => void; role: Role }) {
       return [...base, { label: 'Settings', bold: true }]
     }
 
-    const title = parts[0].charAt(0).toUpperCase() + parts[0].slice(1)
+    // URL slugs read as words: "daily-updates" → "Daily updates".
+    const words = parts[0].replace(/-/g, ' ')
+    const title = words.charAt(0).toUpperCase() + words.slice(1)
     return [...base, { label: title, bold: true }]
   }, [pathname, students])
 
