@@ -58,6 +58,13 @@ jobs:
         with:
           fail-on-severity: high
           allow-licenses: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, 0BSD, CC0-1.0, MPL-2.0, Python-2.0
+          # Named exceptions (owner decision 2026-12-05), build and dev tools only: glob, minimatch, path-scurry and
+          # @isaacs/nonrecursive-glob-match (BlueOak-1.0.0), caniuse-lite browser data (CC-BY-4.0), argparse
+          # (PSF-2.0) and Sentry's build CLI `sentry` (FSL-1.1-Apache-2.0, via @sentry/nextjs). Any other
+          # package under these licences still fails.
+          allow-dependencies-licenses: >-
+            pkg:npm/glob, pkg:npm/minimatch, pkg:npm/path-scurry, pkg:npm/%40isaacs/nonrecursive-glob-match,
+            pkg:npm/caniuse-lite, pkg:npm/argparse, pkg:npm/sentry
       - name: Audit production packages
         # GHSA-fc5q-39xc-vjpf (picomatch ReDoS) has no patched release; it is a build-time dependency of
         # @sentry/nextjs and never handles user input. Remove the ignore once a fix ships.
