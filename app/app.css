@@ -5520,7 +5520,8 @@ body:has(.login-page) {
   .stack-table table,
   .stack-table tbody,
   .stack-table tr,
-  .stack-table td {
+  .stack-table td,
+  .stack-table tbody th {
     display: block;
     width: 100% !important;
     min-width: 0 !important;
@@ -5544,17 +5545,23 @@ body:has(.login-page) {
   .stack-table tbody tr:last-child {
     margin-bottom: 0;
   }
-  .stack-table td {
+  .stack-table td,
+  .stack-table tbody th {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 6px 12px;
     padding: 7px 0 !important;
     border: 0 !important;
+    background: transparent !important;
+    position: static !important;
     text-align: right !important;
+    white-space: normal !important;
     font-size: 13px;
   }
-  .stack-table td::before {
+  .stack-table td::before,
+  .stack-table tbody th::before {
     content: attr(data-label);
     flex-shrink: 0;
     max-width: 45%;
@@ -5565,11 +5572,13 @@ body:has(.login-page) {
     letter-spacing: 0.04em;
     text-transform: uppercase;
   }
-  .stack-table td > * {
+  .stack-table td > *,
+  .stack-table tbody th > * {
     min-width: 0;
   }
   /* The first cell is the card's title. Cells with no header (actions) and empty-state rows span the card. */
-  .stack-table td:first-child {
+  .stack-table td:first-child,
+  .stack-table tbody th:first-child {
     justify-content: flex-start;
     padding: 10px 0 9px !important;
     border-bottom: 1px solid var(--border) !important;
@@ -5577,6 +5586,7 @@ body:has(.login-page) {
     font-weight: 600;
   }
   .stack-table td:first-child::before,
+  .stack-table tbody th:first-child::before,
   .stack-table td[data-label='']::before,
   .stack-table td:not([data-label])::before {
     content: none;
