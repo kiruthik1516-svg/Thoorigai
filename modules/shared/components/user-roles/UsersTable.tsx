@@ -209,6 +209,14 @@ export function UsersTable({
                           You
                         </span>
                       )}
+                      {user.role === 'staff' && user.course_scope === 'assigned' && (
+                        <span
+                          className="text-[10px] font-semibold bg-sky-50 text-sky-800 px-1.5 py-0.5 rounded border border-sky-200"
+                          title="Sees only the courses assigned in Settings → Trainers"
+                        >
+                          Assigned courses only
+                        </span>
+                      )}
                       {isPending && (
                         <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full border border-amber-200">
                           <Clock size={10} className="text-amber-600" />

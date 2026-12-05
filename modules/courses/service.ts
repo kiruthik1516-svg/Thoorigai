@@ -216,7 +216,9 @@ export async function getCachedCourseOptions() {
   const courses = await readCachedCourseOptions()
   // Admins and moderators work on every course.
   if (profile.role === 'admin' || profile.role === 'moderator') return courses
-  // F-28: staff only see the courses they are assigned to (RLS on course_trainers: own rows).
+  // Staff do not see money, so the fee is not sent to their pages.
+  if (profile.courseScope !== 'assigned') return courses.map((course) => ({ ...course, fee: 0 }))
+  // A staff member limited to their assigned courses (RLS on course_trainers: own rows; can_access_course).
   const supabase = await createClient()
   const { data, error } = await supabase.from('course_trainers').select('course_id').eq('trainer_id', profile.id)
   if (error) throw error

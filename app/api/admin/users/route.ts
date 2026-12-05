@@ -59,6 +59,8 @@ const updateUserSchema = z.object({
   fullName: z.string().min(1).max(200).optional(),
   contactDetails: z.record(z.string(), z.unknown()).optional(),
   metadata: z.record(z.string(), z.unknown()).optional(),
+  /** Staff only: every course, or only the courses assigned in Settings > Trainers. */
+  courseScope: z.enum(['all', 'assigned']).optional(),
 })
 
 const createUserSchema = z.object({
@@ -73,7 +75,7 @@ const createUserSchema = z.object({
 export const GET = withApi({ roles: rolesFor('users', 'read') }, async ({ supabase }) => {
   const { data, error } = await supabase!
     .from('profiles')
-    .select('id,full_name,role,created_at,contact_details,metadata,disabled_at')
+    .select('id,full_name,role,created_at,contact_details,metadata,disabled_at,course_scope')
     .is('removed_at', null)
     .order('full_name')
     .limit(500)
@@ -142,6 +144,19 @@ export const PATCH = withApi(
         },
         user?.id,
       )
+    }
+
+    if (body.courseScope) {
+      // The database checks who may change it (admins: anyone; moderators: staff and pending accounts).
+      const { error } = await supabase!.rpc('admin_set_course_scope', {
+        p_user_id: body.userId,
+        p_scope: body.courseScope,
+      })
+      if (error) {
+        const response = roleChangeError(error)
+        if (response) return response
+        throw error
+      }
     }
 
     const profileUpdates: Record<string, unknown> = {}

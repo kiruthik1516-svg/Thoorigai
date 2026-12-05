@@ -316,6 +316,44 @@ export function EditUserModal({
             </div>
           </div>
 
+          {form.courseScope && (
+            <fieldset className="space-y-2">
+              <legend className="w-full text-xs font-bold text-slate-800 uppercase tracking-wider border-b border-slate-100 pb-1.5 mb-1">
+                Course access
+              </legend>
+              {(
+                [
+                  ['all', 'All courses', 'Sees every course and student. Fees stay hidden from staff.'],
+                  [
+                    'assigned',
+                    'Only assigned courses',
+                    'Sees only the courses assigned to them in Settings → Trainers. For guest or part-time trainers.',
+                  ],
+                ] as const
+              ).map(([value, label, hint]) => (
+                <label
+                  key={value}
+                  className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border p-3 ${
+                    form.courseScope === value ? 'border-teal-600 bg-teal-50/60' : 'border-slate-200'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="course-scope"
+                    value={value}
+                    checked={form.courseScope === value}
+                    onChange={() => setForm((current) => ({ ...current, courseScope: value }))}
+                    className="mt-0.5 accent-teal-700"
+                  />
+                  <span>
+                    <span className="block text-sm font-semibold text-slate-900">{label}</span>
+                    <span className="block text-xs text-slate-600">{hint}</span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+          )}
+
           {/* Account Access & Danger Zone */}
           {user.id !== currentUserId && (
             <div className="rounded-xl border border-rose-200 bg-rose-50/50 p-4 space-y-3">

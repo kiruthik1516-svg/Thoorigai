@@ -6,7 +6,8 @@ import type { Role } from '@/lib/types'
  *   moderator  day-to-day work on every course. Not: deleting students or courses, cancelling payments or changing
  *              a fee (`payments: update`), revoking certificates (`certificates: update`), the audit log, GST/tax
  *              changes, the brand, or any account other than staff and pending ones.
- *   staff      their assigned courses only (the database scopes the rows; see can_access_course).
+ *   staff      every course, without fees; or only their assigned courses when an admin limits them (course_scope;
+ *              the database scopes the rows, see can_access_course).
  *   pending    nothing until approved.
  * The database enforces the same rules (supabase/migrations/20261206120000_role_hierarchy.sql): change both.
  */

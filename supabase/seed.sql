@@ -73,14 +73,16 @@ on conflict (id) do update set
   gst_inclusive = excluded.gst_inclusive,
   updated_at = now();
 
--- F-28: staff only reach courses they are assigned to. The local staff account covers every course
--- (the E2E suite works across them); the trainer account is limited to one course.
+-- Staff see every course by default (20261209120000). The local staff account is also assigned to every
+-- course (the E2E suite works across them); the trainer account is limited to its one assigned course.
 insert into public.course_trainers (course_id, trainer_id, assigned_by)
 select c.id, '00000000-0000-4000-8000-000000000002'::uuid, '00000000-0000-4000-8000-000000000001'::uuid
 from public.courses c
 union all
 select 'CRS-01', '00000000-0000-4000-8000-000000000003'::uuid, '00000000-0000-4000-8000-000000000001'::uuid
 on conflict (course_id, trainer_id) do nothing;
+
+update public.profiles set course_scope = 'assigned' where id = '00000000-0000-4000-8000-000000000003';
 
 insert into public.students (
   register_id, name, course, batch, total, paid, phone, status, gender, dob,
