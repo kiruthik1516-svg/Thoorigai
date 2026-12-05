@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation'
 import { Plus, Search, ChevronLeft, ChevronRight, X, Filter, LayoutGrid, List as ListIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { Student, Course, CourseCategory, Role } from '@/lib/types'
-import { money } from '@/lib/formatters'
+import { knownPhone, money } from '@/lib/formatters'
 import { Status } from '@/components/Status'
 import { CategoryBadge } from '@/components/CategoryBadge'
 import { Avatar } from '@/components/ui/Avatar'
@@ -288,7 +288,7 @@ export function StudentsView({
                     <th>Register ID</th>
                     <th>Student</th>
                     <th>Course & Curriculum</th>
-                    <th>Batch start</th>
+                    <th>Batch</th>
                     <th>Contact & Location</th>
                     <th>Specialization</th>
                     <th className="align-right">Action</th>
@@ -298,10 +298,9 @@ export function StudentsView({
                     <th>Register ID</th>
                     <th>Student</th>
                     <th>Course</th>
-                    <th>Batch start</th>
+                    <th>Batch</th>
                     <th className="align-right">Total fees</th>
                     <th className="align-right">Balance</th>
-                    <th>Source</th>
                     <th>Status</th>
                   </tr>
                 )}
@@ -337,7 +336,9 @@ export function StudentsView({
                               <strong className="block text-sm font-semibold text-slate-900 hover:text-indigo-600">
                                 {s.name}
                               </strong>
-                              <small className="block text-xs text-slate-500">{s.phone}</small>
+                              <small className="block text-xs text-slate-500">
+                                {knownPhone(s.phone) ?? 'No phone'}
+                              </small>
                             </div>
                           </Link>
                         </td>
@@ -347,7 +348,7 @@ export function StudentsView({
                             {categoryName && <CategoryBadge categoryName={categoryName} />}
                           </div>
                         </td>
-                        <td className="text-sm text-slate-600 font-mono">{s.batch}</td>
+                        <td className="text-sm text-slate-600">{s.batch}</td>
                         <td className="text-xs text-slate-600">
                           <div className="flex flex-col gap-0.5">
                             <span className="truncate max-w-[170px] text-slate-700 font-medium">{s.email || '—'}</span>
@@ -362,7 +363,7 @@ export function StudentsView({
                               s.knowledgeTags.slice(0, 2).map((t) => (
                                 <span
                                   key={t}
-                                  className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100"
+                                  className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100"
                                 >
                                   {t}
                                 </span>
@@ -371,7 +372,7 @@ export function StudentsView({
                               <span className="text-xs text-slate-400">—</span>
                             )}
                             {s.knowledgeTags && s.knowledgeTags.length > 2 && (
-                              <span className="text-[10px] font-medium px-1 py-0.5 rounded bg-slate-100 text-slate-600">
+                              <span className="text-[11px] font-medium px-1 py-0.5 rounded bg-slate-100 text-slate-600">
                                 +{s.knowledgeTags.length - 2}
                               </span>
                             )}
@@ -417,7 +418,7 @@ export function StudentsView({
                             <strong className="block text-sm font-semibold text-slate-900 hover:text-indigo-600">
                               {s.name}
                             </strong>
-                            <small className="block text-xs text-slate-400">{s.phone}</small>
+                            <small className="block text-xs text-slate-500">{knownPhone(s.phone) ?? 'No phone'}</small>
                           </div>
                         </Link>
                       </td>
@@ -427,12 +428,11 @@ export function StudentsView({
                           {categoryName && <CategoryBadge categoryName={categoryName} />}
                         </div>
                       </td>
-                      <td className="text-sm text-slate-600 font-mono">{s.batch}</td>
+                      <td className="text-sm text-slate-600">{s.batch}</td>
                       <td className="align-right text-sm font-medium text-slate-900">{money(s.total)}</td>
                       <td className="align-right amount text-sm font-bold text-slate-900">
                         {money(Math.max(0, s.total - s.paid))}
                       </td>
-                      <td className="text-xs text-slate-500">{s.studentSource || '-'}</td>
                       <td>
                         <Status status={s.status} />
                       </td>
@@ -441,7 +441,7 @@ export function StudentsView({
                 })}
                 {students.length === 0 && (
                   <tr>
-                    <td colSpan={8} className="text-center py-10 text-muted-foreground text-sm">
+                    <td colSpan={7} className="text-center py-10 text-muted-foreground text-sm">
                       {hasActiveFilters
                         ? 'No students found matching your search or category/course filter criteria.'
                         : 'No students registered yet.'}
@@ -536,13 +536,13 @@ export function StudentsView({
                                 {s.knowledgeTags.slice(0, 3).map((tag) => (
                                   <span
                                     key={tag}
-                                    className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100"
+                                    className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100"
                                   >
                                     {tag}
                                   </span>
                                 ))}
                                 {s.knowledgeTags.length > 3 && (
-                                  <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
+                                  <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
                                     +{s.knowledgeTags.length - 3}
                                   </span>
                                 )}
@@ -553,7 +553,7 @@ export function StudentsView({
                       </div>
 
                       <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                        <span className="text-slate-600 text-[11px]">Phone: {s.phone || '—'}</span>
+                        <span className="text-slate-600 text-[11px]">Phone: {knownPhone(s.phone) ?? 'Not added'}</span>
                         <span className="inline-flex items-center gap-1 font-semibold text-indigo-600 group-hover:text-indigo-700">
                           Profile <ChevronRight size={13} />
                         </span>

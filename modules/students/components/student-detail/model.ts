@@ -1,4 +1,5 @@
 import { isPassingScore } from '@/lib/grading'
+import { formatIndiaDate } from '@/lib/dates'
 
 export type AttendanceStatus = 'Present' | 'Absent' | 'Exempt' | 'Late' | 'Excused'
 export type AttendanceRecord = { id: string; sessionDate: string; status: AttendanceStatus }
@@ -28,12 +29,15 @@ export function formatDateIso(d: Date): string {
   return `${year}-${month}-${day}`
 }
 
+const SHORT_DATE = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short' })
+
+/** "4 Dec": the same day-month order as formatIndiaDate. */
 export function formatShortDate(d: Date): string {
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  return SHORT_DATE.format(d)
 }
 
 export function formatFullDate(d: Date): string {
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  return formatIndiaDate(d)
 }
 
 export function studentInitials(name: string) {

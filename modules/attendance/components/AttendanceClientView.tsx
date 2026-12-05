@@ -32,6 +32,7 @@ import { KpiCard } from '@/components/ui/KpiCard'
 import type { CourseCategory } from '@/lib/types'
 import { csvCell } from '@/lib/csv'
 import { indiaToday } from '@/lib/dates'
+import { formatIndiaDate } from '@/lib/dates'
 
 export interface CourseOption {
   id: string
@@ -134,13 +135,10 @@ export function AttendanceClientView({
     try {
       const parts = (dateInput || selectedDate).split('-').map(Number)
       if (parts.length === 3 && parts[0] && parts[1] && parts[2]) {
-        const d = new Date(parts[0], parts[1] - 1, parts[2])
-        return d.toLocaleDateString('en-US', {
-          weekday: 'short',
-          month: 'short',
-          day: 'numeric',
-          year: 'numeric',
-        })
+        return formatIndiaDate(
+          `${parts[0]}-${String(parts[1]).padStart(2, '0')}-${String(parts[2]).padStart(2, '0')}`,
+          { weekday: true },
+        )
       }
     } catch {}
     return dateInput || selectedDate
@@ -365,7 +363,7 @@ export function AttendanceClientView({
             <span className="hidden sm:inline">Course & Student Analytics</span>
             {kpiData.atRiskCount > 0 && (
               <span
-                className="ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap"
+                className="ml-1 px-2 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap"
                 style={{
                   background: activeTab === 'analytics' ? 'rgba(255,255,255,0.25)' : 'var(--danger-bg)',
                   color: activeTab === 'analytics' ? '#fff' : '#b53c37',
@@ -653,7 +651,7 @@ export function AttendanceClientView({
               </button>
             </div>
 
-            <div className="data-wrap">
+            <div className="data-wrap stack-table" role="region" aria-label="Attendance table" tabIndex={0}>
               <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="bg-slate-50/80 border-b border-slate-200 text-xs font-bold uppercase text-slate-900 tracking-wider">
@@ -698,7 +696,7 @@ export function AttendanceClientView({
                                 {pct.toFixed(1)}%
                               </span>
                               {isAtRisk && (
-                                <span className="text-[10px] font-bold text-rose-700 bg-rose-50 px-1.5 py-0.2 rounded-full border border-rose-200">
+                                <span className="text-[11px] font-bold text-rose-700 bg-rose-50 px-1.5 py-0.2 rounded-full border border-rose-200">
                                   At Risk
                                 </span>
                               )}
@@ -762,7 +760,7 @@ export function AttendanceClientView({
                 </button>
               </div>
 
-              <div className="data-wrap">
+              <div className="data-wrap stack-table" role="region" aria-label="Attendance table" tabIndex={0}>
                 <table className="w-full text-left text-sm">
                   <thead>
                     <tr className="bg-slate-50/80 border-b border-slate-200 text-xs font-bold uppercase text-slate-900 tracking-wider">
@@ -805,7 +803,7 @@ export function AttendanceClientView({
                                   {pct.toFixed(1)}%
                                 </span>
                                 {isAtRisk && (
-                                  <span className="text-[10px] font-bold text-rose-700 bg-rose-50 px-1.5 py-0.2 rounded-full border border-rose-200">
+                                  <span className="text-[11px] font-bold text-rose-700 bg-rose-50 px-1.5 py-0.2 rounded-full border border-rose-200">
                                     Low
                                   </span>
                                 )}

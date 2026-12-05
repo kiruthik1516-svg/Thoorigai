@@ -17,7 +17,7 @@ import { getCurrentProfile } from '@/lib/auth/current-profile'
 import { createHash } from 'node:crypto'
 import { idempotencyKeySchema } from '@/modules/payments/schema'
 import { createNotification, notifyCourseTrainers } from '@/modules/notifications/service'
-import { indiaToday } from '@/lib/dates'
+import { formatIndiaDate, indiaToday } from '@/lib/dates'
 
 function authorizeStudent(role: Role, action: 'read' | 'create') {
   if (!can(role, 'students', action)) throw new ForbiddenError()
@@ -187,11 +187,7 @@ export async function createStudent(input: CreateStudentInput, idempotencyKey: s
         id: String(paymentRow.id),
         student: input.name,
         method: String(paymentRow.method),
-        date: new Date(`${String(paymentRow.payment_date)}T00:00:00`).toLocaleDateString('en-IN', {
-          day: '2-digit',
-          month: 'short',
-          year: 'numeric',
-        }),
+        date: formatIndiaDate(String(paymentRow.payment_date).slice(0, 10)),
         amount: paiseToRupees(Number(paymentRow.amount)),
         invoice: String(paymentRow.invoice),
         studentId: Number(paymentRow.student_register_id),

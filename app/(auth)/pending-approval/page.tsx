@@ -196,15 +196,15 @@ export default function PendingApprovalPage() {
                   <input
                     type={showPassword ? 'text' : 'password'}
                     required
-                    placeholder="••••••••••••"
+                    placeholder="Your password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-10 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-600 shadow-xs"
+                    className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-11 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-600 shadow-xs"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-500 hover:text-slate-800 cursor-pointer"
+                    className="absolute inset-y-0 right-0 w-11 justify-center flex items-center text-slate-500 hover:text-slate-800 cursor-pointer"
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
                     {showPassword ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}

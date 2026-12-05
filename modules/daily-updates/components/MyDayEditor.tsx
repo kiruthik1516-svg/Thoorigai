@@ -230,7 +230,7 @@ function Message({ message }: { message: { kind: 'error' | 'saved'; text: string
 
 function StatusChip({ update }: { update: DailyUpdate | null }) {
   const base =
-    'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide'
+    'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide'
   if (!update) return <span className={`${base} border-[var(--border)] text-[var(--mute)]`}>Not posted yet</span>
   if (update.status === 'leave')
     return <span className={`${base} border-sky-200 bg-sky-50 text-sky-700`}>On leave</span>

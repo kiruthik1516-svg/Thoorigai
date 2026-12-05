@@ -54,7 +54,7 @@ export function MaterialsList({
                 </td>
                 <td className="py-3 px-4 text-[var(--text)]">
                   <div className="flex items-center gap-1.5">
-                    <div className="w-5 h-5 rounded-full bg-[var(--panel)] text-[var(--text)] flex items-center justify-center text-[10px] font-bold">
+                    <div className="w-5 h-5 rounded-full bg-[var(--panel)] text-[var(--text)] flex items-center justify-center text-[11px] font-bold">
                       {material.uploadedBy?.fullName?.[0] || 'S'}
                     </div>
                     <span className="font-medium">{material.uploadedBy?.fullName || 'Staff Member'}</span>

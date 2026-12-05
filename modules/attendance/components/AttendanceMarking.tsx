@@ -18,6 +18,7 @@ import {
   GraduationCap,
   Filter,
 } from 'lucide-react'
+import { formatIndiaDate } from '@/lib/dates'
 
 type Status = 'Present' | 'Absent' | 'Exempt'
 type Student = { registerId: number; name: string; status: string | null }
@@ -44,12 +45,8 @@ function formatSessionDate(dateStr: string) {
   try {
     const parts = dateStr.split('-').map(Number)
     if (parts.length === 3 && parts[0] && parts[1] && parts[2]) {
-      const d = new Date(parts[0], parts[1] - 1, parts[2])
-      return d.toLocaleDateString('en-US', {
-        weekday: 'short',
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
+      return formatIndiaDate(`${parts[0]}-${String(parts[1]).padStart(2, '0')}-${String(parts[2]).padStart(2, '0')}`, {
+        weekday: true,
       })
     }
   } catch {
@@ -363,7 +360,7 @@ export function AttendanceMarking({
               onClick={() => setStatusFilter('Present')}
               className={`px-2.5 py-1 rounded-lg font-medium transition-all cursor-pointer ${
                 statusFilter === 'Present'
-                  ? 'bg-emerald-600 text-white font-semibold shadow-2xs'
+                  ? 'bg-emerald-700 text-white font-semibold shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -544,7 +541,12 @@ export function AttendanceMarking({
             </button>
           </div>
 
-          <div className="hidden md:block overflow-x-auto rounded-xl border border-[var(--border)] shadow-xs bg-[var(--card)]">
+          <div
+            role="region"
+            aria-label="Attendance register"
+            tabIndex={0}
+            className="hidden md:block overflow-x-auto rounded-xl border border-[var(--border)] shadow-xs bg-[var(--card)]"
+          >
             <table className="w-full min-w-[680px] text-left">
               <thead className="bg-slate-50/90 border-b border-slate-200">
                 <tr>

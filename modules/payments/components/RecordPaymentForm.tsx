@@ -26,7 +26,7 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { CategoryBadge } from '@/components/CategoryBadge'
-import { money } from '@/lib/formatters'
+import { knownPhone, money } from '@/lib/formatters'
 import { PAYMENT_TYPES, type Course } from '@/lib/types'
 import { calculateGstForRupees, differenceRupees, percentageOfRupees } from '@/lib/money'
 import { useRecordPaymentMutation } from '@/lib/query/mutations'
@@ -243,8 +243,8 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
             <span>Record Payment & Issue Tax Invoice</span>
           </h1>
           <p className="text-xs text-slate-500 mt-1 max-w-2xl">
-            Commit tuition receipts into the financial ledger, compute CGST/SGST distribution, and post verified tax
-            invoices.
+            Choose a student, then enter the amount and how they paid. The tax invoice, with its CGST and SGST split, is
+            created for you.
           </p>
         </div>
 
@@ -272,7 +272,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
       <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs">
         <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-100">
+            <div className="p-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-100">
               <User size={18} />
             </div>
             <div>
@@ -298,7 +298,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
           /* Active Selected Student Overview */
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 bg-slate-50/70 p-4 rounded-xl border border-slate-200/80">
             <div className="flex items-start sm:items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-600 to-indigo-800 text-white font-extrabold text-lg flex items-center justify-center shrink-0 shadow-xs">
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-700 to-emerald-900 text-white font-extrabold text-lg flex items-center justify-center shrink-0 shadow-xs">
                 {selectedStudent.name
                   .split(' ')
                   .map((w) => w[0])
@@ -327,7 +327,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                   <span>•</span>
                   <span>Batch: {selectedStudent.batch}</span>
                   <span>•</span>
-                  <span>Phone: +91 {selectedStudent.phone}</span>
+                  <span>Phone: {knownPhone(selectedStudent.phone) ? `+91 ${selectedStudent.phone}` : 'Not added'}</span>
                 </div>
               </div>
             </div>
@@ -335,7 +335,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
             {/* Financial Ledger Widget */}
             <div className="flex items-center gap-5 bg-white p-3.5 rounded-xl border border-slate-200/90 shadow-2xs shrink-0">
               <div className="text-right">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
                   Outstanding Dues
                 </span>
                 <span
@@ -345,7 +345,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                 >
                   {balance === 0 ? '₹0 · Fully Cleared' : money(balance)}
                 </span>
-                <span className="text-[10px] text-slate-500 font-medium">
+                <span className="text-[11px] text-slate-500 font-medium">
                   {money(selectedStudent.paid)} of {money(selectedStudent.total)} collected
                 </span>
               </div>
@@ -353,7 +353,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
               <div className="h-9 w-px bg-slate-200" />
 
               <div className="w-24">
-                <div className="flex justify-between text-[10px] text-slate-500 font-bold mb-1">
+                <div className="flex justify-between text-[11px] text-slate-500 font-bold mb-1">
                   <span>Progress</span>
                   <span>{percentageOfRupees(selectedStudent.paid, selectedStudent.total)}%</span>
                 </div>
@@ -380,7 +380,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                   value={studentSearch}
                   onChange={(e) => setStudentSearch(e.target.value)}
                   placeholder="Search by student name, ID (e.g. 1050 or TAI-1050), phone, or course..."
-                  className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-300 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-white"
+                  className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-300 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 bg-white"
                   autoFocus
                 />
               </div>
@@ -402,7 +402,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                   onClick={() => setFilterDueOnly(false)}
                   className={`px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
                     !filterDueOnly
-                      ? 'bg-indigo-100 text-indigo-900 border border-indigo-300'
+                      ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                   }`}
                 >
@@ -424,7 +424,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
             </div>
 
             {/* Student Search Results Responsive Grid */}
-            <div className="max-h-96 overflow-y-auto pr-1 border border-slate-200/80 rounded-xl p-3 bg-slate-50/50">
+            <div className="border border-slate-200/80 rounded-xl p-3 bg-slate-50/50">
               {filteredStudents.length > 0 ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
                   {filteredStudents.map((s) => {
@@ -437,27 +437,27 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                         onClick={() => handleSelectStudent(s)}
                         className={`w-full text-left p-3.5 rounded-xl border transition-all flex flex-col justify-between gap-3 group cursor-pointer ${
                           isCurrent
-                            ? 'bg-indigo-50 border-indigo-300 ring-2 ring-indigo-500/20 shadow-xs'
-                            : 'bg-white border-slate-200/90 hover:border-indigo-300 hover:bg-indigo-50/30 hover:shadow-xs'
+                            ? 'bg-emerald-50 border-emerald-300 ring-2 ring-emerald-500/20 shadow-xs'
+                            : 'bg-white border-slate-200/90 hover:border-emerald-300 hover:bg-emerald-50/30 hover:shadow-xs'
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-indigo-100 group-hover:text-indigo-700 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0 transition-colors">
+                            <div className="w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-emerald-100 group-hover:text-emerald-700 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0 transition-colors">
                               {s.name.slice(0, 2).toUpperCase()}
                             </div>
                             <div className="min-w-0">
-                              <strong className="text-xs font-bold text-slate-900 group-hover:text-indigo-950 truncate block">
+                              <strong className="text-xs font-bold text-slate-900 group-hover:text-emerald-950 truncate block">
                                 {s.name}
                               </strong>
-                              <span className="font-mono text-[10px] text-slate-500 font-semibold block">
+                              <span className="font-mono text-[11px] text-slate-500 font-semibold block">
                                 TAI-{s.registerId}
                               </span>
                             </div>
                           </div>
 
                           <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 border ${
+                            className={`text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 border ${
                               sBalance > 0
                                 ? 'bg-amber-50 text-amber-900 border-amber-200'
                                 : 'bg-emerald-50 text-emerald-800 border-emerald-200'
@@ -469,7 +469,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
 
                         <div className="text-[11px] text-slate-500 space-y-0.5">
                           <p className="truncate font-medium text-slate-700">{s.course}</p>
-                          <div className="flex items-center justify-between text-[10px]">
+                          <div className="flex items-center justify-between text-[11px]">
                             <span>Batch: {s.batch}</span>
                             <span className="font-semibold text-slate-700">
                               Collected {money(s.paid)} / {money(s.total)}
@@ -650,7 +650,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                           >
                             {item.label}
                           </strong>
-                          <span className="text-[10px] text-slate-500 block mt-0.5">{item.desc}</span>
+                          <span className="text-[11px] text-slate-500 block mt-0.5">{item.desc}</span>
                         </div>
                       </button>
                     )
@@ -737,7 +737,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
 
                 <div className="flex justify-between items-center text-slate-600">
                   <span>Milestone Tier</span>
-                  <span className="font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
+                  <span className="font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                     {paymentType || 'Next instalment (automatic)'}
                   </span>
                 </div>
@@ -746,7 +746,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                   <span>GST Rate</span>
                   <span className="font-semibold text-slate-900">
                     {gstRate > 0 ? `${gstRate}%` : 'Exempt'}
-                    {gstRate > 0 && <span className="text-[10px] text-emerald-600 font-medium ml-1">(Included)</span>}
+                    {gstRate > 0 && <span className="text-[11px] text-emerald-600 font-medium ml-1">(Included)</span>}
                   </span>
                 </div>
 
@@ -774,14 +774,14 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
 
                 <div className="flex justify-between items-center bg-slate-50 p-3 rounded-xl border border-slate-200/80">
                   <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
                       Total Invoice
                     </span>
                     <strong className="text-xl font-extrabold text-emerald-700 block">
                       {money(gstBreakdown.totalAmount)}
                     </strong>
                   </div>
-                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                  <span className="text-[11px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
                     {method}
                   </span>
                 </div>
@@ -802,7 +802,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                   type="button"
                   onClick={handleValidateAndReview}
                   disabled={isSubmitting || numAmount <= 0}
-                  className="w-full py-2.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full py-2.5 text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white shadow-xs flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <CircleDollarSign size={16} />
                   <span>Review & Record Payment</span>
@@ -846,9 +846,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                   <h3 id="confirm-modal-title" className="text-base font-bold text-slate-900">
                     Confirm Fee Payment Recording
                   </h3>
-                  <p className="text-xs text-slate-500">
-                    Verify transaction details before committing to the financial ledger.
-                  </p>
+                  <p className="text-xs text-slate-500">Check the details below before you record this payment.</p>
                 </div>
               </div>
 
@@ -869,7 +867,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
 
                 <div className="flex justify-between items-center pb-2 border-b border-slate-200">
                   <span className="text-slate-500">Installment Tier</span>
-                  <span className="font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
+                  <span className="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                     {paymentType || 'Next instalment (automatic)'}
                   </span>
                 </div>
@@ -916,7 +914,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                   size="sm"
                   disabled={isSubmitting}
                   onClick={handleCommitPayment}
-                  className="text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs flex items-center gap-1.5 cursor-pointer"
+                  className="text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white shadow-xs flex items-center gap-1.5 cursor-pointer"
                 >
                   {isSubmitting ? (
                     <>

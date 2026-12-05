@@ -172,8 +172,8 @@ export function CertificatesManagerClient({
           <Layers size={14} className={!categoryId ? 'text-white' : 'text-[var(--mute)]'} />
           <span>All Programs</span>
           <span
-            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-              !categoryId ? 'bg-white/20 text-white' : 'bg-[var(--panel)] text-[var(--mute)]'
+            className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+              !categoryId ? 'bg-black/20 text-white' : 'bg-[var(--panel)] text-[var(--mute)]'
             }`}
           >
             {totalCount}
@@ -195,8 +195,8 @@ export function CertificatesManagerClient({
             >
               <span>{cat.name}</span>
               <span
-                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                  isSelected ? 'bg-white/20 text-white' : 'bg-[var(--panel)] text-[var(--mute)]'
+                className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                  isSelected ? 'bg-black/20 text-white' : 'bg-[var(--panel)] text-[var(--mute)]'
                 }`}
               >
                 {cat.duration}
@@ -380,7 +380,7 @@ export function CertificatesManagerClient({
       ) : (
         /* High-Density Modern Table View */
         <div className="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden shadow-xs">
-          <div className="overflow-x-auto">
+          <div role="region" aria-label="Certificates table" tabIndex={0} className="stack-table overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-[var(--panel)] border-b border-[var(--border)] text-[var(--mute)] font-semibold uppercase tracking-wider text-[11px]">
                 <tr>

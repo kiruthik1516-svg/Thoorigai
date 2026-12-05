@@ -24,7 +24,7 @@ export function PaymentVelocityChart({
   return (
     <>
       {data.length === 0 ? (
-        <p className="empty-note">No payment velocity data in this period.</p>
+        <p className="empty-note">No payments in these dates.</p>
       ) : (
         <div className="p-3 sm:p-5 flex flex-col gap-3">
           <ChartContainer config={chartConfig} className="aspect-auto h-[240px] w-full">
@@ -60,7 +60,7 @@ export function PaymentVelocityChart({
                     formatter={(value) => (
                       <div className="flex w-full items-center justify-between gap-3 text-xs">
                         <span className="text-[var(--mute)]">Inflow:</span>
-                        <span className="font-bold text-[var(--ink)] font-mono">{money(Number(value))}</span>
+                        <span className="font-bold text-[var(--ink)] tabular-nums">{money(Number(value))}</span>
                       </div>
                     )}
                     labelFormatter={(_, payload) => (
@@ -85,11 +85,11 @@ export function PaymentVelocityChart({
 
           <div className="flex items-center justify-between pt-3 border-t border-[var(--border)] text-xs text-[var(--mute)]">
             <span>
-              Period Inflow: <strong className="text-[var(--ink)] font-mono">{money(revenue)}</strong>
+              Period Inflow: <strong className="text-[var(--ink)] tabular-nums">{money(revenue)}</strong>
             </span>
             <span>
               Avg Transaction:{' '}
-              <strong className="text-[var(--ink)] font-mono">
+              <strong className="text-[var(--ink)] tabular-nums">
                 {money(transactionCount ? Math.round(revenue / transactionCount) : 0)}
               </strong>
             </span>

@@ -73,6 +73,12 @@ export function AdminReportsClient({
 
   return (
     <div className="space-y-6">
+      {/* Title first, then the two report tabs. */}
+      <div>
+        <h1 className="text-3xl font-extrabold tracking-tight text-[var(--text)]">Reports</h1>
+        <p className="text-xs text-[var(--mute)] mt-1">Fees, enrolment, attendance and results across the academy.</p>
+      </div>
+
       {/* Admin View Switcher Toggle */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-2 rounded-full bg-[var(--panel)] border border-[var(--border)] shadow-2xs">
         <div
@@ -93,7 +99,7 @@ export function AdminReportsClient({
             style={activeView === 'financial' ? { background: 'linear-gradient(135deg, var(--g1), var(--g1b))' } : {}}
           >
             <CircleDollarSign size={14} />
-            <span>Financial Overview</span>
+            <span>Fees and enrolment</span>
           </button>
 
           <button
@@ -109,10 +115,10 @@ export function AdminReportsClient({
             style={activeView === 'staff' ? { background: 'linear-gradient(135deg, var(--g1), var(--g1b))' } : {}}
           >
             <GraduationCap size={14} />
-            <span>Staff & Academic Data</span>
+            <span>Attendance and results</span>
             {lowAttendanceCount > 0 && (
               <span
-                className="ml-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold border transition-colors"
+                className="ml-0.5 px-2 py-0.5 rounded-full text-[11px] font-bold border transition-colors"
                 style={{
                   background: activeView === 'staff' ? 'rgba(255,255,255,0.25)' : 'var(--g4)',
                   color: activeView === 'staff' ? '#fff' : 'var(--g1)',
@@ -123,14 +129,6 @@ export function AdminReportsClient({
               </span>
             )}
           </button>
-        </div>
-
-        <div className="text-xs text-[var(--mute)] px-3 flex items-center">
-          <span>
-            {activeView === 'financial'
-              ? 'Displaying tuition velocity, collections, payment breakdown & demographics'
-              : 'Displaying classroom attendance records, assessment evaluations & pass rates'}
-          </span>
         </div>
       </div>
 
@@ -144,6 +142,7 @@ export function AdminReportsClient({
             courses={courses}
             dateRange={range}
             onDateRangeChange={setRange}
+            embedded
           />
         </div>
       ) : (
@@ -157,6 +156,7 @@ export function AdminReportsClient({
             courses={courses}
             dateRange={range}
             onDateRangeChange={setRange}
+            embedded
           />
         </div>
       )}

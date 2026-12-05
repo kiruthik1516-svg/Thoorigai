@@ -48,7 +48,7 @@ export function InvoiceTableRow({
         </Link>
         {/* Phones: the course, date and method columns are hidden, so they show here. */}
         <div className="sm:hidden text-[11px] text-[var(--mute)] leading-snug">
-          {courseName} · <span className="font-mono">{payment.date}</span> · {payment.method}
+          {courseName} · <span className="tabular-nums">{payment.date}</span> · {payment.method}
         </div>
         <div className="hidden sm:block md:hidden text-[11px] text-[var(--mute)] leading-snug">{courseName}</div>
       </td>
@@ -60,7 +60,7 @@ export function InvoiceTableRow({
           <span className="text-xs text-[var(--mute)] italic">Unassigned</span>
         )}
       </td>
-      <td className="py-3 px-4 hidden sm:table-cell text-[var(--mute)] font-mono">{payment.date}</td>
+      <td className="py-3 px-4 hidden sm:table-cell text-[var(--mute)] tabular-nums">{payment.date}</td>
       <td className="py-3 px-4 hidden sm:table-cell">
         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs bg-[var(--panel)] text-[var(--mute)] font-semibold border border-[var(--border)]">
           {payment.method}
@@ -70,7 +70,7 @@ export function InvoiceTableRow({
         {payment.cancelledAt ? (
           <span title={payment.cancelReason ?? 'Cancelled'}>
             <s className="text-[var(--mute)]">{money(payment.amount)}</s>{' '}
-            <span className="ml-1 rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-700">
+            <span className="ml-1 rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-bold text-red-700">
               Cancelled
             </span>
           </span>

@@ -86,7 +86,7 @@ export function CourseEnrollmentChart({ courseCounts, totalStudents }: CourseEnr
                 <span className="text-xs font-normal text-[var(--mute)] ml-0.5">std</span>
               </span>
               <span
-                className="text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-[var(--g5)] text-[var(--g1b)]"
+                className="text-[11px] font-bold px-1.5 py-0.5 rounded-full border border-[var(--g5)] text-[var(--g1b)]"
                 style={{ background: 'linear-gradient(135deg, var(--g4) 0%, var(--panel) 100%)' }}
               >
                 {activeCourse.sharePct}%
@@ -107,15 +107,15 @@ export function CourseEnrollmentChart({ courseCounts, totalStudents }: CourseEnr
         {/* Dashed background guidelines */}
         <div className="absolute inset-x-0 top-4 bottom-8 flex flex-col justify-between pointer-events-none">
           <div className="border-b border-dashed border-[var(--border)] w-full relative">
-            <span className="absolute right-0 -top-4 text-[10px] font-mono text-[var(--mute)]">{maxValue} std</span>
+            <span className="absolute right-0 -top-4 text-[11px] font-mono text-[var(--mute)]">{maxValue} std</span>
           </div>
           <div className="border-b border-dashed border-[var(--border)] w-full relative">
-            <span className="absolute right-0 -top-4 text-[10px] font-mono text-[var(--mute)]">
+            <span className="absolute right-0 -top-4 text-[11px] font-mono text-[var(--mute)]">
               {Math.max(1, Math.round(maxValue / 2))} std
             </span>
           </div>
           <div className="border-b border-dashed border-[var(--border)] w-full relative">
-            <span className="absolute right-0 -top-4 text-[10px] font-mono text-[var(--mute)]">0</span>
+            <span className="absolute right-0 -top-4 text-[11px] font-mono text-[var(--mute)]">0</span>
           </div>
         </div>
 
@@ -136,7 +136,7 @@ export function CourseEnrollmentChart({ courseCounts, totalStudents }: CourseEnr
                 {/* Count badge on top of bar */}
                 <span
                   className={cn(
-                    'text-[10px] font-bold font-mono mb-1.5 transition-all duration-300',
+                    'text-[11px] font-bold font-mono mb-1.5 transition-all duration-300',
                     isHovered ? 'text-[var(--g1b)] scale-110' : 'text-[var(--mute)]',
                   )}
                 >
@@ -166,7 +166,7 @@ export function CourseEnrollmentChart({ courseCounts, totalStudents }: CourseEnr
                 {/* Label under bar */}
                 <span
                   className={cn(
-                    'absolute -bottom-6 w-full text-[10px] font-medium text-center truncate transition-all duration-300 select-none',
+                    'absolute -bottom-6 w-full text-[11px] font-medium text-center truncate transition-all duration-300 select-none',
                     isHovered ? 'text-[var(--g1b)] font-bold' : 'text-[var(--mute)]',
                   )}
                   title={item.name}
@@ -184,7 +184,7 @@ export function CourseEnrollmentChart({ courseCounts, totalStudents }: CourseEnr
                   )}
                 >
                   <span className="text-[11px] font-bold text-[var(--ink)]">{item.name}</span>
-                  <span className="text-[10px] text-[var(--g1b)] font-mono font-semibold">
+                  <span className="text-[11px] text-[var(--g1b)] font-mono font-semibold">
                     {item.count} std ({item.sharePct}%)
                   </span>
                 </div>

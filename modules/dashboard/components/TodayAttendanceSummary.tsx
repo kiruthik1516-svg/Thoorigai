@@ -72,7 +72,7 @@ export function TodayAttendanceSummary({
               <span className="text-base font-extrabold text-slate-900 leading-none">
                 {isEmpty ? '0%' : `${rate}%`}
               </span>
-              <span className="text-[10px] font-semibold text-slate-500 mt-0.5 uppercase tracking-wider">
+              <span className="text-[11px] font-semibold text-slate-500 mt-0.5 uppercase tracking-wider">
                 {isEmpty ? 'No data' : 'Present'}
               </span>
             </div>
@@ -92,7 +92,7 @@ export function TodayAttendanceSummary({
                 <p className="text-[11px] font-bold text-emerald-800 uppercase tracking-wider">Present</p>
               </div>
               <p className="text-2xl font-extrabold text-emerald-950 mt-1">{present}</p>
-              <p className="text-[10px] text-emerald-700 mt-0.5">
+              <p className="text-[11px] text-emerald-700 mt-0.5">
                 {totalMarked > 0 ? `${rate}% of marked` : 'Students present'}
               </p>
             </div>
@@ -109,7 +109,7 @@ export function TodayAttendanceSummary({
                 <p className="text-[11px] font-bold text-rose-800 uppercase tracking-wider">Absent</p>
               </div>
               <p className="text-2xl font-extrabold text-rose-950 mt-1">{absent}</p>
-              <p className="text-[10px] text-rose-700 mt-0.5">
+              <p className="text-[11px] text-rose-700 mt-0.5">
                 {totalMarked > 0 ? `${100 - rate}% of marked` : 'Marked absent'}
               </p>
             </div>
@@ -124,7 +124,7 @@ export function TodayAttendanceSummary({
             >
               <div>
                 <p className="text-[11px] font-semibold text-slate-700">Total Marked Records</p>
-                <p className="text-[10px] text-slate-500">
+                <p className="text-[11px] text-slate-500">
                   {totalMarked === 0 ? 'No sessions logged today' : `${totalMarked} students evaluated today`}
                 </p>
               </div>

@@ -313,7 +313,7 @@ export function DashboardMetrics({
                 <span className="font-bold text-sm text-[var(--text-heading)]">
                   {pendingUsers.length} Access Request{pendingUsers.length > 1 ? 's' : ''} Pending
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[var(--g4)] border border-[var(--g5)] text-[var(--g1)]">
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[var(--g4)] border border-[var(--g5)] text-[var(--g1)]">
                   Action Required
                 </span>
               </div>
@@ -345,7 +345,7 @@ export function DashboardMetrics({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6 p-2 rounded-[22px] bg-[var(--card)] border border-[var(--border)] shadow-[var(--shadow-card)]">
         <div
           role="tablist"
-          aria-label="Dashboard view toggle"
+          aria-label="Dashboard view"
           className="inline-flex items-center p-1 rounded-full bg-[var(--panel)]"
         >
           <button
@@ -363,7 +363,7 @@ export function DashboardMetrics({
             }}
           >
             <CircleDollarSign size={14} />
-            <span>Financial Overview</span>
+            <span>Fees and enrolment</span>
           </button>
 
           <button
@@ -381,10 +381,10 @@ export function DashboardMetrics({
             }}
           >
             <GraduationCap size={14} />
-            <span>Staff & Academic Data</span>
+            <span>Attendance and results</span>
             {academicData && academicData.lowAttendanceStudents.length > 0 && (
               <span
-                className="ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold border transition-colors"
+                className="ml-1 px-2 py-0.5 rounded-full text-[11px] font-bold border transition-colors"
                 style={{
                   background: activeView === 'staff' ? 'rgba(255,255,255,0.25)' : 'var(--g4)',
                   color: activeView === 'staff' ? '#fff' : 'var(--g1)',
@@ -395,14 +395,6 @@ export function DashboardMetrics({
               </span>
             )}
           </button>
-        </div>
-
-        <div className="text-xs px-3 flex items-center text-[var(--mute)] font-medium">
-          <span>
-            {activeView === 'financial'
-              ? 'Displaying tuition revenue, fee balances & payments'
-              : 'Displaying classroom sessions, attendance & assessments'}
-          </span>
         </div>
       </div>
 
@@ -510,7 +502,10 @@ export function DashboardMetrics({
                     <span key="date" className="text-xs text-[var(--mute)] font-medium">
                       {payment.date}
                     </span>,
-                    <span key="amt" className="font-bold text-[var(--text-heading)] font-mono text-sm block text-right">
+                    <span
+                      key="amt"
+                      className="font-bold text-[var(--text-heading)] tabular-nums text-sm block text-right"
+                    >
                       ₹{payment.amount.toLocaleString('en-IN')}
                     </span>,
                   ],

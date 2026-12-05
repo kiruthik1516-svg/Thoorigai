@@ -282,7 +282,7 @@ describe('TeamWeekView', () => {
 
   it('shows each person’s week, Monday to Saturday, and links each day', () => {
     render(<TeamWeekView days={days} today="2026-12-09" members={members} />)
-    expect(screen.getByRole('heading', { name: 'Week of Mon, 7 Dec, 2026' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Week of Mon, 7 Dec 2026' })).toBeInTheDocument()
     expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual([
       'Person',
       'Mon 72 of 2',
@@ -326,7 +326,7 @@ describe('DailyUpdatePrompt', () => {
   it('asks for a missing update from yesterday, while it can still be posted', () => {
     render(<DailyUpdatePrompt prompt={{ kind: 'yesterday', date: '2026-12-05' }} />)
     expect(
-      screen.getByRole('heading', { name: 'You have not posted your daily update for Sat, 5 Dec, 2026' }),
+      screen.getByRole('heading', { name: 'You have not posted your daily update for Sat, 5 Dec 2026' }),
     ).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Post it now/ })).toHaveAttribute('href', '/daily-updates')
   })

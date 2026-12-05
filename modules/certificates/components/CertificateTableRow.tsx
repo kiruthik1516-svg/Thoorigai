@@ -103,7 +103,7 @@ Reason:`,
       <td className="py-3.5 px-5">
         {revoked ? (
           <span
-            className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-700"
+            className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-bold text-red-700"
             title={certificate.revoke_reason ?? 'Revoked'}
           >
             Revoked

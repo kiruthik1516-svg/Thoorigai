@@ -41,16 +41,6 @@ export function StudentFeeSummary({
             <p className="text-xs text-slate-500">Live account balance, installment milestones, and tax invoices</p>
           </div>
         </div>
-
-        {canRecordPayment && balance > 0 && (
-          <Link
-            href={`/invoices/record?studentId=${student.registerId}`}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-xs transition-colors shrink-0"
-          >
-            <CircleDollarSign size={15} />
-            <span>Record Payment</span>
-          </Link>
-        )}
       </div>
 
       {/* Fee Summary Cards Grid */}
@@ -60,7 +50,7 @@ export function StudentFeeSummary({
           <div>
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
                   Account Balance
                 </span>
                 <h3 className="text-sm font-bold text-slate-900">Live Fee Status</h3>
@@ -101,7 +91,7 @@ export function StudentFeeSummary({
           <div>
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
                   Ledger Overview
                 </span>
                 <h3 className="text-sm font-bold text-slate-900">Financial Status</h3>
@@ -135,10 +125,10 @@ export function StudentFeeSummary({
             {canRecordPayment && balance > 0 ? (
               <Link
                 href={`/invoices/record?studentId=${student.registerId}`}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-xs transition-colors"
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-emerald-800 bg-white border border-emerald-300 hover:bg-emerald-50 transition-colors"
               >
                 <CircleDollarSign size={16} />
-                <span>Record Payment ({money(balance)} Due)</span>
+                <span>Record a payment ({money(balance)} due)</span>
                 <ArrowRight size={14} className="ml-1" />
               </Link>
             ) : balance === 0 ? (
@@ -153,7 +143,7 @@ export function StudentFeeSummary({
                   variant="default"
                   size="sm"
                   onClick={onCertificate}
-                  className="text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shrink-0 shadow-xs"
+                  className="text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white shrink-0 shadow-xs"
                 >
                   <FileCheck2 size={14} className="mr-1.5" />
                   Generate Certificate
@@ -175,15 +165,6 @@ export function StudentFeeSummary({
               {history.length} payment{history.length === 1 ? '' : 's'} · Most recent first
             </p>
           </div>
-          {canRecordPayment && balance > 0 && (
-            <Link
-              href={`/invoices/record?studentId=${student.registerId}`}
-              className={buttonVariants({ variant: 'outline', size: 'sm', className: 'text-xs font-semibold' })}
-            >
-              <CircleDollarSign size={14} className="mr-1.5 text-emerald-600" />
-              Record Payment
-            </Link>
-          )}
         </div>
         <PaymentsTable payments={history} onInvoice={onInvoice} />
       </div>

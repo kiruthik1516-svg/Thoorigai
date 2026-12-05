@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { AlertTriangle, ArrowRight, ChevronDown, Phone, X } from 'lucide-react'
 import { ModernTable } from '@/components/ui/ModernTable'
+import { knownPhone } from '@/lib/formatters'
 
 export interface WatchlistStudent {
   id: string
@@ -63,13 +64,13 @@ export function AttendanceWatchlistCard({
               <span className="font-semibold text-xs text-[var(--text-heading)] group-hover:text-[var(--g1)] transition-colors truncate">
                 {s.name}
               </span>
-              <span className="text-[10px] text-[var(--mute)] font-mono bg-[var(--hover-bg)] px-1.5 py-0.5 rounded shrink-0">
+              <span className="text-[11px] text-[var(--mute)] font-mono bg-[var(--hover-bg)] px-1.5 py-0.5 rounded shrink-0">
                 #{s.registerId}
               </span>
             </div>
             {s.phone && (
-              <span className="text-[10px] text-[var(--mute)] mt-0.5 flex items-center gap-1">
-                <Phone size={9} /> {s.phone}
+              <span className="text-[11px] text-[var(--mute)] mt-0.5 flex items-center gap-1">
+                <Phone size={9} /> {knownPhone(s.phone) ?? 'No phone'}
               </span>
             )}
           </div>,
@@ -90,7 +91,7 @@ export function AttendanceWatchlistCard({
             >
               {s.rate}%
             </span>
-            <span className="text-[10px] text-[var(--mute)] mt-0.5 font-medium whitespace-nowrap">
+            <span className="text-[11px] text-[var(--mute)] mt-0.5 font-medium whitespace-nowrap">
               {s.presentSessions}/{s.totalSessions} days
             </span>
           </div>,
@@ -209,7 +210,7 @@ export function AttendanceWatchlistCard({
                   Attendance Watchlist (&lt; 75%)
                 </h3>
                 <span
-                  className="text-[10px] font-bold px-2 py-0.5 rounded-full border ml-1"
+                  className="text-[11px] font-bold px-2 py-0.5 rounded-full border ml-1"
                   style={{
                     background: 'rgba(245, 158, 11, 0.12)',
                     color: '#92400e',

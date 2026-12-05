@@ -36,8 +36,8 @@ export function FolderTabs({
             <Icon size={14} />
             <span>{label}</span>
             <span
-              className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                active ? 'bg-white/20 text-white' : 'bg-[var(--panel)] text-[var(--mute)]'
+              className={`px-1.5 py-0.2 rounded-full text-[11px] font-bold ${
+                active ? 'bg-black/20 text-white' : 'bg-[var(--panel)] text-[var(--mute)]'
               }`}
             >
               {counts[folder]}

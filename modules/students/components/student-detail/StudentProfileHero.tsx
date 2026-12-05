@@ -2,7 +2,7 @@ import type { Student } from '@/lib/types'
 import { studentInitials } from './model'
 import { Calendar, CircleDollarSign, Compass, Mail, MapPin, Phone, User } from 'lucide-react'
 import Link from 'next/link'
-import { money } from '@/lib/formatters'
+import { knownPhone, money } from '@/lib/formatters'
 import { Status } from '@/components/Status'
 import { CategoryBadge } from '@/components/CategoryBadge'
 
@@ -49,11 +49,11 @@ export function StudentProfileHero({
         {!isStaff && canRecordPayment && balance > 0 && (
           <Link
             href={`/invoices/record?studentId=${student.registerId}`}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-xs transition-colors shrink-0"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 shadow-xs transition-colors shrink-0"
           >
             <CircleDollarSign size={16} />
             <span>Record Payment</span>
-            <span className="bg-emerald-700 px-1.5 py-0.5 rounded text-[10px]">Due {money(balance)}</span>
+            <span className="bg-emerald-700 px-1.5 py-0.5 rounded text-[11px]">Due {money(balance)}</span>
           </Link>
         )}
       </div>
@@ -66,7 +66,7 @@ export function StudentProfileHero({
               <Phone size={13} className="text-slate-500" /> Primary Phone
             </span>
             <strong className="text-slate-900 font-mono text-sm block">
-              {student.phone ? (
+              {knownPhone(student.phone) ? (
                 <a
                   href={`tel:+91${student.phone}`}
                   className="tap-link justify-start! hover:text-indigo-600 transition-colors"
@@ -74,7 +74,7 @@ export function StudentProfileHero({
                   +91 {student.phone}
                 </a>
               ) : (
-                '—'
+                <span className="text-slate-500 font-normal">Not added</span>
               )}
             </strong>
           </div>
@@ -84,7 +84,7 @@ export function StudentProfileHero({
               <Phone size={13} className="text-slate-500" /> Alternate Phone
             </span>
             <strong className="text-slate-900 font-mono text-sm block">
-              {student.altPhone ? (
+              {knownPhone(student.altPhone) ? (
                 <a
                   href={`tel:+91${student.altPhone}`}
                   className="tap-link justify-start! hover:text-indigo-600 transition-colors"

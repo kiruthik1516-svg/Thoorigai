@@ -145,7 +145,7 @@ export function UsersTable({
 
       {/* Table wrapper with card styling */}
       <div
-        className="bg-[var(--card)] rounded-xl shadow-xs border border-[var(--border)] overflow-x-auto w-full"
+        className="stack-table bg-[var(--card)] rounded-xl shadow-xs border border-[var(--border)] overflow-x-auto w-full"
         role="region"
         aria-label="Users and roles"
         tabIndex={0}
@@ -200,36 +200,35 @@ export function UsersTable({
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-semibold text-slate-900">{user.full_name || 'Unnamed user'}</span>
                       {user.disabled_at && (
-                        <span className="text-[10px] font-semibold bg-red-50 text-red-700 px-1.5 py-0.5 rounded border border-red-200">
+                        <span className="text-[11px] font-semibold bg-red-50 text-red-700 px-1.5 py-0.5 rounded border border-red-200">
                           Disabled
                         </span>
                       )}
                       {isSelf && (
-                        <span className="text-[10px] font-semibold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded border border-slate-200">
+                        <span className="text-[11px] font-semibold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded border border-slate-200">
                           You
                         </span>
                       )}
                       {user.role === 'staff' && user.course_scope === 'assigned' && (
                         <span
-                          className="text-[10px] font-semibold bg-sky-50 text-sky-800 px-1.5 py-0.5 rounded border border-sky-200"
+                          className="text-[11px] font-semibold bg-sky-50 text-sky-800 px-1.5 py-0.5 rounded border border-sky-200"
                           title="Sees only the courses assigned in Settings → Trainers"
                         >
                           Assigned courses only
                         </span>
                       )}
                       {isPending && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full border border-amber-200">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full border border-amber-200">
                           <Clock size={10} className="text-amber-600" />
                           Awaiting Approval
                         </span>
                       )}
                       {isModified && (
-                        <span className="text-[10px] font-semibold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded border border-amber-200 animate-in fade-in">
+                        <span className="text-[11px] font-semibold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded border border-amber-200 animate-in fade-in">
                           Unsaved
                         </span>
                       )}
                     </div>
-                    <span className="block mt-0.5 text-xs text-gray-400 font-mono">{user.id}</span>
                     {(user.contact_details?.phone || user.contact_details?.email || user.metadata?.department) && (
                       <div className="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] text-slate-500">
                         {user.contact_details?.phone && (
@@ -245,7 +244,7 @@ export function UsersTable({
                           </span>
                         )}
                         {user.metadata?.department && (
-                          <span className="inline-flex items-center gap-1 bg-teal-50 text-teal-800 px-1.5 py-0.5 rounded border border-teal-200 text-[10px] font-medium">
+                          <span className="inline-flex items-center gap-1 bg-teal-50 text-teal-800 px-1.5 py-0.5 rounded border border-teal-200 text-[11px] font-medium">
                             <Building size={10} className="text-teal-600" />
                             {user.metadata.department}
                           </span>
@@ -282,7 +281,7 @@ export function UsersTable({
                         ))}
                     </select>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-xs text-slate-500 font-mono">
+                  <td className="px-6 py-4 whitespace-nowrap text-xs text-slate-500 tabular-nums">
                     {formatIndiaDate(user.created_at)}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right space-x-1.5">
@@ -293,7 +292,7 @@ export function UsersTable({
                         title="View user activity and audit log"
                       >
                         <History size={13} className="mr-1 text-slate-500" />
-                        User Log
+                        Activity
                       </Link>
                     )}
                     {manageable && (
@@ -306,7 +305,7 @@ export function UsersTable({
                         title="Edit user settings, contact details & metadata"
                       >
                         <UserCog size={13} className="mr-1 text-slate-500" />
-                        Settings & Info
+                        Edit
                       </Button>
                     )}
                     {!user.disabled_at && manageable && (
@@ -345,10 +344,10 @@ export function UsersTable({
                         disabled={saving || revokingUserId === user.id}
                         onClick={() => onRevokeAccess(user.id)}
                         className="text-xs text-amber-700 hover:text-amber-900 hover:bg-amber-50 px-2 py-1"
-                        title="Revoke access immediately (demote to Pending)"
+                        title="Stop this person signing in now. Their account moves to Pending until approved again."
                       >
                         <UserMinus size={13} className="mr-1 text-amber-600" />
-                        {revokingUserId === user.id ? 'Revoking...' : 'Revoke'}
+                        {revokingUserId === user.id ? 'Removing access…' : 'Remove access'}
                       </Button>
                     )}
                     {isPending && (

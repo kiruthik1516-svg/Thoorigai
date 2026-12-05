@@ -3,12 +3,20 @@ import { cache } from 'react'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import type { Role } from '@/lib/types'
+import { indiaToday } from '@/lib/dates'
 import { activeRoles, can, type Action, type Resource } from '@/lib/auth/permissions'
 
 /** Which courses a staff member sees: every course, or only the ones assigned in Settings > Trainers. */
 export type CourseScope = 'all' | 'assigned'
 
-export type CurrentProfile = { id: string; role: Role; fullName: string; courseScope: CourseScope }
+export type CurrentProfile = {
+  id: string
+  role: Role
+  fullName: string
+  courseScope: CourseScope
+  /** The India date the account was created, so nothing asks about days before someone joined. */
+  joinedOn: string | null
+}
 
 export const getCurrentProfile = cache(async (): Promise<CurrentProfile> => {
   const supabase = await createClient()
@@ -30,11 +38,13 @@ export const getCurrentProfile = cache(async (): Promise<CurrentProfile> => {
     role: data.role as Role,
     fullName: data.full_name ?? '',
     courseScope: data.course_scope === 'assigned' ? 'assigned' : 'all',
+    joinedOn: user.created_at ? indiaToday(new Date(user.created_at)) : null,
   }
 })
 
 export async function requirePermission(resource: Resource, action: Action): Promise<CurrentProfile> {
   const profile = await getCurrentProfile()
-  if (!can(profile.role, resource, action)) redirect('/')
+  // A page the role can't open explains why instead of silently landing on the dashboard.
+  if (!can(profile.role, resource, action)) redirect(`/no-access?section=${resource}&action=${action}`)
   return profile
 }

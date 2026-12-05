@@ -47,7 +47,7 @@ export function InviteCodesPanel({
       </div>
 
       <div
-        className="bg-white rounded-xl shadow-xs border border-slate-200/80 overflow-x-auto w-full"
+        className="stack-table bg-white rounded-xl shadow-xs border border-slate-200/80 overflow-x-auto w-full"
         role="region"
         aria-label="One-time invite codes"
         tabIndex={0}
@@ -110,7 +110,7 @@ export function InviteCodesPanel({
                         {isCopiedCode ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
                       </button>
                     </div>
-                    <span className="text-[10px] text-slate-400 block mt-0.5">
+                    <span className="text-[11px] text-slate-400 block mt-0.5">
                       Created {formatIndiaDate(invite.createdAt)}
                     </span>
                   </td>
@@ -139,7 +139,7 @@ export function InviteCodesPanel({
 
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span
-                      className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold border ${status.badge}`}
+                      className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border ${status.badge}`}
                     >
                       {status.label}
                     </span>

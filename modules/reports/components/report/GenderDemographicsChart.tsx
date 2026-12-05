@@ -174,7 +174,7 @@ export function GenderDemographicsChart({
               </div>
               <div>
                 <span className="text-xs font-bold text-[var(--ink)] block">Female</span>
-                <span className="text-[10px] text-[var(--mute)]">Cohort ratio</span>
+                <span className="text-[11px] text-[var(--mute)]">Cohort ratio</span>
               </div>
             </div>
             <div className="text-right">
@@ -189,7 +189,7 @@ export function GenderDemographicsChart({
                 {femaleStudents.length}
               </span>
               <span
-                className="text-[10px] font-bold px-1.5 py-0.5 rounded-full border transition-all inline-block"
+                className="text-[11px] font-bold px-1.5 py-0.5 rounded-full border transition-all inline-block"
                 style={{
                   background:
                     activeGender === 'Female'
@@ -203,7 +203,7 @@ export function GenderDemographicsChart({
               </span>
             </div>
           </div>
-          <div className="flex items-center justify-between pt-2 border-t border-[var(--border)] text-[10px] text-[var(--mute)]">
+          <div className="flex items-center justify-between pt-2 border-t border-[var(--border)] text-[11px] text-[var(--mute)]">
             <span>Avg Tuition</span>
             <span
               className={cn(
@@ -244,7 +244,7 @@ export function GenderDemographicsChart({
               </div>
               <div>
                 <span className="text-xs font-bold text-[var(--ink)] block">Male</span>
-                <span className="text-[10px] text-[var(--mute)]">Cohort ratio</span>
+                <span className="text-[11px] text-[var(--mute)]">Cohort ratio</span>
               </div>
             </div>
             <div className="text-right">
@@ -259,7 +259,7 @@ export function GenderDemographicsChart({
                 {maleStudents.length}
               </span>
               <span
-                className="text-[10px] font-bold px-1.5 py-0.5 rounded-full border transition-all inline-block"
+                className="text-[11px] font-bold px-1.5 py-0.5 rounded-full border transition-all inline-block"
                 style={{
                   background:
                     activeGender === 'Male' ? 'var(--g1)' : 'linear-gradient(135deg, var(--g4) 0%, var(--panel) 100%)',
@@ -271,7 +271,7 @@ export function GenderDemographicsChart({
               </span>
             </div>
           </div>
-          <div className="flex items-center justify-between pt-2 border-t border-[var(--border)] text-[10px] text-[var(--mute)]">
+          <div className="flex items-center justify-between pt-2 border-t border-[var(--border)] text-[11px] text-[var(--mute)]">
             <span>Avg Tuition</span>
             <span
               className={cn(

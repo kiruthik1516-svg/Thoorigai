@@ -3,6 +3,7 @@ import { csvCell } from '@/lib/csv'
 import type { StudentOption } from '../../utils/google-form-parser'
 import { indiaToday } from '@/lib/dates'
 import { GRADE_BANDS, gradeFor, type Grade } from '@/lib/grading'
+import { formatIndiaDate } from '@/lib/dates'
 
 export type Assessment = {
   id: string
@@ -68,12 +69,7 @@ export function formatDate(dateString: string) {
   try {
     const parts = dateString.split('-').map(Number)
     if (parts.length === 3 && parts[0] && parts[1] && parts[2]) {
-      const d = new Date(parts[0], parts[1] - 1, parts[2])
-      return d.toLocaleDateString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-      })
+      return formatIndiaDate(dateString.slice(0, 10))
     }
     return format(parseISO(dateString), 'MMM d, yyyy')
   } catch {

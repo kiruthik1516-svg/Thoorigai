@@ -29,7 +29,7 @@ export function DailyUpdatePrompt({ prompt }: { prompt: UpdatePrompt | null | un
           </p>
         </div>
       </div>
-      <Link href="/daily-updates" className="btn-primary min-h-11 shrink-0" style={{ textDecoration: 'none' }}>
+      <Link href="/daily-updates" className="btn-secondary min-h-11 shrink-0" style={{ textDecoration: 'none' }}>
         {yesterday ? 'Post it now' : 'Post today’s update'} <ArrowRight size={14} aria-hidden="true" />
       </Link>
     </div>
