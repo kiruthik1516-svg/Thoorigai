@@ -46,11 +46,11 @@ export function ConfirmDialog({
         className="relative w-full max-w-md max-h-[90vh] overflow-y-auto"
         tabIndex={-1}
       >
-        <div className="relative bg-white dark:bg-[#151d2f] text-[var(--ink)] shadow-2xl rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-7">
+        <div className="relative bg-white text-[var(--ink)] shadow-2xl rounded-2xl border border-slate-200 p-6 sm:p-7">
           {/* Close button */}
           <button
             onClick={onCancel}
-            className="absolute right-4 top-4 p-1.5 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="absolute right-4 top-4 p-1.5 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
             aria-label="Close"
           >
             <X size={18} />
@@ -65,17 +65,11 @@ export function ConfirmDialog({
             </div>
 
             <div className="flex-1 min-w-0">
-              <h2
-                id="confirm-dialog-title"
-                className="text-base font-bold text-slate-900 dark:text-slate-100 leading-tight"
-              >
+              <h2 id="confirm-dialog-title" className="text-base font-bold text-slate-900 leading-tight">
                 {title}
               </h2>
               {description && (
-                <p
-                  id="confirm-dialog-description"
-                  className="mt-2 text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed"
-                >
+                <p id="confirm-dialog-description" className="mt-2 text-xs sm:text-sm text-slate-600 leading-relaxed">
                   {description}
                 </p>
               )}

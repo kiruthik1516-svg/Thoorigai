@@ -238,6 +238,17 @@ const STORAGE_THEME_KEY = 'thoorigai_theme'
 const STORAGE_ACCENT_KEY = 'thoorigai_accent'
 const STORAGE_GRADIENT_KEY = 'thoorigai_gradient_config'
 
+/** The device's light/dark setting, used until someone picks a theme in the app. */
+export function systemTheme(): ThemeMode {
+  try {
+    return typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches
+      ? 'dark'
+      : DEFAULT_THEME
+  } catch {
+    return DEFAULT_THEME
+  }
+}
+
 export function getStoredTheme(): ThemeMode {
   if (typeof window === 'undefined') return DEFAULT_THEME
   try {
@@ -246,7 +257,7 @@ export function getStoredTheme(): ThemeMode {
   } catch {
     // ignore
   }
-  return DEFAULT_THEME
+  return systemTheme()
 }
 
 export function getStoredAccent(): string {
