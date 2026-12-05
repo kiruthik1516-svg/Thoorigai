@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ShieldAlert } from 'lucide-react'
 import { getCurrentProfile } from '@/lib/auth/current-profile'
-import { resources, roleLabels, rolesFor, type Resource } from '@/lib/auth/permissions'
+import { can, resources, roleLabels, rolesFor, type Action, type Resource } from '@/lib/auth/permissions'
 
 export const metadata: Metadata = { title: 'No access' }
 
@@ -25,6 +25,8 @@ const sectionNames: Record<Resource, string> = {
   updates: 'Daily updates',
 }
 
+const actions: readonly Action[] = ['read', 'create', 'update', 'delete', 'issue', 'grade', 'export', 'manage']
+
 function joinRoles(names: string[]) {
   if (names.length <= 1) return names[0] ?? ''
   return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
@@ -37,24 +39,31 @@ export default async function NoAccessPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   const profile = await getCurrentProfile()
-  const { section } = await searchParams
+  const { section, action: rawAction } = await searchParams
   const resource = resources.find((r) => r === section)
+  const action: Action = actions.find((a) => a === rawAction) ?? 'read'
   const allowed = resource
-    ? rolesFor(resource, 'read')
+    ? rolesFor(resource, action)
         .filter((role) => role !== 'pending')
         .map((role) => `${roleLabels[role].toLowerCase()}s`)
     : []
+  // Opened directly (or the role changed since): don't tell someone they lack access they have.
+  const hasAccessNow = resource !== undefined && can(profile.role, resource, action)
 
   return (
     <section className="panel mx-auto mt-6 flex max-w-xl flex-col items-center gap-3 p-8 text-center">
       <span className="flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 text-amber-700">
         <ShieldAlert size={24} aria-hidden="true" />
       </span>
-      <h1 className="text-xl font-bold">You don&apos;t have access to this page</h1>
+      <h1 className="text-xl font-bold">
+        {hasAccessNow ? 'You have access to this page now' : 'You don’t have access to this page'}
+      </h1>
       <p className="text-sm text-[var(--mute)]">
-        {resource ? `${sectionNames[resource]} is` : 'This page is'} not available to your role (
-        {roleLabels[profile.role]}).
-        {allowed.length > 0 && ` Only ${joinRoles(allowed)} can open it.`} If you need it, ask an admin.
+        {hasAccessNow
+          ? 'Go back and open it again.'
+          : `${resource ? `${sectionNames[resource]} is` : 'This page is'} not available to your role (${roleLabels[profile.role]}).${
+              allowed.length > 0 ? ` Only ${joinRoles(allowed)} can open it.` : ''
+            } If you need it, ask an admin.`}
       </p>
       <Link className="btn-primary mt-2" href="/">
         Go to the dashboard

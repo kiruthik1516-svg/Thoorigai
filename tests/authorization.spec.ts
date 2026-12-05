@@ -86,7 +86,7 @@ test('staff opening an admin-only page are told why, not silently sent to the da
   const page = await context.newPage()
   try {
     await page.goto('/audit-log')
-    await expect(page).toHaveURL(/\/no-access\?section=audit$/)
+    await expect(page).toHaveURL(/\/no-access\?section=audit&action=read$/)
     await expect(page.getByRole('heading', { name: "You don't have access to this page" })).toBeVisible()
     await expect(page.getByText('The audit log is not available to your role (Staff).')).toBeVisible()
     await expect(page.getByRole('link', { name: 'Go to the dashboard' })).toBeVisible()
