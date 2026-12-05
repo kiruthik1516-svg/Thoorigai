@@ -103,14 +103,14 @@ export function DailyUpdatesView(props: DailyUpdatesViewProps) {
             className="space-y-3 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto lg:pr-1"
           >
             <h2 id="history-heading" className="text-base font-bold text-[var(--text-heading)]">
-              Your updates
+              Your history
             </h2>
             {mine.length === 0 ? (
               <p className="rounded-2xl border border-dashed border-[var(--border)] p-6 text-center text-sm text-[var(--mute)]">
                 Your posted updates, and any replies, will appear here.
               </p>
             ) : (
-              <ul className="space-y-3" aria-label="Your updates">
+              <ul className="space-y-3" aria-label="Your history">
                 {mine.map((u) => (
                   <li key={u.id}>
                     <UpdateCard update={u} compact />
