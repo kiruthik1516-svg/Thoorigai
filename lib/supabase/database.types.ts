@@ -1265,6 +1265,7 @@ export type Database = {
         Returns: Json
       }
       my_daily_activity: { Args: { p_work_date?: string }; Returns: Json }
+      normalize_payment_method: { Args: { p_method: string }; Returns: string }
       ordinal_label: { Args: { p_n: number }; Returns: string }
       profile_display_names: {
         Args: { p_ids: string[] }

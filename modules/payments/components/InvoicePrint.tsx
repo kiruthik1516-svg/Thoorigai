@@ -8,6 +8,7 @@ import { amountInWords, calculateGstExclusive, calculateGstInclusive, paiseToRup
 import { useEffect, useRef, useState } from 'react'
 import { brand } from '@/lib/brand'
 import { formatIndiaDate } from '@/lib/dates'
+import { ALL_PAYMENT_METHODS, normalizePaymentMethod } from '@/lib/payment-methods'
 
 const INVOICE_W = 794
 const INVOICE_H = 562
@@ -32,7 +33,7 @@ const PAYMENT_TYPES = [
   'Registration Fees',
 ]
 
-const PAYMENT_MODES = ['Cash', 'Online Transfer', 'UPI', 'Cheque', 'Card']
+const PAYMENT_MODES: readonly string[] = ALL_PAYMENT_METHODS
 
 function genInvSuffix() {
   const now = new Date()
@@ -82,7 +83,6 @@ export function InvoicePrint({
   onBack,
   gstRate: currentGstRate = 18,
   gstin,
-  courses,
   balanceAfter,
   canCancel = false,
 }: {
@@ -91,6 +91,7 @@ export function InvoicePrint({
   onBack: () => void
   gstRate?: number
   gstin: string | null
+  /** No longer used: an edited amount always takes GST out of it. Kept so callers need not change. */
   courses?: Course[]
   /** Rupees still due after this payment (printed under the amount in words). */
   balanceAfter?: number
@@ -122,12 +123,12 @@ export function InvoicePrint({
       courseCustom: COURSE_OPTIONS.includes(invoiceStudent.course) ? '' : invoiceStudent.course,
       paymentType: payment.paymentType || PAYMENT_TYPES[0],
       grossAmount: String(payment.amount),
-      paymentMode: PAYMENT_MODES.includes(payment.method) ? payment.method : 'UPI',
-      transactionId: '',
+      // The recorded method and reference print as stored (an unknown method used to print as UPI).
+      paymentMode: normalizePaymentMethod(payment.method),
+      transactionId: payment.transactionId ?? '',
     }
   })
 
-  const matchedCourse = courses?.find((c) => c.name === effectiveCourse(form))
   // F-07: a recorded payment carries its own tax treatment and amounts. Use them while the amount
   // is unchanged, so later course or GST-setting edits never alter an issued invoice.
   const usesStoredTax =
@@ -135,7 +136,8 @@ export function InvoicePrint({
     payment.taxableValue !== undefined &&
     payment.grandTotal !== undefined &&
     form.grossAmount === String(payment.amount)
-  const isInclusive = usesStoredTax ? Boolean(payment.gstInclusive) : Boolean(matchedCourse?.gstInclusive)
+  // An edited amount is what the student paid, so GST is taken out of it (as the server does).
+  const isInclusive = usesStoredTax ? Boolean(payment.gstInclusive) : true
 
   const gross = parseFloat(form.grossAmount) || 0
   const grossPaise = rupeesToPaise(gross)

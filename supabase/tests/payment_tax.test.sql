@@ -51,8 +51,8 @@ reset role;
 select results_eq(
   $$ select cgst, sgst, gst_rate, gst_inclusive, taxable_value, grand_total, payment_type, instance_number
        from public.payments where amount = 1000000 $$,
-  $$ values (90000::bigint, 90000::bigint, 18::numeric, false, 1000000::bigint, 1180000::bigint, '1st Part Fees Payment', 1) $$,
-  'F-07/F-08/F-16: exclusive payment stores server tax, total = amount + GST, type and instance');
+  $$ values (76271::bigint, 76271::bigint, 18::numeric, true, 847458::bigint, 1000000::bigint, '1st Part Fees Payment', 1) $$,
+  'F-07/F-08/F-16: server tax, type and instance; a course priced before GST still takes GST out of the amount');
 select results_eq(
   $$ select payment_type, instance_number from public.payments where amount = 500000 $$,
   $$ values ('Registration Fees', 2) $$,
@@ -65,7 +65,7 @@ select is((select paid from public.students where name = 'Tax Incl Student'), 36
   'inclusive payments count their full amount against the fee');
 select throws_ok(
   $$ insert into public.payments (student_id, student_register_id, method, amount, payment_date, cgst, sgst, gst_inclusive)
-     select id, register_id, 'x', 100, current_date, 60, 40, true from public.students where name = 'Tax Excl Student' $$,
+     select id, register_id, 'UPI', 100, current_date, 60, 40, true from public.students where name = 'Tax Excl Student' $$,
   '23514', null, 'inclusive tax cannot reach the amount');
 
 update public.gst_settings set enabled = false where id = 'default';

@@ -89,7 +89,7 @@ export const PAYMENT_TYPES = [
 
 export type PaymentType = (typeof PAYMENT_TYPES)[number] | (string & {})
 
-export type PaymentMethod = 'Cash' | 'UPI' | 'Online Transfer' | 'Cheque' | 'Card' | (string & {})
+export type PaymentMethod = 'UPI' | 'Bank Transfer' | 'Cash' | 'Card' | 'Cheque' | 'Other' | (string & {})
 
 export type Payment = {
   id: string

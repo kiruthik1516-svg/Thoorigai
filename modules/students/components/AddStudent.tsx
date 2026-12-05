@@ -8,6 +8,7 @@ import { DEFAULT_SKILL_TAGS } from '@/modules/skills/types'
 import type { StudentFormValues } from '@/lib/validation'
 import { indiaToday } from '@/lib/dates'
 import { can } from '@/lib/auth/permissions'
+import { PAYMENT_METHODS } from '@/lib/payment-methods'
 
 const DEFAULT_COURSE_OPTIONS = [
   'Professional Course',
@@ -50,7 +51,11 @@ export function AddStudent({
   const setsFees = can(role, 'payments', 'create')
   const courseList = courses && courses.length > 0 ? courses.map((c) => c.name) : DEFAULT_COURSE_OPTIONS
   const initialCourse = courseList[0]
-  const initialFee = courses?.find((c) => c.name === initialCourse)?.fee
+  // A student's fee is what they pay, GST included: a course priced before GST adds it here, so a
+  // later payment of the remaining balance never has GST added on top of it.
+  const allInFee = (match?: Course) =>
+    match ? (match.gstInclusive ? match.fee : calculateGstForRupees(match.fee, gstRate, false).totalAmount) : undefined
+  const initialFee = allInFee(courses?.find((c) => c.name === initialCourse))
 
   // Core fields
   const [name, setName] = useState('')
@@ -59,6 +64,7 @@ export function AddStudent({
   const [batch, setBatch] = useState(indiaToday())
   const [total, setTotal] = useState(initialFee ? String(initialFee) : '')
   const [paid, setPaid] = useState('')
+  const [paymentMethod, setPaymentMethod] = useState<(typeof PAYMENT_METHODS)[number]>('UPI')
   const [error, setError] = useState('')
 
   // Student demographic and enrollment fields matching reference design
@@ -90,8 +96,9 @@ export function AddStudent({
   const handleCourseChange = (selectedCourseName: string) => {
     setCourse(selectedCourseName)
     const match = courses?.find((c) => c.name === selectedCourseName)
-    if (match) {
-      setTotal(String(match.fee))
+    const fee = allInFee(match)
+    if (fee) {
+      setTotal(String(fee))
     }
   }
 
@@ -137,6 +144,7 @@ export function AddStudent({
       course,
       batch,
       total: totalNum,
+      ...(paidNum > 0 ? { paymentMethod } : {}),
       paid: paidNum,
       gender,
       dob: dob || undefined,
@@ -157,7 +165,8 @@ export function AddStudent({
   const isGstInclusive = Boolean(selectedCourseObj?.gstInclusive)
 
   const enteredTotal = Number(total) || 0
-  const feeBreakdown = calculateGstForRupees(enteredTotal, gstRate, isGstInclusive)
+  // The entered fee already includes GST, so the summary takes GST out of it.
+  const feeBreakdown = calculateGstForRupees(enteredTotal, gstRate, true)
   const baseFeeNum = feeBreakdown.taxableAmount
   const gstAmount = feeBreakdown.gstAmount
   const grandTotal = feeBreakdown.totalAmount
@@ -567,7 +576,9 @@ export function AddStudent({
                     className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
                   />
                   <span className="text-[11px] text-gray-400 mt-0.5 block">
-                    {isGstInclusive ? 'All-inclusive course tuition fee' : 'Base fee (exclusive of GST)'}
+                    {isGstInclusive || !selectedCourseObj
+                      ? 'Total fee, GST included'
+                      : `Course fee ${money(selectedCourseObj.fee)} + ${gstRate}% GST`}
                   </span>
                 </div>
 
@@ -585,6 +596,23 @@ export function AddStudent({
                     className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
                   />
                   <span className="text-[11px] text-gray-400 mt-0.5 block">Generates invoice immediately</span>
+                  {Number(paid) > 0 && (
+                    <label className="block mt-2 text-xs font-semibold text-gray-700">
+                      Paid by
+                      <select
+                        id="student-payment-method"
+                        value={paymentMethod}
+                        onChange={(e) => setPaymentMethod(e.target.value as (typeof PAYMENT_METHODS)[number])}
+                        className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      >
+                        {PAYMENT_METHODS.map((m) => (
+                          <option key={m} value={m}>
+                            {m}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
                 </div>
               </div>
 
@@ -594,12 +622,8 @@ export function AddStudent({
                   <div className="font-semibold text-gray-900 flex items-center justify-between">
                     <span className="flex items-center gap-1.5">
                       Fee Summary
-                      <span
-                        className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${
-                          isGstInclusive ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
-                        }`}
-                      >
-                        {isGstInclusive ? 'GST Inclusive' : 'GST Exclusive'}
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-100 text-emerald-800">
+                        GST included
                       </span>
                     </span>
                     <span className="text-slate-500 font-normal">
@@ -612,10 +636,8 @@ export function AddStudent({
                   </div>
                   {gstRate > 0 && (
                     <div className="flex justify-between text-gray-600">
-                      <span>{isGstInclusive ? `Included GST (${gstRate}%):` : `Applicable GST (${gstRate}%):`}</span>
-                      <span className="font-medium text-gray-900">
-                        {isGstInclusive ? money(gstAmount) : `+${money(gstAmount)}`}
-                      </span>
+                      <span>{`Included GST (${gstRate}%):`}</span>
+                      <span className="font-medium text-gray-900">{money(gstAmount)}</span>
                     </div>
                   )}
                   <div className="flex justify-between pt-1.5 border-t border-slate-200 text-sm font-bold text-gray-900">

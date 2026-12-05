@@ -2,6 +2,7 @@ import type { ChartConfig } from '@/components/ui/chart'
 import type { Course, CourseCategory, Payment, Student } from '@/lib/types'
 import { paiseToRupees, rupeesToPaise } from '@/lib/money'
 import { isoDateInIndia } from '@/lib/dates'
+import { ALL_PAYMENT_METHODS, PAYMENT_METHODS, normalizePaymentMethod } from '@/lib/payment-methods'
 
 const MONTHS: Record<string, number> = {
   jan: 0,
@@ -51,6 +52,12 @@ function countBy<T>(items: T[], key: (item: T) => string, weight: (item: T) => n
   }, {})
 }
 
+/** YYYY-MM-DD of a parsed date in the browser's calendar (parseDate builds local dates). */
+function localIsoDate(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
 const percent = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0)
 
 export type ReportMetricsInput = {
@@ -72,19 +79,20 @@ export function computeReportMetrics({
   startDate,
   endDate,
 }: ReportMetricsInput) {
-  const start = new Date(`${startDate}T00:00:00`)
-  const end = new Date(`${endDate}T23:59:59.999`)
-  const paymentDate = (p: Payment) => parseDate(p.paymentDate || p.date)
+  // Payment dates are calendar days (India); compare them as YYYY-MM-DD so the browser's own
+  // time zone can never move a payment into the next or previous day.
+  const paymentDay = (p: Payment) =>
+    p.paymentDate && /^\d{4}-\d{2}-\d{2}$/.test(p.paymentDate) ? p.paymentDate : localIsoDate(parseDate(p.date))
 
   // Revenue and method totals use the selected period; balances are as of the end date.
   const periodPayments = payments.filter((p) => {
-    const date = paymentDate(p)
-    return !p.cancelledAt && date >= start && date <= end
+    const day = paymentDay(p)
+    return !p.cancelledAt && day >= startDate && day <= endDate
   })
   // The cohort is everyone enrolled on or before the end date; balances are as of that date.
   const students = allStudents.filter((s) => !s.createdAt || isoDateInIndia(new Date(s.createdAt)) <= endDate)
   const paidPerStudent = payments
-    .filter((p) => !p.cancelledAt && paymentDate(p) <= end)
+    .filter((p) => !p.cancelledAt && paymentDay(p) <= endDate)
     .reduce<Record<number, number>>((map, p) => {
       map[p.studentId] = (map[p.studentId] || 0) + p.amount
       return map
@@ -123,19 +131,26 @@ export function computeReportMetrics({
   const totalPaid = students.reduce((sum, s) => sum + paidAsOfEnd(s), 0)
   const outstanding = students.reduce((sum, s) => sum + Math.max(0, s.total - paidAsOfEnd(s)), 0)
 
+  // Every method is listed (₹0 when unused in the period) so the chart always shows all the ways
+  // a fee can be paid; legacy spellings such as "Online Transfer" fold into their method.
   const methodTotals = countBy(
     periodPayments,
-    (p) => p.method,
+    (p) => normalizePaymentMethod(p.method),
     (p) => p.amount,
   )
-  const methodCounts = countBy(periodPayments, (p) => p.method)
-  const paymentChartData = Object.entries(methodTotals)
-    .sort((a, b) => b[1] - a[1])
-    .map(([method, amount], index) => ({
-      key: method.toLowerCase().replace(/[^a-z0-9]/g, '_'),
-      method,
-      amount,
-      count: methodCounts[method] || 1,
+  const methodCounts = countBy(periodPayments, (p) => normalizePaymentMethod(p.method))
+  const listedMethods: string[] = [...PAYMENT_METHODS]
+  if (methodTotals.Other) listedMethods.push('Other')
+  const paymentChartData = listedMethods
+    .map((method) => ({ method, amount: methodTotals[method] ?? 0, count: methodCounts[method] ?? 0 }))
+    .sort(
+      (a, b) =>
+        b.amount - a.amount ||
+        ALL_PAYMENT_METHODS.indexOf(a.method as never) - ALL_PAYMENT_METHODS.indexOf(b.method as never),
+    )
+    .map((item, index) => ({
+      key: item.method.toLowerCase().replace(/[^a-z0-9]/g, '_'),
+      ...item,
       fill: PAYMENT_METHOD_FILLS[index % PAYMENT_METHOD_FILLS.length],
     }))
   const paymentChartConfig: ChartConfig = { amount: { label: 'Revenue (₹)' } }

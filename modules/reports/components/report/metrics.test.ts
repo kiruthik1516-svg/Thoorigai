@@ -86,16 +86,60 @@ describe('computeReportMetrics', () => {
         collectionRate: 70,
       }),
     ])
-    // Equal totals keep first-seen order (the January cash payment).
+    // Every method is listed; equal totals keep the form's order (UPI first), unused ones show ₹0.
     expect(metrics.paymentChartData.map((d) => [d.method, d.amount, d.count])).toEqual([
-      ['Cash', 400, 1],
       ['UPI', 400, 1],
+      ['Cash', 400, 1],
+      ['Bank Transfer', 0, 0],
+      ['Card', 0, 0],
+      ['Cheque', 0, 0],
     ])
     expect(metrics.acquisitionChannels[0]).toEqual({ channel: 'Direct Walk-in', students: 2, sharePct: 67 })
     // The third student has no gender recorded: shown as "not recorded", not as "Other".
     expect(metrics.gender).toMatchObject({ femalePct: 33, malePct: 33, otherPct: 0, unspecifiedPct: 33 })
     expect(metrics.courseCounts).toEqual({ 'Full Stack': 2, Design: 1 })
     expect([metrics.fullyPaid, metrics.pending]).toEqual([1, 2])
+  })
+
+  it('folds legacy method names into their method and lists Other only when used', () => {
+    const mixed = computeReportMetrics({
+      students,
+      payments: [
+        payment(1, 100, '2026-01-02', { method: 'Online Transfer' }),
+        payment(1, 50, '2026-01-03', { method: 'Bank Transfer' }),
+        payment(2, 30, '2026-01-04', { method: 'Initial Payment' }),
+        payment(2, 20, '2026-01-05', { method: 'cash ' }),
+      ],
+      categories,
+      courses,
+      startDate: '2026-01-01',
+      endDate: '2026-01-31',
+    })
+    expect(mixed.paymentChartData.map((d) => [d.method, d.amount, d.count])).toEqual([
+      ['Bank Transfer', 150, 2],
+      ['Other', 30, 1],
+      ['Cash', 20, 1],
+      ['UPI', 0, 0],
+      ['Card', 0, 0],
+      ['Cheque', 0, 0],
+    ])
+    expect(mixed.revenue).toBe(200)
+  })
+
+  it('compares payment dates as calendar days, including the first and last day', () => {
+    const edges = computeReportMetrics({
+      students,
+      payments: [
+        payment(1, 10, '01 Jan 2026', { paymentDate: '2026-01-01' }),
+        payment(1, 20, '31 Jan 2026', { paymentDate: '2026-01-31' }),
+        payment(1, 40, '01 Feb 2026', { paymentDate: '2026-02-01' }),
+      ],
+      categories,
+      courses,
+      startDate: '2026-01-01',
+      endDate: '2026-01-31',
+    })
+    expect(edges.revenue).toBe(30)
   })
 
   it('orders the cash-flow timeline by date', () => {
