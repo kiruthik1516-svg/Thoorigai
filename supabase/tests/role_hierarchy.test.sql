@@ -100,7 +100,7 @@ select lives_ok($$ update public.profiles set full_name = 'RH Staff Renamed' whe
 select results_eq($$ select role from public.invite_codes where code like '%-RHAA-0001' order by role $$,
   $$ values ('staff'::text) $$, 'moderators see staff invite codes only');
 select lives_ok($$ insert into public.invite_codes (code, role, created_by, expires_at)
-  values ('STAFF-RHMM-0001', 'staff', '00000000-0000-4000-8000-0000000001b1', now() + interval '1 day') $$,
+  values ('STAFF-RHMM-2345', 'staff', '00000000-0000-4000-8000-0000000001b1', now() + interval '1 day') $$,
   'moderators create staff invite codes');
 select throws_ok($$ insert into public.invite_codes (code, role, created_by, expires_at)
   values ('ADMIN-RHMM-0001', 'admin', '00000000-0000-4000-8000-0000000001b1', now() + interval '1 day') $$,
