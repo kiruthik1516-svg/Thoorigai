@@ -6,8 +6,10 @@ import '@testing-library/jest-dom/vitest'
 import { MyDayEditor } from '@/modules/daily-updates/components/MyDayEditor'
 import { UpdateCard } from '@/modules/daily-updates/components/UpdateCard'
 import { TeamDayView } from '@/modules/daily-updates/components/TeamDayView'
+import { TeamWeekView } from '@/modules/daily-updates/components/TeamWeekView'
+import { DailyUpdatePrompt } from '@/modules/daily-updates/components/DailyUpdatePrompt'
 import { parseActivity } from '@/modules/daily-updates/draft'
-import type { DailyUpdate, TeamMemberDay } from '@/modules/daily-updates/types'
+import type { DailyUpdate, TeamMemberDay, TeamMemberWeek } from '@/modules/daily-updates/types'
 
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh }) }))
@@ -190,5 +192,84 @@ describe('TeamDayView', () => {
     )
     expect(screen.queryByRole('button', { name: /Mark as seen/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Next day' })).not.toBeInTheDocument()
+  })
+})
+
+describe('TeamWeekView', () => {
+  const days = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12']
+  const members: TeamMemberWeek[] = [
+    {
+      userId: 'user-1',
+      name: 'Asha',
+      role: 'staff',
+      updates: {
+        '2026-12-07': update({ workDate: '2026-12-07' }),
+        '2026-12-08': update({ workDate: '2026-12-08', blockers: 'Projector broken' }),
+      },
+    },
+    {
+      userId: 'user-2',
+      name: 'Ravi',
+      role: 'moderator',
+      updates: { '2026-12-07': update({ userId: 'user-2', status: 'leave', done: '' }) },
+    },
+  ]
+
+  it('shows each person’s week, Monday to Saturday, and links each day', () => {
+    render(<TeamWeekView days={days} today="2026-12-09" members={members} />)
+    expect(screen.getByRole('heading', { name: 'Week of Mon, 7 Dec, 2026' })).toBeInTheDocument()
+    expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual([
+      'Person',
+      'Mon 72 of 2',
+      'Tue 81 of 2',
+      'Wed 90 of 2',
+      'Thu 10—',
+      'Fri 11—',
+      'Sat 12—',
+    ])
+    expect(screen.getByRole('link', { name: 'Asha, Mon 7: Posted' })).toHaveAttribute(
+      'href',
+      '/daily-updates?view=team&date=2026-12-07',
+    )
+    expect(screen.getByRole('link', { name: 'Asha, Tue 8: Posted, with a blocker' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ravi, Mon 7: On leave' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ravi, Tue 8: Not posted' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Asha, Wed 9: Not posted yet' })).toBeInTheDocument()
+    // Days still to come are not links.
+    expect(screen.queryByRole('link', { name: /^Asha, Thu 10/ })).not.toBeInTheDocument()
+    expect(screen.getByText('Asha, Thu 10: Still to come')).toBeInTheDocument()
+  })
+
+  it('moves between weeks, but not into the future', () => {
+    render(<TeamWeekView days={days} today="2026-12-09" members={members} />)
+    expect(screen.getByRole('link', { name: 'Previous week' })).toHaveAttribute(
+      'href',
+      '/daily-updates?view=team&mode=week&date=2026-11-30',
+    )
+    expect(screen.queryByRole('link', { name: 'Next week' })).not.toBeInTheDocument()
+    cleanup()
+    render(<TeamWeekView days={days} today="2026-12-16" members={members} />)
+    expect(screen.getByRole('link', { name: 'Next week' })).toHaveAttribute(
+      'href',
+      '/daily-updates?view=team&mode=week&date=2026-12-14',
+    )
+    expect(screen.getByRole('link', { name: 'This week' })).toBeInTheDocument()
+  })
+})
+
+describe('DailyUpdatePrompt', () => {
+  it('asks for a missing update from yesterday, while it can still be posted', () => {
+    render(<DailyUpdatePrompt prompt={{ kind: 'yesterday', date: '2026-12-05' }} />)
+    expect(
+      screen.getByRole('heading', { name: 'You have not posted your daily update for Sat, 5 Dec, 2026' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Post it now/ })).toHaveAttribute('href', '/daily-updates')
+  })
+
+  it('asks for today’s update, or shows nothing', () => {
+    const { container } = render(<DailyUpdatePrompt prompt={null} />)
+    expect(container).toBeEmptyDOMElement()
+    render(<DailyUpdatePrompt prompt={{ kind: 'today', date: '2026-12-07' }} />)
+    expect(screen.getByRole('link', { name: /Post today’s update/ })).toBeInTheDocument()
   })
 })

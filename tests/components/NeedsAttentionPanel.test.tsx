@@ -45,4 +45,25 @@ describe('NeedsAttentionPanel', () => {
     expect(screen.getByText('Last marked on Sat, 28 Nov, 2026 (6 days ago).')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Mark attendance/ })).toHaveAttribute('href', '/attendance')
   })
+
+  it('names who has not posted a daily update and links to that day for the team', () => {
+    render(
+      <NeedsAttentionPanel
+        items={[{ kind: 'updates', date: '2026-12-05', missing: ['A', 'B', 'C', 'D', 'E', 'F', 'G'], unseen: 1 }]}
+      />,
+    )
+    expect(screen.getByText('7 people have not posted a daily update for Sat, 5 Dec, 2026')).toBeInTheDocument()
+    expect(screen.getByText('1 posted update is waiting for you to read.')).toBeInTheDocument()
+    expect(screen.getByText('A, B, C, D, E and 2 more')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Open the team/ })).toHaveAttribute(
+      'href',
+      '/daily-updates?view=team&date=2026-12-05',
+    )
+  })
+
+  it('counts unread updates when everyone has posted', () => {
+    render(<NeedsAttentionPanel items={[{ kind: 'updates', date: '2026-12-05', missing: [], unseen: 3 }]} />)
+    expect(screen.getByText('3 daily updates are waiting for you to read')).toBeInTheDocument()
+    expect(screen.getByText('Posted for Sat, 5 Dec, 2026.')).toBeInTheDocument()
+  })
 })

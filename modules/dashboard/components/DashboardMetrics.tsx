@@ -35,6 +35,8 @@ import { ModernTable } from '@/components/ui/ModernTable'
 import { TodayAttendanceSummary } from './TodayAttendanceSummary'
 import { AttendanceWatchlistCard } from './AttendanceWatchlistCard'
 import { NeedsAttentionPanel } from './NeedsAttentionPanel'
+import { DailyUpdatePrompt } from '@/modules/daily-updates/components/DailyUpdatePrompt'
+import type { UpdatePrompt } from '@/modules/daily-updates/days'
 import type { AttentionItem } from '@/modules/dashboard/attention'
 
 export function DashboardMetrics({
@@ -47,6 +49,7 @@ export function DashboardMetrics({
   academicData = null,
   attentionItems = [],
   canCreateStudent = false,
+  updatePrompt = null,
 }: {
   summary: DashboardSummary
   students?: Student[]
@@ -58,6 +61,8 @@ export function DashboardMetrics({
   /** The "Needs attention" panel (modules/dashboard/attention.ts). */
   attentionItems?: AttentionItem[]
   canCreateStudent?: boolean
+  /** A missing daily update to remind the signed-in person about. */
+  updatePrompt?: UpdatePrompt | null
 }) {
   const router = useRouter()
   const [greetingData, setGreetingData] = useState(() => getTimeBasedGreeting())
@@ -331,6 +336,8 @@ export function DashboardMetrics({
           </Link>
         </div>
       )}
+
+      <DailyUpdatePrompt prompt={updatePrompt} />
 
       <NeedsAttentionPanel items={attentionItems} />
 

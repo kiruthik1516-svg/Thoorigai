@@ -29,6 +29,7 @@ test.describe('authenticated admin pages', () => {
     ['/certificates', 'certificates'],
     ['/reports', 'reports'],
     ['/daily-updates?view=team', 'daily updates team'],
+    ['/daily-updates?view=team&mode=week', 'daily updates week'],
     ['/settings/brand', 'brand settings'],
     ['/settings/gst', 'GST settings'],
   ] as const) {

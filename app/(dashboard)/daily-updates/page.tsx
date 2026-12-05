@@ -1,7 +1,8 @@
 import { requirePermission } from '@/lib/auth/current-profile'
 import { can } from '@/lib/auth/permissions'
 import { addDaysIso, indiaToday, isIsoDate } from '@/lib/dates'
-import { getMyActivity, getTeamDay, listMyDailyUpdates } from '@/modules/daily-updates/service'
+import { getMyActivity, getTeamDay, getTeamWeek, listMyDailyUpdates } from '@/modules/daily-updates/service'
+import { workingWeek } from '@/modules/daily-updates/days'
 import { DailyUpdatesView } from '@/modules/daily-updates/components/DailyUpdatesView'
 
 export const dynamic = 'force-dynamic'
@@ -19,12 +20,15 @@ export default async function DailyUpdatesPage({
   const view = isManager && params.view === 'team' ? 'team' : 'mine'
   const requested = typeof params.date === 'string' ? params.date : ''
   const teamDate = isIsoDate(requested) && requested <= today ? requested : today
+  const teamMode = params.mode === 'week' ? 'week' : 'day'
+  const weekDays = workingWeek(teamDate)
 
-  const [mine, activityToday, activityYesterday, team] = await Promise.all([
+  const [mine, activityToday, activityYesterday, team, teamWeek] = await Promise.all([
     listMyDailyUpdates(),
     getMyActivity(today),
     getMyActivity(yesterday),
-    view === 'team' ? getTeamDay(teamDate) : Promise.resolve(null),
+    view === 'team' && teamMode === 'day' ? getTeamDay(teamDate) : Promise.resolve(null),
+    view === 'team' && teamMode === 'week' ? getTeamWeek(weekDays) : Promise.resolve(null),
   ])
 
   return (
@@ -38,7 +42,10 @@ export default async function DailyUpdatesPage({
       activityToday={activityToday}
       activityYesterday={activityYesterday}
       teamDate={teamDate}
+      teamMode={teamMode}
       team={team}
+      weekDays={weekDays}
+      teamWeek={teamWeek}
     />
   )
 }

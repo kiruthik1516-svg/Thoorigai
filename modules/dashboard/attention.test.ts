@@ -124,4 +124,13 @@ describe('buildAttentionItems', () => {
       }),
     ).toMatchObject([{ kind: 'certificates', count: 1, students: [{ registerId: 1002 }] }])
   })
+
+  it('reports who has not posted a daily update and how many are waiting to be read', () => {
+    const base = { students: [], certifiedRegisterIds: none, markedToday: 0, lastMarkedDate: null, today: '2026-12-07' }
+    expect(
+      buildAttentionItems({ ...base, dailyUpdates: { date: '2026-12-05', missing: ['Asha'], unseen: 2 } }),
+    ).toEqual([{ kind: 'updates', date: '2026-12-05', missing: ['Asha'], unseen: 2 }])
+    expect(buildAttentionItems({ ...base, dailyUpdates: { date: '2026-12-05', missing: [], unseen: 0 } })).toEqual([])
+    expect(buildAttentionItems({ ...base, dailyUpdates: null })).toEqual([])
+  })
 })

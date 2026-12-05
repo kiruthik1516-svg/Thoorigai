@@ -1328,6 +1328,10 @@ export type Database = {
         }
         Returns: Json
       }
+      send_daily_update_reminders: {
+        Args: { p_work_date?: string }
+        Returns: number
+      }
       sync_student_paid_from_ledger: {
         Args: { p_student_id: string }
         Returns: undefined
