@@ -27,7 +27,7 @@ const STATUS_CLASS: Record<string, string> = {
 function Stat({ label, value, hint, alert }: { label: string; value: string; hint: string; alert?: boolean }) {
   return (
     <div className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-3">
-      <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--mute)]">{label}</div>
+      <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--mute)]">{label}</div>
       <div className={`text-xl font-extrabold ${alert ? 'text-[#b53c37]' : 'text-[var(--text)]'}`}>{value}</div>
       <div className="text-[11px] text-[var(--mute)]">{hint}</div>
     </div>

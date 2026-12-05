@@ -41,13 +41,13 @@ export function AcademicsPanel({ student, assessments }: { student: Student; ass
             <strong className="text-2xl font-bold text-indigo-600 mt-0.5 block">
               {totalEvaluations > 0 ? `${avgScore}%` : '—'}
             </strong>
-            <span className="text-[10px] text-slate-600 font-medium">Cohort score</span>
+            <span className="text-[11px] text-slate-600 font-medium">Cohort score</span>
           </div>
 
           <div className="p-3 rounded-lg bg-indigo-50/50 border border-indigo-100">
             <span className="text-[11px] font-semibold text-indigo-700 uppercase tracking-wider block">Completed</span>
             <strong className="text-2xl font-bold text-indigo-700 mt-0.5 block">{totalEvaluations}</strong>
-            <span className="text-[10px] text-indigo-600 font-medium">Tests graded</span>
+            <span className="text-[11px] text-indigo-600 font-medium">Tests graded</span>
           </div>
 
           <div className="p-3 rounded-lg bg-emerald-50/50 border border-emerald-100">
@@ -55,7 +55,7 @@ export function AcademicsPanel({ student, assessments }: { student: Student; ass
             <strong className="text-2xl font-bold text-emerald-700 mt-0.5 block">
               {totalEvaluations > 0 ? `${Math.round((passedEvaluations / totalEvaluations) * 100)}%` : '—'}
             </strong>
-            <span className="text-[10px] text-emerald-600 font-medium">{passedEvaluations} passed</span>
+            <span className="text-[11px] text-emerald-600 font-medium">{passedEvaluations} passed</span>
           </div>
         </div>
 
@@ -84,7 +84,7 @@ export function AcademicsPanel({ student, assessments }: { student: Student; ass
                         {ass.score} / {ass.maxScore}
                       </span>
                       <span
-                        className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+                        className={`text-[11px] font-semibold px-1.5 py-0.5 rounded ${
                           pct >= 70
                             ? 'bg-emerald-100 text-emerald-800'
                             : passed

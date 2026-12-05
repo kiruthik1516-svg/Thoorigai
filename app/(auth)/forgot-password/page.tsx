@@ -106,7 +106,10 @@ export default function ForgotPasswordPage() {
         )}
 
         <div className="mt-8 pt-6 border-t border-slate-200/80 text-center">
-          <Link href="/login" className="text-xs font-bold text-emerald-800 hover:text-emerald-950 hover:underline">
+          <Link
+            href="/login"
+            className="inline-flex min-h-11 items-center text-xs font-bold text-emerald-800 hover:text-emerald-950 hover:underline"
+          >
             Back to sign in
           </Link>
         </div>

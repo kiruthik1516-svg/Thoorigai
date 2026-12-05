@@ -73,10 +73,16 @@ export type UpdatePrompt = { kind: 'yesterday' | 'today'; date: string }
  * Yesterday's update can still be posted today, so a missing one is the first thing to mention.
  * Today's is mentioned from 5 pm, an hour before the reminder.
  */
-export function updatePrompt(postedDates: ReadonlySet<string>, now: Date = new Date()): UpdatePrompt | null {
+export function updatePrompt(
+  postedDates: ReadonlySet<string>,
+  now: Date = new Date(),
+  /** The India date the account was created; no prompt about a day before it. */
+  joinedOn: string | null = null,
+): UpdatePrompt | null {
   const today = indiaToday(now)
   const yesterday = addDaysIso(today, -1)
-  if (isWorkingDay(yesterday) && !postedDates.has(yesterday)) return { kind: 'yesterday', date: yesterday }
+  const wasHere = !joinedOn || yesterday >= joinedOn
+  if (wasHere && isWorkingDay(yesterday) && !postedDates.has(yesterday)) return { kind: 'yesterday', date: yesterday }
   if (isWorkingDay(today) && indiaHour(now) >= REMINDER_HOUR - 1 && !postedDates.has(today)) {
     return { kind: 'today', date: today }
   }

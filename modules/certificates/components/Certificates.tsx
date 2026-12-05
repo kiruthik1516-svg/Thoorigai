@@ -137,7 +137,7 @@ export function Certificates({
           )}
         </div>
 
-        <div className="data-wrap">
+        <div className="data-wrap stack-table" role="region" aria-label="Certificates table" tabIndex={0}>
           {tab === 'eligibility' ? (
             <table>
               <thead>

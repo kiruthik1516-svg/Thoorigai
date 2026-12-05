@@ -335,7 +335,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
             {/* Financial Ledger Widget */}
             <div className="flex items-center gap-5 bg-white p-3.5 rounded-xl border border-slate-200/90 shadow-2xs shrink-0">
               <div className="text-right">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
                   Outstanding Dues
                 </span>
                 <span
@@ -345,7 +345,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                 >
                   {balance === 0 ? '₹0 · Fully Cleared' : money(balance)}
                 </span>
-                <span className="text-[10px] text-slate-500 font-medium">
+                <span className="text-[11px] text-slate-500 font-medium">
                   {money(selectedStudent.paid)} of {money(selectedStudent.total)} collected
                 </span>
               </div>
@@ -353,7 +353,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
               <div className="h-9 w-px bg-slate-200" />
 
               <div className="w-24">
-                <div className="flex justify-between text-[10px] text-slate-500 font-bold mb-1">
+                <div className="flex justify-between text-[11px] text-slate-500 font-bold mb-1">
                   <span>Progress</span>
                   <span>{percentageOfRupees(selectedStudent.paid, selectedStudent.total)}%</span>
                 </div>
@@ -450,14 +450,14 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                               <strong className="text-xs font-bold text-slate-900 group-hover:text-indigo-950 truncate block">
                                 {s.name}
                               </strong>
-                              <span className="font-mono text-[10px] text-slate-500 font-semibold block">
+                              <span className="font-mono text-[11px] text-slate-500 font-semibold block">
                                 TAI-{s.registerId}
                               </span>
                             </div>
                           </div>
 
                           <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 border ${
+                            className={`text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 border ${
                               sBalance > 0
                                 ? 'bg-amber-50 text-amber-900 border-amber-200'
                                 : 'bg-emerald-50 text-emerald-800 border-emerald-200'
@@ -469,7 +469,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
 
                         <div className="text-[11px] text-slate-500 space-y-0.5">
                           <p className="truncate font-medium text-slate-700">{s.course}</p>
-                          <div className="flex items-center justify-between text-[10px]">
+                          <div className="flex items-center justify-between text-[11px]">
                             <span>Batch: {s.batch}</span>
                             <span className="font-semibold text-slate-700">
                               Collected {money(s.paid)} / {money(s.total)}
@@ -650,7 +650,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                           >
                             {item.label}
                           </strong>
-                          <span className="text-[10px] text-slate-500 block mt-0.5">{item.desc}</span>
+                          <span className="text-[11px] text-slate-500 block mt-0.5">{item.desc}</span>
                         </div>
                       </button>
                     )
@@ -746,7 +746,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                   <span>GST Rate</span>
                   <span className="font-semibold text-slate-900">
                     {gstRate > 0 ? `${gstRate}%` : 'Exempt'}
-                    {gstRate > 0 && <span className="text-[10px] text-emerald-600 font-medium ml-1">(Included)</span>}
+                    {gstRate > 0 && <span className="text-[11px] text-emerald-600 font-medium ml-1">(Included)</span>}
                   </span>
                 </div>
 
@@ -774,14 +774,14 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
 
                 <div className="flex justify-between items-center bg-slate-50 p-3 rounded-xl border border-slate-200/80">
                   <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
                       Total Invoice
                     </span>
                     <strong className="text-xl font-extrabold text-emerald-700 block">
                       {money(gstBreakdown.totalAmount)}
                     </strong>
                   </div>
-                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                  <span className="text-[11px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
                     {method}
                   </span>
                 </div>
@@ -802,7 +802,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                   type="button"
                   onClick={handleValidateAndReview}
                   disabled={isSubmitting || numAmount <= 0}
-                  className="w-full py-2.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full py-2.5 text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white shadow-xs flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <CircleDollarSign size={16} />
                   <span>Review & Record Payment</span>
@@ -916,7 +916,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                   size="sm"
                   disabled={isSubmitting}
                   onClick={handleCommitPayment}
-                  className="text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs flex items-center gap-1.5 cursor-pointer"
+                  className="text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white shadow-xs flex items-center gap-1.5 cursor-pointer"
                 >
                   {isSubmitting ? (
                     <>

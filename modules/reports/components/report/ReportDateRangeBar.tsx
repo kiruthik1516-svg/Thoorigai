@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { Calendar, Download } from 'lucide-react'
 import { REPORT_RANGE_PRESETS, matchingPreset, presetRange, type ReportDateRange } from './dateRange'
 
@@ -23,7 +22,7 @@ export function ReportDateRangeBar({
   idPrefix: string
   range: ReportDateRange
   onChange: (range: ReportDateRange) => void
-  /** Server export link (rendered as a link). */
+  /** Server export URL (rendered as a download link). */
   downloadHref?: string
   /** Client-side export (rendered as a button). */
   onDownload?: () => void
@@ -77,10 +76,11 @@ export function ReportDateRangeBar({
       </div>
 
       {downloadHref ? (
-        <Link href={downloadHref} className={downloadClass}>
+        // A plain download link: next/link would prefetch the API route as if it were a page (a 400 on every view).
+        <a href={downloadHref} download className={downloadClass}>
           <Download size={13} aria-hidden />
           Download CSV
-        </Link>
+        </a>
       ) : onDownload ? (
         <button type="button" onClick={onDownload} className={downloadClass}>
           <Download size={13} aria-hidden />

@@ -668,7 +668,7 @@ export function SkillTagsManager({
                 </div>
 
                 <div className="mt-3.5 pt-2.5 border-t border-[var(--border-subtle)] flex items-center justify-between text-[11px] text-[var(--mute)]">
-                  <span className="font-mono text-[10px]">#Index: {index + 1}</span>
+                  <span className="font-mono text-[11px]">#Index: {index + 1}</span>
                   <span>{formatIndiaDate(skill.createdAt, { fallback: 'Standard Tag' })}</span>
                 </div>
               </Card>
@@ -680,7 +680,7 @@ export function SkillTagsManager({
       {/* VIEW: TABLE MODE */}
       {viewMode === 'table' && (
         <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] overflow-hidden shadow-xs">
-          <div className="overflow-x-auto">
+          <div role="region" aria-label="Skill tags table" tabIndex={0} className="stack-table overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-[var(--panel)] border-b border-[var(--border)] text-[var(--mute)] font-semibold uppercase tracking-wider text-[11px]">
                 <tr>

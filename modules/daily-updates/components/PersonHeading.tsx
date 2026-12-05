@@ -16,7 +16,7 @@ export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md'
     <span
       aria-hidden="true"
       className={`inline-grid shrink-0 place-items-center rounded-full border border-[var(--g5)] bg-[var(--g4)] font-bold text-[var(--g1)] ${
-        size === 'sm' ? 'size-7 text-[10px]' : 'size-9 text-xs'
+        size === 'sm' ? 'size-7 text-[11px]' : 'size-9 text-xs'
       }`}
     >
       {initials(name)}
@@ -26,7 +26,7 @@ export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md'
 
 export function RoleBadge({ role }: { role: Role }) {
   return (
-    <span className="rounded-full bg-[var(--panel)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--mute)]">
+    <span className="rounded-full bg-[var(--panel)] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--mute)]">
       {roleLabels[role]}
     </span>
   )

@@ -268,7 +268,9 @@ export function Topbar({ onMenu, role }: { onMenu: () => void; role: Role }) {
       return [...base, { label: 'Settings', bold: true }]
     }
 
-    const title = parts[0].charAt(0).toUpperCase() + parts[0].slice(1)
+    // URL slugs read as words: "daily-updates" → "Daily updates".
+    const words = parts[0].replace(/-/g, ' ')
+    const title = words.charAt(0).toUpperCase() + words.slice(1)
     return [...base, { label: title, bold: true }]
   }, [pathname, students])
 
@@ -292,6 +294,11 @@ export function Topbar({ onMenu, role }: { onMenu: () => void; role: Role }) {
       <button type="button" onClick={onMenu} aria-label="Toggle navigation" className="top-menu-btn">
         <Menu size={18} />
       </button>
+
+      {/* Phones hide the breadcrumb; this names the page instead (the page's own h1 is what screen readers use). */}
+      <p className="topbar-page-title" aria-hidden="true">
+        {segments.at(-1)?.label}
+      </p>
 
       <nav className="breadcrumb-nav hidden md:flex" aria-label="Breadcrumb">
         <ol className="breadcrumb">

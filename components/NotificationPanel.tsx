@@ -160,7 +160,7 @@ export function NotificationPanel({ role }: { role: Role }) {
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className={`relative inline-flex items-center justify-center w-8 h-8 rounded-full border transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 ${
+        className={`notification-trigger relative inline-flex items-center justify-center w-8 h-8 rounded-full border transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 ${
           isOpen
             ? 'bg-indigo-50 text-indigo-700 border-indigo-300 shadow-xs'
             : 'bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border-slate-200/80 shadow-2xs'
@@ -172,7 +172,7 @@ export function NotificationPanel({ role }: { role: Role }) {
       >
         <Bell size={16} className={hasUrgentUnread ? 'text-amber-600' : 'text-slate-600'} />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-rose-600 text-white text-[9px] font-bold shadow-xs">
+          <span className="absolute -top-1 -right-1 flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-rose-600 text-white text-[11px] font-bold shadow-xs">
             {unreadCount > 9 ? '9+' : unreadCount}
             {hasUrgentUnread && (
               <span className="absolute inset-0 rounded-full bg-rose-500 animate-ping opacity-75 pointer-events-none" />
@@ -193,11 +193,11 @@ export function NotificationPanel({ role }: { role: Role }) {
             <div className="flex items-center gap-2">
               <h3 className="text-sm font-bold text-slate-900">Notifications</h3>
               {unreadCount > 0 ? (
-                <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold">
+                <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[11px] font-bold">
                   {unreadCount} new
                 </span>
               ) : (
-                <span className="px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 text-[10px] font-medium">
+                <span className="px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 text-[11px] font-medium">
                   Caught up
                 </span>
               )}
@@ -293,7 +293,7 @@ export function NotificationPanel({ role }: { role: Role }) {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-bold text-slate-900 truncate">{n.title}</span>
-                        <span className="text-[10px] text-slate-600 shrink-0 font-medium">{n.timestamp}</span>
+                        <span className="text-[11px] text-slate-600 shrink-0 font-medium">{n.timestamp}</span>
                       </div>
                       <p className="text-xs text-slate-600 mt-0.5 line-clamp-2 leading-relaxed">{n.message}</p>
                       <div className="flex items-center gap-1 text-[11px] text-indigo-600 font-semibold mt-1">

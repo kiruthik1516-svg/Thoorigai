@@ -313,7 +313,7 @@ export function DashboardMetrics({
                 <span className="font-bold text-sm text-[var(--text-heading)]">
                   {pendingUsers.length} Access Request{pendingUsers.length > 1 ? 's' : ''} Pending
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[var(--g4)] border border-[var(--g5)] text-[var(--g1)]">
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[var(--g4)] border border-[var(--g5)] text-[var(--g1)]">
                   Action Required
                 </span>
               </div>
@@ -384,7 +384,7 @@ export function DashboardMetrics({
             <span>Staff & Academic Data</span>
             {academicData && academicData.lowAttendanceStudents.length > 0 && (
               <span
-                className="ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold border transition-colors"
+                className="ml-1 px-2 py-0.5 rounded-full text-[11px] font-bold border transition-colors"
                 style={{
                   background: activeView === 'staff' ? 'rgba(255,255,255,0.25)' : 'var(--g4)',
                   color: activeView === 'staff' ? '#fff' : 'var(--g1)',

@@ -70,7 +70,7 @@ export function InvoiceTableRow({
         {payment.cancelledAt ? (
           <span title={payment.cancelReason ?? 'Cancelled'}>
             <s className="text-[var(--mute)]">{money(payment.amount)}</s>{' '}
-            <span className="ml-1 rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-700">
+            <span className="ml-1 rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-bold text-red-700">
               Cancelled
             </span>
           </span>

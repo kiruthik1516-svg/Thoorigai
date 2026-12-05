@@ -54,7 +54,7 @@ export function PaymentMethodTotalsChart({ paymentChartData, paymentChartConfig,
                         <span className="font-semibold text-[var(--ink)]">
                           {String(item.payload?.method || name || '')}
                         </span>
-                        <span className="text-[10px] text-[var(--mute)]">({String(item.payload?.count ?? 0)} tx)</span>
+                        <span className="text-[11px] text-[var(--mute)]">({String(item.payload?.count ?? 0)} tx)</span>
                       </div>
                       <span className="font-bold text-[var(--ink)] font-mono">{money(Number(value))}</span>
                     </div>
@@ -166,12 +166,12 @@ export function PaymentMethodTotalsChart({ paymentChartData, paymentChartConfig,
                 >
                   {item.method}
                 </strong>
-                <span className="text-[10px] text-[var(--mute)] shrink-0 font-medium font-mono">({item.count} tx)</span>
+                <span className="text-[11px] text-[var(--mute)] shrink-0 font-medium font-mono">({item.count} tx)</span>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <span className="text-xs font-bold font-mono text-[var(--ink)]">{money(item.amount)}</span>
                 <span
-                  className="text-[10px] font-bold px-2 py-0.5 rounded-full border transition-all"
+                  className="text-[11px] font-bold px-2 py-0.5 rounded-full border transition-all"
                   style={{
                     background: isHovered ? item.fill : 'linear-gradient(135deg, var(--g4) 0%, var(--panel) 100%)',
                     color: isHovered ? '#fff' : 'var(--g1b)',

@@ -57,7 +57,7 @@ export function PaymentsTable({
   compact?: boolean
 }) {
   return (
-    <div className="data-wrap" role="region" aria-label="Payments history table" tabIndex={0}>
+    <div className="data-wrap stack-table" role="region" aria-label="Payments history table" tabIndex={0}>
       <table className="w-full table-auto" style={{ whiteSpace: 'normal' }}>
         <thead>
           <tr>
@@ -114,7 +114,7 @@ export function PaymentsTable({
                     <strong className="block text-gray-900 leading-snug truncate" title={p.student}>
                       {p.student}
                     </strong>
-                    {compact && <small className="text-gray-400 block text-[10px]">{p.date}</small>}
+                    {compact && <small className="text-gray-400 block text-[11px]">{p.date}</small>}
                   </td>
                   {!compact && <td style={{ whiteSpace: 'nowrap', fontSize: '12px' }}>{p.date}</td>}
                   <td className="align-right" style={{ whiteSpace: 'nowrap' }}>

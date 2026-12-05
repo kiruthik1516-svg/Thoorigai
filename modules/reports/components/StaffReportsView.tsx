@@ -532,7 +532,12 @@ export function StaffReportsView({
 
         {/* Tab: per-course summary */}
         {activeTab === 'courses' && (
-          <div className="bg-[var(--card)] rounded-xl border border-[var(--border)] shadow-xs overflow-x-auto">
+          <div
+            role="region"
+            aria-label="Report table"
+            tabIndex={0}
+            className="stack-table bg-[var(--card)] rounded-xl border border-[var(--border)] shadow-xs overflow-x-auto"
+          >
             <table className="min-w-full divide-y divide-[var(--border)] text-xs">
               <thead className="bg-[var(--panel)]">
                 <tr>
@@ -629,7 +634,12 @@ export function StaffReportsView({
 
         {/* Tab 1: Attendance Logs Table */}
         {activeTab === 'attendance' && (
-          <div className="bg-[var(--card)] rounded-xl border border-[var(--border)] shadow-xs overflow-x-auto">
+          <div
+            role="region"
+            aria-label="Report table"
+            tabIndex={0}
+            className="stack-table bg-[var(--card)] rounded-xl border border-[var(--border)] shadow-xs overflow-x-auto"
+          >
             <table className="min-w-full divide-y divide-[var(--border)] text-xs">
               <thead className="bg-[var(--panel)]">
                 <tr>
@@ -655,7 +665,7 @@ export function StaffReportsView({
                       <td className="px-4 py-2.5 font-bold text-[var(--text)]">
                         <div className="flex items-center gap-1.5">
                           {studentButton(r.studentId, r.studentName)}
-                          <span className="text-[10px] text-[var(--mute)] font-mono">#{r.studentRegisterId}</span>
+                          <span className="text-[11px] text-[var(--mute)] font-mono">#{r.studentRegisterId}</span>
                         </div>
                       </td>
                       <td className="px-4 py-2.5 text-[var(--mute)]">{r.courseName}</td>
@@ -690,7 +700,12 @@ export function StaffReportsView({
 
         {/* Tab 2: Assessments Table */}
         {activeTab === 'assessments' && (
-          <div className="bg-[var(--card)] rounded-xl border border-[var(--border)] shadow-xs overflow-x-auto">
+          <div
+            role="region"
+            aria-label="Report table"
+            tabIndex={0}
+            className="stack-table bg-[var(--card)] rounded-xl border border-[var(--border)] shadow-xs overflow-x-auto"
+          >
             <table className="min-w-full divide-y divide-[var(--border)] text-xs">
               <thead className="bg-[var(--panel)]">
                 <tr>
@@ -759,7 +774,12 @@ export function StaffReportsView({
 
         {/* Tab: students at risk for attendance or scores */}
         {activeTab === 'students' && (
-          <div className="bg-[var(--card)] rounded-xl border border-[var(--border)] shadow-xs overflow-x-auto">
+          <div
+            role="region"
+            aria-label="Report table"
+            tabIndex={0}
+            className="stack-table bg-[var(--card)] rounded-xl border border-[var(--border)] shadow-xs overflow-x-auto"
+          >
             <div className="p-4 border-b border-[var(--border)] flex items-center justify-between gap-3">
               <div>
                 <h3 className="text-xs font-bold text-[var(--text)] uppercase tracking-wider flex items-center gap-1.5">
@@ -802,7 +822,7 @@ export function StaffReportsView({
                       <tr key={`${s.studentId}|${s.courseId}`} className="hover:bg-[var(--panel)] transition-colors">
                         <td className="px-4 py-2.5 font-bold text-[var(--text)]">
                           {studentButton(s.studentId, s.name)}
-                          <span className="ml-1.5 text-[10px] text-[var(--mute)] font-mono">#{s.registerId}</span>
+                          <span className="ml-1.5 text-[11px] text-[var(--mute)] font-mono">#{s.registerId}</span>
                         </td>
                         <td className="px-4 py-2.5 text-[var(--mute)]">{s.course}</td>
                         <td className="px-4 py-2.5">
