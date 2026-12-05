@@ -288,7 +288,7 @@ export function StudentsView({
                     <th>Register ID</th>
                     <th>Student</th>
                     <th>Course & Curriculum</th>
-                    <th>Batch start</th>
+                    <th>Batch</th>
                     <th>Contact & Location</th>
                     <th>Specialization</th>
                     <th className="align-right">Action</th>
@@ -298,10 +298,9 @@ export function StudentsView({
                     <th>Register ID</th>
                     <th>Student</th>
                     <th>Course</th>
-                    <th>Batch start</th>
+                    <th>Batch</th>
                     <th className="align-right">Total fees</th>
                     <th className="align-right">Balance</th>
-                    <th>Source</th>
                     <th>Status</th>
                   </tr>
                 )}
@@ -347,7 +346,7 @@ export function StudentsView({
                             {categoryName && <CategoryBadge categoryName={categoryName} />}
                           </div>
                         </td>
-                        <td className="text-sm text-slate-600 font-mono">{s.batch}</td>
+                        <td className="text-sm text-slate-600">{s.batch}</td>
                         <td className="text-xs text-slate-600">
                           <div className="flex flex-col gap-0.5">
                             <span className="truncate max-w-[170px] text-slate-700 font-medium">{s.email || '—'}</span>
@@ -427,12 +426,11 @@ export function StudentsView({
                           {categoryName && <CategoryBadge categoryName={categoryName} />}
                         </div>
                       </td>
-                      <td className="text-sm text-slate-600 font-mono">{s.batch}</td>
+                      <td className="text-sm text-slate-600">{s.batch}</td>
                       <td className="align-right text-sm font-medium text-slate-900">{money(s.total)}</td>
                       <td className="align-right amount text-sm font-bold text-slate-900">
                         {money(Math.max(0, s.total - s.paid))}
                       </td>
-                      <td className="text-xs text-slate-500">{s.studentSource || '-'}</td>
                       <td>
                         <Status status={s.status} />
                       </td>
@@ -441,7 +439,7 @@ export function StudentsView({
                 })}
                 {students.length === 0 && (
                   <tr>
-                    <td colSpan={8} className="text-center py-10 text-muted-foreground text-sm">
+                    <td colSpan={7} className="text-center py-10 text-muted-foreground text-sm">
                       {hasActiveFilters
                         ? 'No students found matching your search or category/course filter criteria.'
                         : 'No students registered yet.'}

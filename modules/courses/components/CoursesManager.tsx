@@ -114,7 +114,7 @@ export function CoursesManager({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 min-w-0">
-            <form action="/courses" method="get" className="flex flex-1 sm:flex-none items-center gap-2 min-w-0">
+            <form action="/courses" method="get" className="flex w-full sm:w-auto items-center gap-2 min-w-0">
               <div className="relative min-w-0 flex-1 sm:flex-none">
                 <Search
                   size={15}

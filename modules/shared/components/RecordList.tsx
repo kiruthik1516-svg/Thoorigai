@@ -117,7 +117,7 @@ export function RecordList({
           </button>
           {totalCount !== undefined && <span className="ml-auto text-sm text-slate-500">{totalCount} records</span>}
         </form>
-        <div className="data-wrap" role="region" aria-label={`${title} table`} tabIndex={0}>
+        <div className="data-wrap stack-table" role="region" aria-label={`${title} table`} tabIndex={0}>
           <table>{children}</table>
         </div>
         <nav aria-label={`${title} pages`} className="panel-header flex items-center justify-between">

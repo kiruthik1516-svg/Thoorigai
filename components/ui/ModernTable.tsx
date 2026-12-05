@@ -26,6 +26,8 @@ export interface ModernTableProps {
   className?: string
   /** Names the scrollable region for screen readers; keyboard users can focus it to scroll sideways. */
   label?: string
+  /** On phones, show one card per row instead of a sideways-scrolling table (default). */
+  stackOnPhone?: boolean
 }
 
 export function ModernTable({
@@ -35,6 +37,7 @@ export function ModernTable({
   emptyMessage = 'No records found.',
   className = '',
   label = 'Table',
+  stackOnPhone = true,
 }: ModernTableProps) {
   const [hoverRow, setHoverRow] = useState<number>(-1)
 
@@ -47,7 +50,7 @@ export function ModernTable({
       role="region"
       aria-label={label}
       tabIndex={0}
-      className={`w-full max-w-full overflow-x-auto rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-xs transition-colors duration-200 ${className}`}
+      className={`${stackOnPhone ? 'stack-table ' : ''}w-full max-w-full overflow-x-auto rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-xs transition-colors duration-200 ${className}`}
       style={{
         borderRadius: '12px',
         border: '1px solid var(--border)',

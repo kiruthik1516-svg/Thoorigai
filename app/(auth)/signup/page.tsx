@@ -301,7 +301,7 @@ export default function SignupPage() {
             role="tab"
             aria-selected={activeTab === 'request'}
             onClick={() => setActiveTab('request')}
-            className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold transition-all duration-150 flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`flex-1 whitespace-nowrap py-2 px-2 sm:px-3 rounded-lg text-xs font-bold transition-all duration-150 flex items-center justify-center gap-1.5 cursor-pointer ${
               activeTab === 'request'
                 ? 'bg-white text-slate-900 shadow-xs border border-slate-200/60'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
@@ -315,7 +315,7 @@ export default function SignupPage() {
             role="tab"
             aria-selected={activeTab === 'otp'}
             onClick={() => setActiveTab('otp')}
-            className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold transition-all duration-150 flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`flex-1 whitespace-nowrap py-2 px-2 sm:px-3 rounded-lg text-xs font-bold transition-all duration-150 flex items-center justify-center gap-1.5 cursor-pointer ${
               activeTab === 'otp'
                 ? 'bg-white text-emerald-800 shadow-xs border border-emerald-200/60'
                 : 'text-slate-600 hover:text-emerald-800 hover:bg-white/60'

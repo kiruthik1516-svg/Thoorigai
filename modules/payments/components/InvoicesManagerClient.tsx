@@ -159,7 +159,6 @@ export function InvoicesManagerClient({
             >
               Fee Collections & Billing
             </span>
-            <p className="text-xs font-bold uppercase tracking-wider text-[var(--mute)]">FINANCIAL LEDGER</p>
           </div>
           <h1 className="text-3xl font-extrabold tracking-tight text-[var(--text)]">Invoices</h1>
           <p className="text-xs text-[var(--mute)] mt-1">
@@ -270,7 +269,7 @@ export function InvoicesManagerClient({
                 aria-label="Filter invoices by date"
                 value={dateInput}
                 onChange={(e) => setDateInput(e.target.value)}
-                className="text-xs text-[var(--text)] bg-transparent focus:outline-none"
+                className="min-w-[7.5rem] text-xs text-[var(--text)] bg-transparent focus:outline-none"
               />
               {dateInput && (
                 <button
@@ -294,7 +293,7 @@ export function InvoicesManagerClient({
                   aria-label="Filter invoices from start date"
                   value={startDateInput}
                   onChange={(e) => setStartDateInput(e.target.value)}
-                  className="text-xs text-[var(--text)] bg-transparent focus:outline-none"
+                  className="min-w-[7.5rem] text-xs text-[var(--text)] bg-transparent focus:outline-none"
                 />
                 {startDateInput && (
                   <button
@@ -316,7 +315,7 @@ export function InvoicesManagerClient({
                   aria-label="Filter invoices to end date"
                   value={endDateInput}
                   onChange={(e) => setEndDateInput(e.target.value)}
-                  className="text-xs text-[var(--text)] bg-transparent focus:outline-none"
+                  className="min-w-[7.5rem] text-xs text-[var(--text)] bg-transparent focus:outline-none"
                 />
                 {endDateInput && (
                   <button
@@ -337,7 +336,7 @@ export function InvoicesManagerClient({
             className="px-4 py-2 text-xs font-bold text-white rounded-full shadow-xs transition-opacity hover:opacity-90 cursor-pointer"
             style={{ background: 'linear-gradient(135deg, var(--g1), var(--g1b))' }}
           >
-            Apply Filter
+            Apply filter
           </button>
 
           {hasActiveFilter && (
@@ -498,7 +497,7 @@ export function InvoicesManagerClient({
           role="region"
           aria-label="Invoices table"
           tabIndex={0}
-          className="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-x-auto shadow-xs"
+          className="stack-table bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-x-auto shadow-xs"
         >
           <table className="w-full text-left text-xs">
             <thead className="bg-[var(--panel)] border-b border-[var(--border)] text-[var(--mute)] font-bold uppercase tracking-wider text-[11px]">

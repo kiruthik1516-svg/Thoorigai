@@ -189,7 +189,7 @@ export function Attendance() {
       </div>
 
       {/* Attendance Records Table */}
-      <div role="region" aria-label="Attendance table" tabIndex={0} className="overflow-x-auto">
+      <div role="region" aria-label="Attendance table" tabIndex={0} className="stack-table overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>
