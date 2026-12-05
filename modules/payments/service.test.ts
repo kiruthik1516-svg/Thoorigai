@@ -233,6 +233,13 @@ describe('cancelling an invoice', () => {
     expect(mocks.createNotification).not.toHaveBeenCalled()
   })
 
+  it('rejects a payment dated before 2020 with a clear message', async () => {
+    mocks.recordPaymentAtomic.mockRejectedValueOnce(
+      new Error('new row for relation "payments" violates check constraint "payments_payment_date_from_2020"'),
+    )
+    await expect(createPayment(input, 'key-1')).rejects.toThrow('The payment date cannot be before 2020')
+  })
+
   it('rejects a payment dated in the future with a clear message', async () => {
     mocks.recordPaymentAtomic.mockRejectedValueOnce(new Error('PAYMENT_DATE_IN_FUTURE'))
     await expect(createPayment(input, 'key-1')).rejects.toBeInstanceOf(ValidationError)

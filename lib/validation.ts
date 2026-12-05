@@ -10,6 +10,14 @@ export const pastOrTodaySchema = isoDateSchema.refine((value) => value <= indiaT
   message: 'The date cannot be in the future.',
 })
 
+/** Payments are dated from 2020 (the database refuses earlier dates; it catches typos like 2006). */
+export const EARLIEST_PAYMENT_DATE = '2020-01-01'
+
+/** A payment date: a real date, not in the future and not before 2020. */
+export const paymentDateSchema = pastOrTodaySchema.refine((value) => value >= EARLIEST_PAYMENT_DATE, {
+  message: 'The payment date cannot be before 2020. Check the year.',
+})
+
 /** One of the app's payment methods (common spellings such as "Online Transfer" are accepted). */
 export const paymentMethodSchema = z
   .string()
@@ -92,7 +100,7 @@ export const paymentSchema = z.object({
   studentId: z.number().int().positive({ message: 'Student ID must be a positive integer' }),
   amount: z.number().positive({ message: 'Amount must be a positive number' }),
   method: paymentMethodSchema,
-  date: pastOrTodaySchema.optional(),
+  date: paymentDateSchema.optional(),
   transactionId: z.union([z.string().max(100), z.null()]).optional(),
   customNote: z.union([z.string().max(500), z.null()]).optional(),
   paymentType: z.union([z.string().max(100), z.null()]).optional(),
