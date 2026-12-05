@@ -58,6 +58,7 @@ function studentWriteError(error: { code?: string; message?: string }): never {
   if (message.includes('INITIAL_PAYMENT_EXCEEDS_TOTAL'))
     throw new ValidationError('Paid amount cannot exceed total fees.')
   if (message.includes('PAYMENT_DATE_IN_FUTURE')) throw new ValidationError('The payment date cannot be in the future.')
+  if (message.includes('INVALID_PAYMENT_METHOD')) throw new ValidationError('Choose a payment method from the list.')
   throw error
 }
 

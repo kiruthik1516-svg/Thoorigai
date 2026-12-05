@@ -28,10 +28,13 @@ function paymentRpcError(error: unknown): never {
   if (message.includes('PAYMENT_EXCEEDS_BALANCE')) throw new ValidationError('Payment exceeds the remaining balance.')
   if (message.includes('STUDENT_NOT_FOUND')) throw new NotFoundError('Student not found.')
   if (message.includes('PAYMENT_DATE_IN_FUTURE')) throw new ValidationError('The payment date cannot be in the future.')
+  if (message.includes('INVALID_PAYMENT_METHOD')) throw new ValidationError('Choose a payment method from the list.')
   if (message.includes('PAYMENT_NOT_FOUND')) throw new NotFoundError('Payment not found.')
   if (message.includes('PAYMENT_ALREADY_CANCELLED')) throw new ConflictError('This payment is already cancelled.')
   if (message.includes('CANCEL_REASON_REQUIRED')) throw new ValidationError('Give a reason of at least 3 characters.')
-  if ((error as { code?: string })?.code === '42501') throw new ForbiddenError('Only admins can do this.')
+  // The database says who may do it (admins and moderators record payments; only admins cancel).
+  if ((error as { code?: string })?.code === '42501')
+    throw new ForbiddenError(message || 'You are not allowed to do this.')
   if (message.includes('IDEMPOTENCY_KEY_REUSED'))
     throw new ConflictError('Idempotency-Key was already used for a different request.')
   throw error
