@@ -74,6 +74,7 @@ const CERTIFICATE_ERRORS: Record<string, { status: number; message: string }> = 
     status: 400,
     message: 'Check the dates: the start must be before the end and the issue date cannot be in the future.',
   },
+  certificates_issue_date_from_2020: { status: 400, message: 'The issue date cannot be before 2020. Check the year.' },
 }
 
 /**

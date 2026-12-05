@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, cloneElement } from 'react'
 import { createPortal } from 'react-dom'
 import { brand } from '@/lib/brand'
 import { apiErrorMessage } from '@/lib/api/error-message'
+import { EARLIEST_CERTIFICATE_DATE } from '@/lib/validation'
 import { CertificateArtwork, DEFAULT_CERTIFICATE_SKILLS } from './CertificateArtwork'
 
 const CERT_W = 620
@@ -319,6 +320,7 @@ export function CertificatePrint({
                   <input
                     type="date"
                     value={form.issueDate}
+                    min={EARLIEST_CERTIFICATE_DATE}
                     onChange={(e) => set('issueDate', e.target.value)}
                     className="edit-input edit-input-light"
                   />

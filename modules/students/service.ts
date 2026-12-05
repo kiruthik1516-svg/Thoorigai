@@ -54,6 +54,10 @@ export async function listStudentPage(options: {
 function studentWriteError(error: { code?: string; message?: string }): never {
   const message = error?.message ?? ''
   if (error?.code === '42501') throw new ForbiddenError(message || 'You are not allowed to change this student.')
+  if (message.includes('CERTIFICATE_ISSUED'))
+    throw new ConflictError(
+      'This student has a certificate, so their course and fee are locked. Revoke the certificate first, or add them as a new student for another course.',
+    )
   if (message.includes('COURSE_NOT_FOUND')) throw new ValidationError('Choose a course from the course list.')
   if (message.includes('FEE_REQUIRED'))
     throw new ValidationError('The course fee must be more than zero. Ask an admin to set the course fee.')

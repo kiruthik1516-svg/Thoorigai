@@ -299,6 +299,7 @@ describe('student edits, deletes and enrolment rules', () => {
     [{ code: '23514', message: 'FEE_BELOW_PAID' }, ValidationError],
     [{ code: '23514', message: 'COURSE_FEE_BELOW_PAID' }, ValidationError],
     [{ message: 'PAYMENT_DATE_IN_FUTURE' }, ValidationError],
+    [{ code: 'P0001', message: 'CERTIFICATE_ISSUED: revoke the certificate first' }, ConflictError],
   ])('maps database error %j to a user-facing error', async (error, expected) => {
     mocks.error = error
     await expect(updateStudent(7, { name: 'X' })).rejects.toBeInstanceOf(expected)
