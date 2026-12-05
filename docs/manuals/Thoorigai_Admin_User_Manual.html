@@ -2424,6 +2424,8 @@
       ><span class="permission-badge permission-both">All Roles (delete: Admin)</span>
       <p class="desc">
         Explore registered learners across curriculum tiers, search by multiple criteria, and switch presentation views.
+        Moving a student to another course (Edit) sets their fee to that course&rsquo;s fee, GST included; an admin can
+        set a different fee in the same edit.
       </p>
       <div class="op-unit avoid-break">
         <div class="screenshot-box avoid-break">
@@ -2638,6 +2640,18 @@
               <td>Click download icon on any invoice row</td>
               <td>Generates print-ready official tax invoice PDF with CGST/SGST tax split</td>
               <td><span style="color: #94a3b8; font-size: 9px">UI State</span></td>
+            </tr>
+            <tr>
+              <td><span class="badge-callout">5</span></td>
+              <td><span class="btn-name">Cancel Invoice (admins)</span></td>
+              <td>Open the invoice, click Cancel and give a reason</td>
+              <td>
+                The invoice stays on record marked cancelled and stops counting as paid. Blocked while the student holds
+                a certificate: revoke the certificate first, then cancel the payment
+              </td>
+              <td>
+                <code class="method-post" style="font-size: 8.5px; padding: 1px 4px">POST /api/payments/cancel</code>
+              </td>
             </tr>
           </tbody>
         </table>

@@ -224,6 +224,7 @@ describe('cancelling an invoice', () => {
   it.each([
     ['PAYMENT_NOT_FOUND', undefined, NotFoundError],
     ['PAYMENT_ALREADY_CANCELLED', 'P0001', ConflictError],
+    ['CERTIFICATE_ISSUED: revoke the certificate first', 'P0001', ConflictError],
     ['CANCEL_REASON_REQUIRED', '22023', ValidationError],
     ['Only admins can cancel payments', '42501', ForbiddenError],
   ])('turns database error %s into a clear message', async (message, code, expected) => {

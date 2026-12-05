@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button'
 import { useDialog } from '@/lib/hooks/useDialog'
 import { apiErrorMessage } from '@/lib/api/error-message'
 import type { Course, Student } from '@/lib/types'
+import { allInCourseFee } from '@/lib/course-fee'
+import { money } from '@/lib/formatters'
 
 type FieldKey =
   | 'name'
@@ -62,17 +64,20 @@ function initialValues(student: Student): Record<FieldKey, string> {
 
 /**
  * Edits a student's details. Staff edit students in their own courses; only admins see and
- * change the fee. Only changed fields are sent.
+ * change the fee. Only changed fields are sent. Moving a student to another course sets the fee
+ * to that course's fee, GST included (the database does it; admins see it and may change it).
  */
 export function EditStudentModal({
   student,
   courses,
   canEditFee,
+  gstRate = 18,
   onClose,
 }: {
   student: Student
   courses: Course[]
   canEditFee: boolean
+  gstRate?: number
   onClose: () => void
 }) {
   const router = useRouter()
@@ -84,6 +89,24 @@ export function EditStudentModal({
   const [error, setError] = useState<string | null>(null)
 
   const set = (key: FieldKey, value: string) => setValues((current) => ({ ...current, [key]: value }))
+
+  const sameCourse = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+  const courseChanged = !sameCourse(values.course, student.course ?? '')
+  const newCourse = courseChanged ? courses.find((c) => c.name === values.course) : undefined
+  const newCourseFee = newCourse ? allInCourseFee(newCourse, gstRate) : 0
+
+  const changeCourse = (name: string) => {
+    set('course', name)
+    if (!canEditFee) return
+    // The fee follows the course; going back to the current course restores the current fee.
+    if (sameCourse(name, student.course ?? '')) {
+      setFee(String(student.total || ''))
+      return
+    }
+    const match = courses.find((c) => c.name === name)
+    const nextFee = match ? allInCourseFee(match, gstRate) : 0
+    if (nextFee > 0) setFee(String(nextFee))
+  }
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -177,7 +200,7 @@ export function EditStudentModal({
             <select
               required
               value={values.course}
-              onChange={(e) => set('course', e.target.value)}
+              onChange={(e) => changeCourse(e.target.value)}
               className="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-sm font-normal"
             >
               {!courses.some((c) => c.name === values.course) && <option value={values.course}>{values.course}</option>}
@@ -187,6 +210,15 @@ export function EditStudentModal({
                 </option>
               ))}
             </select>
+            {courseChanged && (
+              <span className="mt-1 block text-[11px] font-normal text-gray-500">
+                {canEditFee
+                  ? "Fee set to the new course's fee, GST included. Change it if this student pays a different fee."
+                  : !student.moneyHidden && newCourseFee > 0
+                    ? `The fee becomes ${money(newCourseFee)}, the new course's fee with GST included.`
+                    : "The fee changes to the new course's fee."}
+              </span>
+            )}
           </label>
 
           {canEditFee && (

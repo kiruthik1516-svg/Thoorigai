@@ -57,6 +57,10 @@ function studentWriteError(error: { code?: string; message?: string }): never {
   if (message.includes('COURSE_NOT_FOUND')) throw new ValidationError('Choose a course from the course list.')
   if (message.includes('FEE_REQUIRED'))
     throw new ValidationError('The course fee must be more than zero. Ask an admin to set the course fee.')
+  if (message.includes('COURSE_FEE_BELOW_PAID'))
+    throw new ValidationError(
+      "The new course's fee is less than what this student has already paid. An admin can change the course and set the fee in the same edit.",
+    )
   if (message.includes('FEE_BELOW_PAID')) throw new ValidationError('The fee cannot be less than what has been paid.')
   if (message.includes('INITIAL_PAYMENT_EXCEEDS_TOTAL'))
     throw new ValidationError('Paid amount cannot exceed total fees.')
