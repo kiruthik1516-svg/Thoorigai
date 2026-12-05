@@ -86,7 +86,7 @@
     "@types/react-dom": "19",
     "@typescript-eslint/eslint-plugin": "8.70.1",
     "@typescript-eslint/parser": "8.70.1",
-    "@vitest/coverage-v8": "5.0.2",
+    "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.11.0",
     "eslint-plugin-jsx-a11y": "6.10.2",
     "eslint-plugin-react-hooks": "7.1.1",
@@ -103,8 +103,8 @@
     "supabase": "2.117.0",
     "tailwindcss": "^4.3.3",
     "typescript": "5.7.3",
-    "vercel": "61.0.0",
-    "vitest": "5.0.2"
+    "vercel": "68.6.0",
+    "vitest": "5.1.2"
   },
   "simple-git-hooks": {
     "pre-commit": "node scripts/secret-scan.mjs"
