@@ -38,7 +38,8 @@ export async function listCourseCategories(): Promise<CourseCategory[]> {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('course_categories')
-    .select('id, name, duration, created_at, updated_at, courses(count)')
+    // courses(count) would need every courses column, and staff cannot read the price; count ids instead.
+    .select('id, name, duration, created_at, updated_at, courses(id)')
     .order('name')
   if (error) throw error
   return (data ?? []).map((cat) => ({
@@ -47,7 +48,7 @@ export async function listCourseCategories(): Promise<CourseCategory[]> {
     duration: String(cat.duration),
     createdAt: cat.created_at ? String(cat.created_at) : undefined,
     updatedAt: cat.updated_at ? String(cat.updated_at) : undefined,
-    courseCount: Array.isArray(cat.courses) && cat.courses[0] ? Number(cat.courses[0].count) : 0,
+    courseCount: Array.isArray(cat.courses) ? cat.courses.length : 0,
   }))
 }
 

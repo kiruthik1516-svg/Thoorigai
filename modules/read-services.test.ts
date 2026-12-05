@@ -202,7 +202,7 @@ describe('read-only domain services', () => {
           duration: '3m',
           created_at: '2026-01-01',
           updated_at: '2026-01-02',
-          courses: [{ count: 2 }],
+          courses: [{ id: 'C1' }, { id: 'C2' }],
         },
       ],
       error: null,
