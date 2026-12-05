@@ -198,279 +198,279 @@
 }
 
 /* White surfaces become dark cards. (Not via --color-white: text-white must stay white.) */
-[data-theme='dark'] :is(.bg-white, .hover:bg-white:hover, .hover:bg-white/100:hover, .focus:bg-white:focus) {
+[data-theme='dark'] :is(.bg-white, .hover\:bg-white:hover, .hover\:bg-white\/100:hover, .focus\:bg-white:focus) {
   background-color: rgb(18 28 22);
 }
-[data-theme='dark'] :is(.bg-white/60, .hover:bg-white/60:hover) {
+[data-theme='dark'] :is(.bg-white\/60, .hover\:bg-white\/60:hover) {
   background-color: rgb(18 28 22 / 0.6);
 }
-[data-theme='dark'] :is(.bg-white/70, .hover:bg-white/70:hover) {
+[data-theme='dark'] :is(.bg-white\/70, .hover\:bg-white\/70:hover) {
   background-color: rgb(18 28 22 / 0.7);
 }
-[data-theme='dark'] :is(.bg-white/80, .hover:bg-white/80:hover) {
+[data-theme='dark'] :is(.bg-white\/80, .hover\:bg-white\/80:hover) {
   background-color: rgb(18 28 22 / 0.8);
 }
-[data-theme='dark'] :is(.bg-white/90, .hover:bg-white/90:hover) {
+[data-theme='dark'] :is(.bg-white\/90, .hover\:bg-white\/90:hover) {
   background-color: rgb(18 28 22 / 0.9);
 }
-[data-theme='dark'] :is(.bg-white/95, .hover:bg-white/95:hover) {
+[data-theme='dark'] :is(.bg-white\/95, .hover\:bg-white\/95:hover) {
   background-color: rgb(18 28 22 / 0.95);
 }
 
 /* Dark text on light tints becomes the light end of its hue. */
-[data-theme='dark'] :is(.text-red-600, .hover:text-red-600:hover, .group:hover .group-hover:text-red-600) {
+[data-theme='dark'] :is(.text-red-600, .hover\:text-red-600:hover, .group:hover .group-hover\:text-red-600) {
   color: oklch(70.4% 0.191 22.216);
 }
-[data-theme='dark'] :is(.text-red-700, .hover:text-red-700:hover, .group:hover .group-hover:text-red-700) {
+[data-theme='dark'] :is(.text-red-700, .hover\:text-red-700:hover, .group:hover .group-hover\:text-red-700) {
   color: oklch(80.8% 0.114 19.571);
 }
-[data-theme='dark'] :is(.text-red-800, .hover:text-red-800:hover, .group:hover .group-hover:text-red-800) {
+[data-theme='dark'] :is(.text-red-800, .hover\:text-red-800:hover, .group:hover .group-hover\:text-red-800) {
   color: oklch(88.5% 0.062 18.334);
 }
-[data-theme='dark'] :is(.text-red-900, .hover:text-red-900:hover, .group:hover .group-hover:text-red-900) {
+[data-theme='dark'] :is(.text-red-900, .hover\:text-red-900:hover, .group:hover .group-hover\:text-red-900) {
   color: oklch(88.5% 0.062 18.334);
 }
-[data-theme='dark'] :is(.text-red-950, .hover:text-red-950:hover, .group:hover .group-hover:text-red-950) {
+[data-theme='dark'] :is(.text-red-950, .hover\:text-red-950:hover, .group:hover .group-hover\:text-red-950) {
   color: oklch(93.6% 0.032 17.717);
 }
-[data-theme='dark'] :is(.text-orange-600, .hover:text-orange-600:hover, .group:hover .group-hover:text-orange-600) {
+[data-theme='dark'] :is(.text-orange-600, .hover\:text-orange-600:hover, .group:hover .group-hover\:text-orange-600) {
   color: oklch(75% 0.183 55.934);
 }
-[data-theme='dark'] :is(.text-orange-700, .hover:text-orange-700:hover, .group:hover .group-hover:text-orange-700) {
+[data-theme='dark'] :is(.text-orange-700, .hover\:text-orange-700:hover, .group:hover .group-hover\:text-orange-700) {
   color: oklch(83.7% 0.128 66.29);
 }
-[data-theme='dark'] :is(.text-orange-800, .hover:text-orange-800:hover, .group:hover .group-hover:text-orange-800) {
+[data-theme='dark'] :is(.text-orange-800, .hover\:text-orange-800:hover, .group:hover .group-hover\:text-orange-800) {
   color: oklch(90.1% 0.076 70.697);
 }
-[data-theme='dark'] :is(.text-orange-900, .hover:text-orange-900:hover, .group:hover .group-hover:text-orange-900) {
+[data-theme='dark'] :is(.text-orange-900, .hover\:text-orange-900:hover, .group:hover .group-hover\:text-orange-900) {
   color: oklch(90.1% 0.076 70.697);
 }
-[data-theme='dark'] :is(.text-orange-950, .hover:text-orange-950:hover, .group:hover .group-hover:text-orange-950) {
+[data-theme='dark'] :is(.text-orange-950, .hover\:text-orange-950:hover, .group:hover .group-hover\:text-orange-950) {
   color: oklch(95.4% 0.038 75.164);
 }
-[data-theme='dark'] :is(.text-amber-600, .hover:text-amber-600:hover, .group:hover .group-hover:text-amber-600) {
+[data-theme='dark'] :is(.text-amber-600, .hover\:text-amber-600:hover, .group:hover .group-hover\:text-amber-600) {
   color: oklch(82.8% 0.189 84.429);
 }
-[data-theme='dark'] :is(.text-amber-700, .hover:text-amber-700:hover, .group:hover .group-hover:text-amber-700) {
+[data-theme='dark'] :is(.text-amber-700, .hover\:text-amber-700:hover, .group:hover .group-hover\:text-amber-700) {
   color: oklch(87.9% 0.169 91.605);
 }
-[data-theme='dark'] :is(.text-amber-800, .hover:text-amber-800:hover, .group:hover .group-hover:text-amber-800) {
+[data-theme='dark'] :is(.text-amber-800, .hover\:text-amber-800:hover, .group:hover .group-hover\:text-amber-800) {
   color: oklch(92.4% 0.12 95.746);
 }
-[data-theme='dark'] :is(.text-amber-900, .hover:text-amber-900:hover, .group:hover .group-hover:text-amber-900) {
+[data-theme='dark'] :is(.text-amber-900, .hover\:text-amber-900:hover, .group:hover .group-hover\:text-amber-900) {
   color: oklch(92.4% 0.12 95.746);
 }
-[data-theme='dark'] :is(.text-amber-950, .hover:text-amber-950:hover, .group:hover .group-hover:text-amber-950) {
+[data-theme='dark'] :is(.text-amber-950, .hover\:text-amber-950:hover, .group:hover .group-hover\:text-amber-950) {
   color: oklch(96.2% 0.059 95.617);
 }
-[data-theme='dark'] :is(.text-yellow-600, .hover:text-yellow-600:hover, .group:hover .group-hover:text-yellow-600) {
+[data-theme='dark'] :is(.text-yellow-600, .hover\:text-yellow-600:hover, .group:hover .group-hover\:text-yellow-600) {
   color: oklch(85.2% 0.199 91.936);
 }
-[data-theme='dark'] :is(.text-yellow-700, .hover:text-yellow-700:hover, .group:hover .group-hover:text-yellow-700) {
+[data-theme='dark'] :is(.text-yellow-700, .hover\:text-yellow-700:hover, .group:hover .group-hover\:text-yellow-700) {
   color: oklch(90.5% 0.182 98.111);
 }
-[data-theme='dark'] :is(.text-yellow-800, .hover:text-yellow-800:hover, .group:hover .group-hover:text-yellow-800) {
+[data-theme='dark'] :is(.text-yellow-800, .hover\:text-yellow-800:hover, .group:hover .group-hover\:text-yellow-800) {
   color: oklch(94.5% 0.129 101.54);
 }
-[data-theme='dark'] :is(.text-yellow-900, .hover:text-yellow-900:hover, .group:hover .group-hover:text-yellow-900) {
+[data-theme='dark'] :is(.text-yellow-900, .hover\:text-yellow-900:hover, .group:hover .group-hover\:text-yellow-900) {
   color: oklch(94.5% 0.129 101.54);
 }
-[data-theme='dark'] :is(.text-yellow-950, .hover:text-yellow-950:hover, .group:hover .group-hover:text-yellow-950) {
+[data-theme='dark'] :is(.text-yellow-950, .hover\:text-yellow-950:hover, .group:hover .group-hover\:text-yellow-950) {
   color: oklch(97.3% 0.071 103.193);
 }
-[data-theme='dark'] :is(.text-lime-600, .hover:text-lime-600:hover, .group:hover .group-hover:text-lime-600) {
+[data-theme='dark'] :is(.text-lime-600, .hover\:text-lime-600:hover, .group:hover .group-hover\:text-lime-600) {
   color: oklch(84.1% 0.238 128.85);
 }
-[data-theme='dark'] :is(.text-lime-700, .hover:text-lime-700:hover, .group:hover .group-hover:text-lime-700) {
+[data-theme='dark'] :is(.text-lime-700, .hover\:text-lime-700:hover, .group:hover .group-hover\:text-lime-700) {
   color: oklch(89.7% 0.196 126.665);
 }
-[data-theme='dark'] :is(.text-lime-800, .hover:text-lime-800:hover, .group:hover .group-hover:text-lime-800) {
+[data-theme='dark'] :is(.text-lime-800, .hover\:text-lime-800:hover, .group:hover .group-hover\:text-lime-800) {
   color: oklch(93.8% 0.127 124.321);
 }
-[data-theme='dark'] :is(.text-lime-900, .hover:text-lime-900:hover, .group:hover .group-hover:text-lime-900) {
+[data-theme='dark'] :is(.text-lime-900, .hover\:text-lime-900:hover, .group:hover .group-hover\:text-lime-900) {
   color: oklch(93.8% 0.127 124.321);
 }
-[data-theme='dark'] :is(.text-lime-950, .hover:text-lime-950:hover, .group:hover .group-hover:text-lime-950) {
+[data-theme='dark'] :is(.text-lime-950, .hover\:text-lime-950:hover, .group:hover .group-hover\:text-lime-950) {
   color: oklch(96.7% 0.067 122.328);
 }
-[data-theme='dark'] :is(.text-green-600, .hover:text-green-600:hover, .group:hover .group-hover:text-green-600) {
+[data-theme='dark'] :is(.text-green-600, .hover\:text-green-600:hover, .group:hover .group-hover\:text-green-600) {
   color: oklch(79.2% 0.209 151.711);
 }
-[data-theme='dark'] :is(.text-green-700, .hover:text-green-700:hover, .group:hover .group-hover:text-green-700) {
+[data-theme='dark'] :is(.text-green-700, .hover\:text-green-700:hover, .group:hover .group-hover\:text-green-700) {
   color: oklch(87.1% 0.15 154.449);
 }
-[data-theme='dark'] :is(.text-green-800, .hover:text-green-800:hover, .group:hover .group-hover:text-green-800) {
+[data-theme='dark'] :is(.text-green-800, .hover\:text-green-800:hover, .group:hover .group-hover\:text-green-800) {
   color: oklch(92.5% 0.084 155.995);
 }
-[data-theme='dark'] :is(.text-green-900, .hover:text-green-900:hover, .group:hover .group-hover:text-green-900) {
+[data-theme='dark'] :is(.text-green-900, .hover\:text-green-900:hover, .group:hover .group-hover\:text-green-900) {
   color: oklch(92.5% 0.084 155.995);
 }
-[data-theme='dark'] :is(.text-green-950, .hover:text-green-950:hover, .group:hover .group-hover:text-green-950) {
+[data-theme='dark'] :is(.text-green-950, .hover\:text-green-950:hover, .group:hover .group-hover\:text-green-950) {
   color: oklch(96.2% 0.044 156.743);
 }
-[data-theme='dark'] :is(.text-emerald-600, .hover:text-emerald-600:hover, .group:hover .group-hover:text-emerald-600) {
+[data-theme='dark'] :is(.text-emerald-600, .hover\:text-emerald-600:hover, .group:hover .group-hover\:text-emerald-600) {
   color: oklch(76.5% 0.177 163.223);
 }
-[data-theme='dark'] :is(.text-emerald-700, .hover:text-emerald-700:hover, .group:hover .group-hover:text-emerald-700) {
+[data-theme='dark'] :is(.text-emerald-700, .hover\:text-emerald-700:hover, .group:hover .group-hover\:text-emerald-700) {
   color: oklch(84.5% 0.143 164.978);
 }
-[data-theme='dark'] :is(.text-emerald-800, .hover:text-emerald-800:hover, .group:hover .group-hover:text-emerald-800) {
+[data-theme='dark'] :is(.text-emerald-800, .hover\:text-emerald-800:hover, .group:hover .group-hover\:text-emerald-800) {
   color: oklch(90.5% 0.093 164.15);
 }
-[data-theme='dark'] :is(.text-emerald-900, .hover:text-emerald-900:hover, .group:hover .group-hover:text-emerald-900) {
+[data-theme='dark'] :is(.text-emerald-900, .hover\:text-emerald-900:hover, .group:hover .group-hover\:text-emerald-900) {
   color: oklch(90.5% 0.093 164.15);
 }
-[data-theme='dark'] :is(.text-emerald-950, .hover:text-emerald-950:hover, .group:hover .group-hover:text-emerald-950) {
+[data-theme='dark'] :is(.text-emerald-950, .hover\:text-emerald-950:hover, .group:hover .group-hover\:text-emerald-950) {
   color: oklch(95% 0.052 163.051);
 }
-[data-theme='dark'] :is(.text-teal-600, .hover:text-teal-600:hover, .group:hover .group-hover:text-teal-600) {
+[data-theme='dark'] :is(.text-teal-600, .hover\:text-teal-600:hover, .group:hover .group-hover\:text-teal-600) {
   color: oklch(77.7% 0.152 181.912);
 }
-[data-theme='dark'] :is(.text-teal-700, .hover:text-teal-700:hover, .group:hover .group-hover:text-teal-700) {
+[data-theme='dark'] :is(.text-teal-700, .hover\:text-teal-700:hover, .group:hover .group-hover\:text-teal-700) {
   color: oklch(85.5% 0.138 181.071);
 }
-[data-theme='dark'] :is(.text-teal-800, .hover:text-teal-800:hover, .group:hover .group-hover:text-teal-800) {
+[data-theme='dark'] :is(.text-teal-800, .hover\:text-teal-800:hover, .group:hover .group-hover\:text-teal-800) {
   color: oklch(91% 0.096 180.426);
 }
-[data-theme='dark'] :is(.text-teal-900, .hover:text-teal-900:hover, .group:hover .group-hover:text-teal-900) {
+[data-theme='dark'] :is(.text-teal-900, .hover\:text-teal-900:hover, .group:hover .group-hover\:text-teal-900) {
   color: oklch(91% 0.096 180.426);
 }
-[data-theme='dark'] :is(.text-teal-950, .hover:text-teal-950:hover, .group:hover .group-hover:text-teal-950) {
+[data-theme='dark'] :is(.text-teal-950, .hover\:text-teal-950:hover, .group:hover .group-hover\:text-teal-950) {
   color: oklch(95.3% 0.051 180.801);
 }
-[data-theme='dark'] :is(.text-cyan-600, .hover:text-cyan-600:hover, .group:hover .group-hover:text-cyan-600) {
+[data-theme='dark'] :is(.text-cyan-600, .hover\:text-cyan-600:hover, .group:hover .group-hover\:text-cyan-600) {
   color: oklch(78.9% 0.154 211.53);
 }
-[data-theme='dark'] :is(.text-cyan-700, .hover:text-cyan-700:hover, .group:hover .group-hover:text-cyan-700) {
+[data-theme='dark'] :is(.text-cyan-700, .hover\:text-cyan-700:hover, .group:hover .group-hover\:text-cyan-700) {
   color: oklch(86.5% 0.127 207.078);
 }
-[data-theme='dark'] :is(.text-cyan-800, .hover:text-cyan-800:hover, .group:hover .group-hover:text-cyan-800) {
+[data-theme='dark'] :is(.text-cyan-800, .hover\:text-cyan-800:hover, .group:hover .group-hover\:text-cyan-800) {
   color: oklch(91.7% 0.08 205.041);
 }
-[data-theme='dark'] :is(.text-cyan-900, .hover:text-cyan-900:hover, .group:hover .group-hover:text-cyan-900) {
+[data-theme='dark'] :is(.text-cyan-900, .hover\:text-cyan-900:hover, .group:hover .group-hover\:text-cyan-900) {
   color: oklch(91.7% 0.08 205.041);
 }
-[data-theme='dark'] :is(.text-cyan-950, .hover:text-cyan-950:hover, .group:hover .group-hover:text-cyan-950) {
+[data-theme='dark'] :is(.text-cyan-950, .hover\:text-cyan-950:hover, .group:hover .group-hover\:text-cyan-950) {
   color: oklch(95.6% 0.045 203.388);
 }
-[data-theme='dark'] :is(.text-sky-600, .hover:text-sky-600:hover, .group:hover .group-hover:text-sky-600) {
+[data-theme='dark'] :is(.text-sky-600, .hover\:text-sky-600:hover, .group:hover .group-hover\:text-sky-600) {
   color: oklch(74.6% 0.16 232.661);
 }
-[data-theme='dark'] :is(.text-sky-700, .hover:text-sky-700:hover, .group:hover .group-hover:text-sky-700) {
+[data-theme='dark'] :is(.text-sky-700, .hover\:text-sky-700:hover, .group:hover .group-hover\:text-sky-700) {
   color: oklch(82.8% 0.111 230.318);
 }
-[data-theme='dark'] :is(.text-sky-800, .hover:text-sky-800:hover, .group:hover .group-hover:text-sky-800) {
+[data-theme='dark'] :is(.text-sky-800, .hover\:text-sky-800:hover, .group:hover .group-hover\:text-sky-800) {
   color: oklch(90.1% 0.058 230.902);
 }
-[data-theme='dark'] :is(.text-sky-900, .hover:text-sky-900:hover, .group:hover .group-hover:text-sky-900) {
+[data-theme='dark'] :is(.text-sky-900, .hover\:text-sky-900:hover, .group:hover .group-hover\:text-sky-900) {
   color: oklch(90.1% 0.058 230.902);
 }
-[data-theme='dark'] :is(.text-sky-950, .hover:text-sky-950:hover, .group:hover .group-hover:text-sky-950) {
+[data-theme='dark'] :is(.text-sky-950, .hover\:text-sky-950:hover, .group:hover .group-hover\:text-sky-950) {
   color: oklch(95.1% 0.026 236.824);
 }
-[data-theme='dark'] :is(.text-blue-600, .hover:text-blue-600:hover, .group:hover .group-hover:text-blue-600) {
+[data-theme='dark'] :is(.text-blue-600, .hover\:text-blue-600:hover, .group:hover .group-hover\:text-blue-600) {
   color: oklch(70.7% 0.165 254.624);
 }
-[data-theme='dark'] :is(.text-blue-700, .hover:text-blue-700:hover, .group:hover .group-hover:text-blue-700) {
+[data-theme='dark'] :is(.text-blue-700, .hover\:text-blue-700:hover, .group:hover .group-hover\:text-blue-700) {
   color: oklch(80.9% 0.105 251.813);
 }
-[data-theme='dark'] :is(.text-blue-800, .hover:text-blue-800:hover, .group:hover .group-hover:text-blue-800) {
+[data-theme='dark'] :is(.text-blue-800, .hover\:text-blue-800:hover, .group:hover .group-hover\:text-blue-800) {
   color: oklch(88.2% 0.059 254.128);
 }
-[data-theme='dark'] :is(.text-blue-900, .hover:text-blue-900:hover, .group:hover .group-hover:text-blue-900) {
+[data-theme='dark'] :is(.text-blue-900, .hover\:text-blue-900:hover, .group:hover .group-hover\:text-blue-900) {
   color: oklch(88.2% 0.059 254.128);
 }
-[data-theme='dark'] :is(.text-blue-950, .hover:text-blue-950:hover, .group:hover .group-hover:text-blue-950) {
+[data-theme='dark'] :is(.text-blue-950, .hover\:text-blue-950:hover, .group:hover .group-hover\:text-blue-950) {
   color: oklch(93.2% 0.032 255.585);
 }
-[data-theme='dark'] :is(.text-indigo-600, .hover:text-indigo-600:hover, .group:hover .group-hover:text-indigo-600) {
+[data-theme='dark'] :is(.text-indigo-600, .hover\:text-indigo-600:hover, .group:hover .group-hover\:text-indigo-600) {
   color: oklch(67.3% 0.182 276.935);
 }
-[data-theme='dark'] :is(.text-indigo-700, .hover:text-indigo-700:hover, .group:hover .group-hover:text-indigo-700) {
+[data-theme='dark'] :is(.text-indigo-700, .hover\:text-indigo-700:hover, .group:hover .group-hover\:text-indigo-700) {
   color: oklch(78.5% 0.115 274.713);
 }
-[data-theme='dark'] :is(.text-indigo-800, .hover:text-indigo-800:hover, .group:hover .group-hover:text-indigo-800) {
+[data-theme='dark'] :is(.text-indigo-800, .hover\:text-indigo-800:hover, .group:hover .group-hover\:text-indigo-800) {
   color: oklch(87% 0.065 274.039);
 }
-[data-theme='dark'] :is(.text-indigo-900, .hover:text-indigo-900:hover, .group:hover .group-hover:text-indigo-900) {
+[data-theme='dark'] :is(.text-indigo-900, .hover\:text-indigo-900:hover, .group:hover .group-hover\:text-indigo-900) {
   color: oklch(87% 0.065 274.039);
 }
-[data-theme='dark'] :is(.text-indigo-950, .hover:text-indigo-950:hover, .group:hover .group-hover:text-indigo-950) {
+[data-theme='dark'] :is(.text-indigo-950, .hover\:text-indigo-950:hover, .group:hover .group-hover\:text-indigo-950) {
   color: oklch(93% 0.034 272.788);
 }
-[data-theme='dark'] :is(.text-violet-600, .hover:text-violet-600:hover, .group:hover .group-hover:text-violet-600) {
+[data-theme='dark'] :is(.text-violet-600, .hover\:text-violet-600:hover, .group:hover .group-hover\:text-violet-600) {
   color: oklch(70.2% 0.183 293.541);
 }
-[data-theme='dark'] :is(.text-violet-700, .hover:text-violet-700:hover, .group:hover .group-hover:text-violet-700) {
+[data-theme='dark'] :is(.text-violet-700, .hover\:text-violet-700:hover, .group:hover .group-hover\:text-violet-700) {
   color: oklch(81.1% 0.111 293.571);
 }
-[data-theme='dark'] :is(.text-violet-800, .hover:text-violet-800:hover, .group:hover .group-hover:text-violet-800) {
+[data-theme='dark'] :is(.text-violet-800, .hover\:text-violet-800:hover, .group:hover .group-hover\:text-violet-800) {
   color: oklch(89.4% 0.057 293.283);
 }
-[data-theme='dark'] :is(.text-violet-900, .hover:text-violet-900:hover, .group:hover .group-hover:text-violet-900) {
+[data-theme='dark'] :is(.text-violet-900, .hover\:text-violet-900:hover, .group:hover .group-hover\:text-violet-900) {
   color: oklch(89.4% 0.057 293.283);
 }
-[data-theme='dark'] :is(.text-violet-950, .hover:text-violet-950:hover, .group:hover .group-hover:text-violet-950) {
+[data-theme='dark'] :is(.text-violet-950, .hover\:text-violet-950:hover, .group:hover .group-hover\:text-violet-950) {
   color: oklch(94.3% 0.029 294.588);
 }
-[data-theme='dark'] :is(.text-purple-600, .hover:text-purple-600:hover, .group:hover .group-hover:text-purple-600) {
+[data-theme='dark'] :is(.text-purple-600, .hover\:text-purple-600:hover, .group:hover .group-hover\:text-purple-600) {
   color: oklch(71.4% 0.203 305.504);
 }
-[data-theme='dark'] :is(.text-purple-700, .hover:text-purple-700:hover, .group:hover .group-hover:text-purple-700) {
+[data-theme='dark'] :is(.text-purple-700, .hover\:text-purple-700:hover, .group:hover .group-hover\:text-purple-700) {
   color: oklch(82.7% 0.119 306.383);
 }
-[data-theme='dark'] :is(.text-purple-800, .hover:text-purple-800:hover, .group:hover .group-hover:text-purple-800) {
+[data-theme='dark'] :is(.text-purple-800, .hover\:text-purple-800:hover, .group:hover .group-hover\:text-purple-800) {
   color: oklch(90.2% 0.063 306.703);
 }
-[data-theme='dark'] :is(.text-purple-900, .hover:text-purple-900:hover, .group:hover .group-hover:text-purple-900) {
+[data-theme='dark'] :is(.text-purple-900, .hover\:text-purple-900:hover, .group:hover .group-hover\:text-purple-900) {
   color: oklch(90.2% 0.063 306.703);
 }
-[data-theme='dark'] :is(.text-purple-950, .hover:text-purple-950:hover, .group:hover .group-hover:text-purple-950) {
+[data-theme='dark'] :is(.text-purple-950, .hover\:text-purple-950:hover, .group:hover .group-hover\:text-purple-950) {
   color: oklch(94.6% 0.033 307.174);
 }
-[data-theme='dark'] :is(.text-fuchsia-600, .hover:text-fuchsia-600:hover, .group:hover .group-hover:text-fuchsia-600) {
+[data-theme='dark'] :is(.text-fuchsia-600, .hover\:text-fuchsia-600:hover, .group:hover .group-hover\:text-fuchsia-600) {
   color: oklch(74% 0.238 322.16);
 }
-[data-theme='dark'] :is(.text-fuchsia-700, .hover:text-fuchsia-700:hover, .group:hover .group-hover:text-fuchsia-700) {
+[data-theme='dark'] :is(.text-fuchsia-700, .hover\:text-fuchsia-700:hover, .group:hover .group-hover\:text-fuchsia-700) {
   color: oklch(83.3% 0.145 321.434);
 }
-[data-theme='dark'] :is(.text-fuchsia-800, .hover:text-fuchsia-800:hover, .group:hover .group-hover:text-fuchsia-800) {
+[data-theme='dark'] :is(.text-fuchsia-800, .hover\:text-fuchsia-800:hover, .group:hover .group-hover\:text-fuchsia-800) {
   color: oklch(90.3% 0.076 319.62);
 }
-[data-theme='dark'] :is(.text-fuchsia-900, .hover:text-fuchsia-900:hover, .group:hover .group-hover:text-fuchsia-900) {
+[data-theme='dark'] :is(.text-fuchsia-900, .hover\:text-fuchsia-900:hover, .group:hover .group-hover\:text-fuchsia-900) {
   color: oklch(90.3% 0.076 319.62);
 }
-[data-theme='dark'] :is(.text-fuchsia-950, .hover:text-fuchsia-950:hover, .group:hover .group-hover:text-fuchsia-950) {
+[data-theme='dark'] :is(.text-fuchsia-950, .hover\:text-fuchsia-950:hover, .group:hover .group-hover\:text-fuchsia-950) {
   color: oklch(95.2% 0.037 318.852);
 }
-[data-theme='dark'] :is(.text-pink-600, .hover:text-pink-600:hover, .group:hover .group-hover:text-pink-600) {
+[data-theme='dark'] :is(.text-pink-600, .hover\:text-pink-600:hover, .group:hover .group-hover\:text-pink-600) {
   color: oklch(71.8% 0.202 349.761);
 }
-[data-theme='dark'] :is(.text-pink-700, .hover:text-pink-700:hover, .group:hover .group-hover:text-pink-700) {
+[data-theme='dark'] :is(.text-pink-700, .hover\:text-pink-700:hover, .group:hover .group-hover\:text-pink-700) {
   color: oklch(82.3% 0.12 346.018);
 }
-[data-theme='dark'] :is(.text-pink-800, .hover:text-pink-800:hover, .group:hover .group-hover:text-pink-800) {
+[data-theme='dark'] :is(.text-pink-800, .hover\:text-pink-800:hover, .group:hover .group-hover\:text-pink-800) {
   color: oklch(89.9% 0.061 343.231);
 }
-[data-theme='dark'] :is(.text-pink-900, .hover:text-pink-900:hover, .group:hover .group-hover:text-pink-900) {
+[data-theme='dark'] :is(.text-pink-900, .hover\:text-pink-900:hover, .group:hover .group-hover\:text-pink-900) {
   color: oklch(89.9% 0.061 343.231);
 }
-[data-theme='dark'] :is(.text-pink-950, .hover:text-pink-950:hover, .group:hover .group-hover:text-pink-950) {
+[data-theme='dark'] :is(.text-pink-950, .hover\:text-pink-950:hover, .group:hover .group-hover\:text-pink-950) {
   color: oklch(94.8% 0.028 342.258);
 }
-[data-theme='dark'] :is(.text-rose-600, .hover:text-rose-600:hover, .group:hover .group-hover:text-rose-600) {
+[data-theme='dark'] :is(.text-rose-600, .hover\:text-rose-600:hover, .group:hover .group-hover\:text-rose-600) {
   color: oklch(71.2% 0.194 13.428);
 }
-[data-theme='dark'] :is(.text-rose-700, .hover:text-rose-700:hover, .group:hover .group-hover:text-rose-700) {
+[data-theme='dark'] :is(.text-rose-700, .hover\:text-rose-700:hover, .group:hover .group-hover\:text-rose-700) {
   color: oklch(81% 0.117 11.638);
 }
-[data-theme='dark'] :is(.text-rose-800, .hover:text-rose-800:hover, .group:hover .group-hover:text-rose-800) {
+[data-theme='dark'] :is(.text-rose-800, .hover\:text-rose-800:hover, .group:hover .group-hover\:text-rose-800) {
   color: oklch(89.2% 0.058 10.001);
 }
-[data-theme='dark'] :is(.text-rose-900, .hover:text-rose-900:hover, .group:hover .group-hover:text-rose-900) {
+[data-theme='dark'] :is(.text-rose-900, .hover\:text-rose-900:hover, .group:hover .group-hover\:text-rose-900) {
   color: oklch(89.2% 0.058 10.001);
 }
-[data-theme='dark'] :is(.text-rose-950, .hover:text-rose-950:hover, .group:hover .group-hover:text-rose-950) {
+[data-theme='dark'] :is(.text-rose-950, .hover\:text-rose-950:hover, .group:hover .group-hover\:text-rose-950) {
   color: oklch(94.1% 0.03 12.58);
 }
 
@@ -525,4 +525,163 @@
 }
 [data-theme='dark'] :is(.text-rose-50, .text-rose-100, .text-rose-200) {
   color: oklch(94.1% 0.03 12.58);
+}
+
+/* Gradients that start or end on white (from-white to-slate-50 …) start from the dark card instead. */
+[data-theme='dark'] .from-white {
+  --tw-gradient-from: rgb(18 28 22);
+}
+[data-theme='dark'] .via-white {
+  --tw-gradient-via: rgb(18 28 22);
+}
+[data-theme='dark'] .to-white {
+  --tw-gradient-to: rgb(18 28 22);
+}
+
+/*
+ * The certificate and invoice editors stay light: they fill in a paper document and use fixed light colours of
+ * their own (app.css), so the light tokens and palette are restored inside them.
+ */
+[data-theme='dark'] .edit-sidebar-light {
+  color-scheme: light;
+  --text: #0f172a;
+  --ink: #0f172a;
+  --text-heading: #0f172a;
+  --mute: #64748b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --line: #e2e8f0;
+  --card: #ffffff;
+  --panel: #ffffff;
+  --surface: #ffffff;
+  --input-bg: #ffffff;
+  --input-border: #cbd5e1;
+  --hover-bg: rgba(15, 23, 42, 0.04);
+  --color-slate-50: oklch(98.4% 0.003 247.858);
+  --color-slate-100: oklch(96.8% 0.007 247.896);
+  --color-slate-200: oklch(92.9% 0.013 255.508);
+  --color-slate-300: oklch(86.9% 0.022 252.894);
+  --color-slate-400: oklch(70.4% 0.04 256.788);
+  --color-slate-500: oklch(55.4% 0.046 257.417);
+  --color-slate-600: oklch(44.6% 0.043 257.281);
+  --color-slate-700: oklch(37.2% 0.044 257.287);
+  --color-slate-800: oklch(27.9% 0.041 260.031);
+  --color-slate-900: oklch(20.8% 0.042 265.755);
+  --color-slate-950: oklch(12.9% 0.042 264.695);
+  --color-gray-50: oklch(98.5% 0.002 247.839);
+  --color-gray-100: oklch(96.7% 0.003 264.542);
+  --color-gray-200: oklch(92.8% 0.006 264.531);
+  --color-gray-300: oklch(87.2% 0.01 258.338);
+  --color-gray-400: oklch(70.7% 0.022 261.325);
+  --color-gray-500: oklch(55.1% 0.027 264.364);
+  --color-gray-600: oklch(44.6% 0.03 256.802);
+  --color-gray-700: oklch(37.3% 0.034 259.733);
+  --color-gray-800: oklch(27.8% 0.033 256.848);
+  --color-gray-900: oklch(21% 0.034 264.665);
+  --color-gray-950: oklch(13% 0.028 261.692);
+  --color-zinc-50: oklch(98.5% 0 none);
+  --color-zinc-100: oklch(96.7% 0.001 286.375);
+  --color-zinc-200: oklch(92% 0.004 286.32);
+  --color-zinc-300: oklch(87.1% 0.006 286.286);
+  --color-zinc-400: oklch(70.5% 0.015 286.067);
+  --color-zinc-500: oklch(55.2% 0.016 285.938);
+  --color-zinc-600: oklch(44.2% 0.017 285.786);
+  --color-zinc-700: oklch(37% 0.013 285.805);
+  --color-zinc-800: oklch(27.4% 0.006 286.033);
+  --color-zinc-900: oklch(21% 0.006 285.885);
+  --color-zinc-950: oklch(14.1% 0.005 285.823);
+  --color-neutral-50: oklch(98.5% 0 none);
+  --color-neutral-100: oklch(97% 0 none);
+  --color-neutral-200: oklch(92.2% 0 none);
+  --color-neutral-300: oklch(87% 0 none);
+  --color-neutral-400: oklch(70.8% 0 none);
+  --color-neutral-500: oklch(55.6% 0 none);
+  --color-neutral-600: oklch(43.9% 0 none);
+  --color-neutral-700: oklch(37.1% 0 none);
+  --color-neutral-800: oklch(26.9% 0 none);
+  --color-neutral-900: oklch(20.5% 0 none);
+  --color-neutral-950: oklch(14.5% 0 none);
+  --color-stone-50: oklch(98.5% 0.001 106.423);
+  --color-stone-100: oklch(97% 0.001 106.424);
+  --color-stone-200: oklch(92.3% 0.003 48.717);
+  --color-stone-300: oklch(86.9% 0.005 56.366);
+  --color-stone-400: oklch(70.9% 0.01 56.259);
+  --color-stone-500: oklch(55.3% 0.013 58.071);
+  --color-stone-600: oklch(44.4% 0.011 73.639);
+  --color-stone-700: oklch(37.4% 0.01 67.558);
+  --color-stone-800: oklch(26.8% 0.007 34.298);
+  --color-stone-900: oklch(21.6% 0.006 56.043);
+  --color-stone-950: oklch(14.7% 0.004 49.25);
+  --color-red-50: oklch(97.1% 0.013 17.38);
+  --color-red-100: oklch(93.6% 0.032 17.717);
+  --color-red-200: oklch(88.5% 0.062 18.334);
+  --color-red-300: oklch(80.8% 0.114 19.571);
+  --color-orange-50: oklch(98% 0.016 73.684);
+  --color-orange-100: oklch(95.4% 0.038 75.164);
+  --color-orange-200: oklch(90.1% 0.076 70.697);
+  --color-orange-300: oklch(83.7% 0.128 66.29);
+  --color-amber-50: oklch(98.7% 0.022 95.277);
+  --color-amber-100: oklch(96.2% 0.059 95.617);
+  --color-amber-200: oklch(92.4% 0.12 95.746);
+  --color-amber-300: oklch(87.9% 0.169 91.605);
+  --color-yellow-50: oklch(98.7% 0.026 102.212);
+  --color-yellow-100: oklch(97.3% 0.071 103.193);
+  --color-yellow-200: oklch(94.5% 0.129 101.54);
+  --color-yellow-300: oklch(90.5% 0.182 98.111);
+  --color-lime-50: oklch(98.6% 0.031 120.757);
+  --color-lime-100: oklch(96.7% 0.067 122.328);
+  --color-lime-200: oklch(93.8% 0.127 124.321);
+  --color-lime-300: oklch(89.7% 0.196 126.665);
+  --color-green-50: oklch(98.2% 0.018 155.826);
+  --color-green-100: oklch(96.2% 0.044 156.743);
+  --color-green-200: oklch(92.5% 0.084 155.995);
+  --color-green-300: oklch(87.1% 0.15 154.449);
+  --color-emerald-50: oklch(97.9% 0.021 166.113);
+  --color-emerald-100: oklch(95% 0.052 163.051);
+  --color-emerald-200: oklch(90.5% 0.093 164.15);
+  --color-emerald-300: oklch(84.5% 0.143 164.978);
+  --color-teal-50: oklch(98.4% 0.014 180.72);
+  --color-teal-100: oklch(95.3% 0.051 180.801);
+  --color-teal-200: oklch(91% 0.096 180.426);
+  --color-teal-300: oklch(85.5% 0.138 181.071);
+  --color-cyan-50: oklch(98.4% 0.019 200.873);
+  --color-cyan-100: oklch(95.6% 0.045 203.388);
+  --color-cyan-200: oklch(91.7% 0.08 205.041);
+  --color-cyan-300: oklch(86.5% 0.127 207.078);
+  --color-sky-50: oklch(97.7% 0.013 236.62);
+  --color-sky-100: oklch(95.1% 0.026 236.824);
+  --color-sky-200: oklch(90.1% 0.058 230.902);
+  --color-sky-300: oklch(82.8% 0.111 230.318);
+  --color-blue-50: oklch(97% 0.014 254.604);
+  --color-blue-100: oklch(93.2% 0.032 255.585);
+  --color-blue-200: oklch(88.2% 0.059 254.128);
+  --color-blue-300: oklch(80.9% 0.105 251.813);
+  --color-indigo-50: oklch(96.2% 0.018 272.314);
+  --color-indigo-100: oklch(93% 0.034 272.788);
+  --color-indigo-200: oklch(87% 0.065 274.039);
+  --color-indigo-300: oklch(78.5% 0.115 274.713);
+  --color-violet-50: oklch(96.9% 0.016 293.756);
+  --color-violet-100: oklch(94.3% 0.029 294.588);
+  --color-violet-200: oklch(89.4% 0.057 293.283);
+  --color-violet-300: oklch(81.1% 0.111 293.571);
+  --color-purple-50: oklch(97.7% 0.014 308.299);
+  --color-purple-100: oklch(94.6% 0.033 307.174);
+  --color-purple-200: oklch(90.2% 0.063 306.703);
+  --color-purple-300: oklch(82.7% 0.119 306.383);
+  --color-fuchsia-50: oklch(97.7% 0.017 320.058);
+  --color-fuchsia-100: oklch(95.2% 0.037 318.852);
+  --color-fuchsia-200: oklch(90.3% 0.076 319.62);
+  --color-fuchsia-300: oklch(83.3% 0.145 321.434);
+  --color-pink-50: oklch(97.1% 0.014 343.198);
+  --color-pink-100: oklch(94.8% 0.028 342.258);
+  --color-pink-200: oklch(89.9% 0.061 343.231);
+  --color-pink-300: oklch(82.3% 0.12 346.018);
+  --color-rose-50: oklch(96.9% 0.015 12.422);
+  --color-rose-100: oklch(94.1% 0.03 12.58);
+  --color-rose-200: oklch(89.2% 0.058 10.001);
+  --color-rose-300: oklch(81% 0.117 11.638);
+  color: #0f172a;
+}
+[data-theme='dark'] .edit-sidebar-light :is(.bg-white, .hover\:bg-white:hover) {
+  background-color: #ffffff;
 }

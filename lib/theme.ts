@@ -353,26 +353,33 @@ export function applyTheme(theme: ThemeMode, accentHex: string, config?: Gradien
 
   // 2. Compute palette & apply CSS variables
   const palette = generatePalette(accentHex)
+  // The light tints (--g4/--g5) and the dark accent text (--g1b) are made for a white page. On the dark theme
+  // they are a translucent wash of the accent and its light shade, or active items glow pale on black.
+  const dark = theme === 'dark'
+  const [ar, ag, ab] = hexToRgb(accentHex)
+  const tint = dark ? `rgba(${ar}, ${ag}, ${ab}, 0.16)` : palette.g4
+  const tintBorder = dark ? `rgba(${ar}, ${ag}, ${ab}, 0.32)` : palette.g5
+  const accentText = dark ? palette.g3 : palette.g1b
   root.style.setProperty('--g1', palette.g1)
   root.style.setProperty('--g2', palette.g2)
   root.style.setProperty('--g3', palette.g3)
-  root.style.setProperty('--g4', palette.g4)
-  root.style.setProperty('--g5', palette.g5)
+  root.style.setProperty('--g4', tint)
+  root.style.setProperty('--g5', tintBorder)
   root.style.setProperty('--g1b', palette.g1b)
   root.style.setProperty('--g2b', palette.g2b)
 
   // Map the semantic variables to the selected color palette (no extra greens or ambers).
   // --danger is left alone: errors stay red (globals.css) whatever the accent is.
   root.style.setProperty('--success', palette.g1)
-  root.style.setProperty('--success-bg', palette.g4)
-  root.style.setProperty('--warning', palette.g1b)
-  root.style.setProperty('--warning-bg', palette.g4)
+  root.style.setProperty('--success-bg', tint)
+  root.style.setProperty('--warning', accentText)
+  root.style.setProperty('--warning-bg', tint)
   root.style.setProperty('--info', palette.g1)
-  root.style.setProperty('--info-bg', palette.g4)
-  root.style.setProperty('--amber-bg', palette.g4)
-  root.style.setProperty('--highlight-bg', palette.g4)
-  root.style.setProperty('--highlight-border', palette.g5)
-  root.style.setProperty('--highlight-text', palette.g1b)
+  root.style.setProperty('--info-bg', tint)
+  root.style.setProperty('--amber-bg', tint)
+  root.style.setProperty('--highlight-bg', tint)
+  root.style.setProperty('--highlight-border', tintBorder)
+  root.style.setProperty('--highlight-text', accentText)
   root.style.setProperty('--highlight-icon', palette.g1)
 
   // 3. Compute and apply gradient & glassmorphism tokens
