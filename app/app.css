@@ -158,7 +158,7 @@
 
 .brand-sub {
   color: var(--mute);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 1.2px;
   margin-top: 1px;
   font-weight: 600;
@@ -166,7 +166,7 @@
 
 .nav-group-label {
   color: var(--mute);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 1.2px;
   font-weight: 700;
   text-transform: uppercase;
@@ -244,7 +244,7 @@ nav {
   background: rgba(99, 102, 241, 0.2);
   padding: 2px 8px;
   border-radius: 10px;
-  font-size: 10px;
+  font-size: 11px;
   color: var(--gold-light);
   font-weight: 600;
 }
@@ -316,7 +316,7 @@ nav {
 .mini-avatar {
   width: 28px;
   height: 28px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   border-radius: 8px;
 }
@@ -757,7 +757,7 @@ nav {
 }
 
 .page-heading .eyebrow {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 1.6px;
   text-transform: uppercase;
@@ -1062,7 +1062,7 @@ nav {
 
 .stat-meta {
   margin-top: 8px;
-  font-size: 10px;
+  font-size: 11px;
   color: var(--muted);
   display: flex;
   justify-content: space-between;
@@ -1172,7 +1172,9 @@ nav {
   box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
 }
 
-.data-wrap:focus-visible {
+/* Scrollable tables are focusable (keyboard users scroll them with the arrow keys), so show where focus is. */
+.data-wrap:focus-visible,
+[role='region'][tabindex='0']:focus-visible {
   outline: 2px solid var(--g1, var(--primary));
   outline-offset: 2px;
 }
@@ -1553,7 +1555,7 @@ td strong {
 .student-cell small {
   display: block;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 11px;
   margin-top: 2px;
 }
 
@@ -1563,7 +1565,7 @@ td strong {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   background: #e0e7ff;
   color: #4338ca;
@@ -1966,7 +1968,7 @@ td strong {
 }
 
 .donut-center-label {
-  font-size: 10px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
   color: var(--muted);
@@ -2033,7 +2035,7 @@ td strong {
   position: absolute;
   right: 0;
   top: -12px;
-  font-size: 10px;
+  font-size: 11px;
   color: #94a3b8;
 }
 
@@ -2211,7 +2213,7 @@ td strong {
 }
 
 .status-card-title {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.3px;
@@ -2803,7 +2805,7 @@ td strong {
 }
 
 .edit-section-title {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 1px;
   text-transform: uppercase;
@@ -2965,7 +2967,7 @@ td strong {
 }
 
 .edit-sidebar-light .edit-amount-row.total span:last-child {
-  color: #16a34a;
+  color: #15803d;
 }
 
 .edit-id-field {
@@ -3299,7 +3301,7 @@ td strong {
 .preview-page .edit-section-title {
   margin-bottom: 6px;
   padding-bottom: 4px;
-  font-size: 9.5px;
+  font-size: 11px;
 }
 
 .preview-page .edit-label {
@@ -3578,7 +3580,7 @@ td strong {
   display: block;
 }
 
-.ttk-invoice-brand h1 {
+.ttk-invoice-brand h2 {
   font-family: Outfit, sans-serif;
   font-size: 18px;
   color: #0f172a;
@@ -4199,7 +4201,7 @@ body:has(.login-page) {
 }
 
 .donut-center-label {
-  font-size: 10px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
   color: var(--muted, #64748b);
@@ -4266,7 +4268,7 @@ body:has(.login-page) {
   position: absolute;
   right: 0;
   top: -12px;
-  font-size: 10px;
+  font-size: 11px;
   color: #94a3b8;
 }
 
@@ -4444,7 +4446,7 @@ body:has(.login-page) {
 }
 
 .status-card-title {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.3px;
@@ -5054,7 +5056,7 @@ body:has(.login-page) {
 }
 
 .audit-actor-role {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--muted);
   text-transform: capitalize;
 }
@@ -5319,6 +5321,16 @@ body:has(.login-page) {
   color: var(--mute);
   cursor: pointer;
   transition: all 0.15s;
+}
+
+/* Touch screens: the header's icon buttons get a full 44px target (the icons stay the same size). */
+@media (pointer: coarse) {
+  .top-menu-btn,
+  .top-icon-btn,
+  .notification-trigger {
+    width: 44px;
+    height: 44px;
+  }
 }
 
 .top-menu-btn:hover,

@@ -71,7 +71,7 @@ export function CategoryBadge({
       className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${style.badge} ${className}`}
     >
       <span>{categoryName}</span>
-      {duration && <span className="opacity-75 font-normal text-[10px]">({duration})</span>}
+      {duration && <span className="opacity-75 font-normal text-[11px]">({duration})</span>}
     </span>
   )
 }

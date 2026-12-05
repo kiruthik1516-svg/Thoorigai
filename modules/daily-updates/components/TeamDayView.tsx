@@ -83,7 +83,7 @@ export function TeamDayView({
           >
             {pill.label}
             <span
-              className={`rounded-full px-1.5 text-[10px] ${filter === pill.key ? 'bg-white/20' : 'bg-[var(--panel)]'}`}
+              className={`rounded-full px-1.5 text-xs ${filter === pill.key ? 'bg-black/20' : 'bg-[var(--panel)]'}`}
             >
               {pill.count}
             </span>

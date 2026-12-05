@@ -62,7 +62,7 @@ export function AttendancePanel({ student, attendance }: { student: Student; att
               sublabel={attendanceRate >= 75 ? 'Meets 75% minimum threshold' : 'Below 75% required threshold'}
             />
             <span
-              className={`mt-2 text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
+              className={`mt-2 text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
                 attendanceRate >= 75 ? 'bg-[var(--success-bg)] text-[#1b7a4b]' : 'bg-[var(--danger-bg)] text-[#b53c37]'
               }`}
             >
@@ -81,25 +81,25 @@ export function AttendancePanel({ student, attendance }: { student: Student; att
               >
                 {totalSessions > 0 ? `${attendanceRate}%` : 'N/A'}
               </strong>
-              <span className="text-[10px] text-[var(--mute)] font-medium">Weighted presence</span>
+              <span className="text-[11px] text-[var(--mute)] font-medium">Weighted presence</span>
             </div>
 
             <div className="p-3.5 rounded-[18px] bg-[var(--success-bg)] border border-emerald-200/60">
               <span className="text-[11px] font-semibold text-[#1b7a4b] uppercase tracking-wider block">Present</span>
               <strong className="text-2xl font-extrabold text-[#1b7a4b] mt-0.5 block">{presentSessions}</strong>
-              <span className="text-[10px] text-[#1b7a4b] font-medium">Attended sessions</span>
+              <span className="text-[11px] text-[#1b7a4b] font-medium">Attended sessions</span>
             </div>
 
             <div className="p-3.5 rounded-[18px] bg-[var(--danger-bg)] border border-rose-200/60">
               <span className="text-[11px] font-semibold text-[#b53c37] uppercase tracking-wider block">Absent</span>
               <strong className="text-2xl font-extrabold text-[#b53c37] mt-0.5 block">{absentSessions}</strong>
-              <span className="text-[10px] text-[#b53c37] font-medium">Missed sessions</span>
+              <span className="text-[11px] text-[#b53c37] font-medium">Missed sessions</span>
             </div>
 
             <div className="p-3.5 rounded-[18px] bg-sky-50 border border-sky-200/60">
               <span className="text-[11px] font-semibold text-sky-700 uppercase tracking-wider block">Exempt</span>
               <strong className="text-2xl font-extrabold text-sky-700 mt-0.5 block">{exemptSessions}</strong>
-              <span className="text-[10px] text-sky-600 font-medium">Approved leave</span>
+              <span className="text-xs text-sky-700 font-medium">Approved leave</span>
             </div>
           </div>
         </div>
@@ -110,7 +110,7 @@ export function AttendancePanel({ student, attendance }: { student: Student; att
             <div className="flex items-center gap-2">
               <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Weekly Roster</h4>
               {isCurrentWeek ? (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                   Current Week
                 </span>
               ) : (
@@ -176,7 +176,7 @@ export function AttendancePanel({ student, attendance }: { student: Student; att
                       <span className="font-mono text-xs font-bold text-slate-900 block">{day.dateStr.slice(5)}</span>
                     </div>
                     {day.isToday && (
-                      <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-indigo-600 text-white tracking-wider">
+                      <span className="text-[11px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-indigo-600 text-white tracking-wider">
                         Today
                       </span>
                     )}

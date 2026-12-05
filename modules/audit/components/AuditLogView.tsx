@@ -151,7 +151,7 @@ function AuditRow({ entry }: { entry: AuditEntry }) {
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold text-[var(--ink)]">{entry.actor}</span>
             {entry.actorRole && (
-              <span className="text-[10px] font-medium text-[var(--mute)] uppercase px-1.5 py-0.5 bg-[var(--panel)] rounded">
+              <span className="text-[11px] font-medium text-[var(--mute)] uppercase px-1.5 py-0.5 bg-[var(--panel)] rounded">
                 {entry.actorRole}
               </span>
             )}
@@ -500,7 +500,7 @@ export function AuditLogView({
 
       {/* Main Table */}
       <div className="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden shadow-xs">
-        <div className="overflow-x-auto">
+        <div role="region" aria-label="Audit log table" tabIndex={0} className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-[var(--panel)] border-b border-[var(--border)] text-[var(--mute)] font-semibold uppercase tracking-wider text-[11px]">
               <tr>

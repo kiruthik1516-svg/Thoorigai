@@ -38,8 +38,8 @@ export function RoleFilterTabs({
           <Users size={13} />
           All Users
           <span
-            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-              activeTab === 'all' ? 'bg-white/20 text-white' : 'bg-[var(--panel)] text-[var(--mute)]'
+            className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+              activeTab === 'all' ? 'bg-black/20 text-white' : 'bg-[var(--panel)] text-[var(--mute)]'
             }`}
           >
             {counts.all}
@@ -61,8 +61,8 @@ export function RoleFilterTabs({
           Pending Approval
           {counts.pending > 0 && (
             <span
-              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                activeTab === 'pending' ? 'bg-white/20 text-white' : 'bg-[#854d0e] text-white animate-pulse'
+              className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                activeTab === 'pending' ? 'bg-black/20 text-white' : 'bg-[#854d0e] text-white animate-pulse'
               }`}
             >
               {counts.pending}
@@ -82,8 +82,8 @@ export function RoleFilterTabs({
           <UserCheck size={13} />
           Staff
           <span
-            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-              activeTab === 'staff' ? 'bg-white/20 text-white' : 'bg-[var(--panel)] text-[var(--mute)]'
+            className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+              activeTab === 'staff' ? 'bg-black/20 text-white' : 'bg-[var(--panel)] text-[var(--mute)]'
             }`}
           >
             {counts.staff}
@@ -102,8 +102,8 @@ export function RoleFilterTabs({
           <ShieldHalf size={13} />
           Moderators
           <span
-            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-              activeTab === 'moderator' ? 'bg-white/20 text-white' : 'bg-[var(--panel)] text-[var(--mute)]'
+            className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+              activeTab === 'moderator' ? 'bg-black/20 text-white' : 'bg-[var(--panel)] text-[var(--mute)]'
             }`}
           >
             {counts.moderator}
@@ -122,8 +122,8 @@ export function RoleFilterTabs({
           <Shield size={13} />
           Admins
           <span
-            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-              activeTab === 'admin' ? 'bg-white/20 text-white' : 'bg-[var(--panel)] text-[var(--mute)]'
+            className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+              activeTab === 'admin' ? 'bg-black/20 text-white' : 'bg-[var(--panel)] text-[var(--mute)]'
             }`}
           >
             {counts.admin}
@@ -145,8 +145,8 @@ export function RoleFilterTabs({
           One-Time Invite Codes
           {counts.activeInvites > 0 && (
             <span
-              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                activeTab === 'invites' ? 'bg-white/20 text-white' : 'bg-[var(--g1)] text-white'
+              className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                activeTab === 'invites' ? 'bg-black/20 text-white' : 'bg-[var(--g1)] text-white'
               }`}
             >
               {counts.activeInvites}
