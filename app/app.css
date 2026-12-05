@@ -177,7 +177,8 @@
   padding-top: 0;
 }
 
-nav {
+/* Only the sidebar menu is a grid; other <nav>s (breadcrumbs, pagers, view switches) lay themselves out. */
+.sidebar nav {
   display: grid;
   gap: 2px;
 }
