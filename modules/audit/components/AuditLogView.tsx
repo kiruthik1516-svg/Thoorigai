@@ -137,7 +137,7 @@ function AuditRow({ entry }: { entry: AuditEntry }) {
         }`}
         onClick={() => hasDetail && setExpanded((prev) => !prev)}
       >
-        <td className="py-3.5 px-5 text-xs text-[var(--mute)] font-mono">{formatDateTime(entry.changedAt)}</td>
+        <td className="py-3.5 px-5 text-xs text-[var(--mute)] tabular-nums">{formatDateTime(entry.changedAt)}</td>
         <td className="py-3.5 px-5">
           <span className="text-xs font-semibold text-[var(--ink)] font-mono bg-[var(--panel)] px-2 py-1 rounded-md border border-[var(--border)]">
             {entry.tableName}

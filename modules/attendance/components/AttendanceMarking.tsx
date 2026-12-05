@@ -18,6 +18,7 @@ import {
   GraduationCap,
   Filter,
 } from 'lucide-react'
+import { formatIndiaDate } from '@/lib/dates'
 
 type Status = 'Present' | 'Absent' | 'Exempt'
 type Student = { registerId: number; name: string; status: string | null }
@@ -44,12 +45,8 @@ function formatSessionDate(dateStr: string) {
   try {
     const parts = dateStr.split('-').map(Number)
     if (parts.length === 3 && parts[0] && parts[1] && parts[2]) {
-      const d = new Date(parts[0], parts[1] - 1, parts[2])
-      return d.toLocaleDateString('en-US', {
-        weekday: 'short',
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
+      return formatIndiaDate(`${parts[0]}-${String(parts[1]).padStart(2, '0')}-${String(parts[2]).padStart(2, '0')}`, {
+        weekday: true,
       })
     }
   } catch {

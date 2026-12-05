@@ -47,7 +47,7 @@ describe('Users and roles', () => {
   it('gives a moderator no audit-log links and does not ask for the admin-only removal list', async () => {
     render(<UserRoles users={users} currentUserId="mod-1" actorRole="moderator" />)
     await screen.findByText('Sam Staff')
-    expect(screen.queryByRole('link', { name: /user log/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /activity/i })).not.toBeInTheDocument()
     expect(fetchMock.mock.calls.map(([url]) => url)).not.toContain('/api/admin/users/remove')
   })
 
@@ -59,7 +59,7 @@ describe('Users and roles', () => {
 
   it('keeps the audit-log links and the removal list for admins', async () => {
     render(<UserRoles users={users} currentUserId="admin-1" actorRole="admin" />)
-    expect(await screen.findAllByRole('link', { name: /user log/i })).toHaveLength(2)
+    expect(await screen.findAllByRole('link', { name: /activity/i })).toHaveLength(2)
     expect(fetchMock.mock.calls.map(([url]) => url)).toContain('/api/admin/users/remove')
   })
 

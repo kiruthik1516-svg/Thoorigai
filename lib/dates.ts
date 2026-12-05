@@ -59,13 +59,7 @@ const DISPLAY_DATE = new Intl.DateTimeFormat('en-IN', {
   month: 'short',
   year: 'numeric',
 })
-const DISPLAY_DATE_WITH_WEEKDAY = new Intl.DateTimeFormat('en-IN', {
-  timeZone: 'Asia/Kolkata',
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-})
+const DISPLAY_WEEKDAY = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'short' })
 const DISPLAY_DATE_TIME = new Intl.DateTimeFormat('en-IN', {
   timeZone: 'Asia/Kolkata',
   day: 'numeric',
@@ -77,13 +71,15 @@ const DISPLAY_DATE_TIME = new Intl.DateTimeFormat('en-IN', {
 })
 
 /**
- * "4 Dec 2026": how the app shows a date. Always on the India calendar, so the server (UTC) and the
+ * "4 Dec 2026" (or "Fri, 4 Dec 2026" with the weekday): how the app shows a date. Use this, not toLocaleDateString. Always on the India calendar, so the server (UTC) and the
  * browser render the same text; formatting in the runtime's own zone made them disagree (React error 418).
  */
 export function formatIndiaDate(value: DateInput, options: { weekday?: boolean; fallback?: string } = {}): string {
   const date = toInstant(value)
   if (!date) return options.fallback ?? '—'
-  return (options.weekday ? DISPLAY_DATE_WITH_WEEKDAY : DISPLAY_DATE).format(date)
+  const day = DISPLAY_DATE.format(date)
+  // "Sat, 5 Dec 2026". (en-IN's own weekday form is "Sat, 5 Dec, 2026".)
+  return options.weekday ? `${DISPLAY_WEEKDAY.format(date)}, ${day}` : day
 }
 
 /** "4 Dec 2026, 6:05 pm" in India time, the same on the server and in the browser. */

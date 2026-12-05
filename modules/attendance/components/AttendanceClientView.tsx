@@ -32,6 +32,7 @@ import { KpiCard } from '@/components/ui/KpiCard'
 import type { CourseCategory } from '@/lib/types'
 import { csvCell } from '@/lib/csv'
 import { indiaToday } from '@/lib/dates'
+import { formatIndiaDate } from '@/lib/dates'
 
 export interface CourseOption {
   id: string
@@ -134,13 +135,10 @@ export function AttendanceClientView({
     try {
       const parts = (dateInput || selectedDate).split('-').map(Number)
       if (parts.length === 3 && parts[0] && parts[1] && parts[2]) {
-        const d = new Date(parts[0], parts[1] - 1, parts[2])
-        return d.toLocaleDateString('en-US', {
-          weekday: 'short',
-          month: 'short',
-          day: 'numeric',
-          year: 'numeric',
-        })
+        return formatIndiaDate(
+          `${parts[0]}-${String(parts[1]).padStart(2, '0')}-${String(parts[2]).padStart(2, '0')}`,
+          { weekday: true },
+        )
       }
     } catch {}
     return dateInput || selectedDate

@@ -510,7 +510,10 @@ export function DashboardMetrics({
                     <span key="date" className="text-xs text-[var(--mute)] font-medium">
                       {payment.date}
                     </span>,
-                    <span key="amt" className="font-bold text-[var(--text-heading)] font-mono text-sm block text-right">
+                    <span
+                      key="amt"
+                      className="font-bold text-[var(--text-heading)] tabular-nums text-sm block text-right"
+                    >
                       ₹{payment.amount.toLocaleString('en-IN')}
                     </span>,
                   ],

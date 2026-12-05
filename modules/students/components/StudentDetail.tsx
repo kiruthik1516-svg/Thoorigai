@@ -195,7 +195,7 @@ export function StudentDetail({
                 <strong className="text-xs font-bold block text-emerald-950">Payment Recorded Successfully!</strong>
                 <p className="text-xs text-emerald-800">
                   {successInvoice
-                    ? `Verified tax invoice #${successInvoice} has been issued and posted to the financial ledger.`
+                    ? `Tax invoice #${successInvoice} has been issued.`
                     : 'Fee installment has been successfully credited to this student account.'}
                 </p>
               </div>

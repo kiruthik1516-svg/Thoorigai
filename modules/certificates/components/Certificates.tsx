@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import type { CertificateRecord, Student } from '@/lib/types'
 import { Status } from '@/components/Status'
 import { CertificatePrintDynamic as CertificatePrint } from '@/modules/certificates/components/CertificatePrintDynamic'
+import { knownPhone } from '@/lib/formatters'
 
 /** The student fields CertificatePrint reads when it renders an existing certificate record. */
 function studentFromCertificate(certificate: CertificateRecord): Student {
@@ -180,7 +181,7 @@ export function Certificates({
                             </div>
                             <div>
                               <strong>{s.name}</strong>
-                              <small>{s.phone}</small>
+                              <small>{knownPhone(s.phone) ?? 'No phone'}</small>
                             </div>
                           </div>
                         </td>

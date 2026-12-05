@@ -9,7 +9,7 @@ describe('getTimeBasedGreeting', () => {
     const result = getTimeBasedGreeting(ist('08:30:00'))
     expect(result.greeting).toBe('Good morning')
     expect(result.subcopy).toContain('Ready for a productive day')
-    expect(result.formattedDate).toBe('TUESDAY, SEPTEMBER 29, 2026')
+    expect(result.formattedDate).toBe('Tue, 29 Sept 2026')
   })
 
   it('returns Good afternoon between 12:00 and 16:59', () => {
@@ -38,11 +38,11 @@ describe('getTimeBasedGreeting', () => {
   it('follows India time, not the server clock (13:46 UTC is 19:16 in India)', () => {
     const result = getTimeBasedGreeting(new Date('2026-12-04T13:46:00Z'))
     expect(result.greeting).toBe('Good evening')
-    expect(result.formattedDate).toBe('FRIDAY, DECEMBER 4, 2026')
+    expect(result.formattedDate).toBe('Fri, 4 Dec 2026')
   })
 
   it('uses the India date just after midnight there (18:40 UTC is 00:10 the next day)', () => {
-    expect(getTimeBasedGreeting(new Date('2026-12-04T18:40:00Z')).formattedDate).toBe('SATURDAY, DECEMBER 5, 2026')
+    expect(getTimeBasedGreeting(new Date('2026-12-04T18:40:00Z')).formattedDate).toBe('Sat, 5 Dec 2026')
   })
 
   it('defaults to current time when no date is provided', () => {

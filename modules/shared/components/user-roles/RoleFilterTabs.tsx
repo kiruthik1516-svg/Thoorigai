@@ -25,11 +25,11 @@ export function RoleFilterTabs({
 }) {
   return (
     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-      <div className="flex flex-nowrap overflow-x-auto no-scrollbar pb-1 sm:flex-wrap sm:pb-0 items-center gap-2 w-full sm:w-auto">
+      <div className="flex flex-nowrap overflow-x-auto no-scrollbar pb-1 items-center gap-2 w-full sm:w-auto sm:min-w-0 sm:flex-1">
         <button
           type="button"
           onClick={() => onChange('all')}
-          className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+          className={`flex shrink-0 whitespace-nowrap items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
             activeTab === 'all'
               ? 'bg-[var(--g1)] text-white shadow-xs'
               : 'bg-[var(--card)] text-[var(--ink)] border border-[var(--border)] hover:bg-[var(--panel)]'
@@ -49,7 +49,7 @@ export function RoleFilterTabs({
         <button
           type="button"
           onClick={() => onChange('pending')}
-          className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+          className={`flex shrink-0 whitespace-nowrap items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
             activeTab === 'pending'
               ? 'bg-[#854d0e] text-white shadow-xs'
               : counts.pending > 0
@@ -73,7 +73,7 @@ export function RoleFilterTabs({
         <button
           type="button"
           onClick={() => onChange('staff')}
-          className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+          className={`flex shrink-0 whitespace-nowrap items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
             activeTab === 'staff'
               ? 'bg-[var(--g1)] text-white shadow-xs'
               : 'bg-[var(--card)] text-[var(--ink)] border border-[var(--border)] hover:bg-[var(--panel)]'
@@ -93,7 +93,7 @@ export function RoleFilterTabs({
         <button
           type="button"
           onClick={() => onChange('moderator')}
-          className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+          className={`flex shrink-0 whitespace-nowrap items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
             activeTab === 'moderator'
               ? 'bg-[var(--g1)] text-white shadow-xs'
               : 'bg-[var(--card)] text-[var(--ink)] border border-[var(--border)] hover:bg-[var(--panel)]'
@@ -113,7 +113,7 @@ export function RoleFilterTabs({
         <button
           type="button"
           onClick={() => onChange('admin')}
-          className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+          className={`flex shrink-0 whitespace-nowrap items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
             activeTab === 'admin'
               ? 'bg-[var(--ink)] text-[var(--bg)] shadow-xs'
               : 'bg-[var(--card)] text-[var(--ink)] border border-[var(--border)] hover:bg-[var(--panel)]'
@@ -135,14 +135,14 @@ export function RoleFilterTabs({
         <button
           type="button"
           onClick={() => onChange('invites')}
-          className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+          className={`flex shrink-0 whitespace-nowrap items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
             activeTab === 'invites'
               ? 'bg-[var(--g1)] text-white shadow-xs'
               : 'bg-[var(--card)] text-[var(--ink)] border border-[var(--border)] hover:bg-[var(--panel)]'
           }`}
         >
           <KeyRound size={13} />
-          One-Time Invite Codes
+          Invite codes
           {counts.activeInvites > 0 && (
             <span
               className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${

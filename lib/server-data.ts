@@ -7,6 +7,7 @@ import { selectStudents } from '@/lib/supabase/students'
 import { paiseToRupees } from '@/lib/money'
 import { decodeCursor, encodeCursor } from '@/lib/pagination'
 import { z } from 'zod'
+import { formatIndiaDate } from '@/lib/dates'
 
 export function studentFromRow(row: Record<string, unknown>): Student {
   const total = paiseToRupees(Number(row.total ?? 0))
@@ -79,11 +80,7 @@ export function paymentFromRow(row: Record<string, unknown>): Payment {
     id: String(row.id),
     student: String(row.student_name ?? row.student ?? ''),
     method: String(row.method),
-    date: new Date(String(row.payment_date ?? row.date ?? new Date())).toLocaleDateString('en-IN', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    }),
+    date: formatIndiaDate((row.payment_date ?? row.date) ? String(row.payment_date ?? row.date) : new Date()),
     // ISO date (YYYY-MM-DD) for forms and printing; `date` above is the display form.
     paymentDate: row.payment_date ? String(row.payment_date).slice(0, 10) : undefined,
     amount,

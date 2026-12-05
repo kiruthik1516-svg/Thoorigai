@@ -2,7 +2,7 @@ import type { Student } from '@/lib/types'
 import { studentInitials } from './model'
 import { Calendar, CircleDollarSign, Compass, Mail, MapPin, Phone, User } from 'lucide-react'
 import Link from 'next/link'
-import { money } from '@/lib/formatters'
+import { knownPhone, money } from '@/lib/formatters'
 import { Status } from '@/components/Status'
 import { CategoryBadge } from '@/components/CategoryBadge'
 
@@ -66,7 +66,7 @@ export function StudentProfileHero({
               <Phone size={13} className="text-slate-500" /> Primary Phone
             </span>
             <strong className="text-slate-900 font-mono text-sm block">
-              {student.phone ? (
+              {knownPhone(student.phone) ? (
                 <a
                   href={`tel:+91${student.phone}`}
                   className="tap-link justify-start! hover:text-indigo-600 transition-colors"
@@ -74,7 +74,7 @@ export function StudentProfileHero({
                   +91 {student.phone}
                 </a>
               ) : (
-                '—'
+                <span className="text-slate-500 font-normal">Not added</span>
               )}
             </strong>
           </div>
@@ -84,7 +84,7 @@ export function StudentProfileHero({
               <Phone size={13} className="text-slate-500" /> Alternate Phone
             </span>
             <strong className="text-slate-900 font-mono text-sm block">
-              {student.altPhone ? (
+              {knownPhone(student.altPhone) ? (
                 <a
                   href={`tel:+91${student.altPhone}`}
                   className="tap-link justify-start! hover:text-indigo-600 transition-colors"

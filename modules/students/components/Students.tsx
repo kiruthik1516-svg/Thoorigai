@@ -24,7 +24,7 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { Student } from '@/lib/types'
-import { money } from '@/lib/formatters'
+import { knownPhone, money } from '@/lib/formatters'
 import { differenceRupees } from '@/lib/money'
 import { Status } from '@/components/Status'
 
@@ -94,7 +94,7 @@ export function Students({
                       </div>
                       <div>
                         <strong>{s.name}</strong>
-                        <small>{s.phone}</small>
+                        <small>{knownPhone(s.phone) ?? 'No phone'}</small>
                       </div>
                     </div>
                   </td>

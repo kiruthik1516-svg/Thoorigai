@@ -52,14 +52,14 @@ describe('AdminReportsClient', () => {
       <AdminReportsClient students={[]} payments={[]} academicData={mockAcademicData} categories={[]} courses={[]} />,
     )
 
-    const financialTab = screen.getByRole('tab', { name: /financial overview/i })
-    const staffTab = screen.getByRole('tab', { name: /staff & academic data/i })
+    const financialTab = screen.getByRole('tab', { name: /fees and enrolment/i })
+    const staffTab = screen.getByRole('tab', { name: /attendance and results/i })
 
     expect(financialTab).toBeInTheDocument()
     expect(staffTab).toBeInTheDocument()
     expect(financialTab).toHaveAttribute('aria-selected', 'true')
     expect(staffTab).toHaveAttribute('aria-selected', 'false')
-    expect(screen.getByRole('tabpanel', { name: /financial overview/i })).toBeInTheDocument()
+    expect(screen.getByRole('tabpanel', { name: /fees and enrolment/i })).toBeInTheDocument()
   })
 
   it('switches to staff view on click and persists in localStorage', async () => {
@@ -68,12 +68,12 @@ describe('AdminReportsClient', () => {
       <AdminReportsClient students={[]} payments={[]} academicData={mockAcademicData} categories={[]} courses={[]} />,
     )
 
-    const staffTab = screen.getByRole('tab', { name: /staff & academic data/i })
+    const staffTab = screen.getByRole('tab', { name: /attendance and results/i })
     await user.click(staffTab)
 
     expect(staffTab).toHaveAttribute('aria-selected', 'true')
     expect(localStorage.getItem('admin_reports_active_view')).toBe('staff')
-    expect(screen.getByRole('tabpanel', { name: /staff & academic data/i })).toBeInTheDocument()
+    expect(screen.getByRole('tabpanel', { name: /attendance and results/i })).toBeInTheDocument()
   })
 
   it('restores staff view preference from localStorage', () => {
@@ -83,8 +83,8 @@ describe('AdminReportsClient', () => {
       <AdminReportsClient students={[]} payments={[]} academicData={mockAcademicData} categories={[]} courses={[]} />,
     )
 
-    const staffTab = screen.getByRole('tab', { name: /staff & academic data/i })
+    const staffTab = screen.getByRole('tab', { name: /attendance and results/i })
     expect(staffTab).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByRole('tabpanel', { name: /staff & academic data/i })).toBeInTheDocument()
+    expect(screen.getByRole('tabpanel', { name: /attendance and results/i })).toBeInTheDocument()
   })
 })
