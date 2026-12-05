@@ -13,6 +13,7 @@ export type AttentionItem =
   | { kind: 'certificates'; count: number; students: AttentionStudent[] }
   | { kind: 'fees'; count: number; totalBalance: number; students: AttentionStudent[] }
   | { kind: 'attendance'; lastMarkedDate: string | null; daysSinceLastMarked: number | null }
+  | { kind: 'updates'; date: string; missing: string[]; unseen: number }
 
 /** How many students the panel shows before "Show all". */
 export const ATTENTION_PREVIEW = 5
@@ -20,7 +21,7 @@ export const ATTENTION_PREVIEW = 5
 /**
  * Work the dashboard should put in front of the admin, most useful first:
  * students who have paid in full but hold no certificate, students who still owe fees,
- * and a day with no attendance marked yet. Items with nothing to do are left out.
+ * a day with no attendance marked yet, and the team's daily updates. Items with nothing to do are left out.
  */
 export function buildAttentionItems(input: {
   students: Student[]
@@ -32,6 +33,8 @@ export function buildAttentionItems(input: {
   lastMarkedDate: string | null
   /** Today in India, YYYY-MM-DD. */
   today: string
+  /** The team's daily updates for one working day (managers only): who has not posted, and how many are unread. */
+  dailyUpdates?: { date: string; missing: string[]; unseen: number } | null
 }): AttentionItem[] {
   const items: AttentionItem[] = []
   const toEntry = (s: Student, balance?: number): AttentionStudent => ({
@@ -74,6 +77,11 @@ export function buildAttentionItems(input: {
       lastMarkedDate: input.lastMarkedDate,
       daysSinceLastMarked: input.lastMarkedDate ? daysBetween(input.lastMarkedDate, input.today) : null,
     })
+  }
+
+  const updates = input.dailyUpdates
+  if (updates && (updates.missing.length > 0 || updates.unseen > 0)) {
+    items.push({ kind: 'updates', ...updates })
   }
 
   return items

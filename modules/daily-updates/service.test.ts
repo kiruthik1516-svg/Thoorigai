@@ -13,7 +13,9 @@ import {
   acknowledgeDailyUpdate,
   addDailyUpdateReply,
   getMyActivity,
+  getMyUpdateDates,
   getTeamDay,
+  getTeamWeek,
   listMyDailyUpdates,
   saveDailyUpdate,
   toDailyUpdate,
@@ -42,7 +44,7 @@ const row = (overrides: Record<string, unknown> = {}) => ({
 /** A chainable query that records its calls and resolves to `result`. */
 function query(result: unknown) {
   const q: any = { calls: [] as unknown[][] }
-  for (const m of ['select', 'eq', 'in', 'is', 'order', 'limit']) {
+  for (const m of ['select', 'eq', 'in', 'is', 'gte', 'lte', 'order', 'limit']) {
     q[m] = vi.fn((...args: unknown[]) => {
       q.calls.push([m, ...args])
       return q
@@ -109,7 +111,39 @@ describe('reading', () => {
     // Disabled and removed accounts are not on the team.
     expect(people.calls).toContainEqual(['is', 'disabled_at', null])
     expect(people.calls).toContainEqual(['is', 'removed_at', null])
-    expect(updates.calls).toContainEqual(['eq', 'work_date', '2026-12-04'])
+    expect(updates.calls).toContainEqual(['gte', 'work_date', '2026-12-04'])
+    expect(updates.calls).toContainEqual(['lte', 'work_date', '2026-12-04'])
+  })
+
+  it('gives managers each person’s updates for the week, by day', async () => {
+    mocks.profile = { id: 'm-1', role: 'moderator', fullName: 'Mod' }
+    const people = query({
+      data: [
+        { id: 'user-1', full_name: 'Asha', role: 'staff' },
+        { id: 'user-2', full_name: 'Ravi', role: 'staff' },
+      ],
+      error: null,
+    })
+    const updates = query({
+      data: [row(), row({ id: 'u-2', work_date: '2026-12-01' }), row({ id: 'u-3', user_id: 'user-2' })],
+      error: null,
+    })
+    mocks.from.mockImplementation((table: string) => (table === 'profiles' ? people : updates))
+    const week = await getTeamWeek(['2026-12-05', '2026-11-30', '2026-12-01'])
+    expect(updates.calls).toContainEqual(['gte', 'work_date', '2026-11-30'])
+    expect(updates.calls).toContainEqual(['lte', 'work_date', '2026-12-05'])
+    expect(Object.keys(week[0].updates).sort()).toEqual(['2026-12-01', '2026-12-04'])
+    expect(week[1].updates['2026-12-04'].id).toBe('u-3')
+  })
+
+  it('reads which days the signed-in person has an update for', async () => {
+    const q = query({ data: [{ work_date: '2026-12-04' }], error: null })
+    mocks.from.mockReturnValue(q)
+    await expect(getMyUpdateDates(['2026-12-04', '2026-12-05'])).resolves.toEqual(new Set(['2026-12-04']))
+    expect(q.calls).toContainEqual(['eq', 'user_id', 'user-1'])
+    expect(q.calls).toContainEqual(['in', 'work_date', ['2026-12-04', '2026-12-05']])
+    mocks.from.mockReturnValue(query({ data: null, error: new Error('down') }))
+    await expect(getMyUpdateDates(['2026-12-04'])).rejects.toThrow('Could not load your daily updates.')
   })
 
   it('refuses the team view to staff and reports load failures', async () => {

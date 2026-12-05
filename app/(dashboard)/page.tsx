@@ -7,7 +7,9 @@ import {
   getStaffDashboardData,
 } from '@/modules/dashboard/service'
 import { buildAttentionItems } from '@/modules/dashboard/attention'
-import { indiaToday } from '@/lib/dates'
+import { addDaysIso, indiaToday } from '@/lib/dates'
+import { getMyUpdateDates, getTeamDay } from '@/modules/daily-updates/service'
+import { attentionDay, summarizeTeamDay, updatePrompt } from '@/modules/daily-updates/days'
 import { getAllStudents } from '@/modules/reports/service'
 import { DashboardMetrics } from '@/modules/dashboard/components/DashboardMetrics'
 import { StaffDashboardView } from '@/modules/dashboard/components/StaffDashboardView'
@@ -15,30 +17,57 @@ import { getCachedCourseOptions, listCourseCategories } from '@/modules/courses/
 
 import { createClient } from '@/lib/supabase/server'
 
+/** The nudge about the person's own missing daily update; a helper, so a failure only hides it. */
+async function loadUpdatePrompt(now: Date) {
+  const today = indiaToday(now)
+  const posted = await getMyUpdateDates([addDaysIso(today, -1), today]).catch(() => null)
+  return posted ? updatePrompt(posted, now) : null
+}
+
 export default async function DashboardPage() {
   const profile = await requirePermission('reports', 'read')
+  const now = new Date()
 
   // If staff, serve the Academic & Classroom Operations Dashboard (no financial data fetched or leaked)
   if (profile.role === 'staff') {
-    const staffData = await getStaffDashboardData()
-    return <StaffDashboardView data={staffData} canCreateStudent={can(profile.role, 'students', 'create')} />
+    const [staffData, prompt] = await Promise.all([getStaffDashboardData(), loadUpdatePrompt(now)])
+    return (
+      <StaffDashboardView
+        data={staffData}
+        canCreateStudent={can(profile.role, 'students', 'create')}
+        updatePrompt={prompt}
+      />
+    )
   }
 
   // Admin Executive Dashboard
   const supabase = await createClient()
-  const [summary, payments, students, categories, courses, pendingUsersRes, academicData, attention] =
-    await Promise.all([
-      getDashboardSummary(),
-      getRecentPayments(),
-      getAllStudents(),
-      listCourseCategories().catch(() => []),
-      getCachedCourseOptions().catch(() => []),
-      // Disabled accounts also hold the pending role (F-12); they are not access requests.
-      supabase.from('profiles').select('id, full_name, created_at').eq('role', 'pending').is('disabled_at', null),
-      getStaffDashboardData().catch(() => null),
-      // The panel is a helper: if it cannot load, the rest of the dashboard still shows.
-      getAttentionInputs().catch(() => null),
-    ])
+  const updatesDay = attentionDay(now)
+  const [
+    summary,
+    payments,
+    students,
+    categories,
+    courses,
+    pendingUsersRes,
+    academicData,
+    attention,
+    teamUpdates,
+    prompt,
+  ] = await Promise.all([
+    getDashboardSummary(),
+    getRecentPayments(),
+    getAllStudents(),
+    listCourseCategories().catch(() => []),
+    getCachedCourseOptions().catch(() => []),
+    // Disabled accounts also hold the pending role (F-12); they are not access requests.
+    supabase.from('profiles').select('id, full_name, created_at').eq('role', 'pending').is('disabled_at', null),
+    getStaffDashboardData().catch(() => null),
+    // The panel is a helper: if it cannot load, the rest of the dashboard still shows.
+    getAttentionInputs().catch(() => null),
+    can(profile.role, 'updates', 'manage') ? getTeamDay(updatesDay).catch(() => null) : Promise.resolve(null),
+    loadUpdatePrompt(now),
+  ])
 
   const pendingUsers = (pendingUsersRes.data ?? []).map((u) => ({
     id: String(u.id),
@@ -55,7 +84,17 @@ export default async function DashboardPage() {
       courses={courses}
       pendingUsers={pendingUsers}
       academicData={academicData}
-      attentionItems={attention ? buildAttentionItems({ students, ...attention, today: indiaToday() }) : []}
+      attentionItems={
+        attention
+          ? buildAttentionItems({
+              students,
+              ...attention,
+              today: indiaToday(now),
+              dailyUpdates: teamUpdates ? { date: updatesDay, ...summarizeTeamDay(teamUpdates, profile.id) } : null,
+            })
+          : []
+      }
+      updatePrompt={prompt}
       canCreateStudent={can(profile.role, 'students', 'create')}
     />
   )

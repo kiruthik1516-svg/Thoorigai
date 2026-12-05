@@ -1547,6 +1547,10 @@
         <a href="#s27">27 &mdash; Operational Troubleshooting &amp; FAQ Matrix</a><span class="toc-dots"></span
         ><span class="toc-page" id="toc-pg-s27">Page 39</span>
       </div>
+      <div class="toc-section">
+        <a href="#s28">28 &mdash; Daily Updates: The Team Work Log</a><span class="toc-dots"></span
+        ><span class="toc-page" id="toc-pg-s28">Page 40</span>
+      </div>
       <div class="page-break" id="s00"></div>
       <h2 class="section-title"><span class="section-num">00</span> System Architecture &amp; Complete Sitemap</h2>
       <p class="desc">
@@ -4057,6 +4061,122 @@
             <td><strong>Certificate Verification Fails</strong></td>
             <td>Certificate revoked or invalid verification code entered.</td>
             <td>Check certificate status in /certificates ledger. If revoked, date is recorded.</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="page-break" id="s28"></div>
+      <h2 class="section-title"><span class="section-num">28</span> Daily Updates: The Team Work Log</h2>
+      <span class="route-pill">Route: /daily-updates</span
+      ><span class="permission-badge permission-both">All Roles</span>
+      <p class="desc">
+        Everyone posts a short update each working day (Monday to Saturday): what they did, the plan for tomorrow, and
+        any blockers. Staff see only their own updates and the replies to them; admins and moderators read
+        everyone&rsquo;s.
+      </p>
+      <table class="steps-table avoid-break">
+        <thead>
+          <tr>
+            <th style="width: 22%">Task</th>
+            <th style="width: 33%">What to do</th>
+            <th style="width: 45%">What happens</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Open your update</strong></td>
+            <td>Choose <strong>Daily updates</strong> in the sidebar. The form opens on <strong>Today</strong>.</td>
+            <td>
+              <strong>What I did</strong> starts with a draft built from your own work in the app that day: attendance
+              marked, students added, scores entered and materials uploaded. Edit it into your own words.
+            </td>
+          </tr>
+          <tr>
+            <td><strong>Post it</strong></td>
+            <td>
+              Add <strong>Plan for tomorrow</strong> and any <strong>Blockers</strong> (both optional), then choose
+              <strong>Post update</strong>.
+            </td>
+            <td>
+              "Update saved." appears. Your manager can now read it. You can change it with
+              <strong>Save changes</strong>.
+            </td>
+          </tr>
+          <tr>
+            <td><strong>Missed a day</strong></td>
+            <td>Switch the form to <strong>Yesterday</strong>.</td>
+            <td>Yesterday&rsquo;s update can be posted or changed until midnight today. Older days are locked.</td>
+          </tr>
+          <tr>
+            <td><strong>On leave</strong></td>
+            <td>Choose <strong>On leave today</strong> (or <strong>On leave that day</strong> for yesterday).</td>
+            <td>The day is recorded as leave and no reminder is sent for it.</td>
+          </tr>
+          <tr>
+            <td><strong>6 pm reminder</strong></td>
+            <td>Nothing to do.</td>
+            <td>
+              Monday to Saturday at 6:00 pm, anyone who has not posted gets a <strong>Post your daily update</strong>
+              notification in the bell. There are no reminders on Sundays.
+            </td>
+          </tr>
+          <tr>
+            <td><strong>Dashboard prompt</strong></td>
+            <td>Choose <strong>Post it now</strong> on the prompt.</td>
+            <td>
+              The dashboard asks for yesterday&rsquo;s update while it can still be posted, and for today&rsquo;s from
+              5:00 pm.
+            </td>
+          </tr>
+          <tr>
+            <td><strong>Replies and &ldquo;Seen&rdquo;</strong></td>
+            <td>Read the thread under your update and reply there.</td>
+            <td>
+              You get a notification when a manager replies. <strong>Seen by</strong> shows that a manager has read the
+              update; changing the update clears it so they read the new version.
+            </td>
+          </tr>
+          <tr>
+            <td><strong>Read the team&rsquo;s day</strong></td>
+            <td>
+              Open <strong>Daily updates</strong> &rarr; <strong>Team</strong> &rarr; <strong>Day</strong>. Use the
+              arrows to change the day.
+            </td>
+            <td>
+              Updates with blockers come first, then those not yet read, those already seen, leave days, and who has not
+              posted. Choose <strong>Mark as seen</strong> or write a reply on any update.
+            </td>
+          </tr>
+          <tr>
+            <td><strong>See the week</strong></td>
+            <td>Open <strong>Team</strong> &rarr; <strong>Week</strong>.</td>
+            <td>
+              One row per person, Monday to Saturday: a tick for posted, a warning sign for a blocker,
+              <strong>Leave</strong>, or a dashed mark for not posted. Choose any cell to open that day.
+            </td>
+          </tr>
+          <tr>
+            <td><strong>Dashboard: Needs attention</strong></td>
+            <td>Choose <strong>Open the team&rsquo;s updates</strong> on the card.</td>
+            <td>
+              Names who has not posted and counts updates waiting for you to read. After 6:00 pm it reports on today;
+              before that, on the last working day (Saturday, on a Monday morning).
+            </td>
+          </tr>
+          <tr>
+            <td><strong>Reply notifications</strong></td>
+            <td>Nothing to do.</td>
+            <td>
+              When someone replies on their own update, the managers who replied to it or marked it as seen get a
+              notification.
+            </td>
+          </tr>
+          <tr>
+            <td><strong>The 6 pm reminder</strong></td>
+            <td>Nothing to do.</td>
+            <td>
+              Runs in the database at 18:00 India time, Monday to Saturday (scheduled job
+              <code>daily-update-reminders</code>). Admins and moderators are reminded too.
+            </td>
           </tr>
         </tbody>
       </table>

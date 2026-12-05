@@ -18,6 +18,8 @@ import type { StaffDashboardData } from '@/modules/dashboard/service'
 import { Button } from '@/components/ui/button'
 import { CategoryBadge } from '@/components/CategoryBadge'
 import { getTimeBasedGreeting } from '@/lib/greeting'
+import { DailyUpdatePrompt } from '@/modules/daily-updates/components/DailyUpdatePrompt'
+import type { UpdatePrompt } from '@/modules/daily-updates/days'
 import { KpiCard } from '@/components/ui/KpiCard'
 import { ModernTable } from '@/components/ui/ModernTable'
 import { TodayAttendanceSummary } from './TodayAttendanceSummary'
@@ -27,9 +29,12 @@ import { formatIndiaDate } from '@/lib/dates'
 export function StaffDashboardView({
   data,
   canCreateStudent = true,
+  updatePrompt = null,
 }: {
   data: StaffDashboardData
   canCreateStudent?: boolean
+  /** A missing daily update to remind the person about. */
+  updatePrompt?: UpdatePrompt | null
 }) {
   const [greetingData, setGreetingData] = useState(() => getTimeBasedGreeting())
 
@@ -172,6 +177,8 @@ export function StaffDashboardView({
           )}
         </div>
       </div>
+
+      <DailyUpdatePrompt prompt={updatePrompt} />
 
       {/* Top Academic KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">

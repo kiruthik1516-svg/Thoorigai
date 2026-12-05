@@ -1,11 +1,11 @@
 import Link from 'next/link'
-import { ArrowRight, Award, CalendarX, ChevronRight, IndianRupee } from 'lucide-react'
+import { ArrowRight, Award, CalendarX, ChevronRight, IndianRupee, NotebookPen } from 'lucide-react'
 import { money } from '@/lib/formatters'
 import { formatIndiaDate } from '@/lib/dates'
 import { ATTENTION_PREVIEW, type AttentionItem, type AttentionStudent } from '@/modules/dashboard/attention'
 
 /**
- * Work waiting on the admin, in plain words, with each student one tap away.
+ * Work waiting on the admin, in plain words, with each student (or the team's updates) one tap away.
  * Shows nothing when there is nothing to do.
  */
 export function NeedsAttentionPanel({ items }: { items: AttentionItem[] }) {
@@ -74,6 +74,36 @@ function AttentionCard({ item }: { item: AttentionItem }) {
           </Link>
         </Card>
       )
+    case 'updates': {
+      const missing = item.missing.length
+      const day = formatIndiaDate(item.date, { weekday: true })
+      const unread = `${item.unseen} posted ${item.unseen === 1 ? 'update is' : 'updates are'} waiting for you to read.`
+      return (
+        <Card
+          icon={<NotebookPen size={18} />}
+          tone="violet"
+          title={
+            missing > 0
+              ? `${missing} ${missing === 1 ? 'person has' : 'people have'} not posted a daily update for ${day}`
+              : `${item.unseen} daily ${item.unseen === 1 ? 'update is' : 'updates are'} waiting for you to read`
+          }
+          detail={missing > 0 ? (item.unseen > 0 ? unread : 'They were reminded at 6 pm.') : `Posted for ${day}.`}
+        >
+          {missing > 0 && (
+            <p className="text-sm text-[var(--text)]">
+              {item.missing.slice(0, ATTENTION_PREVIEW).join(', ')}
+              {missing > ATTENTION_PREVIEW ? ` and ${missing - ATTENTION_PREVIEW} more` : ''}
+            </p>
+          )}
+          <Link
+            href={`/daily-updates?view=team&date=${item.date}`}
+            className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[var(--g1)] hover:underline"
+          >
+            Open the team&rsquo;s updates <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+        </Card>
+      )
+    }
   }
 }
 
@@ -81,6 +111,7 @@ const TONES = {
   green: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   amber: 'bg-amber-50 text-amber-700 border-amber-200',
   blue: 'bg-sky-50 text-sky-700 border-sky-200',
+  violet: 'bg-violet-50 text-violet-700 border-violet-200',
 } as const
 
 function Card({

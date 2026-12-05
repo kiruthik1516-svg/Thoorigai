@@ -1,8 +1,9 @@
 import Link from 'next/link'
 import { NotebookPen, Users } from 'lucide-react'
-import type { DailyActivity, DailyUpdate, TeamMemberDay } from '../types'
+import type { DailyActivity, DailyUpdate, TeamMemberDay, TeamMemberWeek } from '../types'
 import { MyDayEditor } from './MyDayEditor'
 import { TeamDayView } from './TeamDayView'
+import { TeamWeekView } from './TeamWeekView'
 import { UpdateCard } from './UpdateCard'
 
 export type DailyUpdatesViewProps = {
@@ -15,7 +16,11 @@ export type DailyUpdatesViewProps = {
   activityToday: DailyActivity
   activityYesterday: DailyActivity
   teamDate: string
+  teamMode: 'day' | 'week'
   team: TeamMemberDay[] | null
+  /** Monday to Saturday of the week holding teamDate. */
+  weekDays: string[]
+  teamWeek: TeamMemberWeek[] | null
 }
 
 export function DailyUpdatesView(props: DailyUpdatesViewProps) {
@@ -50,8 +55,30 @@ export function DailyUpdatesView(props: DailyUpdatesViewProps) {
         </nav>
       )}
 
-      {view === 'team' && props.team ? (
-        <TeamDayView date={props.teamDate} today={today} members={props.team} currentUserId={props.currentUserId} />
+      {view === 'team' ? (
+        <div className="space-y-4">
+          <nav aria-label="Team view" className="inline-flex rounded-full border border-[var(--border)] p-1">
+            <TabLink
+              href={`/daily-updates?view=team&date=${props.teamDate}`}
+              active={props.teamMode === 'day'}
+              size="sm"
+            >
+              Day
+            </TabLink>
+            <TabLink
+              href={`/daily-updates?view=team&mode=week&date=${props.teamDate}`}
+              active={props.teamMode === 'week'}
+              size="sm"
+            >
+              Week
+            </TabLink>
+          </nav>
+          {props.teamWeek ? (
+            <TeamWeekView days={props.weekDays} today={today} members={props.teamWeek} />
+          ) : props.team ? (
+            <TeamDayView date={props.teamDate} today={today} members={props.team} currentUserId={props.currentUserId} />
+          ) : null}
+        </div>
       ) : (
         <>
           <MyDayEditor
@@ -97,18 +124,20 @@ function TabLink({
   href,
   active,
   icon,
+  size = 'md',
   children,
 }: {
   href: string
   active: boolean
-  icon: React.ReactNode
+  icon?: React.ReactNode
+  size?: 'sm' | 'md'
   children: React.ReactNode
 }) {
   return (
     <Link
       href={href}
       aria-current={active ? 'page' : undefined}
-      className={`inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-xs font-bold transition-colors ${
+      className={`inline-flex min-h-11 items-center gap-2 rounded-full ${size === 'sm' ? 'px-3' : 'px-4'} text-xs font-bold transition-colors ${
         active ? 'bg-[var(--g1)] text-white' : 'text-[var(--mute)] hover:text-[var(--text)]'
       }`}
       style={{ textDecoration: 'none' }}

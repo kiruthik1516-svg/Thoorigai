@@ -47,3 +47,11 @@ export type TeamMemberDay = {
   role: Role
   update: DailyUpdate | null
 }
+
+/** One person's row in the managers' week grid: their update for each working day, by date. */
+export type TeamMemberWeek = {
+  userId: string
+  name: string
+  role: Role
+  updates: Record<string, DailyUpdate>
+}

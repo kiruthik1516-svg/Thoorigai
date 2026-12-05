@@ -18,6 +18,12 @@ test('staff post a daily update and an admin marks it as seen', async ({ page, b
     await expect(card).toBeVisible()
     await card.getByRole('button', { name: /Mark as seen/ }).click()
     await expect(card.getByText(/Seen by \S/)).toBeVisible()
+
+    // The week grid: Monday to Saturday for everyone (a Sunday update is not in it, so only the grid is checked).
+    await admin.getByRole('link', { name: 'Week', exact: true }).click()
+    await expect(admin.getByRole('heading', { name: /^Week of / })).toBeVisible()
+    await expect(admin.getByRole('table')).toBeVisible()
+    await expect(admin.getByRole('columnheader')).toHaveCount(7)
   } finally {
     await context.close()
   }

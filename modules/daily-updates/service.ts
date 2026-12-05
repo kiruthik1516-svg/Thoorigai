@@ -5,7 +5,7 @@ import { can } from '@/lib/auth/permissions'
 import { ForbiddenError, InternalError, NotFoundError, ValidationError } from '@/lib/http/errors'
 import type { Role } from '@/lib/types'
 import { parseActivity } from './draft'
-import type { DailyActivity, DailyUpdate, DailyUpdateStatus, TeamMemberDay } from './types'
+import type { DailyActivity, DailyUpdate, DailyUpdateStatus, TeamMemberDay, TeamMemberWeek } from './types'
 
 // The database decides whose rows each person sees (policy daily_updates_read) and checks every write
 // (save_daily_update, acknowledge_daily_update, add_daily_update_reply). These functions shape the results.
@@ -94,8 +94,8 @@ export async function getMyActivity(workDate: string): Promise<DailyActivity> {
   return parseActivity(data)
 }
 
-/** Everyone on the team and their update for one day. Admins and moderators only. */
-export async function getTeamDay(workDate: string): Promise<TeamMemberDay[]> {
+/** Everyone on the team (admins, moderators and staff who can sign in), and their updates between two days. */
+async function loadTeam(from: string, to: string) {
   const profile = await getCurrentProfile()
   if (!can(profile.role, 'updates', 'manage')) throw new ForbiddenError('Only admins and moderators see the team.')
   const supabase = await createClient()
@@ -107,16 +107,46 @@ export async function getTeamDay(workDate: string): Promise<TeamMemberDay[]> {
       .is('disabled_at', null)
       .is('removed_at', null)
       .order('full_name'),
-    supabase.from('daily_updates').select(UPDATE_COLUMNS).eq('work_date', workDate),
+    supabase.from('daily_updates').select(UPDATE_COLUMNS).gte('work_date', from).lte('work_date', to),
   ])
   if (people.error || updates.error) throw new InternalError("Could not load the team's updates.")
-  const byUser = new Map((updates.data ?? []).map((row) => [String(row.user_id), toDailyUpdate(row as UpdateRow)]))
-  return (people.data ?? []).map((person) => ({
-    userId: String(person.id),
-    name: person.full_name?.trim() || 'Unnamed user',
-    role: person.role as Role,
-    update: byUser.get(String(person.id)) ?? null,
+  return {
+    people: (people.data ?? []).map((person) => ({
+      userId: String(person.id),
+      name: person.full_name?.trim() || 'Unnamed user',
+      role: person.role as Role,
+    })),
+    updates: (updates.data ?? []).map((row) => toDailyUpdate(row as UpdateRow)),
+  }
+}
+
+/** Everyone on the team and their update for one day. Admins and moderators only. */
+export async function getTeamDay(workDate: string): Promise<TeamMemberDay[]> {
+  const { people, updates } = await loadTeam(workDate, workDate)
+  const byUser = new Map(updates.map((update) => [update.userId, update]))
+  return people.map((person) => ({ ...person, update: byUser.get(person.userId) ?? null }))
+}
+
+/** Everyone on the team and their updates for a run of days (the week grid). Admins and moderators only. */
+export async function getTeamWeek(days: string[]): Promise<TeamMemberWeek[]> {
+  const sorted = [...days].sort()
+  const { people, updates } = await loadTeam(sorted[0], sorted[sorted.length - 1])
+  return people.map((person) => ({
+    ...person,
+    updates: Object.fromEntries(updates.filter((u) => u.userId === person.userId).map((u) => [u.workDate, u])),
   }))
+}
+
+/** Which of these days the signed-in person has an update for (posted or leave). */
+export async function getMyUpdateDates(days: string[]): Promise<Set<string>> {
+  const [profile, supabase] = await Promise.all([getCurrentProfile(), createClient()])
+  const { data, error } = await supabase
+    .from('daily_updates')
+    .select('work_date')
+    .eq('user_id', profile.id)
+    .in('work_date', days)
+  if (error) throw new InternalError('Could not load your daily updates.')
+  return new Set((data ?? []).map((row) => String(row.work_date)))
 }
 
 export async function saveDailyUpdate(input: {
