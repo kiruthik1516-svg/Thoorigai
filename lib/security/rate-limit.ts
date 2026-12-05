@@ -1,7 +1,9 @@
 import 'server-only'
+import { createHash } from 'node:crypto'
 import { Ratelimit } from '@upstash/ratelimit'
 import { Redis } from '@upstash/redis'
 import { logger } from '@/lib/logger'
+import { getSupabaseAdminClient } from '@/lib/supabase/admin'
 
 export type RateLimitWindow = '1 m' | '15 m'
 export type RateLimitResult = { success: boolean; retryAfterSeconds: number }
@@ -18,9 +20,33 @@ const redisLimiters = new Map<string, Ratelimit>()
 
 const windowMs: Record<RateLimitWindow, number> = { '1 m': 60_000, '15 m': 900_000 }
 
+// ── Shared database limiter ───────────────────────────────────────────────
+// Used in production when Upstash is not configured: one counter per key in the database, shared by
+// every server instance (consume_rate_limit, service role only). The key is hashed so no email or IP
+// address is stored. A slow or failing database falls back to the in-memory limiter below.
+const DATABASE_TIMEOUT_MS = 2_000
+
+export async function databaseRateLimit(
+  identifier: string,
+  limit: number,
+  duration: RateLimitWindow,
+): Promise<RateLimitResult> {
+  const key = createHash('sha256').update(`${duration}:${limit}:${identifier}`).digest('hex')
+  const { data, error } = await getSupabaseAdminClient()
+    .rpc('consume_rate_limit', { p_key: key, p_limit: limit, p_window_seconds: windowMs[duration] / 1000 })
+    .abortSignal(AbortSignal.timeout(DATABASE_TIMEOUT_MS))
+  if (error) throw error
+  const result = data as { success?: unknown; retryAfterSeconds?: unknown } | null
+  if (typeof result?.success !== 'boolean') throw new Error('Unexpected rate limit response')
+  return {
+    success: result.success,
+    retryAfterSeconds: result.success ? 0 : Math.max(1, Number(result.retryAfterSeconds) || 1),
+  }
+}
+
 // ── In-memory fallback ────────────────────────────────────────────────────
-// Used in production only when Upstash is not configured. It is per server instance, so it is
-// weaker than the shared Redis limiter, but it never silently allows unlimited requests (F-14).
+// Used in production only when neither Upstash nor the database limiter is available. It is per
+// server instance, so it is weaker, but it never silently allows unlimited requests (F-14).
 const MAX_TRACKED_KEYS = 10_000
 const memoryHits = new Map<string, number[]>()
 
@@ -55,8 +81,6 @@ export function resetMemoryRateLimit() {
   memoryHits.clear()
 }
 
-let warnedMissingRedis = false
-
 function isLocalPlaywrightRun() {
   try {
     const host = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '').hostname
@@ -81,14 +105,15 @@ export async function rateLimit(
     if (process.env.RATE_LIMIT_REQUIRE_REDIS === 'true') {
       throw new RateLimitUnavailableError()
     }
-    if (!warnedMissingRedis) {
-      warnedMissingRedis = true
+    try {
+      return await databaseRateLimit(identifier, limit, duration)
+    } catch (error) {
       logger.error(
-        { event: 'rate_limit_degraded' },
-        'Upstash Redis is not configured in production; using per-instance in-memory rate limiting',
+        { event: 'rate_limit_degraded', errorType: error instanceof Error ? error.name : typeof error },
+        'The shared database rate limiter failed; using per-instance in-memory rate limiting',
       )
+      return memoryRateLimit(identifier, limit, duration)
     }
-    return memoryRateLimit(identifier, limit, duration)
   }
 
   const limiterKey = `${duration}:${limit}`

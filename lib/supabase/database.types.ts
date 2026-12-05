@@ -1205,6 +1205,10 @@ export type Database = {
           sgst: number
         }[]
       }
+      consume_rate_limit: {
+        Args: { p_key: string; p_limit: number; p_window_seconds: number }
+        Returns: Json
+      }
       create_student_with_payment: {
         Args: {
           p_initial_payment_amount: number
@@ -1263,6 +1267,26 @@ export type Database = {
           p_verification_code: string
         }
         Returns: Json
+      }
+      manager_courses: {
+        Args: never
+        Returns: {
+          category_id: string | null
+          created_at: string
+          description: string | null
+          duration: string | null
+          fee: number
+          gst_inclusive: boolean
+          id: string
+          name: string
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "courses"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
       manager_students: {
         Args: never

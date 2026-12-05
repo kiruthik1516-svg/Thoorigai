@@ -46,22 +46,27 @@ export function InvoiceTableRow({
         >
           {payment.student}
         </Link>
+        {/* Phones: the course, date and method columns are hidden, so they show here. */}
+        <div className="sm:hidden text-[11px] text-[var(--mute)] leading-snug">
+          {courseName} · <span className="font-mono">{payment.date}</span> · {payment.method}
+        </div>
+        <div className="hidden sm:block md:hidden text-[11px] text-[var(--mute)] leading-snug">{courseName}</div>
       </td>
-      <td className="py-3 px-4 text-[var(--text)] font-medium">{courseName}</td>
-      <td className="py-3 px-4">
+      <td className="py-3 px-4 hidden md:table-cell text-[var(--text)] font-medium">{courseName}</td>
+      <td className="py-3 px-4 hidden lg:table-cell">
         {catName ? (
           <CategoryBadge categoryName={catName} />
         ) : (
           <span className="text-xs text-[var(--mute)] italic">Unassigned</span>
         )}
       </td>
-      <td className="py-3 px-4 text-[var(--mute)] font-mono">{payment.date}</td>
-      <td className="py-3 px-4">
+      <td className="py-3 px-4 hidden sm:table-cell text-[var(--mute)] font-mono">{payment.date}</td>
+      <td className="py-3 px-4 hidden sm:table-cell">
         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs bg-[var(--panel)] text-[var(--mute)] font-semibold border border-[var(--border)]">
           {payment.method}
         </span>
       </td>
-      <td className="py-3 px-4 text-right font-bold text-[var(--text)]">
+      <td className="py-3 px-4 text-right font-bold text-[var(--text)] whitespace-nowrap">
         {payment.cancelledAt ? (
           <span title={payment.cancelReason ?? 'Cancelled'}>
             <s className="text-[var(--mute)]">{money(payment.amount)}</s>{' '}

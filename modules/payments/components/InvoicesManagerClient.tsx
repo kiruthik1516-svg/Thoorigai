@@ -63,14 +63,16 @@ export function InvoicesManagerClient({
   const [endDateInput, setEndDateInput] = useState(initialEndDate)
 
   // Compute metrics
+  // Cancelled invoices stay listed but collected nothing, so they are left out of the totals.
+  const activePayments = useMemo(() => payments.filter((p) => !p.cancelledAt), [payments])
   const totalVolume = useMemo(() => {
-    return payments.reduce((acc, p) => acc + (p.amount || 0), 0)
-  }, [payments])
+    return activePayments.reduce((acc, p) => acc + (p.amount || 0), 0)
+  }, [activePayments])
 
   const avgPayment = useMemo(() => {
-    if (!payments.length) return 0
-    return Math.round(totalVolume / payments.length)
-  }, [totalVolume, payments.length])
+    if (!activePayments.length) return 0
+    return Math.round(totalVolume / activePayments.length)
+  }, [totalVolume, activePayments.length])
 
   // Payment method counts
   const methodCounts = useMemo(() => {
@@ -187,7 +189,7 @@ export function InvoicesManagerClient({
         <KpiCard
           title="Amount on this page"
           value={money(totalVolume)}
-          subtitle={`Total of the ${payments.length} ${payments.length === 1 ? 'invoice' : 'invoices'} listed below`}
+          subtitle={`Total of the ${activePayments.length} ${activePayments.length === 1 ? 'invoice' : 'invoices'} listed below, not counting cancelled ones`}
           icon={TrendingUp}
         />
 
@@ -441,13 +443,24 @@ export function InvoicesManagerClient({
                     <span className="font-mono text-xs font-bold text-[var(--text)] group-hover:text-[var(--g1)] transition-colors">
                       {p.invoice}
                     </span>
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-[#1b7a4b]">
-                      Paid
-                    </span>
+                    {p.cancelledAt ? (
+                      <span
+                        className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold border border-red-200 bg-red-50 text-red-700"
+                        title={p.cancelReason ?? 'Cancelled'}
+                      >
+                        Cancelled
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-[#1b7a4b]">
+                        Paid
+                      </span>
+                    )}
                   </div>
 
                   <div className="flex items-baseline justify-between mb-3">
-                    <div className="text-2xl font-extrabold text-[var(--text)]">{money(p.amount)}</div>
+                    <div className="text-2xl font-extrabold text-[var(--text)]">
+                      {p.cancelledAt ? <s className="text-[var(--mute)]">{money(p.amount)}</s> : money(p.amount)}
+                    </div>
                     <span className="text-[11px] font-semibold text-[var(--mute)] bg-[var(--panel)] px-2.5 py-0.5 rounded-full border border-[var(--border)]">
                       {p.method}
                     </span>
@@ -481,16 +494,17 @@ export function InvoicesManagerClient({
         </div>
       ) : (
         /* High-Density Elevated Table View */
-        <div className="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden shadow-xs">
+        <div className="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-x-auto shadow-xs">
           <table className="w-full text-left text-xs">
             <thead className="bg-[var(--panel)] border-b border-[var(--border)] text-[var(--mute)] font-bold uppercase tracking-wider text-[11px]">
               <tr>
                 <th className="py-3 px-4">Invoice</th>
                 <th className="py-3 px-4">Student</th>
-                <th className="py-3 px-4">Course</th>
-                <th className="py-3 px-4">Category</th>
-                <th className="py-3 px-4">Date</th>
-                <th className="py-3 px-4">Method</th>
+                {/* On narrow screens these columns move under the student's name (InvoiceTableRow). */}
+                <th className="py-3 px-4 hidden md:table-cell">Course</th>
+                <th className="py-3 px-4 hidden lg:table-cell">Category</th>
+                <th className="py-3 px-4 hidden sm:table-cell">Date</th>
+                <th className="py-3 px-4 hidden sm:table-cell">Method</th>
                 <th className="py-3 px-4 text-right">Amount</th>
               </tr>
             </thead>

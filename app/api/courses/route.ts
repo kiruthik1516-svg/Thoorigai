@@ -1,12 +1,14 @@
 import { z } from 'zod'
 import { apiResult, withApi } from '@/lib/http/handler'
-import { rolesFor } from '@/lib/auth/permissions'
+import { can, rolesFor } from '@/lib/auth/permissions'
 import { courseSchema } from '@/lib/validation'
 import { paginationMeta, paginationQuerySchema, pagePagination } from '@/lib/pagination'
 import { paiseToRupees, rupeesToPaise } from '@/lib/money'
 import { revalidateTag } from 'next/cache'
 import { randomUUID } from 'node:crypto'
 import { ConflictError, NotFoundError } from '@/lib/http/errors'
+import { selectCourses } from '@/lib/supabase/courses'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Tables } from '@/lib/supabase/database.types'
 
 const getCoursesQuerySchema = paginationQuerySchema.extend({
@@ -25,6 +27,8 @@ function courseWriteError(error: { code?: string; message: string }): never {
   throw error
 }
 
+const COURSE_WITH_CATEGORY = '*, category:course_categories(id, name, duration)'
+
 function courseResponse(data: Tables<'courses'> & { category: { name: string } | null }) {
   return {
     ...data,
@@ -35,13 +39,30 @@ function courseResponse(data: Tables<'courses'> & { category: { name: string } |
   }
 }
 
+/** A saved course read back with its price (only admins and moderators write courses). */
+async function readCourse(supabase: unknown, id: string) {
+  const { data, error } = await selectCourses(supabase as SupabaseClient, {
+    withFees: true,
+    columns: COURSE_WITH_CATEGORY,
+  })
+    .eq('id', id)
+    .maybeSingle()
+  if (error) throw error
+  if (!data) throw new NotFoundError('Course not found.')
+  return data as Tables<'courses'> & { category: { name: string } | null }
+}
+
 export const GET = withApi(
   { roles: rolesFor('courses', 'read'), query: getCoursesQuerySchema },
-  async ({ query, supabase }) => {
+  async ({ query, supabase, role }) => {
     const pagination = pagePagination(query.page, query.pageSize)
-    let dbQuery = supabase!
-      .from('courses')
-      .select('*, category:course_categories(id, name, duration)', { count: 'exact' })
+    // Prices are for admins and moderators; the database hides them from everyone else.
+    const withFees = can(role!, 'payments', 'read')
+    let dbQuery = selectCourses(supabase as unknown as SupabaseClient, {
+      withFees,
+      columns: COURSE_WITH_CATEGORY,
+      count: 'exact',
+    })
 
     if (query.categoryId) {
       if (query.categoryId === 'uncategorized') {
@@ -59,7 +80,7 @@ export const GET = withApi(
     const courses = (data ?? []).map((course) => ({
       id: course.id,
       name: course.name,
-      fee: paiseToRupees(Number(course.fee)),
+      fee: withFees ? paiseToRupees(Number(course.fee)) : 0,
       duration: course.duration,
       description: course.description,
       gstInclusive: course.gst_inclusive,
@@ -88,12 +109,12 @@ export const POST = withApi(
         gst_inclusive: body.gstInclusive,
         category_id: body.categoryId ?? null,
       })
-      .select('*, category:course_categories(id, name, duration)')
+      .select('id')
       .single()
     if (error) courseWriteError(error)
     if (!data) throw new Error('No course row was returned after save.')
     revalidateTag('course-options', { expire: 0 })
-    return courseResponse(data)
+    return courseResponse(await readCourse(supabase!, data.id))
   },
 )
 
@@ -112,12 +133,12 @@ export const PATCH = withApi(
         category_id: body.categoryId ?? null,
       })
       .eq('id', body.id)
-      .select('*, category:course_categories(id, name, duration)')
+      .select('id')
       .maybeSingle()
     if (error) courseWriteError(error)
     if (!data) throw new NotFoundError('Course not found.')
     revalidateTag('course-options', { expire: 0 })
-    return courseResponse(data)
+    return courseResponse(await readCourse(supabase!, data.id))
   },
 )
 
