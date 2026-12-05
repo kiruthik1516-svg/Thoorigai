@@ -4,6 +4,17 @@ vi.mock('server-only', () => ({}))
 
 const mocks = vi.hoisted(() => ({
   limit: vi.fn(),
+  rpc: vi.fn(),
+  abortSignal: vi.fn(),
+}))
+
+vi.mock('@/lib/supabase/admin', () => ({
+  getSupabaseAdminClient: () => ({
+    rpc: (...args: unknown[]) => {
+      mocks.rpc(...args)
+      return { abortSignal: mocks.abortSignal }
+    },
+  }),
 }))
 
 vi.mock('@upstash/ratelimit', () => {
@@ -53,8 +64,32 @@ describe('rate limit helper', () => {
     expect(res).toEqual({ success: true, retryAfterSeconds: 0 })
   })
 
-  it('does not fail open in production without redis: falls back to an in-memory limit', async () => {
+  it('uses the shared database limiter in production without redis, with a hashed key', async () => {
     vi.stubEnv('NODE_ENV', 'production')
+    mocks.abortSignal.mockResolvedValueOnce({ data: { success: true, retryAfterSeconds: 0 }, error: null })
+    await expect(rateLimit('login:1.2.3.4:a@example.test', 5, '15 m')).resolves.toEqual({
+      success: true,
+      retryAfterSeconds: 0,
+    })
+    const [name, args] = mocks.rpc.mock.calls[0] as [
+      string,
+      { p_key: string; p_limit: number; p_window_seconds: number },
+    ]
+    expect(name).toBe('consume_rate_limit')
+    expect(args.p_key).toMatch(/^[0-9a-f]{64}$/)
+    expect(args.p_key).not.toContain('example.test')
+    expect(args).toMatchObject({ p_limit: 5, p_window_seconds: 900 })
+
+    mocks.abortSignal.mockResolvedValueOnce({ data: { success: false, retryAfterSeconds: 42 }, error: null })
+    await expect(rateLimit('login:1.2.3.4:a@example.test', 5, '15 m')).resolves.toEqual({
+      success: false,
+      retryAfterSeconds: 42,
+    })
+  })
+
+  it('does not fail open when the database limiter fails: falls back to an in-memory limit', async () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    mocks.abortSignal.mockResolvedValue({ data: null, error: new Error('database unavailable') })
     for (let i = 0; i < 3; i++) {
       await expect(rateLimit('prod-ip', 3, '1 m')).resolves.toMatchObject({ success: true })
     }

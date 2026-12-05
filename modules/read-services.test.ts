@@ -46,7 +46,7 @@ function makeClient() {
   const storage = {
     createSignedUrl: vi.fn().mockResolvedValue({ data: { signedUrl: 'https://signed.test/file' }, error: null }),
   }
-  return {
+  const client: any = {
     from: vi.fn((table: string) => {
       let current: Result = { data: [], error: null, count: 0 }
       const queue = mocks.results[table] ?? []
@@ -75,18 +75,24 @@ function makeClient() {
     }),
     storage: { from: vi.fn(() => storage) },
     storageBucket: storage,
-    rpc: vi.fn(async (name: string) =>
-      name === 'profile_display_names'
-        ? {
-            data: [
-              { id: 'P1', full_name: 'Trainer', role: 'staff' },
-              { id: 'U1', full_name: 'Lead', role: 'admin' },
-            ],
-            error: null,
-          }
-        : { data: null, error: null },
+    rpc: vi.fn((name: string) =>
+      // manager_courses() is read like the courses table (prices are not readable from courses itself).
+      name === 'manager_courses'
+        ? client.from('courses')
+        : Promise.resolve(
+            name === 'profile_display_names'
+              ? {
+                  data: [
+                    { id: 'P1', full_name: 'Trainer', role: 'staff' },
+                    { id: 'U1', full_name: 'Lead', role: 'admin' },
+                  ],
+                  error: null,
+                }
+              : { data: null, error: null },
+          ),
     ),
   }
+  return client
 }
 
 const opts = { page: 2, pageSize: 5, search: '  Web_  ', sort: 'unsafe', direction: 'desc' as const }
@@ -137,6 +143,19 @@ describe('read-only domain services', () => {
     await expect(listCoursePage(opts)).rejects.toThrow('query failed')
   })
 
+  it('never gives staff a course price, and reads it for managers through manager_courses()', async () => {
+    const row = { id: 'C1', name: 'Web', fee: 99900, duration: '3m', description: null, gst_inclusive: true }
+    mocks.getCurrentProfile.mockResolvedValueOnce({ role: 'staff' })
+    setResults('courses', { data: [row], count: 1 })
+    await expect(listCoursePage({ ...opts, sort: 'fee' })).resolves.toMatchObject({ data: [{ id: 'C1', fee: 0 }] })
+    expect(mocks.client.rpc).not.toHaveBeenCalled()
+
+    mocks.getCurrentProfile.mockResolvedValueOnce({ role: 'moderator' })
+    setResults('courses', { data: [row], count: 1 })
+    await expect(listCoursePage(opts)).resolves.toMatchObject({ data: [{ id: 'C1', fee: 999 }] })
+    expect(mocks.client.rpc).toHaveBeenCalledWith('manager_courses', {}, { count: 'exact' })
+  })
+
   it('checks course-read permission before reading cached course options', async () => {
     setResults('courses', {
       data: [{ id: 'C1', name: 'Web', fee: 25000, duration: '2m', description: null, gst_inclusive: false }],
@@ -183,7 +202,7 @@ describe('read-only domain services', () => {
           duration: '3m',
           created_at: '2026-01-01',
           updated_at: '2026-01-02',
-          courses: [{ count: 2 }],
+          courses: [{ id: 'C1' }, { id: 'C2' }],
         },
       ],
       error: null,

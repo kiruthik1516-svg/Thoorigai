@@ -64,6 +64,8 @@ const serviceRoleAllowed = [
   'modules/gst/service.ts',
   // Notifications are written only by server code (F-10).
   'modules/notifications/service.ts',
+  // Counts requests in the database (consume_rate_limit is service-role only); keys are hashed.
+  'lib/security/rate-limit.ts',
 ]
 
 export default [

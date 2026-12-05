@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { paiseToRupees } from '@/lib/money'
 import { unstable_cache, revalidateTag } from 'next/cache'
 import { getSupabaseAdminClient } from '@/lib/supabase/admin'
+import { selectCourses } from '@/lib/supabase/courses'
 import { getCurrentProfile } from '@/lib/auth/current-profile'
 import { activeRoles, can } from '@/lib/auth/permissions'
 import { ForbiddenError } from '@/lib/http/errors'
@@ -37,7 +38,8 @@ export async function listCourseCategories(): Promise<CourseCategory[]> {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('course_categories')
-    .select('id, name, duration, created_at, updated_at, courses(count)')
+    // courses(count) would need every courses column, and staff cannot read the price; count ids instead.
+    .select('id, name, duration, created_at, updated_at, courses(id)')
     .order('name')
   if (error) throw error
   return (data ?? []).map((cat) => ({
@@ -46,7 +48,7 @@ export async function listCourseCategories(): Promise<CourseCategory[]> {
     duration: String(cat.duration),
     createdAt: cat.created_at ? String(cat.created_at) : undefined,
     updatedAt: cat.updated_at ? String(cat.updated_at) : undefined,
-    courseCount: Array.isArray(cat.courses) && cat.courses[0] ? Number(cat.courses[0].count) : 0,
+    courseCount: Array.isArray(cat.courses) ? cat.courses.length : 0,
   }))
 }
 
@@ -125,9 +127,14 @@ export async function listCoursePage(options: {
   direction: 'asc' | 'desc'
   categoryId?: string
 }): Promise<{ data: Course[]; totalCount: number }> {
-  const supabase = await createClient()
+  const [supabase, profile] = await Promise.all([createClient(), getCurrentProfile()])
+  const withFees = can(profile.role, 'payments', 'read')
   const offset = (options.page - 1) * options.pageSize
-  let query = supabase.from('courses').select('*, category:course_categories(id, name, duration)', { count: 'exact' })
+  let query = selectCourses(supabase, {
+    withFees,
+    columns: '*, category:course_categories(id, name, duration)',
+    count: 'exact',
+  })
 
   if (options.search) {
     query = query.ilike('name', `%${options.search.replace(/[\\%_,()]/g, ' ').trim()}%`)
@@ -141,8 +148,11 @@ export async function listCoursePage(options: {
     }
   }
 
-  const allowedSort = ['name', 'fee', 'duration', 'created_at'] as const
-  const sort = allowedSort.includes(options.sort as (typeof allowedSort)[number]) ? options.sort : 'name'
+  // Sorting by price is only for those who can read it.
+  const allowedSort = withFees
+    ? (['name', 'fee', 'duration', 'created_at'] as const)
+    : (['name', 'duration', 'created_at'] as const)
+  const sort = (allowedSort as readonly string[]).includes(options.sort) ? options.sort : 'name'
   const { data, error, count } = await query
     .order(sort, { ascending: options.direction === 'asc' })
     .range(offset, offset + options.pageSize - 1)
@@ -152,7 +162,7 @@ export async function listCoursePage(options: {
     data: (data ?? []).map((row) => ({
       id: String(row.id),
       name: String(row.name),
-      fee: paiseToRupees(Number(row.fee)),
+      fee: withFees ? paiseToRupees(Number(row.fee)) : 0,
       duration: String(row.duration),
       description: row.description ? String(row.description) : undefined,
       gstInclusive: Boolean(row.gst_inclusive),
@@ -164,10 +174,12 @@ export async function listCoursePage(options: {
 }
 
 export async function getCourse(courseId: string): Promise<Course | null> {
-  const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('courses')
-    .select('id,name,fee,duration,description,gst_inclusive,category_id,category:course_categories(id,name,duration)')
+  const [supabase, profile] = await Promise.all([createClient(), getCurrentProfile()])
+  const withFees = can(profile.role, 'payments', 'read')
+  const { data, error } = await selectCourses(supabase, {
+    withFees,
+    columns: '*, category:course_categories(id,name,duration)',
+  })
     .eq('id', courseId)
     .maybeSingle()
   if (error) throw error
@@ -175,7 +187,7 @@ export async function getCourse(courseId: string): Promise<Course | null> {
     ? {
         id: String(data.id),
         name: String(data.name),
-        fee: paiseToRupees(Number(data.fee)),
+        fee: withFees ? paiseToRupees(Number(data.fee)) : 0,
         duration: String(data.duration),
         description: data.description ?? undefined,
         gstInclusive: Boolean(data.gst_inclusive),
@@ -188,9 +200,10 @@ export async function getCourse(courseId: string): Promise<Course | null> {
 export async function listCourseOptions(): Promise<Course[]> {
   const [supabase, profile] = await Promise.all([createClient(), getCurrentProfile()])
   const showFees = can(profile.role, 'payments', 'read')
-  const { data, error } = await supabase
-    .from('courses')
-    .select('id,name,fee,duration,description,gst_inclusive,category_id,category:course_categories(id,name,duration)')
+  const { data, error } = await selectCourses(supabase, {
+    withFees: showFees,
+    columns: '*, category:course_categories(id,name,duration)',
+  })
     .order('name')
     .limit(200)
   if (error) throw error

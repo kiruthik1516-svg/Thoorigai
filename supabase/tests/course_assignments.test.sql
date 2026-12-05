@@ -45,7 +45,9 @@ select throws_ok($$ select public.create_student_with_payment(
 select throws_ok($$ insert into public.courses (id, name, fee) values ('ca-c', 'CA Course C', 1) $$,
   '42501', null, 'staff cannot create courses');
 update public.courses set fee = 1 where id = 'ca-a';
+reset role;
 select is((select fee from public.courses where id = 'ca-a'), 100000::bigint, 'staff cannot edit courses');
+set local role authenticated;
 select is((select count(*)::int from public.certificates where course_name = 'CA Course B'), 0,
   'staff do not see certificates of other courses');
 
