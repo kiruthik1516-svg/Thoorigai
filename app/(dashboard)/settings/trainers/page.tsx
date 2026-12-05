@@ -29,7 +29,8 @@ export default async function TrainerSettingsPage() {
           </div>
           <h1 className="text-3xl font-extrabold tracking-tight text-[var(--ink)]">Instructor assignments</h1>
           <p className="text-xs text-[var(--mute)] mt-1">
-            Staff members assigned to a course can manage attendance, assessments, and course materials for that course.
+            Trainers assigned to a course get its notifications. Staff see every course unless they are limited to their
+            assigned courses (Users and roles → Edit → Course access).
           </p>
         </div>
       </div>

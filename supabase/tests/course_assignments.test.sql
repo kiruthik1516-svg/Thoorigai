@@ -8,6 +8,10 @@ values
   ('00000000-0000-4000-8000-0000000000f2', 'ca-staff@example.test', '{"role":"staff"}', '{"full_name":"CA Staff"}', 'authenticated', 'authenticated'),
   ('00000000-0000-4000-8000-0000000000f3', 'ca-idle@example.test', '{"role":"staff"}', '{"full_name":"CA Idle"}', 'authenticated', 'authenticated');
 
+-- These staff are limited to their assigned courses (20261209120000: staff see every course by default).
+update public.profiles set course_scope = 'assigned'
+ where id in ('00000000-0000-4000-8000-0000000000f2', '00000000-0000-4000-8000-0000000000f3');
+
 insert into public.courses (id, name, fee) values ('ca-a', 'CA Course A', 100000), ('ca-b', 'CA Course B', 100000);
 insert into public.course_trainers (course_id, trainer_id) values ('ca-a', '00000000-0000-4000-8000-0000000000f2');
 insert into public.students (name, phone, course, batch, total, paid)

@@ -919,6 +919,7 @@ export type Database = {
       profiles: {
         Row: {
           contact_details: Json
+          course_scope: string
           created_at: string | null
           disabled_at: string | null
           disabled_by: string | null
@@ -931,6 +932,7 @@ export type Database = {
         }
         Insert: {
           contact_details?: Json
+          course_scope?: string
           created_at?: string | null
           disabled_at?: string | null
           disabled_by?: string | null
@@ -943,6 +945,7 @@ export type Database = {
         }
         Update: {
           contact_details?: Json
+          course_scope?: string
           created_at?: string | null
           disabled_at?: string | null
           disabled_by?: string | null
@@ -1172,6 +1175,10 @@ export type Database = {
       admin_remove_user: { Args: { p_user_id: string }; Returns: undefined }
       admin_revoke_certificate: {
         Args: { p_certificate_uuid: string; p_reason: string }
+        Returns: undefined
+      }
+      admin_set_course_scope: {
+        Args: { p_scope: string; p_user_id: string }
         Returns: undefined
       }
       admin_set_user_disabled: {

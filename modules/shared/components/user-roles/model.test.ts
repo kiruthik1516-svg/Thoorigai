@@ -56,7 +56,20 @@ describe('user details form', () => {
       fullName: 'Asha K',
       contactDetails: { phone: '98765', email: 'a@example.test' },
       metadata: { department: 'Training', shift: 'morning', tags: ['a'] },
+      courseScope: 'all',
     })
+  })
+
+  it('offers course access for staff only, defaulting to every course', () => {
+    expect(userDetailsForm(user('u1', 'staff')).courseScope).toBe('all')
+    expect(userDetailsForm({ ...user('u1', 'staff'), course_scope: 'assigned' }).courseScope).toBe('assigned')
+    for (const role of ['admin', 'moderator', 'pending'] as const) {
+      const form = userDetailsForm({ ...user('u1', role), course_scope: 'assigned' })
+      expect(form.courseScope).toBeUndefined()
+      expect(userDetailsPayload(form)).not.toHaveProperty('courseScope')
+    }
+    const limited = userDetailsPayload({ ...userDetailsForm(user('u1', 'staff')), courseScope: 'assigned' })
+    expect(limited.courseScope).toBe('assigned')
   })
 
   it('keeps custom values that only look like JSON as text and skips blank keys', () => {

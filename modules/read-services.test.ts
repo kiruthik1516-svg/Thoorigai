@@ -153,6 +153,27 @@ describe('read-only domain services', () => {
     await expect(getCachedCourseOptions()).rejects.toBeInstanceOf(ForbiddenError)
   })
 
+  it('gives staff every course, or only their assigned ones when limited, never with fees', async () => {
+    const twoCourses = {
+      data: [
+        { id: 'C1', name: 'Web', fee: 25000, duration: '2m', description: null, gst_inclusive: false },
+        { id: 'C2', name: 'Data', fee: 30000, duration: '3m', description: null, gst_inclusive: false },
+      ],
+      error: null,
+    }
+    setResults('courses', twoCourses)
+    mocks.getCurrentProfile.mockResolvedValueOnce({ id: 's1', role: 'staff', courseScope: 'all' })
+    await expect(getCachedCourseOptions()).resolves.toMatchObject([
+      { id: 'C1', fee: 0 },
+      { id: 'C2', fee: 0 },
+    ])
+
+    setResults('courses', twoCourses)
+    setResults('course_trainers', { data: [{ course_id: 'C2' }], error: null })
+    mocks.getCurrentProfile.mockResolvedValueOnce({ id: 's2', role: 'staff', courseScope: 'assigned' })
+    await expect(getCachedCourseOptions()).resolves.toMatchObject([{ id: 'C2', fee: 0 }])
+  })
+
   it('manages course categories with authorization checks', async () => {
     setResults('course_categories', {
       data: [

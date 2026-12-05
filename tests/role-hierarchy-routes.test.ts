@@ -109,6 +109,22 @@ describe('users and roles, as a moderator', () => {
     })
   })
 
+  it('limits a staff member to their assigned courses through the database check', async () => {
+    const { PATCH } = await import('@/app/api/admin/users/route')
+    const response = await PATCH(request('PATCH', '/api/admin/users', { userId: targetId, courseScope: 'assigned' }))
+    expect(response.status).toBe(200)
+    expect(state.rpcCalls).toEqual([
+      { fn: 'admin_set_course_scope', args: { p_user_id: targetId, p_scope: 'assigned' } },
+    ])
+  })
+
+  it('refuses an unknown course access value', async () => {
+    const { PATCH } = await import('@/app/api/admin/users/route')
+    const response = await PATCH(request('PATCH', '/api/admin/users', { userId: targetId, courseScope: 'some' }))
+    expect(response.status).toBe(400)
+    expect(state.rpcCalls).toEqual([])
+  })
+
   it.each(['admin', 'moderator'])('cannot make anyone %s', async (role) => {
     const { PATCH } = await import('@/app/api/admin/users/route')
     const response = await PATCH(request('PATCH', '/api/admin/users', { userId: targetId, role }))
@@ -120,9 +136,10 @@ describe('users and roles, as a moderator', () => {
     state.targetRole = targetRole
     const { PATCH, DELETE } = await import('@/app/api/admin/users/route')
     const edit = await PATCH(request('PATCH', '/api/admin/users', { userId: targetId, fullName: 'Renamed' }))
+    const scope = await PATCH(request('PATCH', '/api/admin/users', { userId: targetId, courseScope: 'assigned' }))
     const demote = await PATCH(request('PATCH', '/api/admin/users', { userId: targetId, role: 'staff' }))
     const disable = await DELETE(request('DELETE', `/api/admin/users?userId=${targetId}`))
-    expect([edit.status, demote.status, disable.status]).toEqual([403, 403, 403])
+    expect([edit.status, scope.status, demote.status, disable.status]).toEqual([403, 403, 403, 403])
     expect(state.rpcCalls).toEqual([])
   })
 

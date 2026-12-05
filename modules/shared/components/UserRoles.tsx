@@ -136,6 +136,7 @@ export function UserRoles({
         full_name: payload.fullName,
         contact_details: payload.contactDetails,
         metadata: payload.metadata,
+        ...(payload.courseScope ? { course_scope: payload.courseScope } : {}),
       }))
       setEditingUser(null)
       flashSuccess(`Updated contact details and metadata for ${payload.fullName || editingUser.id}.`, 5000)

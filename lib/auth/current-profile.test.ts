@@ -32,7 +32,12 @@ describe('current profile and permission guard', () => {
   })
 
   it('maps the signed-in profile and defaults an empty display name', async () => {
-    await expect(getCurrentProfile()).resolves.toEqual({ id: 'u1', role: 'staff', fullName: '' })
+    await expect(getCurrentProfile()).resolves.toEqual({ id: 'u1', role: 'staff', fullName: '', courseScope: 'all' })
+  })
+
+  it('reads a staff member limited to their assigned courses', async () => {
+    mocks.profile = { id: 'u1', role: 'staff', full_name: 'Guest', course_scope: 'assigned' }
+    await expect(getCurrentProfile()).resolves.toMatchObject({ courseScope: 'assigned' })
   })
 
   it.each(['missing-user', 'auth-error', 'missing-profile', 'invalid-role', 'profile-error'])(

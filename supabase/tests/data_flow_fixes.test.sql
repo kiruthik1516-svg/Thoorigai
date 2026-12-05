@@ -16,6 +16,8 @@ on conflict (id) do update set role = excluded.role, full_name = excluded.full_n
 insert into public.courses (id, name, fee, gst_inclusive)
 values ('df-a', 'DF Course A', 100000, false), ('df-b', 'DF Course B', 200000, false);
 insert into public.course_trainers (course_id, trainer_id) values ('df-a', '00000000-0000-4000-8000-0000000000e2');
+-- Limited to the assigned course, so the storage checks below test that limit (staff see every course by default).
+update public.profiles set course_scope = 'assigned' where id = '00000000-0000-4000-8000-0000000000e2';
 insert into public.gst_settings (id, rate, enabled) values ('default', 18, true)
 on conflict (id) do update set rate = 18, enabled = true;
 

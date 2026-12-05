@@ -9,7 +9,11 @@ export type UserProfile = {
   metadata?: UserMetadata
   /** Set when the account is disabled (F-12). Approving the user re-enables it. */
   disabled_at?: string | null
+  /** Staff only: 'all' courses (the default) or only their 'assigned' ones. */
+  course_scope?: string | null
 }
+
+export type CourseScope = 'all' | 'assigned'
 
 export type FilterTab = 'all' | 'pending' | 'staff' | 'moderator' | 'admin' | 'invites'
 
@@ -38,12 +42,15 @@ export type UserDetailsForm = {
   /** Stored fields this form has no input for (e.g. the user's timezone); saved back unchanged. */
   preservedContact?: Record<string, unknown>
   preservedMeta?: Record<string, unknown>
+  /** Only for staff accounts; other roles always see every course. */
+  courseScope?: CourseScope
 }
 
 export type UserDetailsPayload = {
   fullName: string
   contactDetails: UserContactDetails
   metadata: UserMetadata
+  courseScope?: CourseScope
 }
 
 const FILTER_TABS: FilterTab[] = ['pending', 'staff', 'moderator', 'admin', 'invites']
@@ -85,6 +92,7 @@ export function userDetailsForm(user: UserProfile): UserDetailsForm {
     preservedMeta: Object.fromEntries(
       Object.entries(meta).filter(([key]) => KNOWN_METADATA_KEYS.has(key) && !EDITED_METADATA_KEYS.has(key)),
     ),
+    ...(user.role === 'staff' ? { courseScope: user.course_scope === 'assigned' ? 'assigned' : 'all' } : {}),
   }
 }
 
@@ -117,6 +125,7 @@ export function userDetailsPayload(form: UserDetailsForm): UserDetailsPayload {
     fullName: form.fullName.trim(),
     contactDetails: contactDetails as UserContactDetails,
     metadata: metadata as UserMetadata,
+    ...(form.courseScope ? { courseScope: form.courseScope } : {}),
   }
 }
 
