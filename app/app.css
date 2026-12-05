@@ -5605,4 +5605,9 @@ body:has(.login-page) {
   .stack-table tbody tr:hover {
     box-shadow: none !important;
   }
+  /* Cells a table already hides on phones (hidden sm:table-cell …) stay hidden in the card. */
+  .stack-table td.hidden,
+  .stack-table tbody th.hidden {
+    display: none !important;
+  }
 }
