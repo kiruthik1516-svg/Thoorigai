@@ -45,7 +45,7 @@ export function StudentFeeSummary({
         {canRecordPayment && balance > 0 && (
           <Link
             href={`/invoices/record?studentId=${student.registerId}`}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-xs transition-colors shrink-0"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 shadow-xs transition-colors shrink-0"
           >
             <CircleDollarSign size={15} />
             <span>Record Payment</span>
@@ -60,7 +60,7 @@ export function StudentFeeSummary({
           <div>
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
                   Account Balance
                 </span>
                 <h3 className="text-sm font-bold text-slate-900">Live Fee Status</h3>
@@ -101,7 +101,7 @@ export function StudentFeeSummary({
           <div>
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
                   Ledger Overview
                 </span>
                 <h3 className="text-sm font-bold text-slate-900">Financial Status</h3>
@@ -135,7 +135,7 @@ export function StudentFeeSummary({
             {canRecordPayment && balance > 0 ? (
               <Link
                 href={`/invoices/record?studentId=${student.registerId}`}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-xs transition-colors"
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 shadow-xs transition-colors"
               >
                 <CircleDollarSign size={16} />
                 <span>Record Payment ({money(balance)} Due)</span>
@@ -153,7 +153,7 @@ export function StudentFeeSummary({
                   variant="default"
                   size="sm"
                   onClick={onCertificate}
-                  className="text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shrink-0 shadow-xs"
+                  className="text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white shrink-0 shadow-xs"
                 >
                   <FileCheck2 size={14} className="mr-1.5" />
                   Generate Certificate

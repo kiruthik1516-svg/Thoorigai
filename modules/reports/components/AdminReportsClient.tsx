@@ -112,7 +112,7 @@ export function AdminReportsClient({
             <span>Staff & Academic Data</span>
             {lowAttendanceCount > 0 && (
               <span
-                className="ml-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold border transition-colors"
+                className="ml-0.5 px-2 py-0.5 rounded-full text-[11px] font-bold border transition-colors"
                 style={{
                   background: activeView === 'staff' ? 'rgba(255,255,255,0.25)' : 'var(--g4)',
                   color: activeView === 'staff' ? '#fff' : 'var(--g1)',

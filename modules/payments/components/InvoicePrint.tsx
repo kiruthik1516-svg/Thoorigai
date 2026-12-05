@@ -244,7 +244,7 @@ export function InvoicePrint({
               <ArrowLeft size={16} />
               Back
             </Button>
-            <h2 className="edit-form-heading">Invoice Details</h2>
+            <h1 className="edit-form-heading">Invoice Details</h1>
           </div>
 
           <div className="edit-sidebar-body invoice-editor-body">
@@ -588,7 +588,7 @@ function InvoiceCopy({
           <img src={brand.logoPath} alt={brand.shortName} />
         </div>
         <div>
-          <h1>{brand.legalName}</h1>
+          <h2>{brand.legalName}</h2>
           <p>127, Ettayapuram Road, Melur Tuticorin, Tamil Nadu - 628002</p>
           <p>Phone: 9244575008 | {brand.tagline}</p>
           <strong>GST No: {gstin || 'GSTIN not configured'}</strong>

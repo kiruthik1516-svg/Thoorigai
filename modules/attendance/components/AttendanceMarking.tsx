@@ -363,7 +363,7 @@ export function AttendanceMarking({
               onClick={() => setStatusFilter('Present')}
               className={`px-2.5 py-1 rounded-lg font-medium transition-all cursor-pointer ${
                 statusFilter === 'Present'
-                  ? 'bg-emerald-600 text-white font-semibold shadow-2xs'
+                  ? 'bg-emerald-700 text-white font-semibold shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -544,7 +544,12 @@ export function AttendanceMarking({
             </button>
           </div>
 
-          <div className="hidden md:block overflow-x-auto rounded-xl border border-[var(--border)] shadow-xs bg-[var(--card)]">
+          <div
+            role="region"
+            aria-label="Attendance register"
+            tabIndex={0}
+            className="hidden md:block overflow-x-auto rounded-xl border border-[var(--border)] shadow-xs bg-[var(--card)]"
+          >
             <table className="w-full min-w-[680px] text-left">
               <thead className="bg-slate-50/90 border-b border-slate-200">
                 <tr>

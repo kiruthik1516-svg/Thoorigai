@@ -124,7 +124,7 @@ export default function ResetPasswordPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-500 hover:text-slate-800 cursor-pointer"
+                  className="absolute inset-y-0 right-0 w-11 justify-center flex items-center text-slate-500 hover:text-slate-800 cursor-pointer"
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
@@ -192,7 +192,10 @@ export default function ResetPasswordPage() {
               Request a new link
             </Link>
           )}
-          <Link href="/login" className="text-xs font-bold text-emerald-800 hover:text-emerald-950 hover:underline">
+          <Link
+            href="/login"
+            className="inline-flex min-h-11 items-center text-xs font-bold text-emerald-800 hover:text-emerald-950 hover:underline"
+          >
             Back to sign in
           </Link>
         </div>

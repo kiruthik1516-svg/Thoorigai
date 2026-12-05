@@ -288,7 +288,7 @@ export function CourseFormModal({
                   <span className="flex items-center gap-1.5">
                     Fee Breakdown
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
                         form.gstInclusive ? 'bg-emerald-500/15 text-[#1b7a4b]' : 'bg-amber-500/15 text-[#854d0e]'
                       }`}
                     >

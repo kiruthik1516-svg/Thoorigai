@@ -110,7 +110,7 @@ export function PaymentClearanceChart({
                 ? `${totalStudents ? Math.round((pending / totalStudents) * 100) : 0}%`
                 : `${collectionRate}%`}
           </span>
-          <span className="text-[9px] font-bold uppercase tracking-wider text-[var(--mute)] max-w-[100px] truncate text-center">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--mute)] max-w-[100px] truncate text-center">
             {activeName ? activeName : 'Settled'}
           </span>
         </div>
@@ -146,7 +146,7 @@ export function PaymentClearanceChart({
               </div>
               <div>
                 <h4 className="text-xs font-bold text-[var(--ink)]">Fully Cleared</h4>
-                <p className="text-[10px] text-[var(--mute)]">Ready for certificate</p>
+                <p className="text-[11px] text-[var(--mute)]">Ready for certificate</p>
               </div>
             </div>
             <div className="text-right">
@@ -161,7 +161,7 @@ export function PaymentClearanceChart({
                 {fullyPaid}
               </span>
               <span
-                className="text-[10px] font-bold px-1.5 py-0.5 rounded-full border transition-all inline-block"
+                className="text-[11px] font-bold px-1.5 py-0.5 rounded-full border transition-all inline-block"
                 style={{
                   background:
                     activeName === 'Fully Cleared'
@@ -175,7 +175,7 @@ export function PaymentClearanceChart({
               </span>
             </div>
           </div>
-          <div className="flex items-center justify-between pt-2 border-t border-[var(--border)] text-[10px] text-[var(--mute)]">
+          <div className="flex items-center justify-between pt-2 border-t border-[var(--border)] text-[11px] text-[var(--mute)]">
             <span>Collected Fees</span>
             <span
               className={cn(
@@ -216,7 +216,7 @@ export function PaymentClearanceChart({
               </div>
               <div>
                 <h4 className="text-xs font-bold text-[var(--ink)]">Pending Dues</h4>
-                <p className="text-[10px] text-[var(--mute)]">{money(outstanding)} due</p>
+                <p className="text-[11px] text-[var(--mute)]">{money(outstanding)} due</p>
               </div>
             </div>
             <div className="text-right">
@@ -231,7 +231,7 @@ export function PaymentClearanceChart({
                 {pending}
               </span>
               <span
-                className="text-[10px] font-bold px-1.5 py-0.5 rounded-full border transition-all inline-block"
+                className="text-[11px] font-bold px-1.5 py-0.5 rounded-full border transition-all inline-block"
                 style={{
                   background:
                     activeName === 'Pending Dues'
@@ -245,7 +245,7 @@ export function PaymentClearanceChart({
               </span>
             </div>
           </div>
-          <div className="flex items-center justify-between pt-2 border-t border-[var(--border)] text-[10px] text-[var(--mute)]">
+          <div className="flex items-center justify-between pt-2 border-t border-[var(--border)] text-[11px] text-[var(--mute)]">
             <span>Receivable Balance</span>
             <span
               className={cn(

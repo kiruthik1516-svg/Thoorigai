@@ -54,12 +54,12 @@ export function CategoryPerformanceTiers({ categoryStats }: { categoryStats: Cat
                   <div>
                     <span className="text-[11px] text-gray-400 uppercase font-medium">Students</span>
                     <div className="text-lg font-bold text-gray-900 mt-0.5">{cat.studentCount}</div>
-                    <span className="text-[10px] text-gray-500">{cat.enrollmentShare}% of cohort</span>
+                    <span className="text-[11px] text-gray-500">{cat.enrollmentShare}% of cohort</span>
                   </div>
                   <div>
                     <span className="text-[11px] text-gray-400 uppercase font-medium">Realization</span>
                     <div className="text-lg font-bold text-emerald-600 mt-0.5">{cat.collectionRate}%</div>
-                    <span className="text-[10px] text-gray-500">Collected vs Total</span>
+                    <span className="text-[11px] text-gray-500">Collected vs Total</span>
                   </div>
                 </div>
 

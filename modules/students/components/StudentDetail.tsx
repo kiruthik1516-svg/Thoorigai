@@ -175,7 +175,7 @@ export function StudentDetail({
                 variant="default"
                 size="sm"
                 onClick={onCertificate}
-                className="text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs"
+                className="text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white shadow-xs"
               >
                 <FileCheck2 size={15} />
                 <span className="ml-1.5">Certificate</span>
@@ -216,7 +216,7 @@ export function StudentDetail({
                       studentId: student.registerId,
                     })
                   }
-                  className="text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
+                  className="text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer"
                 >
                   <Receipt size={14} className="mr-1.5" />
                   <span>View Invoice</span>
@@ -320,7 +320,7 @@ export function StudentDetail({
                 variant="default"
                 size="sm"
                 onClick={handlePrint}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs"
+                className="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs shadow-xs"
               >
                 <Printer size={15} className="mr-1.5" />
                 Print / Save PDF
