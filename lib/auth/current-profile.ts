@@ -45,6 +45,6 @@ export const getCurrentProfile = cache(async (): Promise<CurrentProfile> => {
 export async function requirePermission(resource: Resource, action: Action): Promise<CurrentProfile> {
   const profile = await getCurrentProfile()
   // A page the role can't open explains why instead of silently landing on the dashboard.
-  if (!can(profile.role, resource, action)) redirect(`/no-access?section=${resource}`)
+  if (!can(profile.role, resource, action)) redirect(`/no-access?section=${resource}&action=${action}`)
   return profile
 }

@@ -66,6 +66,8 @@ describe('current profile and permission guard', () => {
 
   it('returns an authorized profile and explains a denied page', async () => {
     await expect(requirePermission('students', 'read')).resolves.toMatchObject({ role: 'staff' })
-    await expect(requirePermission('users', 'manage')).rejects.toThrow('REDIRECT:/no-access?section=users')
+    await expect(requirePermission('users', 'manage')).rejects.toThrow(
+      'REDIRECT:/no-access?section=users&action=manage',
+    )
   })
 })
