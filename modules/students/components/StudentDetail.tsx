@@ -262,6 +262,7 @@ export function StudentDetail({
             student={student}
             courses={courses ?? []}
             canEditFee={can(role, 'payments', 'update') && !student.moneyHidden}
+            gstRate={gstRate}
             onClose={() => setEditing(false)}
           />
         )}

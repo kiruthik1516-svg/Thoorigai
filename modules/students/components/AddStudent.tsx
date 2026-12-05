@@ -9,6 +9,7 @@ import type { StudentFormValues } from '@/lib/validation'
 import { indiaToday } from '@/lib/dates'
 import { can } from '@/lib/auth/permissions'
 import { PAYMENT_METHODS } from '@/lib/payment-methods'
+import { allInCourseFee } from '@/lib/course-fee'
 
 const DEFAULT_COURSE_OPTIONS = [
   'Professional Course',
@@ -53,8 +54,7 @@ export function AddStudent({
   const initialCourse = courseList[0]
   // A student's fee is what they pay, GST included: a course priced before GST adds it here, so a
   // later payment of the remaining balance never has GST added on top of it.
-  const allInFee = (match?: Course) =>
-    match ? (match.gstInclusive ? match.fee : calculateGstForRupees(match.fee, gstRate, false).totalAmount) : undefined
+  const allInFee = (match?: Course) => (match ? allInCourseFee(match, gstRate) : undefined)
   const initialFee = allInFee(courses?.find((c) => c.name === initialCourse))
 
   // Core fields

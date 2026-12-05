@@ -31,6 +31,8 @@ function paymentRpcError(error: unknown): never {
   if (message.includes('PAYMENT_DATE_IN_FUTURE')) throw new ValidationError('The payment date cannot be in the future.')
   if (message.includes('INVALID_PAYMENT_METHOD')) throw new ValidationError('Choose a payment method from the list.')
   if (message.includes('PAYMENT_NOT_FOUND')) throw new NotFoundError('Payment not found.')
+  if (message.includes('CERTIFICATE_ISSUED'))
+    throw new ConflictError('This student has a certificate. Revoke the certificate first, then cancel the payment.')
   if (message.includes('PAYMENT_ALREADY_CANCELLED')) throw new ConflictError('This payment is already cancelled.')
   if (message.includes('CANCEL_REASON_REQUIRED')) throw new ValidationError('Give a reason of at least 3 characters.')
   // The database says who may do it (admins and moderators record payments; only admins cancel).
