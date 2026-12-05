@@ -4,17 +4,21 @@ export type GreetingData = {
   formattedDate: string
 }
 
-export function getTimeBasedGreeting(now: Date = new Date()): GreetingData {
-  const hours = now.getHours()
+// The academy runs on India time. Reading the hour and date there (not the machine's clock) makes the server (UTC)
+// and the browser render the same greeting, so React does not throw away the server's page (hydration error #418).
+const INDIA_HOUR = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Kolkata', hour: 'numeric', hourCycle: 'h23' })
+const INDIA_DATE = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'Asia/Kolkata',
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+})
 
-  const formattedDate = now
-    .toLocaleDateString('en-US', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    })
-    .toUpperCase()
+export function getTimeBasedGreeting(now: Date = new Date()): GreetingData {
+  const hours = Number(INDIA_HOUR.format(now)) % 24
+
+  const formattedDate = INDIA_DATE.format(now).toUpperCase()
 
   if (hours >= 5 && hours < 12) {
     return {
