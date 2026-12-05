@@ -411,25 +411,3 @@ export async function listCertificates(
     totalCount: count ?? 0,
   }
 }
-
-export async function insertCertificate(
-  supabaseClient: SupabaseClient,
-  payload: {
-    certificate_id: string
-    student_id: string
-    student_register_id: number
-    course_name: string
-    student_name: string
-    start_date?: string
-    end_date?: string
-    issue_date?: string
-    skills?: string[]
-    director_name?: string
-    trainer_name?: string
-    custom_note?: string
-  },
-) {
-  const { data, error } = await supabaseClient.from('certificates').insert(payload).select().single()
-  if (error) throw new Error(error.message)
-  return data as CertificateRow
-}

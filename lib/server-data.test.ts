@@ -3,14 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 const captureError = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/errorReporting', () => ({ captureError }))
 
-import {
-  insertCertificate,
-  listCertificates,
-  listPayments,
-  listStudents,
-  paymentFromRow,
-  studentFromRow,
-} from './server-data'
+import { listCertificates, listPayments, listStudents, paymentFromRow, studentFromRow } from './server-data'
 
 type QueryResult = { data?: any; error?: any; count?: number | null }
 function clientWith(results: Record<string, QueryResult[]>) {
@@ -198,27 +191,6 @@ describe('server data mapping and pagination', () => {
     const failed = clientWith({ certificates: [{ error: new Error('certificate query') }] })
     await expect(listCertificates(failed.client)).rejects.toThrow('certificate query')
     expect(captureError).toHaveBeenCalledOnce()
-    const fixtureInsert = clientWith({ certificates: [{ data: { id: 'c2' } }] })
-    await expect(
-      insertCertificate(fixtureInsert.client, {
-        certificate_id: 'CERT-2',
-        student_id: 's2',
-        student_register_id: 5,
-        course_name: 'AI',
-        student_name: 'Meena',
-      }),
-    ).resolves.toEqual({ id: 'c2' })
-    expect(fixtureInsert.inserted).toEqual([expect.objectContaining({ certificate_id: 'CERT-2' })])
-    const failedInsert = clientWith({ certificates: [{ error: { message: 'duplicate certificate' } }] })
-    await expect(
-      insertCertificate(failedInsert.client, {
-        certificate_id: 'CERT-2',
-        student_id: 's2',
-        student_register_id: 5,
-        course_name: 'AI',
-        student_name: 'Meena',
-      }),
-    ).rejects.toThrow('duplicate certificate')
   })
 })
 

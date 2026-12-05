@@ -467,7 +467,7 @@ async function seed() {
       course_id: 'CRS-01',
       title: 'Full Stack Architecture & Next.js 16 Cheatsheet',
       type: 'pdf',
-      storage_path: 'materials/crs-01-architecture-cheatsheet.pdf',
+      storage_path: 'CRS-01/crs-01-architecture-cheatsheet.pdf',
       uploaded_by: staffId,
     },
     {
@@ -475,7 +475,7 @@ async function seed() {
       course_id: 'CRS-02',
       title: 'ThoorigAI Internship Lab Guide & Git Workflow',
       type: 'document',
-      storage_path: 'materials/crs-02-internship-lab-guide.docx',
+      storage_path: 'CRS-02/crs-02-internship-lab-guide.docx',
       uploaded_by: staffId,
     },
     {
@@ -483,7 +483,7 @@ async function seed() {
       course_id: 'CRS-03',
       title: 'Modern Web Dev Crash Course Starter Kit',
       type: 'zip',
-      storage_path: 'materials/crs-03-starter-template.zip',
+      storage_path: 'CRS-03/crs-03-starter-template.zip',
       uploaded_by: staffId,
     },
     {
@@ -491,7 +491,7 @@ async function seed() {
       course_id: 'CRS-06',
       title: 'Data Science Python & NumPy Reference Guide',
       type: 'pdf',
-      storage_path: 'materials/crs-06-python-numpy-guide.pdf',
+      storage_path: 'CRS-06/crs-06-python-numpy-guide.pdf',
       uploaded_by: staffId,
     },
     {
@@ -499,7 +499,7 @@ async function seed() {
       course_id: 'CRS-07',
       title: 'UI/UX Design Tokens & Figma Community Kit',
       type: 'presentation',
-      storage_path: 'materials/crs-07-design-tokens.pptx',
+      storage_path: 'CRS-07/crs-07-design-tokens.pptx',
       uploaded_by: staffId,
     },
   ]
