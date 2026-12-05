@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { indiaToday, isIsoDate } from '@/lib/dates'
+import { isKnownPaymentMethod, normalizePaymentMethod } from '@/lib/payment-methods'
 
 /** A real calendar date written as YYYY-MM-DD (2026-02-31 is rejected). */
 export const isoDateSchema = z.string().refine(isIsoDate, { message: 'Enter a valid date (YYYY-MM-DD).' })
@@ -8,6 +9,14 @@ export const isoDateSchema = z.string().refine(isIsoDate, { message: 'Enter a va
 export const pastOrTodaySchema = isoDateSchema.refine((value) => value <= indiaToday(), {
   message: 'The date cannot be in the future.',
 })
+
+/** One of the app's payment methods (common spellings such as "Online Transfer" are accepted). */
+export const paymentMethodSchema = z
+  .string()
+  .trim()
+  .min(1, { message: 'Method is required' })
+  .refine(isKnownPaymentMethod, { message: 'Choose a payment method from the list.' })
+  .transform(normalizePaymentMethod)
 
 /** Empty strings from forms mean "not given". */
 const blankToNull = (value: unknown) => (typeof value === 'string' && value.trim() === '' ? null : value)
@@ -59,6 +68,8 @@ export const studentSchema = z.object({
   // Staff enrol at the course fee, which the database sets; they send 0. Admins must send a fee.
   total: z.number().int().nonnegative({ message: 'Total must be a positive number' }).default(0),
   paid: z.number().int().nonnegative({ message: 'Paid must be a non-negative number' }).default(0),
+  /** How the initial payment (if any) was made. */
+  paymentMethod: paymentMethodSchema.optional(),
   knowledgeTags: z.array(z.string().trim().min(1).max(60)).max(30).default([]),
 })
 
@@ -80,7 +91,7 @@ export type StudentFormValues = z.input<typeof studentSchema>
 export const paymentSchema = z.object({
   studentId: z.number().int().positive({ message: 'Student ID must be a positive integer' }),
   amount: z.number().positive({ message: 'Amount must be a positive number' }),
-  method: z.string().min(1, { message: 'Method is required' }),
+  method: paymentMethodSchema,
   date: pastOrTodaySchema.optional(),
   transactionId: z.union([z.string().max(100), z.null()]).optional(),
   customNote: z.union([z.string().max(500), z.null()]).optional(),

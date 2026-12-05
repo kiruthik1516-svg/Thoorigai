@@ -22,8 +22,10 @@ export function PaymentMethodTotalsChart({ paymentChartData, paymentChartConfig,
   const [activeMethod, setActiveMethod] = useState<string | null>(null)
 
   const activeItem = activeMethod ? paymentChartData.find((item) => item.method === activeMethod) : null
+  // The donut draws only methods with money in the period; the list beside it shows every method.
+  const slices = paymentChartData.filter((item) => item.amount > 0)
 
-  if (paymentChartData.length === 0) {
+  if (slices.length === 0) {
     return <p className="empty-note">No payments recorded in selected period.</p>
   }
 
@@ -52,7 +54,7 @@ export function PaymentMethodTotalsChart({ paymentChartData, paymentChartConfig,
                         <span className="font-semibold text-[var(--ink)]">
                           {String(item.payload?.method || name || '')}
                         </span>
-                        <span className="text-[10px] text-[var(--mute)]">({String(item.payload?.count ?? 1)} tx)</span>
+                        <span className="text-[10px] text-[var(--mute)]">({String(item.payload?.count ?? 0)} tx)</span>
                       </div>
                       <span className="font-bold text-[var(--ink)] font-mono">{money(Number(value))}</span>
                     </div>
@@ -61,7 +63,7 @@ export function PaymentMethodTotalsChart({ paymentChartData, paymentChartConfig,
               }
             />
             <Pie
-              data={paymentChartData}
+              data={slices}
               dataKey="amount"
               nameKey="method"
               innerRadius={65}
@@ -73,7 +75,7 @@ export function PaymentMethodTotalsChart({ paymentChartData, paymentChartConfig,
               animationDuration={800}
               onMouseLeave={() => setActiveMethod(null)}
             >
-              {paymentChartData.map((entry) => {
+              {slices.map((entry) => {
                 const isHovered = activeMethod === entry.method
                 const isAnyHovered = activeMethod !== null
 

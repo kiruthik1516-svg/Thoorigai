@@ -123,7 +123,9 @@ test('staff enrols a student and admin pays in instalments, issues a certificate
     const fee = ((await enrolled.json()).data as Array<{ registerId: number; total: number }>).find(
       (student) => student.registerId === registerId,
     )!.total
-    expect(fee).toBe(42000)
+    // Professional Course is priced before GST, so the student owes the fee plus 18%: what they pay
+    // is the balance, and GST is taken out of each payment rather than added on top.
+    expect(fee).toBe(49560)
 
     const first = await admin.post('/api/payments', {
       headers: { ...headers, 'Idempotency-Key': `e2e-${crypto.randomUUID()}` },

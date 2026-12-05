@@ -29,7 +29,8 @@ select lives_ok($$ select public.create_student_with_payment(
   'staff enrol a student');
 reset role;
 select results_eq($$ select total, course from public.students where name = 'DF Staff Enrol' $$,
-  $$ values (100000::bigint, 'DF Course A'::text) $$, 'staff enrolment uses the course fee and stored course name');
+  $$ values (118000::bigint, 'DF Course A'::text) $$,
+  'staff enrolment uses the course fee plus GST (the course is priced before GST) and the stored course name');
 
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000000e1","role":"authenticated"}', true);

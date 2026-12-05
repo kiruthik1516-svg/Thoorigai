@@ -42,7 +42,7 @@ vi.mock('@/modules/notifications/service', () => ({ createNotification: mocks.cr
 import { cancelPayment, createPayment, getPaymentByInvoice, listPaymentPage } from './service'
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '@/lib/http/errors'
 
-const input = { studentId: 7, amount: 100, method: 'UPI' }
+const input = { studentId: 7, amount: 100, method: 'UPI' as const }
 const stored = {
   payment: {
     id: 2,

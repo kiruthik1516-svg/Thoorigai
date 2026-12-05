@@ -34,6 +34,7 @@ export async function createStudentWithPaymentAtomic(
       lead_source: student.studentSource ?? null,
       comments: student.comments ?? null,
       knowledge_tags: student.knowledgeTags ?? [],
+      payment_method: student.paymentMethod ?? null,
     },
     p_initial_payment_amount: initialPaymentPaise,
     p_initial_payment_date: paymentDate,

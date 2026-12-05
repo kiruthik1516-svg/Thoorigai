@@ -1632,7 +1632,10 @@
             <li>Course catalog with fee &amp; duration</li>
             <li>Tier classification: Elite/Essential/Intern</li>
             <li>Assign faculty trainers &amp; skill tags</li>
-            <li>GST-inclusive/exclusive toggle</li>
+            <li>
+              Fee priced with or before GST (a fee before GST is enrolled with GST added, so the student&rsquo;s balance
+              always includes GST)
+            </li>
           </ul>
         </div>
         <div class="sitemap-node">
@@ -2646,7 +2649,7 @@
         <div class="flow-diagram">
           <div class="flow-step-card">
             <div class="flow-step-icon">&#128179;</div>
-            <strong>1. Fee Assessment</strong><span>Base Tuition + 18% GST</span>
+            <strong>1. Fee Assessment</strong><span>Fee with 18% GST included</span>
           </div>
           <div class="flow-step-arrow">&rarr;</div>
           <div class="flow-step-card">
@@ -2713,13 +2716,16 @@
               <td><span class="badge-callout">2</span></td>
               <td><span class="btn-name">Collected Amount Input (INR)</span></td>
               <td>Enter collected payment amount</td>
-              <td>Validates amount is > 0 and does not exceed remaining due</td>
+              <td>
+                Validates amount is > 0 and does not exceed remaining due. The amount is what the student pays: GST is
+                taken out of it, never added on top (collecting a &#8377;1,000 balance issues a &#8377;1,000 invoice)
+              </td>
               <td><span style="color: #94a3b8; font-size: 9px">UI State</span></td>
             </tr>
             <tr>
               <td><span class="badge-callout">3</span></td>
               <td><span class="btn-name">Payment Method Selector</span></td>
-              <td>Choose payment mode: UPI / QR, Net Banking (NEFT/IMPS), Cash, Card</td>
+              <td>Choose payment mode: UPI / QR, Bank Transfer (NEFT/RTGS/IMPS), Cash, Card, Cheque / DD</td>
               <td>Associates transaction instrument with bank reconciliation ledger</td>
               <td><span style="color: #94a3b8; font-size: 9px">UI State</span></td>
             </tr>

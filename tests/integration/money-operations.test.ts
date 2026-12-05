@@ -77,7 +77,7 @@ describe.skipIf(shouldSkip)('atomic money operations (local Supabase)', () => {
       p_request_hash: hash,
       p_student_register_id: registerId,
       p_amount: amount,
-      p_method: 'Integration test',
+      p_method: 'UPI',
       p_payment_date: '2026-09-28',
       p_transaction_id: null,
       p_custom_note: null,

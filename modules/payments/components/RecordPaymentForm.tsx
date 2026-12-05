@@ -31,6 +31,7 @@ import { PAYMENT_TYPES, type Course } from '@/lib/types'
 import { calculateGstForRupees, differenceRupees, percentageOfRupees } from '@/lib/money'
 import { useRecordPaymentMutation } from '@/lib/query/mutations'
 import { indiaToday } from '@/lib/dates'
+import { PAYMENT_METHODS } from '@/lib/payment-methods'
 
 export interface StudentPaymentCandidate {
   id: string
@@ -51,7 +52,13 @@ interface RecordPaymentFormProps {
   gstRate?: number
 }
 
-const PAYMENT_METHODS = [
+// Same methods, same order as lib/payment-methods (the reports chart and the server use that list).
+const PAYMENT_METHOD_OPTIONS: Array<{
+  id: (typeof PAYMENT_METHODS)[number]
+  label: string
+  desc: string
+  icon: typeof Wallet
+}> = [
   { id: 'UPI', label: 'UPI / QR', desc: 'GPay, PhonePe, Paytm', icon: Wallet },
   { id: 'Bank Transfer', label: 'Bank Transfer', desc: 'NEFT / RTGS / IMPS', icon: Landmark },
   { id: 'Cash', label: 'Cash in Counter', desc: 'Front desk receipt', icon: Banknote },
@@ -100,8 +107,6 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
     return courses.find((c) => c.name.toLowerCase().trim() === selectedStudent.course.toLowerCase().trim())
   }, [selectedStudent, courses])
 
-  const isGstInclusive = Boolean(matchedCourse?.gstInclusive)
-
   // Filtered students for search
   const filteredStudents = useMemo(() => {
     const q = studentSearch.trim().toLowerCase()
@@ -135,14 +140,15 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
     setPaymentType('')
   }
 
-  // Live tax breakdown
+  // Live tax breakdown. The balance already includes GST, so GST is taken out of the amount
+  // collected (as the server does), never added on top: collecting a 1,000 balance is a 1,000 invoice.
   const numAmount = Number(amount) || 0
   const gstBreakdown = useMemo(() => {
     if (numAmount <= 0) {
       return { taxableAmount: 0, cgstAmount: 0, sgstAmount: 0, totalAmount: 0 }
     }
-    return calculateGstForRupees(numAmount, gstRate, isGstInclusive)
-  }, [numAmount, gstRate, isGstInclusive])
+    return calculateGstForRupees(numAmount, gstRate, true)
+  }, [numAmount, gstRate])
 
   const remainingAfterPayment = Math.max(0, balance - numAmount)
 
@@ -615,7 +621,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
               <div>
                 <label className="block text-xs font-bold text-slate-800 mb-2">Payment Collection Method*</label>
                 <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2.5">
-                  {PAYMENT_METHODS.map((item) => {
+                  {PAYMENT_METHOD_OPTIONS.map((item) => {
                     const Icon = item.icon
                     const isSelected = method === item.id
                     return (
@@ -733,9 +739,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                   <span>GST Rate</span>
                   <span className="font-semibold text-slate-900">
                     {gstRate > 0 ? `${gstRate}%` : 'Exempt'}
-                    {isGstInclusive && (
-                      <span className="text-[10px] text-emerald-600 font-medium ml-1">(Inclusive)</span>
-                    )}
+                    {gstRate > 0 && <span className="text-[10px] text-emerald-600 font-medium ml-1">(Included)</span>}
                   </span>
                 </div>
 

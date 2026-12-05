@@ -29,6 +29,18 @@ describe('validation schemas', () => {
     expect(paymentSchema.safeParse({ studentId: 1, amount: 1, method: 'UPI', date: '2999-01-01' }).success).toBe(false)
   })
 
+  it('accepts only the listed payment methods and stores their canonical names', () => {
+    expect(paymentSchema.parse({ studentId: 1, amount: 1, method: ' online transfer ' }).method).toBe('Bank Transfer')
+    expect(paymentSchema.safeParse({ studentId: 1, amount: 1, method: 'Barter' }).success).toBe(false)
+    expect(
+      studentSchema.parse({ name: 'Asha', phone: '9876543210', course: 'Web', total: 1, paymentMethod: 'cash' })
+        .paymentMethod,
+    ).toBe('Cash')
+    expect(studentSchema.parse({ name: 'Asha', phone: '9876543210', course: 'Web', total: 1 }).paymentMethod).toBe(
+      undefined,
+    )
+  })
+
   it('accepts only the supported attendance statuses and ISO session dates', () => {
     const base = { studentId: 1, courseId: 'CRS-01', sessionDate: '2026-03-31' }
     expect(attendanceSchema.safeParse({ ...base, status: 'Exempt' }).success).toBe(true)
