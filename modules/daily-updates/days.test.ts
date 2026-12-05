@@ -88,6 +88,18 @@ describe('updatePrompt', () => {
     expect(updatePrompt(new Set(['2026-12-05']), ist('2026-12-06T19:00:00'))).toBeNull()
   })
 
+  it('does not ask a new account about the day before it joined', () => {
+    expect(updatePrompt(new Set(), ist('2026-12-08T09:00:00'), '2026-12-08')).toBeNull()
+    expect(updatePrompt(new Set(), ist('2026-12-08T17:30:00'), '2026-12-08')).toEqual({
+      kind: 'today',
+      date: '2026-12-08',
+    })
+    expect(updatePrompt(new Set(), ist('2026-12-08T09:00:00'), '2026-12-07')).toEqual({
+      kind: 'yesterday',
+      date: '2026-12-07',
+    })
+  })
+
   it('asks for today’s update from 5 pm', () => {
     const posted = new Set(['2026-12-07'])
     expect(updatePrompt(posted, ist('2026-12-08T16:59:00'))).toBeNull()
