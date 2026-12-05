@@ -26,6 +26,9 @@ export const resources = [
   // Course categories, skill tags and trainer assignments.
   'catalog',
   'brand',
+  // Daily updates (the team work log). Everyone reads and writes their own; managers read all and
+  // acknowledge (`manage`). The database decides whose rows (supabase/migrations/20261207120000_daily_updates.sql).
+  'updates',
 ] as const
 
 export type Resource = (typeof resources)[number]
@@ -49,6 +52,7 @@ export const permissions: Record<Role, PermissionMap> = {
     // Staff and pending accounts only: see canManageAccount.
     users: ['read', 'create', 'update'],
     catalog: ['read', 'create', 'update', 'delete'],
+    updates: ['read', 'create', 'manage'],
   },
   staff: {
     students: ['read', 'create', 'update'],
@@ -56,6 +60,7 @@ export const permissions: Record<Role, PermissionMap> = {
     assessments: ['read', 'create', 'update', 'grade'],
     materials: ['read', 'create', 'update', 'delete'],
     reports: ['read', 'export'],
+    updates: ['read', 'create'],
   },
   pending: {},
 }
