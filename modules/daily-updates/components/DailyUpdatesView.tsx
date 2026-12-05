@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { NotebookPen, Users } from 'lucide-react'
+import { CalendarDays, CalendarRange, NotebookPen, Plus, Users } from 'lucide-react'
 import type { DailyActivity, DailyUpdate, TeamMemberDay, TeamMemberWeek } from '../types'
 import { MyDayEditor } from './MyDayEditor'
 import { TeamDayView } from './TeamDayView'
@@ -26,49 +26,57 @@ export type DailyUpdatesViewProps = {
 export function DailyUpdatesView(props: DailyUpdatesViewProps) {
   const { view, isManager, today, yesterday, mine } = props
   const find = (date: string) => mine.find((u) => u.workDate === date) ?? null
-  // Today's and yesterday's updates are in the editor; the list shows what came before.
-  const earlier = mine.filter((u) => u.workDate < yesterday)
+  const postedToday = find(today)
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-extrabold tracking-tight text-[var(--text-heading)]">Daily updates</h1>
-        <p className="mt-1 text-sm text-[var(--mute)]">
-          {isManager
-            ? 'What everyone did each day. Post your own, and see, acknowledge and reply to the team’s.'
-            : 'Post what you did each day. Your manager reads it and may reply.'}
-        </p>
-      </div>
-
-      {isManager && (
-        <nav aria-label="Daily updates views" className="inline-flex rounded-full bg-[var(--panel)] p-1">
-          <TabLink href="/daily-updates" active={view === 'mine'} icon={<NotebookPen size={14} aria-hidden="true" />}>
-            My updates
-          </TabLink>
-          <TabLink
-            href="/daily-updates?view=team"
-            active={view === 'team'}
-            icon={<Users size={14} aria-hidden="true" />}
-          >
-            Team
-          </TabLink>
-        </nav>
-      )}
+    <div className="mx-auto max-w-6xl space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-3xl font-extrabold tracking-tight text-[var(--text-heading)]">Daily updates</h1>
+          <p className="mt-1 text-sm text-[var(--mute)]">
+            {isManager
+              ? view === 'team'
+                ? 'What everyone did each day. Acknowledge and reply to the team’s updates.'
+                : 'Post what you did today. Your updates sit alongside the team’s.'
+              : 'Post what you did each day. Your manager reads it and may reply.'}
+          </p>
+        </div>
+        {isManager &&
+          (view === 'team' ? (
+            <Link href="/daily-updates" className="btn-primary relative min-h-11" style={{ textDecoration: 'none' }}>
+              {postedToday ? <NotebookPen size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
+              {postedToday ? 'Edit your update' : 'Post update'}
+              {!postedToday && (
+                <span
+                  aria-hidden="true"
+                  className="absolute -right-1 -top-1 size-3 rounded-full border-2 border-white bg-amber-400"
+                />
+              )}
+            </Link>
+          ) : (
+            <Link href="/daily-updates?view=team" className="btn-secondary min-h-11" style={{ textDecoration: 'none' }}>
+              <Users size={16} aria-hidden="true" /> Team updates
+            </Link>
+          ))}
+      </header>
 
       {view === 'team' ? (
-        <div className="space-y-4">
-          <nav aria-label="Team view" className="inline-flex rounded-full border border-[var(--border)] p-1">
+        <div className="space-y-5">
+          <nav
+            aria-label="Team view"
+            className="inline-flex rounded-full border border-[var(--border)] bg-[var(--card)] p-1"
+          >
             <TabLink
               href={`/daily-updates?view=team&date=${props.teamDate}`}
               active={props.teamMode === 'day'}
-              size="sm"
+              icon={<CalendarDays size={14} aria-hidden="true" />}
             >
               Day
             </TabLink>
             <TabLink
               href={`/daily-updates?view=team&mode=week&date=${props.teamDate}`}
               active={props.teamMode === 'week'}
-              size="sm"
+              icon={<CalendarRange size={14} aria-hidden="true" />}
             >
               Week
             </TabLink>
@@ -80,9 +88,9 @@ export function DailyUpdatesView(props: DailyUpdatesViewProps) {
           ) : null}
         </div>
       ) : (
-        <>
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
           <MyDayEditor
-            today={{ date: today, label: 'Today', update: find(today), activity: props.activityToday }}
+            today={{ date: today, label: 'Today', update: postedToday, activity: props.activityToday }}
             yesterday={{
               date: yesterday,
               label: 'Yesterday',
@@ -90,31 +98,28 @@ export function DailyUpdatesView(props: DailyUpdatesViewProps) {
               activity: props.activityYesterday,
             }}
           />
-          {[find(today), find(yesterday)].some(Boolean) && (
-            <section aria-labelledby="recent-heading" className="space-y-3">
-              <h2 id="recent-heading" className="text-base font-bold text-[var(--text-heading)]">
-                Today and yesterday, as posted
-              </h2>
-              <div className="grid gap-4 lg:grid-cols-2">
-                {[find(today), find(yesterday)].map((u) => (u ? <UpdateCard key={u.id} update={u} /> : null))}
-              </div>
-            </section>
-          )}
-          <section aria-labelledby="history-heading" className="space-y-3">
+          <section
+            aria-labelledby="history-heading"
+            className="space-y-3 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto lg:pr-1"
+          >
             <h2 id="history-heading" className="text-base font-bold text-[var(--text-heading)]">
-              Earlier updates
+              Your updates
             </h2>
-            {earlier.length === 0 ? (
-              <p className="text-sm text-[var(--mute)]">Your earlier updates will appear here.</p>
+            {mine.length === 0 ? (
+              <p className="rounded-2xl border border-dashed border-[var(--border)] p-6 text-center text-sm text-[var(--mute)]">
+                Your posted updates, and any replies, will appear here.
+              </p>
             ) : (
-              <div className="grid gap-4 lg:grid-cols-2">
-                {earlier.map((u) => (
-                  <UpdateCard key={u.id} update={u} />
+              <ul className="space-y-3" aria-label="Your updates">
+                {mine.map((u) => (
+                  <li key={u.id}>
+                    <UpdateCard update={u} compact />
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
           </section>
-        </>
+        </div>
       )}
     </div>
   )
@@ -124,20 +129,18 @@ function TabLink({
   href,
   active,
   icon,
-  size = 'md',
   children,
 }: {
   href: string
   active: boolean
   icon?: React.ReactNode
-  size?: 'sm' | 'md'
   children: React.ReactNode
 }) {
   return (
     <Link
       href={href}
       aria-current={active ? 'page' : undefined}
-      className={`inline-flex min-h-11 items-center gap-2 rounded-full ${size === 'sm' ? 'px-3' : 'px-4'} text-xs font-bold transition-colors ${
+      className={`inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-xs font-bold transition-colors ${
         active ? 'bg-[var(--g1)] text-white' : 'text-[var(--mute)] hover:text-[var(--text)]'
       }`}
       style={{ textDecoration: 'none' }}

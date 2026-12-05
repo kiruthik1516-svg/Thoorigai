@@ -32,18 +32,22 @@ export function UpdateCard({
   heading,
   canAcknowledge = false,
   showDate = true,
+  compact = false,
 }: {
   update: DailyUpdate
   /** Shown instead of the date, e.g. the person's name in the team view. */
   heading?: React.ReactNode
   canAcknowledge?: boolean
   showDate?: boolean
+  /** Narrow column (your own history): tighter, without the app activity list. */
+  compact?: boolean
 }) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const lines = activityLines(update.activity)
   const onLeave = update.status === 'leave'
+  const hasBlockers = !onLeave && Boolean(update.blockers)
 
   const acknowledge = async () => {
     setBusy(true)
@@ -59,7 +63,11 @@ export function UpdateCard({
   }
 
   return (
-    <article className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
+    <article
+      className={`rounded-2xl border bg-[var(--card)] shadow-sm transition-shadow hover:shadow-md ${
+        compact ? 'p-3.5' : 'p-4'
+      } ${hasBlockers ? 'border-amber-300 border-l-4 border-l-amber-400' : 'border-[var(--border)]'}`}
+    >
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           {heading}
@@ -68,7 +76,7 @@ export function UpdateCard({
               {formatIndiaDate(update.workDate, { weekday: true })}
             </h3>
           )}
-          <p className="text-xs text-[var(--mute)]">
+          <p className={`text-xs text-[var(--mute)] ${heading ? 'mt-1 pl-[2.875rem]' : ''}`}>
             {update.updatedAt !== update.createdAt ? 'Edited ' : 'Posted '}
             {formatIndiaDateTime(update.updatedAt)}
           </p>
@@ -89,7 +97,7 @@ export function UpdateCard({
       </header>
 
       {!onLeave && (
-        <div className="mt-3 space-y-3 text-sm">
+        <div className={`mt-3 space-y-3 text-sm ${heading ? 'sm:pl-[2.875rem]' : ''}`}>
           <Section title="What I did">{update.done}</Section>
           {update.nextPlan && <Section title="Plan for tomorrow">{update.nextPlan}</Section>}
           {update.blockers && (
@@ -100,7 +108,7 @@ export function UpdateCard({
               <p className="mt-1 whitespace-pre-line text-amber-900">{update.blockers}</p>
             </div>
           )}
-          {lines.length > 0 && (
+          {!compact && lines.length > 0 && (
             <div>
               <h4 className="flex items-center gap-1.5 text-xs font-semibold text-[var(--mute)]">
                 <Sparkles size={12} aria-hidden="true" /> In the app that day

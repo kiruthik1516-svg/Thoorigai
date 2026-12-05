@@ -96,6 +96,25 @@ describe('MyDayEditor', () => {
     expect(sentBody()).toMatchObject({ workDate: '2026-12-03', status: 'leave' })
   })
 
+  it('shows a leave day as a short card, and reopens the form to write an update', async () => {
+    const user = userEvent.setup()
+    render(
+      <MyDayEditor
+        today={day('2026-12-04', 'Today', update({ status: 'leave', done: '' }))}
+        yesterday={day('2026-12-03', 'Yesterday')}
+      />,
+    )
+    expect(screen.getByText('You are on leave today')).toBeInTheDocument()
+    expect(screen.queryByLabelText(/What I did/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Today, posted' })).toHaveAttribute('aria-pressed', 'true')
+
+    await user.click(screen.getByRole('button', { name: /Cancel leave/ }))
+    await user.type(screen.getByLabelText(/What I did/), 'Came in after all')
+    await user.click(screen.getByRole('button', { name: 'Post update' }))
+    expect(sentBody()).toMatchObject({ workDate: '2026-12-04', status: 'posted', done: 'Came in after all' })
+    expect(await screen.findByRole('status')).toHaveTextContent('Update saved.')
+  })
+
   it('shows the reason when the server refuses', async () => {
     fetchMock.mockResolvedValueOnce(
       new Response(JSON.stringify({ error: { message: 'That day is locked.' } }), { status: 400 }),
@@ -158,7 +177,8 @@ describe('TeamDayView', () => {
     update: saved,
   })
 
-  it('puts blockers first and lists who has not posted', () => {
+  it('puts blockers first and lists who has not posted', async () => {
+    const user = userEvent.setup()
     render(
       <TeamDayView
         date="2026-12-03"
@@ -176,14 +196,59 @@ describe('TeamDayView', () => {
     const names = within(screen.getByRole('list', { name: 'Team updates' }))
       .getAllByRole('heading', { level: 3 })
       .map((h) => h.textContent?.replace('Staff', '').trim())
-    expect(names).toEqual(['Chitra', 'Bala', 'Devi', 'Anu'])
-    expect(screen.getByText('No update posted.')).toBeInTheDocument()
+    expect(names).toEqual(['Chitra', 'Bala', 'Devi'])
+    // Who has not posted sits in a short strip, closed while there are updates to read.
+    const waiting = screen.getByRole('button', { name: /Waiting on 1 member/ })
+    expect(waiting).toHaveAttribute('aria-expanded', 'false')
+    await user.click(waiting)
+    expect(within(screen.getByRole('list', { name: 'Not posted' })).getByText('Anu')).toBeInTheDocument()
     // Looking at a past day: a way back to today and to the next day.
     expect(screen.getByRole('link', { name: 'Today' })).toHaveAttribute(
       'href',
       '/daily-updates?view=team&date=2026-12-04',
     )
     expect(screen.getByRole('link', { name: 'Next day' })).toBeInTheDocument()
+  })
+
+  it('filters the day by posted, on leave and not posted', async () => {
+    const user = userEvent.setup()
+    render(
+      <TeamDayView
+        date="2026-12-04"
+        today="2026-12-04"
+        currentUserId="me"
+        members={[
+          member('Anu', null),
+          member('Bala', update({ id: 'b' })),
+          member('Devi', update({ id: 'd', status: 'leave', done: '' })),
+        ]}
+      />,
+    )
+    const cardNames = () =>
+      within(screen.getByRole('list', { name: 'Team updates' }))
+        .getAllByRole('heading', { level: 3 })
+        .map((h) => h.textContent?.replace('Staff', '').trim())
+
+    await user.click(screen.getByRole('button', { name: 'Posted (1)' }))
+    expect(cardNames()).toEqual(['Bala'])
+    expect(screen.queryByRole('button', { name: /Waiting on/ })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'On leave (1)' }))
+    expect(cardNames()).toEqual(['Devi'])
+
+    await user.click(screen.getByRole('button', { name: 'Not posted (1)' }))
+    expect(screen.queryByRole('list', { name: 'Team updates' })).not.toBeInTheDocument()
+    expect(within(screen.getByRole('list', { name: 'Not posted' })).getByText('Anu')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'All (3)' }))
+    expect(screen.getByRole('button', { name: 'All (3)' })).toHaveAttribute('aria-pressed', 'true')
+    expect(cardNames()).toEqual(['Bala', 'Devi'])
+  })
+
+  it('opens the waiting strip when nobody has posted yet', () => {
+    render(<TeamDayView date="2026-12-04" today="2026-12-04" currentUserId="me" members={[member('Anu', null)]} />)
+    expect(screen.getByRole('button', { name: /Waiting on 1 member/ })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText('No updates posted for this day yet.')).toBeInTheDocument()
   })
 
   it('does not offer to mark your own update as seen', () => {
