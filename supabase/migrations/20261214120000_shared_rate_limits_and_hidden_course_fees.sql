@@ -90,11 +90,12 @@ comment on function public.consume_rate_limit(text, integer, integer) is
 revoke all on function public.consume_rate_limit(text, integer, integer) from public, anon, authenticated;
 grant execute on function public.consume_rate_limit(text, integer, integer) to service_role;
 
--- Old counters are removed every hour (the longest window is 15 minutes).
+-- Old counters are removed every hour (the longest window is 15 minutes). pg_cron is installed by
+-- 20261208120000_daily_update_reminders; creating it again re-runs Supabase's pg_cron grant hook,
+-- which fails. Where pg_cron is not installed (some local test databases) nothing is scheduled.
 do $do$
 begin
-  if exists (select 1 from pg_catalog.pg_available_extensions where name = 'pg_cron') then
-    create extension if not exists pg_cron with schema pg_catalog;
+  if exists (select 1 from pg_catalog.pg_extension where extname = 'pg_cron') then
     if exists (select 1 from cron.job where jobname = 'rate-limit-cleanup') then
       perform cron.unschedule('rate-limit-cleanup');
     end if;
