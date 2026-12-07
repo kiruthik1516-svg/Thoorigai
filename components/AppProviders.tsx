@@ -4,6 +4,8 @@ import { LoadingSpinner } from '@/components/LoadingSpinner'
 import { RecoveryLinkRedirect } from '@/components/auth/RecoveryLinkRedirect'
 // The dashboard and sign-in styles. Loads after app/globals.css (root layout), which the public pages get alone.
 import '@/app/app.css'
+// Dark theme for hard-coded Tailwind palette classes (generated: scripts/generate-dark-css.mjs).
+import '@/app/dark.css'
 
 /**
  * State and chrome for the signed-in app and the sign-in pages: theme settings, React Query, the top loading bar
