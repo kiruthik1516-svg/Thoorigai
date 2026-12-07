@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
@@ -18,7 +18,7 @@ import {
   CalendarDays,
   ClipboardCheck,
   FolderOpen,
-  ChevronRight,
+  ChevronUp,
   LogOut,
   NotebookPen,
   type LucideIcon,
@@ -102,28 +102,32 @@ function NavLabel({ collapsed, children }: { collapsed: boolean; children: React
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const
 
-/** The sub-menu unfolds from the top and its items arrive one after another. */
-const SUBMENU_VARIANTS: Variants = {
+/** The panel grows upward out of the Settings row; its pages arrive bottom-first, nearest the row. */
+const PANEL_VARIANTS: Variants = {
   closed: {
     opacity: 0,
-    clipPath: 'inset(0 0 100% 0 round 8px)',
-    transition: { duration: 0.14, ease: EASE_OUT, staggerChildren: 0.025, staggerDirection: -1 },
+    y: 10,
+    scale: 0.96,
+    transition: { duration: 0.14, ease: EASE_OUT, staggerChildren: 0.02 },
   },
   open: {
     opacity: 1,
-    clipPath: 'inset(0 0 0% 0 round 8px)',
-    transition: { duration: 0.2, ease: EASE_OUT, delayChildren: 0.035, staggerChildren: 0.04 },
+    y: 0,
+    scale: 1,
+    transition: { duration: 0.22, ease: EASE_OUT, delayChildren: 0.03, staggerChildren: 0.035, staggerDirection: -1 },
   },
 }
 
-const SUBMENU_ITEM_VARIANTS: Variants = {
-  closed: { opacity: 0, y: -6, filter: 'blur(3px)' },
-  open: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.18, ease: EASE_OUT } },
+const PANEL_ITEM_VARIANTS: Variants = {
+  closed: { opacity: 0, y: 6 },
+  open: { opacity: 1, y: 0, transition: { duration: 0.2, ease: EASE_OUT } },
 }
 
 /**
- * "Settings" folds open to the settings pages, each one checked against the role's permissions. Opening it from the
- * icon rail first unfolds the rail, because sub-items have nowhere to go in 68px.
+ * "Settings" opens a panel above its row (the row sits at the bottom of the sidebar, so there is no room below).
+ * The panel covers menu items, so it has its own surface and the rest of the sidebar dims behind it. It closes on
+ * an outside click, Escape, or choosing a page. Opened from the icon rail it first unfolds the rail: 68px is too
+ * narrow to hold the pages.
  */
 function SettingsGroup({
   role,
@@ -142,93 +146,108 @@ function SettingsGroup({
   onNavigate?: () => void
   onRequestExpand?: () => void
 }) {
-  const [open, setOpen] = useState(active)
+  const [open, setOpen] = useState(false)
   const listId = useId()
-  const listRef = useRef<HTMLUListElement>(null)
   const links = settingsGroups(role).flatMap((group) => group.links)
   const expanded = open && !collapsed
 
-  // Arriving on a settings page by any route (a link, Back, a typed address) shows where you are.
+  // Any navigation, by any route, puts the panel away.
   useEffect(() => {
-    if (active) setOpen(true)
-  }, [active])
+    setOpen(false)
+  }, [pathname])
+
+  useEffect(() => {
+    if (!expanded) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [expanded])
 
   return (
-    <div>
-      <m.button
-        type="button"
-        onClick={() => {
-          if (collapsed) {
-            onRequestExpand?.()
-            setOpen(true)
-          } else {
-            setOpen((value) => !value)
-          }
-        }}
-        aria-expanded={expanded}
-        aria-controls={listId}
-        aria-label={collapsed ? 'Settings' : undefined}
-        className={`nav-item cursor-pointer${active ? ' active' : ''}`}
-        title="Settings"
-        whileTap={{ scale: 0.98 }}
-      >
-        {/* The highlight rests on this row when the pages are hidden, and moves down to the open page otherwise. */}
-        {active && !expanded && (
-          <m.span layoutId={pillId} transition={PILL_SPRING} className="nav-pill" aria-hidden="true" />
-        )}
-        <Settings size={16} className="shrink-0" />
-        <NavLabel collapsed={collapsed}>Settings</NavLabel>
-        <m.span
-          aria-hidden="true"
-          initial={false}
-          animate={{ rotate: expanded ? 90 : 0, opacity: collapsed ? 0 : 1, width: collapsed ? 0 : 16 }}
-          transition={LABEL_FADE}
-          className="nav-chevron"
-        >
-          <ChevronRight size={14} />
-        </m.span>
-      </m.button>
-
+    <>
       <AnimatePresence initial={false}>
         {expanded && (
-          <m.ul
-            id={listId}
-            ref={listRef}
-            key="settings-pages"
-            variants={SUBMENU_VARIANTS}
-            initial="closed"
-            animate="open"
-            exit="closed"
-            // Opened near the bottom of a short window, scroll the pages into view.
-            onAnimationComplete={(definition) => {
-              if (definition === 'open') listRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-            }}
-            className="sub-nav"
-          >
-            {links.map(({ label, href, Icon }) => {
-              const current = isSettingsLinkActive(pathname, href)
-              return (
-                <m.li key={href} variants={SUBMENU_ITEM_VARIANTS} className="sub-nav-li">
-                  <MotionLink
-                    href={href}
-                    onClick={onNavigate}
-                    aria-current={current ? 'page' : undefined}
-                    className={`sub-item${current ? ' active' : ''}`}
-                    whileTap={{ scale: 0.98 }}
-                  >
-                    {current && (
-                      <m.span layoutId={pillId} transition={PILL_SPRING} className="nav-pill" aria-hidden="true" />
-                    )}
-                    <Icon size={14} className="shrink-0" />
-                    <span className="truncate">{label}</span>
-                  </MotionLink>
-                </m.li>
-              )
-            })}
-          </m.ul>
+          <m.div
+            key="settings-overlay"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            onClick={() => setOpen(false)}
+            className="sub-overlay"
+            aria-hidden="true"
+          />
         )}
       </AnimatePresence>
-    </div>
+
+      <div className="settings-group">
+        <AnimatePresence initial={false}>
+          {expanded && (
+            <m.ul
+              id={listId}
+              key="settings-pages"
+              variants={PANEL_VARIANTS}
+              initial="closed"
+              animate="open"
+              exit="closed"
+              className="settings-panel"
+              aria-label="Settings pages"
+            >
+              {links.map(({ label, href, Icon }) => {
+                const current = isSettingsLinkActive(pathname, href)
+                return (
+                  <m.li key={href} variants={PANEL_ITEM_VARIANTS} className="sub-nav-li">
+                    <MotionLink
+                      href={href}
+                      onClick={onNavigate}
+                      aria-current={current ? 'page' : undefined}
+                      className={`sub-item${current ? ' active' : ''}`}
+                      whileTap={{ scale: 0.98 }}
+                    >
+                      <Icon size={14} className="shrink-0" />
+                      <span className="truncate">{label}</span>
+                    </MotionLink>
+                  </m.li>
+                )
+              })}
+            </m.ul>
+          )}
+        </AnimatePresence>
+
+        <m.button
+          type="button"
+          onClick={() => {
+            if (collapsed) {
+              onRequestExpand?.()
+              setOpen(true)
+            } else {
+              setOpen((value) => !value)
+            }
+          }}
+          aria-expanded={expanded}
+          aria-controls={expanded ? listId : undefined}
+          aria-label={collapsed ? 'Settings' : undefined}
+          className={`nav-item cursor-pointer${active ? ' active' : ''}`}
+          title="Settings"
+          whileTap={{ scale: 0.98 }}
+        >
+          {active && <m.span layoutId={pillId} transition={PILL_SPRING} className="nav-pill" aria-hidden="true" />}
+          <Settings size={16} className="shrink-0" />
+          <NavLabel collapsed={collapsed}>Settings</NavLabel>
+          <m.span
+            aria-hidden="true"
+            initial={false}
+            animate={{ rotate: expanded ? 180 : 0, opacity: collapsed ? 0 : 1, width: collapsed ? 0 : 16 }}
+            transition={LABEL_FADE}
+            className="nav-chevron"
+          >
+            <ChevronUp size={14} />
+          </m.span>
+        </m.button>
+      </div>
+    </>
   )
 }
 

@@ -268,14 +268,37 @@
   color: var(--mute);
 }
 
-/* Settings pages folded under the Settings row */
-.sub-nav {
+/* Settings pages: a panel above the Settings row, with the rest of the sidebar dimmed behind it */
+.sub-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: rgba(15, 23, 42, 0.28);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+
+.settings-group {
+  position: relative;
+  z-index: 10;
+}
+
+.settings-panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 10;
   list-style: none;
-  margin: 4px 0 2px 20px;
-  padding: 0 0 0 12px;
-  border-left: 1px solid var(--border);
+  margin: 0;
+  padding: 6px;
   display: grid;
   gap: 2px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: var(--shadow-lg, 0 18px 40px -12px rgba(15, 23, 42, 0.35));
+  transform-origin: bottom center;
 }
 
 .sub-nav-li {

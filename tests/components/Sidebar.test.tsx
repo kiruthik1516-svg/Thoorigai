@@ -29,31 +29,38 @@ describe('Sidebar', () => {
     expect(container.querySelectorAll('.nav-pill')).toHaveLength(1)
   })
 
-  it('opens on a settings page, with the current page marked and no theme entry', () => {
+  it('keeps the settings pages put away until Settings is pressed, then marks the current one', async () => {
     pathname = '/settings/gst'
-    render(<Sidebar role="admin" />)
-    expect(screen.getByRole('button', { name: 'Settings' })).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByRole('link', { name: 'GST settings' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('link', { name: 'User settings' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /theme/i })).toBeNull()
-  })
-
-  it('stays folded elsewhere and unfolds when Settings is pressed', async () => {
-    pathname = '/students'
     render(<Sidebar role="admin" />)
     const toggle = screen.getByRole('button', { name: 'Settings' })
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByRole('link', { name: 'GST settings' })).toBeNull()
     fireEvent.click(toggle)
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
-    expect(await screen.findByRole('link', { name: 'GST settings' })).toHaveAttribute('href', '/settings/gst')
+    expect(await screen.findByRole('link', { name: 'GST settings' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'User settings' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /theme/i })).toBeNull()
+  })
+
+  it('opens from the Settings row, and Escape or the overlay put it away again', async () => {
+    pathname = '/students'
+    const { container } = render(<Sidebar role="admin" />)
+    const toggle = screen.getByRole('button', { name: 'Settings' })
     fireEvent.click(toggle)
+    expect(await screen.findByRole('link', { name: 'GST settings' })).toHaveAttribute('href', '/settings/gst')
+    expect(container.querySelector('.sub-overlay')).not.toBeNull()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.click(container.querySelector('.sub-overlay') as Element)
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('only offers the settings pages the role may open', async () => {
     pathname = '/settings/user'
     render(<Sidebar role="staff" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
     expect(await screen.findByRole('link', { name: 'User settings' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Users and roles' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Brand information' })).toBeNull()
