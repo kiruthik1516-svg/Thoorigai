@@ -59,8 +59,8 @@ select throws_ok($$ select public.record_payment_idempotent('df-code-0007', md5(
 reset role;
 select is((select count(distinct gst_inclusive)::int from public.payments p join public.students s on s.id = p.student_id where s.name = 'DF Paid'),
   1, 'all of one student''s invoices keep the same GST treatment');
-select ok((select bool_and(invoice like 'TAI/' || to_char(public.india_today(), 'YYYY') || '/INV%') from public.payments p join public.students s on s.id = p.student_id where s.name = 'DF Paid'),
-  'invoice numbers use the India-time year');
+select ok((select bool_and(invoice ~ '^INV[0-9]{8}$') from public.payments p join public.students s on s.id = p.student_id where s.name = 'DF Paid'),
+  'invoice numbers are INV plus eight digits');
 select is((select paid from public.students where name = 'DF Paid'), 50000::bigint, 'paid sums both payments');
 
 set local role authenticated;

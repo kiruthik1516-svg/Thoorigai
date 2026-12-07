@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'react'
 import { brand } from '@/lib/brand'
 import { formatIndiaDate } from '@/lib/dates'
 import { ALL_PAYMENT_METHODS, normalizePaymentMethod } from '@/lib/payment-methods'
+import { isOpeningBalanceReceipt } from '@/lib/invoice-number'
 
 const INVOICE_W = 794
 const INVOICE_H = 562
@@ -113,7 +114,7 @@ export function InvoicePrint({
     const suff = genInvSuffix()
     const y = new Date().getFullYear()
     return {
-      invoiceNumber: payment.invoice || `${brand.invoicePrefix}/${y}/INV${suff}`,
+      invoiceNumber: payment.invoice || `INV${suff}`,
       receiptId: payment.id || `${y}${suff}`,
       date: payment.paymentDate || todayISO(),
       studentName: invoiceStudent.name,
@@ -219,7 +220,7 @@ export function InvoicePrint({
     const suff = genInvSuffix()
     const y = new Date().getFullYear()
     setForm({
-      invoiceNumber: `${brand.invoicePrefix}/${y}/INV${suff}`,
+      invoiceNumber: `INV${suff}`,
       receiptId: `${y}${suff}`,
       date: todayISO(),
       studentName: '',
@@ -494,9 +495,9 @@ export function InvoicePrint({
   )
 }
 
-/** Imported opening balances (OPENING-<register id>) were never GST invoices: they print as receipts. */
-export function isPaymentReceipt(documentNumber: string) {
-  return documentNumber.startsWith('OPENING-')
+/** Imported opening balances were never GST invoices: they print as receipts. */
+export function isPaymentReceipt(documentNumber: string, paymentType?: string) {
+  return isOpeningBalanceReceipt({ invoice: documentNumber, paymentType })
 }
 
 function effectiveCourse(form: InvoiceFormState) {
@@ -567,7 +568,8 @@ function InvoiceCopy({
       <div className="ttk-invoice-top">
         <div>
           <h2>
-            {isPaymentReceipt(form.invoiceNumber) ? 'PAYMENT RECEIPT' : 'INVOICE'} - {form.invoiceNumber || '—'}
+            {isPaymentReceipt(form.invoiceNumber, form.paymentType) ? 'PAYMENT RECEIPT' : 'INVOICE'} -{' '}
+            {form.invoiceNumber || '—'}
             {cancelled ? ' (CANCELLED)' : ''}
           </h2>
           <span>Receipt ID - [ {form.receiptId || '—'} ]</span>
@@ -671,7 +673,10 @@ function InvoiceCopy({
                 <li>GST ({gstRate}%) is charged on top of the base course fee.</li>
               )
             ) : (
-              <li>No GST applicable on this {isPaymentReceipt(form.invoiceNumber) ? 'receipt' : 'invoice'}.</li>
+              <li>
+                No GST applicable on this{' '}
+                {isPaymentReceipt(form.invoiceNumber, form.paymentType) ? 'receipt' : 'invoice'}.
+              </li>
             )}
             <li>Students must pay the full fees before completing the course.</li>
             <li>Agreed instalment dates help students complete the course on schedule.</li>
