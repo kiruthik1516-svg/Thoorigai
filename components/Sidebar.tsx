@@ -1,10 +1,10 @@
 'use client'
 
-import { useId, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
-import { LayoutGroup, LazyMotion, MotionConfig } from 'motion/react'
+import { AnimatePresence, LayoutGroup, LazyMotion, MotionConfig, type Variants } from 'motion/react'
 import * as m from 'motion/react-m'
 import {
   BarChart3,
@@ -18,6 +18,7 @@ import {
   CalendarDays,
   ClipboardCheck,
   FolderOpen,
+  ChevronRight,
   LogOut,
   NotebookPen,
   type LucideIcon,
@@ -25,6 +26,7 @@ import {
 import { brand } from '@/lib/brand'
 import { can, type Resource } from '@/lib/auth/permissions'
 import type { Role } from '@/lib/types'
+import { isSettingsLinkActive, settingsGroups } from '@/modules/settings/settings-nav'
 
 const nav: { label: string; href: string; Icon: LucideIcon; resource: Resource }[] = [
   { label: 'Dashboard', href: '/', Icon: LayoutDashboard, resource: 'reports' },
@@ -98,14 +100,149 @@ function NavLabel({ collapsed, children }: { collapsed: boolean; children: React
   )
 }
 
+const EASE_OUT = [0.22, 1, 0.36, 1] as const
+
+/** The sub-menu unfolds from the top and its items arrive one after another. */
+const SUBMENU_VARIANTS: Variants = {
+  closed: {
+    opacity: 0,
+    clipPath: 'inset(0 0 100% 0 round 8px)',
+    transition: { duration: 0.14, ease: EASE_OUT, staggerChildren: 0.025, staggerDirection: -1 },
+  },
+  open: {
+    opacity: 1,
+    clipPath: 'inset(0 0 0% 0 round 8px)',
+    transition: { duration: 0.2, ease: EASE_OUT, delayChildren: 0.035, staggerChildren: 0.04 },
+  },
+}
+
+const SUBMENU_ITEM_VARIANTS: Variants = {
+  closed: { opacity: 0, y: -6, filter: 'blur(3px)' },
+  open: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.18, ease: EASE_OUT } },
+}
+
+/**
+ * "Settings" folds open to the settings pages, each one checked against the role's permissions. Opening it from the
+ * icon rail first unfolds the rail, because sub-items have nowhere to go in 68px.
+ */
+function SettingsGroup({
+  role,
+  active,
+  collapsed,
+  pillId,
+  pathname,
+  onNavigate,
+  onRequestExpand,
+}: {
+  role: Role
+  active: boolean
+  collapsed: boolean
+  pillId: string
+  pathname: string
+  onNavigate?: () => void
+  onRequestExpand?: () => void
+}) {
+  const [open, setOpen] = useState(active)
+  const listId = useId()
+  const listRef = useRef<HTMLUListElement>(null)
+  const links = settingsGroups(role).flatMap((group) => group.links)
+  const expanded = open && !collapsed
+
+  // Arriving on a settings page by any route (a link, Back, a typed address) shows where you are.
+  useEffect(() => {
+    if (active) setOpen(true)
+  }, [active])
+
+  return (
+    <div>
+      <m.button
+        type="button"
+        onClick={() => {
+          if (collapsed) {
+            onRequestExpand?.()
+            setOpen(true)
+          } else {
+            setOpen((value) => !value)
+          }
+        }}
+        aria-expanded={expanded}
+        aria-controls={listId}
+        aria-label={collapsed ? 'Settings' : undefined}
+        className={`nav-item cursor-pointer${active ? ' active' : ''}`}
+        title="Settings"
+        whileTap={{ scale: 0.98 }}
+      >
+        {/* The highlight rests on this row when the pages are hidden, and moves down to the open page otherwise. */}
+        {active && !expanded && (
+          <m.span layoutId={pillId} transition={PILL_SPRING} className="nav-pill" aria-hidden="true" />
+        )}
+        <Settings size={16} className="shrink-0" />
+        <NavLabel collapsed={collapsed}>Settings</NavLabel>
+        <m.span
+          aria-hidden="true"
+          initial={false}
+          animate={{ rotate: expanded ? 90 : 0, opacity: collapsed ? 0 : 1, width: collapsed ? 0 : 16 }}
+          transition={LABEL_FADE}
+          className="nav-chevron"
+        >
+          <ChevronRight size={14} />
+        </m.span>
+      </m.button>
+
+      <AnimatePresence initial={false}>
+        {expanded && (
+          <m.ul
+            id={listId}
+            ref={listRef}
+            key="settings-pages"
+            variants={SUBMENU_VARIANTS}
+            initial="closed"
+            animate="open"
+            exit="closed"
+            // Opened near the bottom of a short window, scroll the pages into view.
+            onAnimationComplete={(definition) => {
+              if (definition === 'open') listRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+            }}
+            className="sub-nav"
+          >
+            {links.map(({ label, href, Icon }) => {
+              const current = isSettingsLinkActive(pathname, href)
+              return (
+                <m.li key={href} variants={SUBMENU_ITEM_VARIANTS} className="sub-nav-li">
+                  <MotionLink
+                    href={href}
+                    onClick={onNavigate}
+                    aria-current={current ? 'page' : undefined}
+                    className={`sub-item${current ? ' active' : ''}`}
+                    whileTap={{ scale: 0.98 }}
+                  >
+                    {current && (
+                      <m.span layoutId={pillId} transition={PILL_SPRING} className="nav-pill" aria-hidden="true" />
+                    )}
+                    <Icon size={14} className="shrink-0" />
+                    <span className="truncate">{label}</span>
+                  </MotionLink>
+                </m.li>
+              )
+            })}
+          </m.ul>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
+
 export function Sidebar({
   role,
   collapsed = false,
   onNavigate,
+  onRequestExpand,
 }: {
   role: Role
   collapsed?: boolean
   onNavigate?: () => void
+  /** Asks the shell to unfold the icon rail (opening Settings needs the room). */
+  onRequestExpand?: () => void
 }) {
   const pathname = usePathname()
   const router = useRouter()
@@ -172,15 +309,14 @@ export function Sidebar({
             <div className="sidebar-bottom mt-auto pt-4 border-t border-[var(--border)]">
               {!collapsed && <p className="nav-group-label">GENERAL</p>}
               <div className="space-y-1">
-                {/* Every settings page lives behind this one entry; the pages share their own menu. */}
-                <NavItem
-                  href="/settings/user"
-                  label="Settings"
-                  Icon={Settings}
+                <SettingsGroup
+                  role={role}
                   active={settingsActive}
                   collapsed={collapsed}
                   pillId={pillId}
+                  pathname={pathname}
                   onNavigate={onNavigate}
+                  onRequestExpand={onRequestExpand}
                 />
 
                 <button

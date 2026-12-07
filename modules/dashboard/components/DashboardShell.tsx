@@ -59,7 +59,7 @@ export function DashboardShell({ role, children }: { role: Role; children: React
       {/* Full-width Inner Workspace */}
       <div className="app-shell-inner flex w-full h-full min-h-0 overflow-hidden">
         {/* Desktop / Large Screen Sidebar */}
-        <Sidebar role={role} collapsed={collapsed} />
+        <Sidebar role={role} collapsed={collapsed} onRequestExpand={() => setCollapsed(false)} />
 
         {/* Mobile / Tablet / Foldable Slide-Over Drawer */}
         {mobileOpen && (

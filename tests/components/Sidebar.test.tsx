@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 
 let pathname = '/students'
@@ -29,12 +29,42 @@ describe('Sidebar', () => {
     expect(container.querySelectorAll('.nav-pill')).toHaveLength(1)
   })
 
-  it('has one Settings entry, active anywhere under /settings, and no theme button or settings sub-links', () => {
+  it('opens on a settings page, with the current page marked and no theme entry', () => {
     pathname = '/settings/gst'
     render(<Sidebar role="admin" />)
-    expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('button', { name: 'Settings' })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('link', { name: 'GST settings' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'User settings' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /theme/i })).toBeNull()
-    expect(screen.queryByRole('link', { name: /GST settings|Users and roles|Skill tags/ })).toBeNull()
+  })
+
+  it('stays folded elsewhere and unfolds when Settings is pressed', async () => {
+    pathname = '/students'
+    render(<Sidebar role="admin" />)
+    const toggle = screen.getByRole('button', { name: 'Settings' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('link', { name: 'GST settings' })).toBeNull()
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(await screen.findByRole('link', { name: 'GST settings' })).toHaveAttribute('href', '/settings/gst')
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('only offers the settings pages the role may open', async () => {
+    pathname = '/settings/user'
+    render(<Sidebar role="staff" />)
+    expect(await screen.findByRole('link', { name: 'User settings' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Users and roles' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Brand information' })).toBeNull()
+  })
+
+  it('asks the shell to unfold the icon rail when Settings is pressed there', () => {
+    pathname = '/students'
+    const onRequestExpand = vi.fn()
+    render(<Sidebar role="admin" collapsed onRequestExpand={onRequestExpand} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    expect(onRequestExpand).toHaveBeenCalledTimes(1)
   })
 
   it('only lists pages the role may read', () => {
