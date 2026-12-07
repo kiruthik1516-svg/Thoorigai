@@ -37,6 +37,19 @@ export function DashboardShell({ role, children }: { role: Role; children: React
     }
   }
 
+  // Ctrl/Cmd+B folds the sidebar, as in most editors. Typing in a field keeps its own meaning for the keys.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== 'b' || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return
+      const target = event.target instanceof HTMLElement ? event.target : null
+      if (target?.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return
+      event.preventDefault()
+      handleToggleMenu()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  })
+
   return (
     <div className="app-shell w-full h-screen h-[100dvh] box-border flex overflow-hidden">
       {/* F-38: keyboard users can jump past the navigation. */}
