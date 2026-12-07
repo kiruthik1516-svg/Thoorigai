@@ -5,7 +5,9 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { ArrowLeft, CheckCircle2, FileCheck2, FileText, Pencil, Printer, Receipt, Trash2, X } from 'lucide-react'
 import { apiErrorMessage } from '@/lib/api/error-message'
 import { EditStudentModal } from './student-detail/EditStudentModal'
-import { Button } from '@/components/ui/button'
+import Link from 'next/link'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { invoiceHref } from '@/components/shared/InvoiceLink'
 import type { Course, Payment, Receipt as ReceiptType, Student, Role } from '@/lib/types'
 import { differenceRupees } from '@/lib/money'
 import { StudentPrintDossier } from './StudentPrintDossier'
@@ -22,7 +24,6 @@ export function StudentDetail({
   onBack,
   onPayment: _onPayment,
   onCertificate,
-  onInvoice,
   gstRate = 18,
   courses,
   canRecordPayment = true,
@@ -36,7 +37,6 @@ export function StudentDetail({
   onBack: () => void
   onPayment?: (amount: number, method: string, paymentType?: string) => Promise<ReceiptType | string>
   onCertificate: () => void
-  onInvoice?: (p: Payment) => void
   gstRate?: number
   courses?: Course[]
   canRecordPayment?: boolean
@@ -201,26 +201,18 @@ export function StudentDetail({
               </div>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              {successInvoice && onInvoice && (
-                <Button
-                  variant="default"
-                  size="sm"
-                  onClick={() =>
-                    onInvoice({
-                      id: successInvoice,
-                      student: student.name,
-                      method: 'Ledger',
-                      date: new Date().toLocaleDateString('en-IN'),
-                      amount: 0,
-                      invoice: successInvoice,
-                      studentId: student.registerId,
-                    })
-                  }
-                  className="text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer"
+              {successInvoice && (
+                <Link
+                  href={invoiceHref(successInvoice)}
+                  className={buttonVariants({
+                    variant: 'default',
+                    size: 'sm',
+                    className: 'text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white',
+                  })}
                 >
                   <Receipt size={14} className="mr-1.5" />
-                  <span>View Invoice</span>
-                </Button>
+                  <span>Open invoice</span>
+                </Link>
               )}
               <button
                 type="button"
@@ -253,7 +245,6 @@ export function StudentDetail({
             isStaff={isStaff}
             canRecordPayment={canRecordPayment}
             onCertificate={onCertificate}
-            onInvoice={onInvoice}
           />
         )}
 

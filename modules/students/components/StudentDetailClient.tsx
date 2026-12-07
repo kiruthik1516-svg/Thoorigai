@@ -7,6 +7,7 @@ import { StudentDetail } from '@/modules/students/components/StudentDetail'
 import { useRef } from 'react'
 import { useRecordPaymentMutation } from '@/lib/query/mutations'
 import { indiaToday } from '@/lib/dates'
+import { invoiceHref } from '@/components/shared/InvoiceLink'
 
 export function StudentDetailClient({
   student,
@@ -54,7 +55,6 @@ export function StudentDetailClient({
       certificateVerificationCode={certificateVerificationCode}
       onBack={() => router.back()}
       onCertificate={() => router.push(`/students/${student.registerId}/certificate`)}
-      onInvoice={(payment) => router.push(`/invoices/${encodeURIComponent(payment.invoice)}`)}
       onPayment={async (amount, method, paymentType): Promise<Receipt | string> => {
         paymentKey.current ??= crypto.randomUUID()
         let result
@@ -76,7 +76,7 @@ export function StudentDetailClient({
         router.refresh()
         const receipt = result.data as Receipt
         if (receipt?.invoice) {
-          router.push(`/invoices/${encodeURIComponent(receipt.invoice)}`)
+          router.push(invoiceHref(receipt.invoice))
         }
         return receipt
       }}

@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { InvoiceLink } from '@/components/shared/InvoiceLink'
 import type { Payment } from '@/lib/types'
 import { money } from '@/lib/formatters'
 
@@ -47,15 +47,7 @@ function formatPaymentType(p: Payment, index?: number): { title: string; isFull:
   return { title: 'Part Fees Payment', isFull: false }
 }
 
-export function PaymentsTable({
-  payments,
-  onInvoice,
-  compact = false,
-}: {
-  payments: Payment[]
-  onInvoice?: (p: Payment) => void
-  compact?: boolean
-}) {
+export function PaymentsTable({ payments, compact = false }: { payments: Payment[]; compact?: boolean }) {
   return (
     <div className="data-wrap stack-table" role="region" aria-label="Payments history table" tabIndex={0}>
       <table className="w-full table-auto" style={{ whiteSpace: 'normal' }}>
@@ -80,24 +72,11 @@ export function PaymentsTable({
           ) : (
             payments.map((p, index) => {
               const { title, isFull } = formatPaymentType(p, index)
-              const invoiceUrl = `/invoices/${encodeURIComponent(p.invoice || p.id)}`
 
               return (
                 <tr key={p.id} className="hover:bg-slate-50/70 transition-colors">
                   <td className="mono" style={{ whiteSpace: 'nowrap', fontSize: '11px' }}>
-                    <Link
-                      href={invoiceUrl}
-                      onClick={(e) => {
-                        if (onInvoice) {
-                          e.preventDefault()
-                          onInvoice(p)
-                        }
-                      }}
-                      className="font-mono font-semibold text-indigo-600 hover:text-indigo-800 hover:underline"
-                      title={`View invoice ${p.invoice || p.id}`}
-                    >
-                      {p.invoice || p.id}
-                    </Link>
+                    <InvoiceLink invoice={p.invoice || p.id} />
                   </td>
                   <td>
                     <span

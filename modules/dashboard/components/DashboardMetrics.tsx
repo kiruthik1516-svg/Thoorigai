@@ -35,6 +35,7 @@ import { ModernTable } from '@/components/ui/ModernTable'
 import { TodayAttendanceSummary } from './TodayAttendanceSummary'
 import { AttendanceWatchlistCard } from './AttendanceWatchlistCard'
 import { NeedsAttentionPanel } from './NeedsAttentionPanel'
+import { InvoiceLink, invoiceHref } from '@/components/shared/InvoiceLink'
 import { DailyUpdatePrompt } from '@/modules/daily-updates/components/DailyUpdatePrompt'
 import type { UpdatePrompt } from '@/modules/daily-updates/days'
 import type { AttentionItem } from '@/modules/dashboard/attention'
@@ -490,12 +491,10 @@ export function DashboardMetrics({
                 ]}
                 rows={recentPayments.map((payment) => ({
                   id: payment.id,
-                  onClick: () => router.push(`/invoices/${encodeURIComponent(payment.invoice)}`),
+                  onClick: () => router.push(invoiceHref(payment.invoice)),
                   title: `Open invoice ${payment.invoice}`,
                   cells: [
-                    <span key="inv" className="font-semibold text-[var(--g1)] hover:underline font-mono text-xs">
-                      {payment.invoice}
-                    </span>,
+                    <InvoiceLink key="inv" invoice={payment.invoice} />,
                     <span key="stu" className="font-medium text-[var(--text-heading)]">
                       {payment.student}
                     </span>,

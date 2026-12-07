@@ -22,6 +22,7 @@ import { money } from '@/lib/formatters'
 import { NotificationPanel } from '@/components/NotificationPanel'
 import { useTheme } from '@/lib/ThemeContext'
 import { can } from '@/lib/auth/permissions'
+import { invoiceHref } from '@/components/shared/InvoiceLink'
 
 type BreadcrumbSegment = {
   label: string
@@ -442,9 +443,7 @@ export function Topbar({ onMenu, role }: { onMenu: () => void; role: Role }) {
                               <li key={payment.id}>
                                 <button
                                   type="button"
-                                  onClick={() =>
-                                    choose(() => router.push(`/invoices/${encodeURIComponent(payment.invoice)}`))
-                                  }
+                                  onClick={() => choose(() => router.push(invoiceHref(payment.invoice)))}
                                 >
                                   <span>{payment.invoice}</span>
                                   <em>

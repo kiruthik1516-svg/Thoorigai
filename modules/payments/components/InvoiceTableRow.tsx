@@ -5,6 +5,7 @@ import Link from 'next/link'
 import type { Payment } from '@/lib/types'
 import { money } from '@/lib/formatters'
 import { CategoryBadge } from '@/components/CategoryBadge'
+import { InvoiceLink, invoiceHref } from '@/components/shared/InvoiceLink'
 
 export function InvoiceTableRow({
   payment,
@@ -18,7 +19,7 @@ export function InvoiceTableRow({
   const catName = payment.course ? courseCategoryMap[payment.course.trim().toLowerCase()] : null
 
   const handleRowClick = () => {
-    router.push(`/invoices/${encodeURIComponent(payment.invoice)}`)
+    router.push(invoiceHref(payment.invoice))
   }
 
   return (
@@ -28,14 +29,7 @@ export function InvoiceTableRow({
       title={`Open invoice ${payment.invoice}`}
     >
       <td className="py-3 px-4">
-        <Link
-          href={`/invoices/${encodeURIComponent(payment.invoice)}`}
-          className="inline-flex items-center min-h-[28px] font-mono font-bold text-[var(--text)] hover:underline"
-          style={{ color: 'var(--text)' }}
-          onClick={(e) => e.stopPropagation()}
-        >
-          {payment.invoice}
-        </Link>
+        <InvoiceLink invoice={payment.invoice} />
       </td>
       <td className="py-3 px-4">
         <Link
