@@ -102,6 +102,7 @@
 
 .sidebar-collapsed .nav-item {
   justify-content: center;
+  gap: 0;
   padding: 10px;
   border-radius: var(--radius-pill);
 }
@@ -204,6 +205,7 @@
 
 .nav-item::before {
   content: '';
+  z-index: 1;
   position: absolute;
   left: 3px;
   top: 50%;
@@ -224,10 +226,27 @@
   transform: translateY(-50%) scaleY(0.6);
 }
 
-.nav-item.active {
-  background: var(--g4);
+.nav-item.active,
+.nav-item.active:hover {
+  /* The highlight is the sliding .nav-pill behind the item, so the item itself stays clear. */
+  background: transparent;
   color: var(--g1);
   font-weight: 700;
+}
+
+.nav-pill {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: var(--radius-pill);
+  background: var(--g4);
+  pointer-events: none;
+}
+
+.nav-item > svg,
+.nav-item > .nav-label {
+  position: relative;
+  z-index: 1;
 }
 
 .nav-item.active::before {
