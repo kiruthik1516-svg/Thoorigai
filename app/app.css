@@ -87,7 +87,8 @@
   border-radius: 4px;
 }
 
-.sidebar-collapsed {
+.sidebar.sidebar-collapsed {
+  /* Two classes: the 1024px rule `.sidebar { width: 220px }` comes later and would otherwise win. */
   width: 68px;
   flex: 0 0 68px;
   padding: 20px 10px 16px;
@@ -5535,6 +5536,14 @@ body:has(.login-page) {
   /* The permanent sidebar needs room: below 1024 px, or on a phone held sideways, use the drawer. */
   .sidebar {
     display: none;
+  }
+  /* The drawer carries its own copy of the sidebar: it must show at every width the permanent one hides. */
+  .mobile-drawer .sidebar {
+    display: flex !important;
+    height: 100%;
+    width: 100%;
+    box-shadow: none;
+    position: static;
   }
 }
 

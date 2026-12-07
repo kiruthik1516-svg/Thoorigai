@@ -24,6 +24,16 @@ export function DashboardShell({ role, children }: { role: Role; children: React
     setMobileOpen(false)
   }, [pathname])
 
+  // Growing past the breakpoint with the drawer open would leave its overlay on top of the desktop layout.
+  useEffect(() => {
+    const query = window.matchMedia(DRAWER_QUERY)
+    const onChange = (event: MediaQueryListEvent) => {
+      if (!event.matches) setMobileOpen(false)
+    }
+    query.addEventListener('change', onChange)
+    return () => query.removeEventListener('change', onChange)
+  }, [])
+
   // Escape, the phone's Back button and focus handling for the drawer.
   const drawerRef = useRef<HTMLDivElement>(null)
   const closeDrawer = useCallback(() => setMobileOpen(false), [])
