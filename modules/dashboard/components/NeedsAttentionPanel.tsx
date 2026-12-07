@@ -1,113 +1,43 @@
 import Link from 'next/link'
-import { ArrowRight, Award, CalendarX, ChevronRight, IndianRupee, NotebookPen } from 'lucide-react'
+import { ArrowRight, Award, CalendarX, ChevronDown, ChevronRight, IndianRupee, NotebookPen } from 'lucide-react'
 import { money } from '@/lib/formatters'
 import { formatIndiaDate } from '@/lib/dates'
 import { ATTENTION_PREVIEW, type AttentionItem, type AttentionStudent } from '@/modules/dashboard/attention'
 
 /**
- * Work waiting on the admin, in plain words, with each student (or the team's updates) one tap away.
- * Shows nothing when there is nothing to do.
+ * Work waiting on the admin. Closed it is one slim bar with a chip per item, so the dashboard stays the focus;
+ * opened it shows a tile per item with the students (or the team's updates) one tap away.
+ * Shows nothing when there is nothing to do. Native <details>: no script, keyboard and screen-reader friendly.
  */
 export function NeedsAttentionPanel({ items }: { items: AttentionItem[] }) {
   if (items.length === 0) return null
   return (
     // shrink-0: the page body is a flex column, and an overflow-hidden child would otherwise collapse to its border.
-    <section aria-labelledby="needs-attention-heading" className="panel mb-6 shrink-0 overflow-hidden">
-      <div className="panel-header">
-        <div>
-          <h2 id="needs-attention-heading">Needs attention</h2>
-          <p className="text-xs text-[var(--mute)] mt-0.5">Work waiting on you, with the students it concerns</p>
+    <section aria-labelledby="needs-attention-heading" className="mb-6 shrink-0">
+      <details className="group rounded-[22px] border border-[var(--border)] bg-[var(--card)] shadow-[var(--shadow-card)]">
+        <summary className="flex min-h-12 cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-2 rounded-[22px] px-4 py-2 [&::-webkit-details-marker]:hidden">
+          <h2 id="needs-attention-heading" className="text-sm font-bold text-[var(--text-heading)]">
+            Needs attention
+          </h2>
+          <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+            {items.map((item) => (
+              <Chip key={item.kind} item={item} />
+            ))}
+          </span>
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--mute)]">
+            <span className="group-open:hidden">Review</span>
+            <span className="hidden group-open:inline">Hide</span>
+            <ChevronDown size={16} className="transition-transform group-open:rotate-180" aria-hidden="true" />
+          </span>
+        </summary>
+        <div className="grid grid-cols-1 gap-3 border-t border-[var(--border)] p-4 md:grid-cols-2 xl:grid-cols-4">
+          {items.map((item) => (
+            <AttentionTile key={item.kind} item={item} />
+          ))}
         </div>
-      </div>
-      {/* Columns, not a grid: cards differ a lot in height, and grid rows left big gaps under the short ones. */}
-      <div className="columns-1 md:columns-2 xl:columns-3 gap-4 p-4 pt-1">
-        {items.map((item) => (
-          <div key={item.kind} className="mb-4 break-inside-avoid">
-            <AttentionCard item={item} />
-          </div>
-        ))}
-      </div>
+      </details>
     </section>
   )
-}
-
-function AttentionCard({ item }: { item: AttentionItem }) {
-  switch (item.kind) {
-    case 'certificates':
-      return (
-        <Card
-          icon={<Award size={18} />}
-          tone="green"
-          title={`${item.count} ${item.count === 1 ? 'student has' : 'students have'} paid in full but no certificate`}
-          detail="Open a student and choose Certificate to issue one."
-        >
-          <StudentList students={item.students} label="Students waiting for a certificate" />
-        </Card>
-      )
-    case 'fees':
-      return (
-        <Card
-          icon={<IndianRupee size={18} />}
-          tone="amber"
-          title={`${money(item.totalBalance)} still to collect from ${item.count} ${item.count === 1 ? 'student' : 'students'}`}
-          detail="Largest balance first."
-        >
-          <StudentList students={item.students} label="Students with fees due" />
-        </Card>
-      )
-    case 'attendance':
-      return (
-        <Card
-          icon={<CalendarX size={18} />}
-          tone="blue"
-          title="No attendance marked today"
-          detail={
-            item.lastMarkedDate
-              ? `Last marked on ${formatIndiaDate(item.lastMarkedDate, { weekday: true })}${
-                  item.daysSinceLastMarked ? ` (${daysAgo(item.daysSinceLastMarked)})` : ''
-                }.`
-              : 'Attendance has not been marked yet.'
-          }
-        >
-          <Link
-            href="/attendance"
-            className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[var(--g1)] hover:underline"
-          >
-            Mark attendance <ArrowRight size={14} aria-hidden="true" />
-          </Link>
-        </Card>
-      )
-    case 'updates': {
-      const missing = item.missing.length
-      const day = formatIndiaDate(item.date, { weekday: true })
-      const unread = `${item.unseen} posted ${item.unseen === 1 ? 'update is' : 'updates are'} waiting for you to read.`
-      return (
-        <Card
-          icon={<NotebookPen size={18} />}
-          tone="violet"
-          title={
-            missing > 0
-              ? `${missing} ${missing === 1 ? 'person has' : 'people have'} not posted a daily update for ${day}`
-              : `${item.unseen} daily ${item.unseen === 1 ? 'update is' : 'updates are'} waiting for you to read`
-          }
-          detail={missing > 0 ? (item.unseen > 0 ? unread : 'They were reminded at 6 pm.') : `Posted for ${day}.`}
-        >
-          {missing > 0 && (
-            <p className="text-sm text-[var(--text)]">
-              {item.missing.slice(0, ATTENTION_PREVIEW).join(', ')}
-              {missing > ATTENTION_PREVIEW ? ` and ${missing - ATTENTION_PREVIEW} more` : ''}
-            </p>
-          )}
-          <Link
-            href={`/daily-updates?view=team&date=${item.date}`}
-            className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[var(--g1)] hover:underline"
-          >
-            Open the team&rsquo;s updates <ArrowRight size={14} aria-hidden="true" />
-          </Link>
-        </Card>
-      )
-    }
-  }
 }
 
 const TONES = {
@@ -117,16 +47,135 @@ const TONES = {
   violet: 'bg-violet-50 text-violet-700 border-violet-200',
 } as const
 
-function Card({
+type Tone = keyof typeof TONES
+
+const KIND_TONE: Record<AttentionItem['kind'], Tone> = {
+  certificates: 'green',
+  fees: 'amber',
+  attendance: 'blue',
+  updates: 'violet',
+}
+
+/** The few words that stand for one item while the panel is closed. */
+function chipText(item: AttentionItem): string {
+  switch (item.kind) {
+    case 'certificates':
+      return `${item.count} to certify`
+    case 'fees':
+      return `${money(item.totalBalance)} due`
+    case 'attendance':
+      return 'Attendance not marked'
+    case 'updates':
+      return item.missing.length > 0 ? `${item.missing.length} updates missing` : `${item.unseen} updates to read`
+  }
+}
+
+function Chip({ item }: { item: AttentionItem }) {
+  return (
+    <span
+      className={`rounded-full border px-2.5 py-1 text-xs font-semibold tabular-nums ${TONES[KIND_TONE[item.kind]]}`}
+    >
+      {chipText(item)}
+    </span>
+  )
+}
+
+function AttentionTile({ item }: { item: AttentionItem }) {
+  switch (item.kind) {
+    case 'certificates':
+      return (
+        <Tile
+          icon={<Award size={18} />}
+          tone="green"
+          value={String(item.count)}
+          label={`${item.count === 1 ? 'student has' : 'students have'} paid in full but no certificate`}
+          detail="Open a student and choose Certificate to issue one."
+        >
+          <StudentList students={item.students} label="Students waiting for a certificate" />
+        </Tile>
+      )
+    case 'fees':
+      return (
+        <Tile
+          icon={<IndianRupee size={18} />}
+          tone="amber"
+          value={money(item.totalBalance)}
+          label={`still to collect from ${item.count} ${item.count === 1 ? 'student' : 'students'}`}
+          detail="Largest balance first."
+        >
+          <StudentList students={item.students} label="Students with fees due" />
+        </Tile>
+      )
+    case 'attendance':
+      return (
+        <Tile
+          icon={<CalendarX size={18} />}
+          tone="blue"
+          value="Not marked"
+          label="Attendance today"
+          detail={
+            item.lastMarkedDate
+              ? `Last marked on ${formatIndiaDate(item.lastMarkedDate, { weekday: true })}${
+                  item.daysSinceLastMarked ? ` (${daysAgo(item.daysSinceLastMarked)})` : ''
+                }.`
+              : 'Attendance has not been marked yet.'
+          }
+        >
+          <TileLink href="/attendance">Mark attendance</TileLink>
+        </Tile>
+      )
+    case 'updates': {
+      const missing = item.missing.length
+      const day = formatIndiaDate(item.date, { weekday: true })
+      const unread = `${item.unseen} posted ${item.unseen === 1 ? 'update is' : 'updates are'} waiting for you to read.`
+      return (
+        <Tile
+          icon={<NotebookPen size={18} />}
+          tone="violet"
+          value={String(missing > 0 ? missing : item.unseen)}
+          label={
+            missing > 0
+              ? `${missing === 1 ? 'person has' : 'people have'} not posted a daily update for ${day}`
+              : `daily ${item.unseen === 1 ? 'update is' : 'updates are'} waiting for you to read`
+          }
+          detail={missing > 0 ? (item.unseen > 0 ? unread : 'They were reminded at 6 pm.') : `Posted for ${day}.`}
+        >
+          {missing > 0 && (
+            <p className="text-sm text-[var(--text)]">
+              {item.missing.slice(0, ATTENTION_PREVIEW).join(', ')}
+              {missing > ATTENTION_PREVIEW ? ` and ${missing - ATTENTION_PREVIEW} more` : ''}
+            </p>
+          )}
+          <TileLink href={`/daily-updates?view=team&date=${item.date}`}>Open the team&rsquo;s updates</TileLink>
+        </Tile>
+      )
+    }
+  }
+}
+
+function TileLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <Link
+      href={href}
+      className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[var(--g1)] hover:underline"
+    >
+      {children} <ArrowRight size={14} aria-hidden="true" />
+    </Link>
+  )
+}
+
+function Tile({
   icon,
   tone,
-  title,
+  value,
+  label,
   detail,
   children,
 }: {
   icon: React.ReactNode
-  tone: keyof typeof TONES
-  title: string
+  tone: Tone
+  value: string
+  label: string
   detail: string
   children: React.ReactNode
 }) {
@@ -140,11 +189,12 @@ function Card({
           {icon}
         </span>
         <div className="min-w-0">
-          <h3 className="text-sm font-bold leading-snug text-[var(--text-heading)]">{title}</h3>
-          <p className="mt-0.5 text-xs text-[var(--mute)]">{detail}</p>
+          <p className="text-xl font-extrabold leading-tight tabular-nums text-[var(--text-heading)]">{value}</p>
+          <h3 className="mt-0.5 text-xs font-semibold leading-snug text-[var(--mute)]">{label}</h3>
         </div>
       </div>
-      <div className="mt-3">{children}</div>
+      <p className="mt-2 text-xs text-[var(--mute)]">{detail}</p>
+      <div className="mt-2">{children}</div>
     </div>
   )
 }
