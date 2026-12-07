@@ -86,6 +86,7 @@ describe('profile validation schemas', () => {
   it('checks phone numbers by their digit count', () => {
     expect(isValidPhone('+91 98765 43210')).toBe(true)
     expect(isValidPhone('(0452) 234-5678')).toBe(true)
+    expect(isValidPhone('0000000000')).toBe(false)
     expect(isValidPhone('12345')).toBe(false)
     expect(isValidPhone('98765abc43')).toBe(false)
   })

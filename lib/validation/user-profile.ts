@@ -18,8 +18,9 @@ export const PROFILE_LIMITS = {
 /** Digits, spaces and ( ) - . with an optional leading +; 7 to 15 digits in all. */
 export function isValidPhone(value: string): boolean {
   if (!/^\+?[\d\s().-]+$/.test(value)) return false
-  const digits = value.replace(/\D/g, '').length
-  return digits >= 7 && digits <= 15
+  const digits = value.replace(/\D/g, '')
+  // All zeros is a placeholder, not a number.
+  return digits.length >= 7 && digits.length <= 15 && !/^0+$/.test(digits)
 }
 
 export const CUSTOM_KEY_PATTERN = /^[A-Za-z][A-Za-z0-9_.-]*$/

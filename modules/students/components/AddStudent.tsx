@@ -116,6 +116,10 @@ export function AddStudent({
       setError('Please enter a valid 10-digit mobile number.')
       return
     }
+    if (/^0+$/.test(phone.trim())) {
+      setError('Please enter a real mobile number, not all zeros.')
+      return
+    }
     const isStaff = !setsFees
     // Staff do not see or set fees: the database enrols at the course fee.
     const totalNum = isStaff ? 0 : Number(total)
