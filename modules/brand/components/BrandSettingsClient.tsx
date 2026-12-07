@@ -8,7 +8,6 @@ import {
   ShieldCheck,
   FileText,
   Receipt,
-  Hash,
   Mail,
   Globe,
   QrCode,
@@ -106,9 +105,6 @@ export function BrandSettingsClient({ settings, editable }: { settings: BrandSet
       setSaving(false)
     }
   }
-
-  const currentYear = new Date().getFullYear()
-  const sampleInvoiceNum = `${(formData.invoicePrefix || 'TAI').trim()}/${currentYear}/INV1082`
 
   return (
     <div className="space-y-6 pb-12 w-full">
@@ -315,38 +311,6 @@ export function BrandSettingsClient({ settings, editable }: { settings: BrandSet
 
                 <div className="p-6 space-y-4">
                   <div className="grid gap-4 sm:grid-cols-2">
-                    {/* Invoice Prefix */}
-                    <div className="space-y-1.5">
-                      <label
-                        htmlFor="invoicePrefix"
-                        className="block text-xs font-semibold tracking-wide text-[var(--ink)] uppercase"
-                      >
-                        Invoice Prefix <span className="text-[#b53c37]">*</span>
-                      </label>
-                      <div className="relative">
-                        <Hash
-                          size={16}
-                          className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--mute)] pointer-events-none"
-                        />
-                        <input
-                          id="invoicePrefix"
-                          type="text"
-                          required
-                          value={formData.invoicePrefix}
-                          onChange={(e) => handleChange('invoicePrefix', e.target.value.toUpperCase())}
-                          placeholder="TAI"
-                          maxLength={8}
-                          className="w-full pl-9 pr-3.5 py-2.5 rounded-full text-xs font-mono font-bold uppercase text-[var(--ink)] bg-[var(--panel)] border border-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--g1)] transition-colors"
-                        />
-                      </div>
-                      <div className="flex items-center gap-1.5 mt-1">
-                        <span className="text-[11px] text-[var(--mute)] font-medium">Sample:</span>
-                        <code className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-[var(--panel)] border border-[var(--border)] text-[var(--ink)] font-semibold">
-                          {sampleInvoiceNum}
-                        </code>
-                      </div>
-                    </div>
-
                     {/* Support Email */}
                     <div className="space-y-1.5">
                       <label
@@ -552,15 +516,6 @@ export function BrandSettingsClient({ settings, editable }: { settings: BrandSet
             {/* Right: Technical Specs & Endpoints */}
             <Card className="p-6 space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div className="p-3.5 rounded-2xl border border-[var(--border)] bg-[var(--panel)]">
-                  <span className="text-[11px] font-semibold text-[var(--mute)] uppercase tracking-wider block">
-                    Invoice Prefix
-                  </span>
-                  <span className="text-sm font-mono font-bold text-[var(--g1)] mt-1 block">
-                    {formData.invoicePrefix}
-                  </span>
-                </div>
-
                 <div className="p-3.5 rounded-2xl border border-[var(--border)] bg-[var(--panel)]">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-semibold text-[var(--mute)] uppercase tracking-wider">

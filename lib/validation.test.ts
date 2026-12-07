@@ -10,6 +10,15 @@ describe('validation schemas', () => {
     // A course must be named; there is no silent default course any more.
     expect(studentSchema.safeParse({ name: 'Asha', phone: '9876543210', total: 10000 }).success).toBe(false)
     expect(studentSchema.safeParse({ name: 'Asha', phone: 'call me', course: 'Web', total: 1 }).success).toBe(false)
+    // The all-zero placeholder from the old imports is not a phone number, in either phone field.
+    expect(studentSchema.safeParse({ name: 'Asha', phone: '0000000000', course: 'Web', total: 1 }).success).toBe(false)
+    expect(studentSchema.safeParse({ name: 'Asha', phone: '000 0000 000', course: 'Web', total: 1 }).success).toBe(
+      false,
+    )
+    expect(
+      studentSchema.safeParse({ name: 'Asha', phone: '9876543210', altPhone: '0000000000', course: 'Web', total: 1 })
+        .success,
+    ).toBe(false)
     expect(
       studentSchema.safeParse({ name: 'Asha', phone: '98765 43210', course: 'Web', total: 1, email: 'not-an-email' })
         .success,

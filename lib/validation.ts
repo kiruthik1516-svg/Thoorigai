@@ -40,10 +40,13 @@ const optionalText = (max: number) =>
   z.preprocess(blankToNull, z.union([z.string().trim().max(max), z.null()]).optional())
 
 const PHONE = /^\+?[0-9][0-9 -]{6,18}[0-9]$/
+/** A number made only of zeros is the placeholder the old imports used, not a phone. */
+const isPlaceholderPhone = (value: string) => /^0+$/.test(value.replace(/\D/g, ''))
 export const phoneSchema = z
   .string()
   .trim()
   .regex(PHONE, { message: 'Enter a valid phone number (digits, spaces or dashes; 8 to 20 characters).' })
+  .refine((value) => !isPlaceholderPhone(value), { message: 'Enter a real phone number, not all zeros.' })
 
 export const passwordSchema = z
   .string()
