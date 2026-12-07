@@ -15,8 +15,8 @@ export type AttentionItem =
   | { kind: 'attendance'; lastMarkedDate: string | null; daysSinceLastMarked: number | null }
   | { kind: 'updates'; date: string; missing: string[]; unseen: number }
 
-/** How many students the panel shows before "Show all". */
-export const ATTENTION_PREVIEW = 5
+/** How many students a tile shows before "Show more". */
+export const ATTENTION_PREVIEW = 3
 
 /**
  * Work the dashboard should put in front of the admin, most useful first:

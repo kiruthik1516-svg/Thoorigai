@@ -21,20 +21,41 @@ describe('NeedsAttentionPanel', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('links each student waiting for a certificate to their page, five at a time', () => {
+  it('starts closed: a chip per item, so the dashboard stays the focus', () => {
+    const { container } = render(
+      <NeedsAttentionPanel
+        items={[
+          { kind: 'certificates', count: 31, students: students(31) },
+          { kind: 'fees', count: 14, totalBalance: 153699, students: students(14, 1000) },
+          { kind: 'attendance', lastMarkedDate: null, daysSinceLastMarked: null },
+          { kind: 'updates', date: '2026-12-05', missing: ['A', 'B'], unseen: 0 },
+        ]}
+      />,
+    )
+    expect(container.querySelector('details')).not.toHaveAttribute('open')
+    expect(screen.getByRole('heading', { name: 'Needs attention' })).toBeInTheDocument()
+    expect(screen.getByText('31 to certify')).toBeInTheDocument()
+    expect(screen.getByText(/1,53,699 due/)).toBeInTheDocument()
+    expect(screen.getByText('No attendance today')).toBeInTheDocument()
+    expect(screen.getByText('2 updates missing')).toBeInTheDocument()
+  })
+
+  it('links each student waiting for a certificate to their page, three at a time', () => {
     render(<NeedsAttentionPanel items={[{ kind: 'certificates', count: 7, students: students(7) }]} />)
-    expect(screen.getByRole('heading', { name: '7 students have paid in full but no certificate' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'students have paid in full but no certificate' })).toBeInTheDocument()
+    expect(screen.getByText('7', { selector: 'p' })).toBeInTheDocument()
     const first = screen.getByRole('list', { name: 'Students waiting for a certificate' })
-    expect(within(first).getAllByRole('link')).toHaveLength(5)
+    expect(within(first).getAllByRole('link')).toHaveLength(3)
     expect(within(first).getByRole('link', { name: /Student 1001/ })).toHaveAttribute('href', '/students/1001')
-    expect(screen.getByText('Show 2 more')).toBeInTheDocument()
+    expect(screen.getByText('Show 4 more')).toBeInTheDocument()
   })
 
   it('says how much is still to collect and shows each balance', () => {
     render(
       <NeedsAttentionPanel items={[{ kind: 'fees', count: 2, totalBalance: 45000, students: students(2, 22500) }]} />,
     )
-    expect(screen.getByRole('heading', { name: /still to collect from 2 students/ })).toHaveTextContent('45,000')
+    expect(screen.getByRole('heading', { name: /still to collect from 2 students/ })).toBeInTheDocument()
+    expect(screen.getByText(/45,000/, { selector: 'p' })).toBeInTheDocument()
     expect(screen.queryByText(/Show \d+ more/)).not.toBeInTheDocument()
   })
 
@@ -52,9 +73,9 @@ describe('NeedsAttentionPanel', () => {
         items={[{ kind: 'updates', date: '2026-12-05', missing: ['A', 'B', 'C', 'D', 'E', 'F', 'G'], unseen: 1 }]}
       />,
     )
-    expect(screen.getByText('7 people have not posted a daily update for Sat, 5 Dec 2026')).toBeInTheDocument()
+    expect(screen.getByText('people have not posted a daily update for Sat, 5 Dec 2026')).toBeInTheDocument()
     expect(screen.getByText('1 posted update is waiting for you to read.')).toBeInTheDocument()
-    expect(screen.getByText('A, B, C, D, E and 2 more')).toBeInTheDocument()
+    expect(screen.getByText('A, B, C and 4 more')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Open the team/ })).toHaveAttribute(
       'href',
       '/daily-updates?view=team&date=2026-12-05',
@@ -63,7 +84,7 @@ describe('NeedsAttentionPanel', () => {
 
   it('counts unread updates when everyone has posted', () => {
     render(<NeedsAttentionPanel items={[{ kind: 'updates', date: '2026-12-05', missing: [], unseen: 3 }]} />)
-    expect(screen.getByText('3 daily updates are waiting for you to read')).toBeInTheDocument()
+    expect(screen.getByText('daily updates are waiting for you to read')).toBeInTheDocument()
     expect(screen.getByText('Posted for Sat, 5 Dec 2026.')).toBeInTheDocument()
   })
 })
