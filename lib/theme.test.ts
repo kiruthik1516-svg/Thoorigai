@@ -70,6 +70,18 @@ describe('Theme utilities', () => {
     expect(getStoredTheme()).toBe('light')
   })
 
+  it('follows the device setting until a theme is chosen', () => {
+    const matchMedia = window.matchMedia
+    window.matchMedia = ((query: string) => ({ matches: query === '(prefers-color-scheme: dark)' })) as never
+    try {
+      expect(getStoredTheme()).toBe('dark')
+      localStorage.setItem('thoorigai_theme', 'light')
+      expect(getStoredTheme()).toBe('light')
+    } finally {
+      window.matchMedia = matchMedia
+    }
+  })
+
   it('reads stored accent with validation', () => {
     expect(getStoredAccent()).toBe('#1f7d52')
 

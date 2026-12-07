@@ -15,6 +15,9 @@
 
 @import './print.css';
 
+/* `dark:` utilities follow the app's theme (data-theme on <html>), not the operating system's setting. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
 /* ═══════════════════════════════════════════════════════
    DESIGN SYSTEM — ThoorigAI Calm Academy Portal
    Light by default · Soft grey page · White rounded shell (36px)

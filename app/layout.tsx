@@ -63,7 +63,8 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  colorScheme: 'light',
+  // The app follows the device's dark setting until a theme is chosen (the public /verify pages stay light).
+  colorScheme: 'light dark',
   themeColor: brand.theme.colors.navy,
   // Lets the layout use the full screen on notched phones; the header and bottom bars pad by env(safe-area-inset-*).
   viewportFit: 'cover',
@@ -87,7 +88,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <script
           nonce={nonce}
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('thoorigai_theme')||'light';document.documentElement.setAttribute('data-theme',t);var a=localStorage.getItem('thoorigai_accent');if(a){document.documentElement.style.setProperty('--g1',a);}}catch(e){}})()`,
+            __html: `(function(){try{var t=location.pathname.indexOf('/verify')===0?'light':(localStorage.getItem('thoorigai_theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));document.documentElement.setAttribute('data-theme',t);var a=localStorage.getItem('thoorigai_accent');if(a){document.documentElement.style.setProperty('--g1',a);}}catch(e){}})()`,
           }}
         />
       </head>
