@@ -14,20 +14,20 @@ export function NeedsAttentionPanel({ items }: { items: AttentionItem[] }) {
   return (
     // shrink-0: the page body is a flex column, and an overflow-hidden child would otherwise collapse to its border.
     <section aria-labelledby="needs-attention-heading" className="mb-6 shrink-0">
-      <details className="group rounded-[22px] border border-[var(--border)] bg-[var(--card)] shadow-[var(--shadow-card)]">
+      <details className="group/panel rounded-[22px] border border-[var(--border)] bg-[var(--card)] shadow-[var(--shadow-card)]">
         <summary className="flex min-h-12 cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-2 rounded-[22px] px-4 py-2 [&::-webkit-details-marker]:hidden">
           <h2 id="needs-attention-heading" className="text-sm font-bold text-[var(--text-heading)]">
             Needs attention
           </h2>
-          <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+          <span className="order-3 flex w-full flex-wrap items-center gap-2 sm:order-none sm:w-auto sm:min-w-0 sm:flex-1">
             {items.map((item) => (
               <Chip key={item.kind} item={item} />
             ))}
           </span>
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--mute)]">
-            <span className="group-open:hidden">Review</span>
-            <span className="hidden group-open:inline">Hide</span>
-            <ChevronDown size={16} className="transition-transform group-open:rotate-180" aria-hidden="true" />
+          <span className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-[var(--mute)]">
+            <span className="group-open/panel:hidden">Review</span>
+            <span className="hidden group-open/panel:inline">Hide</span>
+            <ChevronDown size={16} className="transition-transform group-open/panel:rotate-180" aria-hidden="true" />
           </span>
         </summary>
         <div className="grid grid-cols-1 gap-3 border-t border-[var(--border)] p-4 md:grid-cols-2 xl:grid-cols-4">
@@ -64,7 +64,7 @@ function chipText(item: AttentionItem): string {
     case 'fees':
       return `${money(item.totalBalance)} due`
     case 'attendance':
-      return 'Attendance not marked'
+      return 'No attendance today'
     case 'updates':
       return item.missing.length > 0 ? `${item.missing.length} updates missing` : `${item.unseen} updates to read`
   }
@@ -210,11 +210,11 @@ function StudentList({ students, label }: { students: AttentionStudent[]; label:
         ))}
       </ul>
       {rest.length > 0 && (
-        <details className="group">
+        <details className="group/more">
           <summary className="flex min-h-11 cursor-pointer list-none items-center [&::-webkit-details-marker]:hidden gap-1 text-xs font-semibold text-[var(--g1)] hover:underline">
-            <ChevronRight size={14} className="transition-transform group-open:rotate-90" aria-hidden="true" />
-            <span className="group-open:hidden">Show {rest.length} more</span>
-            <span className="hidden group-open:inline">Show fewer</span>
+            <ChevronRight size={14} className="transition-transform group-open/more:rotate-90" aria-hidden="true" />
+            <span className="group-open/more:hidden">Show {rest.length} more</span>
+            <span className="hidden group-open/more:inline">Show fewer</span>
           </summary>
           <ul aria-label={`${label} (continued)`} className="divide-y divide-[var(--border)]">
             {rest.map((s) => (

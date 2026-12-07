@@ -36,7 +36,7 @@ describe('NeedsAttentionPanel', () => {
     expect(screen.getByRole('heading', { name: 'Needs attention' })).toBeInTheDocument()
     expect(screen.getByText('31 to certify')).toBeInTheDocument()
     expect(screen.getByText(/1,53,699 due/)).toBeInTheDocument()
-    expect(screen.getByText('Attendance not marked')).toBeInTheDocument()
+    expect(screen.getByText('No attendance today')).toBeInTheDocument()
     expect(screen.getByText('2 updates missing')).toBeInTheDocument()
   })
 
