@@ -17,6 +17,7 @@ import { createHash } from 'node:crypto'
 import { getSupabaseAdminClient } from '@/lib/supabase/admin'
 import { balanceAfterPayment } from '@/modules/payments/balance'
 import { logger } from '@/lib/logger'
+import { isOpeningBalanceReceipt } from '@/lib/invoice-number'
 
 export const runtime = 'nodejs'
 export const maxDuration = 15
@@ -168,8 +169,8 @@ async function getInvoicePdf(supabase: SupabaseClient, context: { params: Promis
     // Continue without QR code if generation fails
   }
   page.drawText(brand.legalName, { x: 48, y: 780, size: 22, font: bold, color: navy })
-  // Imported opening balances (OPENING-<register id>) were never GST invoices: they print as receipts.
-  const isReceipt = payment.invoice.startsWith('OPENING-')
+  // Imported opening balances were never GST invoices: they print as receipts.
+  const isReceipt = isOpeningBalanceReceipt(payment)
   page.drawText(isReceipt ? 'PAYMENT RECEIPT' : 'COURSE PAYMENT TAX INVOICE', {
     x: 48,
     y: 754,
