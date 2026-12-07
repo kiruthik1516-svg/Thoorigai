@@ -15,7 +15,7 @@ import { idempotencyKeySchema, type CancelPaymentInput, type RecordPaymentInput 
 import { recordPaymentAtomic } from './repository'
 import { getCurrentProfile } from '@/lib/auth/current-profile'
 import { createNotification } from '@/modules/notifications/service'
-import { indiaToday } from '@/lib/dates'
+import { formatIndiaDate, indiaToday } from '@/lib/dates'
 
 function authorizePayment(role: Role, action: 'read' | 'create') {
   if (!can(role, 'payments', action)) throw new ForbiddenError()
@@ -106,11 +106,7 @@ export async function createPayment(input: RecordPaymentInput, idempotencyKey: s
       id: String(result.payment.id),
       student: String(result.student.name),
       method: String(result.payment.method),
-      date: new Date(`${String(result.payment.payment_date)}T00:00:00`).toLocaleDateString('en-IN', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      }),
+      date: formatIndiaDate(String(result.payment.payment_date).slice(0, 10)),
       amount: paiseToRupees(Number(result.payment.amount)),
       invoice: String(result.payment.invoice),
       studentId: Number(result.payment.student_register_id),

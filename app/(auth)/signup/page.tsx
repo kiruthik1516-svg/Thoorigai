@@ -450,7 +450,7 @@ export default function SignupPage() {
                 type={showPassword ? 'text' : 'password'}
                 required
                 minLength={8}
-                placeholder="••••••••••••"
+                placeholder="At least 8 characters"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="new-password"
@@ -533,7 +533,7 @@ export default function SignupPage() {
                 type={showConfirmPassword ? 'text' : 'password'}
                 required
                 minLength={8}
-                placeholder="••••••••••••"
+                placeholder="Type it again"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 autoComplete="new-password"

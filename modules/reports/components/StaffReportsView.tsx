@@ -31,6 +31,7 @@ import {
   trendGranularity,
 } from './report/academicMetrics'
 import { StudentDrillDown } from './report/StudentDrillDown'
+import { formatIndiaDate } from '@/lib/dates'
 
 // recharts is large, so the chart loads after the KPIs and tables are interactive (same as the financial view).
 const chartPlaceholder = () => <div className="h-[260px] rounded-xl bg-[var(--panel)] animate-pulse" aria-hidden />
@@ -66,8 +67,7 @@ const percentOrDash = (value: number | null) => (value === null ? '—' : `${val
 
 /** Session dates are plain ISO dates; read them as calendar days so no time zone shifts them. */
 function formatDay(iso: string): string {
-  const [y, m, d] = iso.slice(0, 10).split('-').map(Number)
-  return new Date(y, m - 1, d).toLocaleDateString('en-IN')
+  return formatIndiaDate(iso.slice(0, 10))
 }
 
 function downloadCsv(rows: (string | number)[][], filename: string) {
@@ -115,6 +115,7 @@ export function StaffReportsView({
   courses = [],
   dateRange: range,
   onDateRangeChange: setRange,
+  embedded = false,
 }: {
   students: Student[]
   /** Should cover `dateRange`; it is still filtered here, so a wider window is fine while a new one loads. */
@@ -126,6 +127,8 @@ export function StaffReportsView({
   /** Range shared with the other report sections. */
   dateRange: ReportDateRange
   onDateRangeChange: (range: ReportDateRange) => void
+  /** Inside the admin Reports page, which has its own h1 and tabs: this section's title is an h2. */
+  embedded?: boolean
 }) {
   const [activeTab, setActiveTab] = useState<Tab>('courses')
   const startDateStr = range.start
@@ -348,17 +351,13 @@ export function StaffReportsView({
       {/* Top Header & Date Filter Bar */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-[var(--border)]">
         <div>
-          <div className="flex items-center gap-2">
+          {embedded ? (
+            <h2 className="text-lg font-bold text-[var(--text)]">Attendance and results</h2>
+          ) : (
             <h1 className="text-3xl font-extrabold tracking-tight text-[var(--text)]">Reports</h1>
-            <span
-              className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold"
-              style={{ background: 'var(--panel)', color: 'var(--g1)' }}
-            >
-              Staff Academic Reports
-            </span>
-          </div>
+          )}
           <p className="text-xs text-[var(--mute)] mt-1">
-            Audit classroom attendance records, student evaluations, test pass rates, and learner retention.
+            Attendance, assessment results, pass rates and students at risk, for the dates you pick.
           </p>
         </div>
 
@@ -661,7 +660,7 @@ export function StaffReportsView({
                 ) : (
                   visibleAttendance.slice(0, 50).map((r) => (
                     <tr key={r.id} className="hover:bg-[var(--panel)] transition-colors">
-                      <td className="px-4 py-2.5 font-mono text-[var(--mute)]">{formatDay(r.sessionDate)}</td>
+                      <td className="px-4 py-2.5 tabular-nums text-[var(--mute)]">{formatDay(r.sessionDate)}</td>
                       <td className="px-4 py-2.5 font-bold text-[var(--text)]">
                         <div className="flex items-center gap-1.5">
                           {studentButton(r.studentId, r.studentName)}
@@ -729,7 +728,7 @@ export function StaffReportsView({
                     <tr key={a.id} className="hover:bg-[var(--panel)] transition-colors">
                       <td className="px-4 py-2.5 font-bold text-[var(--text)]">{a.title}</td>
                       <td className="px-4 py-2.5 text-[var(--mute)]">{a.courseName}</td>
-                      <td className="px-4 py-2.5 font-mono text-[var(--mute)]">{formatDay(a.assessmentDate)}</td>
+                      <td className="px-4 py-2.5 tabular-nums text-[var(--mute)]">{formatDay(a.assessmentDate)}</td>
                       <td className="px-4 py-2.5">
                         {a.avgPercent === null ? (
                           <span className="text-[var(--mute)]">— / {a.maxScore}</span>

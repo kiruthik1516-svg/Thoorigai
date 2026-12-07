@@ -31,7 +31,7 @@ const roster = [
 
 describe('formatting helpers', () => {
   it('formats plain dates without a timezone shift and builds initials', () => {
-    expect(formatDate('2026-09-01')).toBe('Sep 1, 2026')
+    expect(formatDate('2026-09-01')).toBe('1 Sept 2026')
     expect(formatDate('not a date')).toBe('not a date')
     expect(getInitials('Kavya  Srinivasan')).toBe('KS')
     expect(getInitials('Arjun')).toBe('AR')

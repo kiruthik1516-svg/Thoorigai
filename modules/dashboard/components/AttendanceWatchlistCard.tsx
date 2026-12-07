@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { AlertTriangle, ArrowRight, ChevronDown, Phone, X } from 'lucide-react'
 import { ModernTable } from '@/components/ui/ModernTable'
+import { knownPhone } from '@/lib/formatters'
 
 export interface WatchlistStudent {
   id: string
@@ -69,7 +70,7 @@ export function AttendanceWatchlistCard({
             </div>
             {s.phone && (
               <span className="text-[11px] text-[var(--mute)] mt-0.5 flex items-center gap-1">
-                <Phone size={9} /> {s.phone}
+                <Phone size={9} /> {knownPhone(s.phone) ?? 'No phone'}
               </span>
             )}
           </div>,

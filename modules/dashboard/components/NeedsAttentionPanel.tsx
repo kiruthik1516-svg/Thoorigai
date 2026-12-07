@@ -19,9 +19,12 @@ export function NeedsAttentionPanel({ items }: { items: AttentionItem[] }) {
           <p className="text-xs text-[var(--mute)] mt-0.5">Work waiting on you, with the students it concerns</p>
         </div>
       </div>
-      <div className="grid grid-cols-1 items-start lg:grid-cols-3 gap-4 p-4 pt-1">
+      {/* Columns, not a grid: cards differ a lot in height, and grid rows left big gaps under the short ones. */}
+      <div className="columns-1 md:columns-2 xl:columns-3 gap-4 p-4 pt-1">
         {items.map((item) => (
-          <AttentionCard key={item.kind} item={item} />
+          <div key={item.kind} className="mb-4 break-inside-avoid">
+            <AttentionCard item={item} />
+          </div>
         ))}
       </div>
     </section>
@@ -188,7 +191,7 @@ function StudentRow({ student }: { student: AttentionStudent }) {
           </span>
         </span>
         {student.balance !== undefined ? (
-          <span className="shrink-0 font-mono text-xs font-bold text-amber-700">{money(student.balance)}</span>
+          <span className="shrink-0 tabular-nums text-xs font-bold text-amber-700">{money(student.balance)}</span>
         ) : (
           <ChevronRight size={16} className="shrink-0 text-[var(--mute)]" aria-hidden="true" />
         )}

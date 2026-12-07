@@ -20,7 +20,7 @@ describe('display dates (India calendar on server and browser)', () => {
 
   it('keeps a calendar day as that day', () => {
     expect(formatIndiaDate('2026-12-04')).toBe('4 Dec 2026')
-    expect(formatIndiaDate('2026-12-04', { weekday: true })).toBe('Fri, 4 Dec, 2026')
+    expect(formatIndiaDate('2026-12-04', { weekday: true })).toBe('Fri, 4 Dec 2026')
   })
 
   it('shows date and time in India time', () => {

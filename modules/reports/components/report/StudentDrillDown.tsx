@@ -7,13 +7,13 @@ import { useDialog } from '@/lib/hooks/useDialog'
 import { LOW_ATTENDANCE_PERCENT } from '@/lib/attendance'
 import { PASS_PERCENT, displayPercent } from '@/lib/grading'
 import type { StudentDetail } from './academicMetrics'
+import { formatIndiaDate } from '@/lib/dates'
 
 /** Sessions shown before "showing the latest N"; the attendance tab and CSV have the full list. */
 const SESSION_LIMIT = 60
 
 function formatDay(iso: string): string {
-  const [y, m, d] = iso.slice(0, 10).split('-').map(Number)
-  return new Date(y, m - 1, d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+  return formatIndiaDate(iso.slice(0, 10))
 }
 
 const STATUS_CLASS: Record<string, string> = {
@@ -192,7 +192,7 @@ export function StudentDrillDown({
                   {detail.sessions.slice(0, SESSION_LIMIT).map((s) => (
                     <li key={s.id} className="flex items-center justify-between gap-3 py-1.5">
                       <span>
-                        <span className="font-mono text-[var(--mute)]">{formatDay(s.sessionDate)}</span>
+                        <span className="tabular-nums text-[var(--mute)]">{formatDay(s.sessionDate)}</span>
                         <span className="ml-2">{s.courseName}</span>
                       </span>
                       <span

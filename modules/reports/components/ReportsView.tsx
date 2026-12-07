@@ -99,11 +99,14 @@ export function ReportsView({
   courses = [],
   dateRange,
   onDateRangeChange,
+  embedded = false,
 }: {
   students: Student[]
   payments: Payment[]
   categories?: CourseCategory[]
   courses?: Course[]
+  /** Inside the admin Reports page, which has its own h1 and tabs: this section's title is an h2. */
+  embedded?: boolean
   /** Controlled range shared with the other report sections; defaults to the current month. */
   dateRange?: ReportDateRange
   onDateRangeChange?: (range: ReportDateRange) => void
@@ -124,10 +127,13 @@ export function ReportsView({
     <>
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-[var(--border)] mb-6">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-[var(--mute)]">OPERATIONS REPORTING</p>
-          <h1 className="text-3xl font-extrabold tracking-tight text-[var(--text)]">Reports</h1>
+          {embedded ? (
+            <h2 className="text-lg font-bold text-[var(--text)]">Fees and enrolment</h2>
+          ) : (
+            <h1 className="text-3xl font-extrabold tracking-tight text-[var(--text)]">Reports</h1>
+          )}
           <p className="text-xs text-[var(--mute)] mt-1">
-            Executive analytics — financial velocity, cohort enrollment, marketing channels, and collection insights.
+            Fees collected, enrolments, payment methods and where students came from, for the dates you pick.
           </p>
         </div>
         <ReportDateRangeBar idPrefix="rep" range={range} onChange={setRange} onDownload={download} />
@@ -233,12 +239,12 @@ export function ReportsView({
           <AcquisitionChannelsChart data={metrics.acquisitionChannels} />
         </section>
 
-        {/* ── GRAPH 4: Payment Cash Flow Velocity (Recharts Area Chart) ── */}
+        {/* ── GRAPH 4: Fees collected over time (Recharts Area Chart) ── */}
         <section className="panel report-side">
           <div className="panel-header chart-panel-header">
             <div>
-              <h2>Payment cash flow velocity</h2>
-              <p>Transaction inflow pattern across selected period</p>
+              <h2>Fees collected over time</h2>
+              <p>Payments received each day in the selected dates</p>
             </div>
           </div>
 

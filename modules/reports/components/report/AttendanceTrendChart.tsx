@@ -79,7 +79,7 @@ export function AttendanceTrendChart({ data, granularity }: { data: TrendPoint[]
                     <div className="flex w-full flex-col gap-0.5 text-xs">
                       <div className="flex items-center justify-between gap-3">
                         <span className="text-[var(--mute)]">Attendance:</span>
-                        <span className="font-bold text-[var(--ink)] font-mono">{Number(value)}%</span>
+                        <span className="font-bold text-[var(--ink)] tabular-nums">{Number(value)}%</span>
                       </div>
                       {point && (
                         <span className="text-[var(--mute)]">

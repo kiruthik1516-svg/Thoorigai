@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation'
 import { Plus, Search, ChevronLeft, ChevronRight, X, Filter, LayoutGrid, List as ListIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { Student, Course, CourseCategory, Role } from '@/lib/types'
-import { money } from '@/lib/formatters'
+import { knownPhone, money } from '@/lib/formatters'
 import { Status } from '@/components/Status'
 import { CategoryBadge } from '@/components/CategoryBadge'
 import { Avatar } from '@/components/ui/Avatar'
@@ -336,7 +336,9 @@ export function StudentsView({
                               <strong className="block text-sm font-semibold text-slate-900 hover:text-indigo-600">
                                 {s.name}
                               </strong>
-                              <small className="block text-xs text-slate-500">{s.phone}</small>
+                              <small className="block text-xs text-slate-500">
+                                {knownPhone(s.phone) ?? 'No phone'}
+                              </small>
                             </div>
                           </Link>
                         </td>
@@ -416,7 +418,7 @@ export function StudentsView({
                             <strong className="block text-sm font-semibold text-slate-900 hover:text-indigo-600">
                               {s.name}
                             </strong>
-                            <small className="block text-xs text-slate-400">{s.phone}</small>
+                            <small className="block text-xs text-slate-500">{knownPhone(s.phone) ?? 'No phone'}</small>
                           </div>
                         </Link>
                       </td>
@@ -551,7 +553,7 @@ export function StudentsView({
                       </div>
 
                       <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                        <span className="text-slate-600 text-[11px]">Phone: {s.phone || '—'}</span>
+                        <span className="text-slate-600 text-[11px]">Phone: {knownPhone(s.phone) ?? 'Not added'}</span>
                         <span className="inline-flex items-center gap-1 font-semibold text-indigo-600 group-hover:text-indigo-700">
                           Profile <ChevronRight size={13} />
                         </span>

@@ -739,7 +739,7 @@ export function SkillTagsManager({
                       <td className="py-3.5 px-5">
                         <Tag variant={domain.tagVariant}>{domain.label}</Tag>
                       </td>
-                      <td className="py-3.5 px-5 text-xs text-[var(--mute)] font-mono">
+                      <td className="py-3.5 px-5 text-xs text-[var(--mute)] tabular-nums">
                         {formatIndiaDate(skill.createdAt, { fallback: 'Default' })}
                       </td>
                       <td className="py-3.5 px-5 text-right">
