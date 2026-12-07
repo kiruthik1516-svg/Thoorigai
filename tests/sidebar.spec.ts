@@ -9,7 +9,10 @@ test.describe('sidebar on a wide screen', () => {
 
   test('opens the group that holds the current page and marks the page', async ({ page }) => {
     await page.goto('/attendance')
-    await expect(aside(page).getByRole('button', { name: 'Students', exact: true })).toHaveAttribute('aria-expanded', 'true')
+    await expect(aside(page).getByRole('button', { name: 'Students', exact: true })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
     await expect(aside(page).locator('[aria-current="page"]')).toHaveText('Attendance')
     // one highlight, never two
     await expect(aside(page).locator('.nav-pill')).toHaveCount(1)
@@ -26,7 +29,10 @@ test.describe('sidebar on a wide screen', () => {
     await expect(aside(page)).toHaveCSS('width', '68px')
     await aside(page).getByRole('button', { name: 'Students', exact: true }).click()
     await expect(aside(page)).toHaveCSS('width', '256px')
-    await expect(aside(page).getByRole('button', { name: 'Students', exact: true })).toHaveAttribute('aria-expanded', 'true')
+    await expect(aside(page).getByRole('button', { name: 'Students', exact: true })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
   })
 
   test('Ctrl+B folds and unfolds, but not while typing in a field', async ({ page }) => {
@@ -113,7 +119,10 @@ for (const [label, size] of [
       await menuButton(page).click()
       await expect(drawer(page)).toBeVisible()
       await expect(drawer(page).getByRole('link', { name: 'Dashboard', exact: true })).toBeVisible()
-      await expect(drawer(page).getByRole('button', { name: 'Students', exact: true })).toHaveAttribute('aria-expanded', 'true')
+      await expect(drawer(page).getByRole('button', { name: 'Students', exact: true })).toHaveAttribute(
+        'aria-expanded',
+        'true',
+      )
       await expect(drawer(page).getByRole('link', { name: 'Attendance', exact: true })).toBeVisible()
       await expect(drawer(page).getByRole('button', { name: 'Log out', exact: true })).toBeAttached()
     })
