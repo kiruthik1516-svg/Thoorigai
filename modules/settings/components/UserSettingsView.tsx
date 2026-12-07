@@ -14,6 +14,7 @@ import {
   IdCard,
   Mail,
   MapPin,
+  Palette,
   Phone,
   Plus,
   RotateCcw,
@@ -44,6 +45,7 @@ import {
   validateForm,
 } from '../user-settings-form'
 import { can, roleLabels } from '@/lib/auth/permissions'
+import { useTheme } from '@/lib/ThemeContext'
 import { formatIndiaDate } from '@/lib/dates'
 
 type SavedProfile = {
@@ -88,6 +90,31 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   )
 }
 
+const SECTIONS = [
+  { id: 'account', label: 'Account' },
+  { id: 'contact', label: 'Contact' },
+  { id: 'work', label: 'Work details' },
+  { id: 'appearance', label: 'Appearance' },
+  { id: 'security', label: 'Security' },
+] as const
+
+/** Jump links for a long page; each target section keeps its own scroll margin. */
+function SectionNav() {
+  return (
+    <nav aria-label="Settings sections" className="flex flex-wrap gap-2">
+      {SECTIONS.map((section) => (
+        <a
+          key={section.id}
+          href={`#${section.id}`}
+          className="inline-flex min-h-9 items-center rounded-full border border-[var(--border)] bg-[var(--card)] px-3.5 text-xs font-semibold text-[var(--mute)] transition-colors hover:text-[var(--ink)]"
+        >
+          {section.label}
+        </a>
+      ))}
+    </nav>
+  )
+}
+
 function SectionHeader({ icon, title, description }: { icon: React.ReactNode; title: string; description: string }) {
   return (
     <div className="flex items-center gap-3">
@@ -99,6 +126,25 @@ function SectionHeader({ icon, title, description }: { icon: React.ReactNode; ti
         <p className="text-xs text-[var(--mute)]">{description}</p>
       </div>
     </div>
+  )
+}
+
+/** Theme and accent live in the theme panel; this is the way in from here. */
+function AppearanceCard() {
+  const { theme, openSettings } = useTheme()
+  return (
+    <Card id="appearance" className="scroll-mt-6 p-6 sm:p-7">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <SectionHeader
+          icon={<Palette size={16} />}
+          title="Appearance"
+          description={`Light or dark, accent colour and background. Right now: ${theme === 'dark' ? 'dark' : 'light'}.`}
+        />
+        <PillButton type="button" variant="secondary" size="sm" onClick={openSettings} icon={<Palette size={13} />}>
+          Open theme settings
+        </PillButton>
+      </div>
+    </Card>
   )
 }
 
@@ -263,9 +309,11 @@ export function UserSettingsView({ initialProfile }: UserSettingsViewProps) {
         </div>
       </div>
 
+      <SectionNav />
+
       <form onSubmit={handleSave} noValidate className="space-y-6">
         {/* Account */}
-        <Card className="p-6 sm:p-7 space-y-6">
+        <Card id="account" className="scroll-mt-6 p-6 sm:p-7 space-y-6">
           <div className="border-b border-[var(--border)] pb-4">
             <SectionHeader
               icon={<User size={16} />}
@@ -280,38 +328,23 @@ export function UserSettingsView({ initialProfile }: UserSettingsViewProps) {
               autoComplete: 'name',
               required: true,
             })}
-
-            <div>
-              <span className="block text-xs font-semibold text-[var(--ink)] mb-1.5">Role</span>
-              <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs rounded-full border border-[var(--border)] bg-[var(--panel)] text-[var(--mute)]">
-                <span className="font-medium">{roleLabel(initialProfile.role)}</span>
-                {can(initialProfile.role, 'users', 'read') ? (
-                  <Link href="/settings/users" className="font-semibold text-[var(--g1)] hover:underline">
-                    Manage roles
-                  </Link>
-                ) : (
-                  <span>Ask an admin to change it</span>
-                )}
-              </div>
-            </div>
-
-            {initialProfile.signInEmail && (
-              <div className="sm:col-span-2">
-                <span className="block text-xs font-semibold text-[var(--ink)] mb-1.5">Sign-in email</span>
-                <div className="flex items-center gap-2 px-3.5 py-2.5 text-xs rounded-full border border-[var(--border)] bg-[var(--panel)] text-[var(--mute)]">
-                  <Mail size={14} className="shrink-0" />
-                  <span className="truncate">{initialProfile.signInEmail}</span>
-                </div>
-                <p className="mt-1 pl-3 text-[11px] text-[var(--mute)]">
-                  Used to sign in and for password resets. It can&apos;t be changed here.
-                </p>
-              </div>
-            )}
           </div>
+          {/* Role and sign-in email are shown in the header above; this says how they change. */}
+          <p className="text-[11px] leading-relaxed text-[var(--mute)]">
+            Your role ({roleLabel(initialProfile.role)}) is set by an admin.{' '}
+            {can(initialProfile.role, 'users', 'read') ? (
+              <Link href="/settings/users" className="font-semibold text-[var(--g1)] hover:underline">
+                Manage roles
+              </Link>
+            ) : (
+              'Ask an admin if it needs to change.'
+            )}{' '}
+            Your sign-in email is used to sign in and for password resets, and can&apos;t be changed here.
+          </p>
         </Card>
 
         {/* Contact details */}
-        <Card className="p-6 sm:p-7 space-y-6">
+        <Card id="contact" className="scroll-mt-6 p-6 sm:p-7 space-y-6">
           <div className="border-b border-[var(--border)] pb-4">
             <SectionHeader
               icon={<Phone size={16} />}
@@ -378,7 +411,7 @@ export function UserSettingsView({ initialProfile }: UserSettingsViewProps) {
         </Card>
 
         {/* Work details and custom fields */}
-        <Card className="p-6 sm:p-7 space-y-6">
+        <Card id="work" className="scroll-mt-6 p-6 sm:p-7 space-y-6">
           <div className="border-b border-[var(--border)] pb-4">
             <SectionHeader
               icon={<Sparkles size={16} />}
@@ -577,8 +610,18 @@ export function UserSettingsView({ initialProfile }: UserSettingsViewProps) {
         </div>
       </form>
 
-      <ChangePasswordCard />
-      <SignOutEverywhere />
+      <AppearanceCard />
+
+      <section id="security" aria-labelledby="security-heading" className="scroll-mt-6 space-y-3">
+        <div>
+          <h2 id="security-heading" className="text-base font-bold text-[var(--ink)]">
+            Security
+          </h2>
+          <p className="text-xs text-[var(--mute)]">Your password and where you are signed in.</p>
+        </div>
+        <ChangePasswordCard />
+        <SignOutEverywhere />
+      </section>
     </div>
   )
 }
