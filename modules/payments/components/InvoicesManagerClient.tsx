@@ -21,6 +21,7 @@ import {
 import { money } from '@/lib/formatters'
 import { CategoryBadge } from '@/components/CategoryBadge'
 import { InvoiceTableRow } from './InvoiceTableRow'
+import { InvoiceLink } from '@/components/shared/InvoiceLink'
 import type { Payment } from '@/lib/types'
 import { KpiCard } from '@/components/ui/KpiCard'
 
@@ -428,20 +429,16 @@ export function InvoicesManagerClient({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {payments.map((p) => {
             const catName = p.course ? courseCategoryMap[p.course.trim().toLowerCase()] : null
-            const invoiceUrl = `/invoices/${encodeURIComponent(p.invoice)}`
 
             return (
               <div
                 key={p.id}
-                onClick={() => router.push(invoiceUrl)}
-                className="bg-[var(--card)] border border-[var(--border)] rounded-[22px] p-5 shadow-xs hover:border-[var(--g1)] transition-all cursor-pointer group flex flex-col justify-between"
-                title={`Click to open invoice ${p.invoice}`}
+                className="relative bg-[var(--card)] border border-[var(--border)] rounded-[22px] p-5 shadow-xs hover:border-[var(--g1)] focus-within:border-[var(--g1)] transition-all group flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-3">
-                    <span className="font-mono text-xs font-bold text-[var(--text)] group-hover:text-[var(--g1)] transition-colors">
-                      {p.invoice}
-                    </span>
+                    {/* The whole card is the click target; the number is the link that carries it. */}
+                    <InvoiceLink invoice={p.invoice} stretch />
                     {p.cancelledAt ? (
                       <span
                         className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border border-red-200 bg-red-50 text-red-700"
@@ -483,8 +480,12 @@ export function InvoicesManagerClient({
                     <Calendar size={12} className="text-[var(--mute)]" />
                     <span>{p.date}</span>
                   </div>
-                  <span className="font-bold text-[11px] hover:underline" style={{ color: 'var(--g1)' }}>
-                    View Invoice ↗
+                  <span
+                    className="font-bold text-[11px] group-hover:underline"
+                    style={{ color: 'var(--g1)' }}
+                    aria-hidden="true"
+                  >
+                    Open invoice →
                   </span>
                 </div>
               </div>

@@ -303,12 +303,7 @@ export function ReportsView({
             <p>{metrics.periodPayments.length} payment records in selected period</p>
           </div>
         </div>
-        <PaymentsTable
-          payments={metrics.periodPayments.slice(0, 10)}
-          onInvoice={(p) => {
-            window.location.assign(`/invoices/${encodeURIComponent(p.invoice)}`)
-          }}
-        />
+        <PaymentsTable payments={metrics.periodPayments.slice(0, 10)} />
       </section>
     </>
   )

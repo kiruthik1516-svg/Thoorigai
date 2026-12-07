@@ -15,7 +15,6 @@ export function StudentFeeSummary({
   isStaff,
   canRecordPayment,
   onCertificate,
-  onInvoice,
 }: {
   student: Student
   /** This student's payments. */
@@ -25,7 +24,6 @@ export function StudentFeeSummary({
   isStaff: boolean
   canRecordPayment: boolean
   onCertificate: () => void
-  onInvoice?: (p: Payment) => void
 }) {
   return (
     <section aria-labelledby="section-fees-heading" className="space-y-4">
@@ -166,7 +164,7 @@ export function StudentFeeSummary({
             </p>
           </div>
         </div>
-        <PaymentsTable payments={history} onInvoice={onInvoice} />
+        <PaymentsTable payments={history} />
       </div>
     </section>
   )
