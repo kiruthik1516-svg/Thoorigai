@@ -47,7 +47,7 @@ export function InviteCodesPanel({
       </div>
 
       <div
-        className="bg-white rounded-xl shadow-xs border border-slate-200/80 overflow-x-auto w-full"
+        className="stack-table bg-white rounded-xl shadow-xs border border-slate-200/80 overflow-x-auto w-full"
         role="region"
         aria-label="One-time invite codes"
         tabIndex={0}

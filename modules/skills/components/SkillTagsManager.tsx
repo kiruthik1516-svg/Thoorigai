@@ -680,7 +680,7 @@ export function SkillTagsManager({
       {/* VIEW: TABLE MODE */}
       {viewMode === 'table' && (
         <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] overflow-hidden shadow-xs">
-          <div role="region" aria-label="Skill tags table" tabIndex={0} className="overflow-x-auto">
+          <div role="region" aria-label="Skill tags table" tabIndex={0} className="stack-table overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-[var(--panel)] border-b border-[var(--border)] text-[var(--mute)] font-semibold uppercase tracking-wider text-[11px]">
                 <tr>

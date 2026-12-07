@@ -653,7 +653,7 @@ export function AttendanceClientView({
               </button>
             </div>
 
-            <div className="data-wrap" role="region" aria-label="Attendance table" tabIndex={0}>
+            <div className="data-wrap stack-table" role="region" aria-label="Attendance table" tabIndex={0}>
               <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="bg-slate-50/80 border-b border-slate-200 text-xs font-bold uppercase text-slate-900 tracking-wider">
@@ -762,7 +762,7 @@ export function AttendanceClientView({
                 </button>
               </div>
 
-              <div className="data-wrap" role="region" aria-label="Attendance table" tabIndex={0}>
+              <div className="data-wrap stack-table" role="region" aria-label="Attendance table" tabIndex={0}>
                 <table className="w-full text-left text-sm">
                   <thead>
                     <tr className="bg-slate-50/80 border-b border-slate-200 text-xs font-bold uppercase text-slate-900 tracking-wider">

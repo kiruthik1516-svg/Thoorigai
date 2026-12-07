@@ -13,11 +13,11 @@ export function CourseCategoryTabs({
   tabUrl: (categoryId?: string) => string
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 mb-6 p-1.5 rounded-full bg-[var(--panel)] border border-[var(--border)]">
-      <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 mb-6 p-1.5 rounded-2xl sm:rounded-full bg-[var(--panel)] border border-[var(--border)]">
+      <div className="flex w-full sm:w-auto flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto no-scrollbar">
         <Link
           href={tabUrl(undefined)}
-          className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
+          className={`shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
             !selectedCategoryId ? 'text-white shadow-xs' : 'text-[var(--mute)] hover:text-[var(--text)]'
           }`}
           style={!selectedCategoryId ? { background: 'linear-gradient(135deg, var(--g1), var(--g1b))' } : {}}
@@ -31,7 +31,7 @@ export function CourseCategoryTabs({
             <Link
               key={cat.id}
               href={tabUrl(cat.id)}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
+              className={`shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
                 isSelected ? 'text-white shadow-xs' : 'text-[var(--mute)] hover:text-[var(--text)]'
               }`}
               style={isSelected ? { background: 'linear-gradient(135deg, var(--g1), var(--g1b))' } : {}}
@@ -49,7 +49,7 @@ export function CourseCategoryTabs({
         })}
         <Link
           href={tabUrl('uncategorized')}
-          className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
+          className={`shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
             selectedCategoryId === 'uncategorized'
               ? 'text-white shadow-xs'
               : 'text-[var(--mute)] hover:text-[var(--text)]'
@@ -64,7 +64,7 @@ export function CourseCategoryTabs({
         </Link>
       </div>
 
-      <div className="text-xs text-[var(--mute)] font-semibold px-3">
+      <div className="text-xs text-[var(--mute)] font-semibold px-3 pb-1 sm:pb-0">
         Showing {visibleCount} {visibleCount === 1 ? 'course' : 'courses'}
       </div>
     </div>

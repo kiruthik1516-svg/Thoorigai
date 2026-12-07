@@ -2908,8 +2908,16 @@ td strong {
 
 .edit-row2 {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* minmax(0, …): a 1fr column never shrinks below its input's own width, which overflowed narrow screens. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+}
+
+/* Phones: the invoice and certificate editors' paired fields stack. */
+@media (max-width: 479px) {
+  .edit-row2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .edit-row2 .edit-label {
@@ -5354,10 +5362,26 @@ body:has(.login-page) {
   min-height: 44px;
 }
 
+/* Phones and small tablets show the page name in place of the breadcrumb. */
+.topbar-page-title {
+  display: none;
+}
+
 @media (max-width: 767px) {
   /* The breadcrumb's Tailwind `hidden md:flex` loses to `.breadcrumb-nav { display: flex }` above. */
   .breadcrumb-nav {
     display: none;
+  }
+  .topbar-page-title {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text-heading, var(--text));
+    font-size: 15px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 
@@ -5478,6 +5502,112 @@ body:has(.login-page) {
 @media (hover: none), (pointer: coarse) {
   /* Keyboard shortcut hints mean nothing without a keyboard. */
   .keyboard-only-hint {
+    display: none !important;
+  }
+}
+
+/* ═══════════════════════════════════════
+   TABLES ON PHONES: one card per row
+   A wrapper with .stack-table (and useStackedTable, which labels each cell from its column header) turns its table
+   into cards below 640px: the first cell is the card's title, the rest are label/value lines. No sideways scrolling.
+   ═══════════════════════════════════════ */
+@media (max-width: 639px) {
+  .stack-table {
+    overflow-x: visible !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  .stack-table table,
+  .stack-table tbody,
+  .stack-table tr,
+  .stack-table td,
+  .stack-table tbody th {
+    display: block;
+    width: 100% !important;
+    min-width: 0 !important;
+    white-space: normal;
+  }
+  .stack-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .stack-table tbody tr {
+    margin: 0 0 10px;
+    padding: 4px 14px;
+    border: 1px solid var(--border) !important;
+    border-radius: 14px;
+    background: var(--card);
+  }
+  .stack-table tbody tr:last-child {
+    margin-bottom: 0;
+  }
+  .stack-table td,
+  .stack-table tbody th {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+    padding: 7px 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    position: static !important;
+    text-align: right !important;
+    white-space: normal !important;
+    font-size: 13px;
+  }
+  .stack-table td::before,
+  .stack-table tbody th::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    max-width: 45%;
+    text-align: left;
+    color: var(--mute);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .stack-table td > *,
+  .stack-table tbody th > * {
+    min-width: 0;
+  }
+  /* The first cell is the card's title. Cells with no header (actions) and empty-state rows span the card. */
+  .stack-table td:first-child,
+  .stack-table tbody th:first-child {
+    justify-content: flex-start;
+    padding: 10px 0 9px !important;
+    border-bottom: 1px solid var(--border) !important;
+    text-align: left !important;
+    font-weight: 600;
+  }
+  .stack-table td:first-child::before,
+  .stack-table tbody th:first-child::before,
+  .stack-table td[data-label='']::before,
+  .stack-table td:not([data-label])::before {
+    content: none;
+  }
+  .stack-table td[data-label=''],
+  .stack-table td[colspan] {
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+  .stack-table td[colspan] {
+    justify-content: center;
+    border-bottom: 0 !important;
+    text-align: center !important;
+  }
+  .stack-table tbody tr:hover {
+    box-shadow: none !important;
+  }
+  /* Cells a table already hides on phones (hidden sm:table-cell …) stay hidden in the card. */
+  .stack-table td.hidden,
+  .stack-table tbody th.hidden {
     display: none !important;
   }
 }

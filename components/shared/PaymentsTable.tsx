@@ -57,7 +57,7 @@ export function PaymentsTable({
   compact?: boolean
 }) {
   return (
-    <div className="data-wrap" role="region" aria-label="Payments history table" tabIndex={0}>
+    <div className="data-wrap stack-table" role="region" aria-label="Payments history table" tabIndex={0}>
       <table className="w-full table-auto" style={{ whiteSpace: 'normal' }}>
         <thead>
           <tr>

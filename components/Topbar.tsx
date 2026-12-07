@@ -295,6 +295,11 @@ export function Topbar({ onMenu, role }: { onMenu: () => void; role: Role }) {
         <Menu size={18} />
       </button>
 
+      {/* Phones hide the breadcrumb; this names the page instead (the page's own h1 is what screen readers use). */}
+      <p className="topbar-page-title" aria-hidden="true">
+        {segments.at(-1)?.label}
+      </p>
+
       <nav className="breadcrumb-nav hidden md:flex" aria-label="Breadcrumb">
         <ol className="breadcrumb">
           {segments.map((seg, i) => (

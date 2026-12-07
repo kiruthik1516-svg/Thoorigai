@@ -145,7 +145,7 @@ export function UsersTable({
 
       {/* Table wrapper with card styling */}
       <div
-        className="bg-[var(--card)] rounded-xl shadow-xs border border-[var(--border)] overflow-x-auto w-full"
+        className="stack-table bg-[var(--card)] rounded-xl shadow-xs border border-[var(--border)] overflow-x-auto w-full"
         role="region"
         aria-label="Users and roles"
         tabIndex={0}

@@ -8,6 +8,7 @@ import { Sidebar } from '@/components/Sidebar'
 import { Topbar } from '@/components/Topbar'
 
 import { SettingsDrawer } from '@/components/ui/SettingsDrawer'
+import { StackedTableLabels } from '@/components/ui/StackedTableLabels'
 import { useDialog } from '@/lib/hooks/useDialog'
 
 /** Below this width (and on short landscape phones) navigation lives in the slide-over drawer. */
@@ -93,6 +94,7 @@ export function DashboardShell({ role, children }: { role: Role; children: React
             className="content flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-8 bg-transparent"
           >
             {children}
+            <StackedTableLabels />
           </main>
         </div>
       </div>

@@ -143,7 +143,12 @@ export function TrainerAssignments({
 
       {/* Assignments table */}
       <div className="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden shadow-xs">
-        <div role="region" aria-label="Instructor assignments table" tabIndex={0} className="overflow-x-auto">
+        <div
+          role="region"
+          aria-label="Instructor assignments table"
+          tabIndex={0}
+          className="stack-table overflow-x-auto"
+        >
           <table className="w-full text-left text-xs">
             <thead className="bg-[var(--panel)] border-b border-[var(--border)] text-[var(--mute)] font-semibold uppercase tracking-wider text-[11px]">
               <tr>
