@@ -56,7 +56,7 @@ export default async function NoAccessPage({
         <ShieldAlert size={24} aria-hidden="true" />
       </span>
       <h1 className="text-xl font-bold">
-        {hasAccessNow ? 'You have access to this page now' : 'You don’t have access to this page'}
+        {hasAccessNow ? 'You have access to this page now' : "You don't have access to this page"}
       </h1>
       <p className="text-sm text-[var(--mute)]">
         {hasAccessNow
