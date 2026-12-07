@@ -15,19 +15,12 @@ import {
   CalendarDays,
   ClipboardCheck,
   FolderOpen,
-  Building2,
-  Layers,
-  Tags,
-  UserCog,
   LogOut,
-  Palette,
-  Sparkles,
   NotebookPen,
 } from 'lucide-react'
 import { brand } from '@/lib/brand'
 import { can, type Resource } from '@/lib/auth/permissions'
 import type { Role } from '@/lib/types'
-import { useTheme } from '@/lib/ThemeContext'
 
 const nav: { label: string; href: string; Icon: typeof LayoutDashboard; resource: Resource }[] = [
   { label: 'Dashboard', href: '/', Icon: LayoutDashboard, resource: 'reports' },
@@ -54,7 +47,7 @@ export function Sidebar({
 }) {
   const pathname = usePathname()
   const router = useRouter()
-  const { openSettings } = useTheme()
+  const settingsActive = pathname === '/settings' || pathname.startsWith('/settings/')
 
   const handleSignOut = async () => {
     try {
@@ -108,115 +101,21 @@ export function Sidebar({
           })}
       </nav>
 
-      {/* Settings: admins and moderators (each link checks its own permission) */}
-      {(can(role, 'users', 'read') || can(role, 'catalog', 'update') || can(role, 'brand', 'update')) && (
-        <div className="mt-4">
-          {!collapsed && <p className="nav-group-label">SETTINGS</p>}
-          <div className="space-y-1">
-            {can(role, 'gst', 'read') && (
-              <Link
-                href="/settings/gst"
-                onClick={onNavigate}
-                aria-current={pathname.startsWith('/settings/gst') ? 'page' : undefined}
-                className={`nav-item${pathname.startsWith('/settings/gst') ? ' active' : ''}`}
-                title="GST Settings"
-              >
-                <Settings size={16} className="shrink-0" />
-                {!collapsed && <span className="flex-1 text-left truncate">GST settings</span>}
-              </Link>
-            )}
-            {can(role, 'users', 'read') && (
-              <Link
-                href="/settings/users"
-                onClick={onNavigate}
-                aria-current={pathname.startsWith('/settings/users') ? 'page' : undefined}
-                className={`nav-item${pathname.startsWith('/settings/users') ? ' active' : ''}`}
-                title="Users and roles"
-              >
-                <Users size={16} className="shrink-0" />
-                {!collapsed && <span className="flex-1 text-left truncate">Users and roles</span>}
-              </Link>
-            )}
-            {can(role, 'catalog', 'update') && (
-              <Link
-                href="/settings/trainers"
-                onClick={onNavigate}
-                aria-current={pathname.startsWith('/settings/trainers') ? 'page' : undefined}
-                className={`nav-item${pathname.startsWith('/settings/trainers') ? ' active' : ''}`}
-                title="Instructor assignments"
-              >
-                <Users size={16} className="shrink-0" />
-                {!collapsed && <span className="flex-1 text-left truncate">Instructor assignments</span>}
-              </Link>
-            )}
-            {can(role, 'catalog', 'update') && (
-              <Link
-                href="/settings/course-categories"
-                onClick={onNavigate}
-                aria-current={pathname.startsWith('/settings/course-categories') ? 'page' : undefined}
-                className={`nav-item${pathname.startsWith('/settings/course-categories') ? ' active' : ''}`}
-                title="Course categories"
-              >
-                <Layers size={16} className="shrink-0" />
-                {!collapsed && <span className="flex-1 text-left truncate">Course categories</span>}
-              </Link>
-            )}
-            {can(role, 'catalog', 'update') && (
-              <Link
-                href="/settings/skills"
-                onClick={onNavigate}
-                aria-current={pathname.startsWith('/settings/skills') ? 'page' : undefined}
-                className={`nav-item${pathname.startsWith('/settings/skills') ? ' active' : ''}`}
-                title="Skill tags"
-              >
-                <Tags size={16} className="shrink-0" />
-                {!collapsed && <span className="flex-1 text-left truncate">Skill tags</span>}
-              </Link>
-            )}
-            {can(role, 'brand', 'update') && (
-              <Link
-                href="/settings/brand"
-                onClick={onNavigate}
-                aria-current={pathname.startsWith('/settings/brand') ? 'page' : undefined}
-                className={`nav-item${pathname.startsWith('/settings/brand') ? ' active' : ''}`}
-                title="Brand information"
-              >
-                <Building2 size={16} className="shrink-0" />
-                {!collapsed && <span className="flex-1 text-left truncate">Brand information</span>}
-              </Link>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* General Section: User Settings, Theme & Sign Out */}
+      {/* Settings and sign out */}
       <div className="sidebar-bottom mt-auto pt-4 border-t border-[var(--border)]">
         {!collapsed && <p className="nav-group-label">GENERAL</p>}
         <div className="space-y-1">
+          {/* Every settings page lives behind this one entry; the pages share their own menu. */}
           <Link
             href="/settings/user"
             onClick={onNavigate}
-            aria-current={pathname === '/settings/user' || pathname.startsWith('/settings/user/') ? 'page' : undefined}
-            className={`nav-item${pathname === '/settings/user' || pathname.startsWith('/settings/user/') ? ' active' : ''}`}
-            title="User settings"
+            aria-current={settingsActive ? 'page' : undefined}
+            className={`nav-item${settingsActive ? ' active' : ''}`}
+            title="Settings"
           >
-            <UserCog size={16} className="shrink-0" />
-            {!collapsed && <span className="flex-1 text-left truncate">User settings</span>}
+            <Settings size={16} className="shrink-0" />
+            {!collapsed && <span className="flex-1 text-left truncate">Settings</span>}
           </Link>
-
-          {/* The header's theme button is hidden on phones, so the drawer offers it too. */}
-          <button
-            type="button"
-            onClick={() => {
-              onNavigate?.()
-              openSettings()
-            }}
-            className="nav-item cursor-pointer text-left w-full"
-            title="Theme & appearance"
-          >
-            <Palette size={16} className="shrink-0" />
-            {!collapsed && <span className="flex-1 text-left truncate">Theme &amp; appearance</span>}
-          </button>
 
           <button
             type="button"
