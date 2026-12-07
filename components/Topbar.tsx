@@ -247,23 +247,25 @@ export function Topbar({ onMenu, role }: { onMenu: () => void; role: Role }) {
 
     if (parts[0] === 'settings') {
       if (parts[1] === 'gst') {
-        return [...base, { label: 'Settings', href: '/settings/gst' }, { label: 'GST Settings', bold: true }]
+        return [...base, { label: 'Settings', href: '/settings/user' }, { label: 'GST Settings', bold: true }]
       }
       if (parts[1] === 'users') {
-        return [...base, { label: 'Settings', href: '/settings/users' }, { label: 'Users and roles', bold: true }]
+        return [...base, { label: 'Settings', href: '/settings/user' }, { label: 'Users and roles', bold: true }]
       }
       if (parts[1] === 'trainers') {
-        return [
-          ...base,
-          { label: 'Settings', href: '/settings/trainers' },
-          { label: 'Trainer assignments', bold: true },
-        ]
+        return [...base, { label: 'Settings', href: '/settings/user' }, { label: 'Trainer assignments', bold: true }]
       }
       if (parts[1] === 'brand') {
-        return [...base, { label: 'Settings', href: '/settings/brand' }, { label: 'Brand information', bold: true }]
+        return [...base, { label: 'Settings', href: '/settings/user' }, { label: 'Brand information', bold: true }]
       }
       if (parts[1] === 'user' || parts[1] === 'profile') {
         return [...base, { label: 'Settings', href: '/settings/user' }, { label: 'User settings', bold: true }]
+      }
+      if (parts[1] === 'course-categories') {
+        return [...base, { label: 'Settings', href: '/settings/user' }, { label: 'Course categories', bold: true }]
+      }
+      if (parts[1] === 'skills') {
+        return [...base, { label: 'Settings', href: '/settings/user' }, { label: 'Skill tags', bold: true }]
       }
       return [...base, { label: 'Settings', bold: true }]
     }
