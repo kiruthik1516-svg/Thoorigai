@@ -1,46 +1,15 @@
 'use client'
 
-import { useEffect, useId, useState, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
 import { AnimatePresence, LayoutGroup, LazyMotion, MotionConfig, type Variants } from 'motion/react'
 import * as m from 'motion/react-m'
-import {
-  BarChart3,
-  BookOpen,
-  FileCheck2,
-  FileText,
-  LayoutDashboard,
-  List,
-  Settings,
-  Users,
-  CalendarDays,
-  ClipboardCheck,
-  FolderOpen,
-  ChevronUp,
-  LogOut,
-  NotebookPen,
-  type LucideIcon,
-} from 'lucide-react'
+import { ChevronRight, LogOut, type LucideIcon } from 'lucide-react'
 import { brand } from '@/lib/brand'
-import { can, type Resource } from '@/lib/auth/permissions'
 import type { Role } from '@/lib/types'
-import { isSettingsLinkActive, settingsGroups } from '@/modules/settings/settings-nav'
-
-const nav: { label: string; href: string; Icon: LucideIcon; resource: Resource }[] = [
-  { label: 'Dashboard', href: '/', Icon: LayoutDashboard, resource: 'reports' },
-  { label: 'Students', href: '/students', Icon: Users, resource: 'students' },
-  { label: 'Invoices', href: '/invoices', Icon: FileText, resource: 'payments' },
-  { label: 'Courses', href: '/courses', Icon: BookOpen, resource: 'courses' },
-  { label: 'Course materials', href: '/materials', Icon: FolderOpen, resource: 'materials' },
-  { label: 'Certificates', href: '/certificates', Icon: FileCheck2, resource: 'certificates' },
-  { label: 'Attendance', href: '/attendance', Icon: CalendarDays, resource: 'attendance' },
-  { label: 'Assessments', href: '/assessments', Icon: ClipboardCheck, resource: 'assessments' },
-  { label: 'Reports', href: '/reports', Icon: BarChart3, resource: 'reports' },
-  { label: 'Daily updates', href: '/daily-updates', Icon: NotebookPen, resource: 'updates' },
-  { label: 'Audit Log', href: '/audit-log', Icon: List, resource: 'audit' },
-]
+import { activeEntryKey, navEntries, type NavEntry } from './sidebar-nav'
 
 // Loaded on demand: the animation engine arrives after the first paint, and the sidebar works without it.
 const loadMotionFeatures = () => import('./motion-features').then((mod) => mod.default)
@@ -102,152 +71,116 @@ function NavLabel({ collapsed, children }: { collapsed: boolean; children: React
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const
 
-/** The panel grows upward out of the Settings row; its pages arrive bottom-first, nearest the row. */
-const PANEL_VARIANTS: Variants = {
+/** A group's pages unfold from the top, arriving one after another. */
+const SUBMENU_VARIANTS: Variants = {
   closed: {
     opacity: 0,
-    y: 10,
-    scale: 0.96,
-    transition: { duration: 0.14, ease: EASE_OUT, staggerChildren: 0.02 },
+    clipPath: 'inset(0 0 100% 0 round 8px)',
+    transition: { duration: 0.14, ease: EASE_OUT, staggerChildren: 0.025, staggerDirection: -1 },
   },
   open: {
     opacity: 1,
-    y: 0,
-    scale: 1,
-    transition: { duration: 0.22, ease: EASE_OUT, delayChildren: 0.03, staggerChildren: 0.035, staggerDirection: -1 },
+    clipPath: 'inset(0 0 0% 0 round 8px)',
+    transition: { duration: 0.2, ease: EASE_OUT, delayChildren: 0.035, staggerChildren: 0.04 },
   },
 }
 
-const PANEL_ITEM_VARIANTS: Variants = {
-  closed: { opacity: 0, y: 6 },
-  open: { opacity: 1, y: 0, transition: { duration: 0.2, ease: EASE_OUT } },
+const SUBMENU_ITEM_VARIANTS: Variants = {
+  closed: { opacity: 0, y: -6, filter: 'blur(3px)' },
+  open: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.18, ease: EASE_OUT } },
 }
 
 /**
- * "Settings" opens a panel above its row (the row sits at the bottom of the sidebar, so there is no room below).
- * The panel covers menu items, so it has its own surface and the rest of the sidebar dims behind it. It closes on
- * an outside click, Escape, or choosing a page. Opened from the icon rail it first unfolds the rail: 68px is too
- * narrow to hold the pages.
+ * A main entry with several pages. The pages fold open beneath it; the highlight rests on the entry while it is
+ * folded and glides down to the current page while it is open. From the icon rail, pressing it first unfolds the
+ * rail, because 68px has no room for the pages.
  */
-function SettingsGroup({
-  role,
-  active,
+function NavGroup({
+  entry,
+  open,
   collapsed,
   pillId,
   pathname,
+  onToggle,
   onNavigate,
-  onRequestExpand,
 }: {
-  role: Role
-  active: boolean
+  entry: NavEntry
+  open: boolean
   collapsed: boolean
   pillId: string
   pathname: string
+  onToggle: () => void
   onNavigate?: () => void
-  onRequestExpand?: () => void
 }) {
-  const [open, setOpen] = useState(false)
   const listId = useId()
-  const links = settingsGroups(role).flatMap((group) => group.links)
+  const { Icon } = entry
+  const active = entry.children.some((child) => child.isActive(pathname))
   const expanded = open && !collapsed
 
-  // Any navigation, by any route, puts the panel away.
-  useEffect(() => {
-    setOpen(false)
-  }, [pathname])
-
-  useEffect(() => {
-    if (!expanded) return
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [expanded])
-
   return (
-    <>
+    <div>
+      <m.button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={expanded}
+        aria-controls={expanded ? listId : undefined}
+        aria-label={collapsed ? entry.label : undefined}
+        className={`nav-item cursor-pointer${active ? ' active' : ''}`}
+        title={entry.label}
+        whileTap={{ scale: 0.98 }}
+      >
+        {active && !expanded && (
+          <m.span layoutId={pillId} transition={PILL_SPRING} className="nav-pill" aria-hidden="true" />
+        )}
+        <Icon size={16} className="shrink-0" />
+        <NavLabel collapsed={collapsed}>{entry.label}</NavLabel>
+        <m.span
+          aria-hidden="true"
+          initial={false}
+          animate={{ rotate: expanded ? 90 : 0, opacity: collapsed ? 0 : 1, width: collapsed ? 0 : 16 }}
+          transition={LABEL_FADE}
+          className="nav-chevron"
+        >
+          <ChevronRight size={14} />
+        </m.span>
+      </m.button>
+
       <AnimatePresence initial={false}>
         {expanded && (
-          <m.div
-            key="settings-overlay"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
-            onClick={() => setOpen(false)}
-            className="sub-overlay"
-            aria-hidden="true"
-          />
+          <m.ul
+            id={listId}
+            key={`${entry.key}-pages`}
+            variants={SUBMENU_VARIANTS}
+            initial="closed"
+            animate="open"
+            exit="closed"
+            className="sub-nav"
+            aria-label={entry.label}
+          >
+            {entry.children.map((child) => {
+              const current = child.isActive(pathname)
+              return (
+                <m.li key={child.href} variants={SUBMENU_ITEM_VARIANTS} className="sub-nav-li">
+                  <MotionLink
+                    href={child.href}
+                    onClick={onNavigate}
+                    aria-current={current ? 'page' : undefined}
+                    className={`sub-item${current ? ' active' : ''}`}
+                    whileTap={{ scale: 0.98 }}
+                  >
+                    {current && (
+                      <m.span layoutId={pillId} transition={PILL_SPRING} className="nav-pill" aria-hidden="true" />
+                    )}
+                    <child.Icon size={14} className="shrink-0" />
+                    <span className="truncate">{child.label}</span>
+                  </MotionLink>
+                </m.li>
+              )
+            })}
+          </m.ul>
         )}
       </AnimatePresence>
-
-      <div className="settings-group">
-        <AnimatePresence initial={false}>
-          {expanded && (
-            <m.ul
-              id={listId}
-              key="settings-pages"
-              variants={PANEL_VARIANTS}
-              initial="closed"
-              animate="open"
-              exit="closed"
-              className="settings-panel"
-              aria-label="Settings pages"
-            >
-              {links.map(({ label, href, Icon }) => {
-                const current = isSettingsLinkActive(pathname, href)
-                return (
-                  <m.li key={href} variants={PANEL_ITEM_VARIANTS} className="sub-nav-li">
-                    <MotionLink
-                      href={href}
-                      onClick={onNavigate}
-                      aria-current={current ? 'page' : undefined}
-                      className={`sub-item${current ? ' active' : ''}`}
-                      whileTap={{ scale: 0.98 }}
-                    >
-                      <Icon size={14} className="shrink-0" />
-                      <span className="truncate">{label}</span>
-                    </MotionLink>
-                  </m.li>
-                )
-              })}
-            </m.ul>
-          )}
-        </AnimatePresence>
-
-        <m.button
-          type="button"
-          onClick={() => {
-            if (collapsed) {
-              onRequestExpand?.()
-              setOpen(true)
-            } else {
-              setOpen((value) => !value)
-            }
-          }}
-          aria-expanded={expanded}
-          aria-controls={expanded ? listId : undefined}
-          aria-label={collapsed ? 'Settings' : undefined}
-          className={`nav-item cursor-pointer${active ? ' active' : ''}`}
-          title="Settings"
-          whileTap={{ scale: 0.98 }}
-        >
-          {active && <m.span layoutId={pillId} transition={PILL_SPRING} className="nav-pill" aria-hidden="true" />}
-          <Settings size={16} className="shrink-0" />
-          <NavLabel collapsed={collapsed}>Settings</NavLabel>
-          <m.span
-            aria-hidden="true"
-            initial={false}
-            animate={{ rotate: expanded ? 180 : 0, opacity: collapsed ? 0 : 1, width: collapsed ? 0 : 16 }}
-            transition={LABEL_FADE}
-            className="nav-chevron"
-          >
-            <ChevronUp size={14} />
-          </m.span>
-        </m.button>
-      </div>
-    </>
+    </div>
   )
 }
 
@@ -260,14 +193,21 @@ export function Sidebar({
   role: Role
   collapsed?: boolean
   onNavigate?: () => void
-  /** Asks the shell to unfold the icon rail (opening Settings needs the room). */
+  /** Asks the shell to unfold the icon rail (opening a group needs the room). */
   onRequestExpand?: () => void
 }) {
   const pathname = usePathname()
   const router = useRouter()
   // The desktop sidebar and the phone drawer can both exist; each needs its own highlight.
   const pillId = `${useId()}-active`
-  const settingsActive = pathname === '/settings' || pathname.startsWith('/settings/')
+  const entries = useMemo(() => navEntries(role), [role])
+  const currentKey = activeEntryKey(entries, pathname)
+  // One group is open at a time, and it is the one holding the page you are on.
+  const [openKey, setOpenKey] = useState<string | null>(currentKey)
+
+  useEffect(() => {
+    if (currentKey) setOpenKey(currentKey)
+  }, [currentKey])
 
   const handleSignOut = async () => {
     try {
@@ -300,44 +240,48 @@ export function Sidebar({
             {/* Main Menu Group */}
             {!collapsed && <p className="nav-group-label">MENU</p>}
             <nav aria-label="Main navigation" className="space-y-1">
-              {nav
-                .filter((item) => can(role, item.resource, 'read'))
-                .map(({ label, href, Icon }) => {
-                  const active =
-                    href === '/'
-                      ? pathname === '/'
-                      : pathname === href ||
-                        pathname.startsWith(`${href}/`) ||
-                        (href === '/materials' && pathname.endsWith('/materials'))
+              {entries.map((entry) => {
+                // A group with a single page is just that page.
+                if (entry.children.length === 1) {
+                  const [only] = entry.children
                   return (
                     <NavItem
-                      key={href}
-                      href={href}
-                      label={label}
-                      Icon={Icon}
-                      active={active}
+                      key={entry.key}
+                      href={only.href}
+                      label={only.label}
+                      Icon={only.Icon}
+                      active={only.isActive(pathname)}
                       collapsed={collapsed}
                       pillId={pillId}
                       onNavigate={onNavigate}
                     />
                   )
-                })}
+                }
+                return (
+                  <NavGroup
+                    key={entry.key}
+                    entry={entry}
+                    open={openKey === entry.key}
+                    collapsed={collapsed}
+                    pillId={pillId}
+                    pathname={pathname}
+                    onNavigate={onNavigate}
+                    onToggle={() => {
+                      if (collapsed) {
+                        onRequestExpand?.()
+                        setOpenKey(entry.key)
+                      } else {
+                        setOpenKey((current) => (current === entry.key ? null : entry.key))
+                      }
+                    }}
+                  />
+                )
+              })}
             </nav>
 
-            {/* Settings and sign out */}
+            {/* Sign out and who is signed in */}
             <div className="sidebar-bottom mt-auto pt-4 border-t border-[var(--border)]">
-              {!collapsed && <p className="nav-group-label">GENERAL</p>}
               <div className="space-y-1">
-                <SettingsGroup
-                  role={role}
-                  active={settingsActive}
-                  collapsed={collapsed}
-                  pillId={pillId}
-                  pathname={pathname}
-                  onNavigate={onNavigate}
-                  onRequestExpand={onRequestExpand}
-                />
-
                 <button
                   type="button"
                   onClick={() => void handleSignOut()}
