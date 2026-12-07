@@ -70,7 +70,7 @@ export function TeamWeekView({
         </nav>
       </div>
 
-      <div className="panel overflow-x-auto">
+      <div role="region" aria-label="Team week table" tabIndex={0} className="panel overflow-x-auto">
         <table className="w-full min-w-[640px] text-sm">
           <caption className="sr-only">Daily updates for the week, one row per person</caption>
           <thead>
@@ -84,7 +84,7 @@ export function TeamWeekView({
                   <th key={day} scope="col" className="px-2 py-3 text-center font-semibold">
                     <Link href={dayLink(day)} className="block hover:text-[var(--g1)]">
                       <span className={day === today ? 'text-[var(--g1)]' : undefined}>{shortDay(day)}</span>
-                      <span className="block text-[10px] font-normal normal-case tracking-normal">
+                      <span className="block text-[11px] font-normal normal-case tracking-normal">
                         {day > today ? '—' : `${posted} of ${members.length}`}
                       </span>
                     </Link>
@@ -98,7 +98,7 @@ export function TeamWeekView({
               <tr key={member.userId} className="border-b border-[var(--border)] last:border-0">
                 <th scope="row" className="px-4 py-2 text-left font-semibold text-[var(--text-heading)]">
                   <span className="block truncate">{member.name}</span>
-                  <span className="block text-[10px] font-semibold uppercase tracking-wide text-[var(--mute)]">
+                  <span className="block text-[11px] font-semibold uppercase tracking-wide text-[var(--mute)]">
                     {roleLabels[member.role]}
                   </span>
                 </th>
@@ -165,7 +165,7 @@ function Cell({ state }: { state: CellState }) {
     case 'leave':
       return (
         <span
-          className="rounded-full bg-[var(--panel)] px-2 py-0.5 text-[10px] font-bold uppercase text-[var(--mute)]"
+          className="rounded-full bg-[var(--panel)] px-2 py-0.5 text-[11px] font-bold uppercase text-[var(--mute)]"
           aria-hidden="true"
         >
           Leave

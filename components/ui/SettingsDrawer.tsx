@@ -358,7 +358,7 @@ export function SettingsDrawer() {
                     >
                       {isSelected && <Check size={14} className="text-white drop-shadow-sm" />}
                     </div>
-                    <span className="text-[10px] font-medium truncate w-full text-center">
+                    <span className="text-[11px] font-medium truncate w-full text-center">
                       {swatch.name.split(' ')[0]}
                     </span>
                   </button>
@@ -384,7 +384,7 @@ export function SettingsDrawer() {
                     title="Choose custom accent color"
                   />
                 </div>
-                <span className="text-[10px] font-medium text-[var(--mute)]">Custom</span>
+                <span className="text-[11px] font-medium text-[var(--mute)]">Custom</span>
               </label>
             </div>
           </div>
@@ -510,7 +510,7 @@ export function SettingsDrawer() {
                       applyGradientOnly(accentRef.current, themeRef.current, updated)
                       setGradientConfig({ intensity: preset.value })
                     }}
-                    className={`flex-1 py-1 rounded-[10px] text-[10px] font-bold border transition-all cursor-pointer ${
+                    className={`flex-1 py-1 rounded-[10px] text-[11px] font-bold border transition-all cursor-pointer ${
                       localIntensity === preset.value
                         ? 'border-[var(--g1)] bg-[var(--g4)] text-[var(--g1)]'
                         : 'border-[var(--border)] bg-[var(--card)] text-[var(--mute)] hover:text-[var(--text)]'

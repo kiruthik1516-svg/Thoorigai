@@ -68,11 +68,11 @@ export function CoursesGrid({
                       </div>
                     </div>
                     {isInclusive ? (
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-[#1b7a4b] shrink-0">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-[#1b7a4b] shrink-0">
                         GST Incl.
                       </span>
                     ) : (
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-[#854d0e] shrink-0">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-[#854d0e] shrink-0">
                         GST Excl.
                       </span>
                     )}
@@ -97,7 +97,7 @@ export function CoursesGrid({
 
                 <div className="pt-3 border-t border-[var(--border)] flex items-end justify-between">
                   <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--mute)] block">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--mute)] block">
                       Fee {gstRate > 0 ? `(${gstRate}% GST)` : ''}
                     </span>
                     <div className="text-base font-extrabold text-[var(--text)] leading-tight">

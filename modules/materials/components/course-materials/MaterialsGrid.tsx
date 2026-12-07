@@ -30,7 +30,7 @@ export function MaterialsGrid({
                 </div>
                 <div>
                   <span
-                    className={`text-[10px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-full border ${theme.badge}`}
+                    className={`text-[11px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-full border ${theme.badge}`}
                   >
                     {theme.tag}
                   </span>
@@ -68,7 +68,7 @@ export function MaterialsGrid({
               {/* Uploader & Date Metadata */}
               <div className="mt-4 pt-3 border-t border-[var(--border)] flex items-center justify-between text-xs text-[var(--mute)]">
                 <div className="flex items-center gap-1.5 truncate max-w-[65%]">
-                  <div className="w-5 h-5 rounded-full bg-[var(--panel)] text-[var(--text)] flex items-center justify-center text-[10px] font-bold shrink-0">
+                  <div className="w-5 h-5 rounded-full bg-[var(--panel)] text-[var(--text)] flex items-center justify-center text-[11px] font-bold shrink-0">
                     {material.uploadedBy?.fullName?.[0] || 'U'}
                   </div>
                   <span className="truncate text-[var(--text)] font-semibold">

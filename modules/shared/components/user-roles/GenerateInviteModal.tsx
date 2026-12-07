@@ -128,13 +128,13 @@ export function GenerateInviteModal({
             </div>
 
             <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-              <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block mb-1">
+              <span className="text-[11px] uppercase font-bold text-slate-400 tracking-wider block mb-1">
                 One-Time Code
               </span>
               <p className="font-mono text-xl font-extrabold text-indigo-700 tracking-wider select-all">
                 {generatedInvite.code}
               </p>
-              <span className="text-[10px] text-slate-500 block mt-1">
+              <span className="text-[11px] text-slate-500 block mt-1">
                 Expires {formatIndiaDateTime(generatedInvite.expiresAt)} · Single use only
               </span>
             </div>
@@ -216,7 +216,7 @@ export function GenerateInviteModal({
                         <span className={`block text-xs font-bold ${role === value ? textOn : 'text-slate-700'}`}>
                           {title}
                         </span>
-                        <span className="block text-[10px] text-slate-500 font-mono mt-0.5">Code: {code}</span>
+                        <span className="block text-[11px] text-slate-500 font-mono mt-0.5">Code: {code}</span>
                       </div>
                     </button>
                   ))}

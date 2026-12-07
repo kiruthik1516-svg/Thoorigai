@@ -117,7 +117,12 @@ export function AssessmentLibrary({
       </div>
 
       {/* Assessment Table / Cards */}
-      <div className="overflow-x-auto rounded-xl border border-[var(--border)] shadow-xs bg-[var(--card)]">
+      <div
+        role="region"
+        aria-label="Assessments table"
+        tabIndex={0}
+        className="overflow-x-auto rounded-xl border border-[var(--border)] shadow-xs bg-[var(--card)]"
+      >
         <table className="w-full min-w-[700px] text-left">
           <thead className="bg-slate-50/90 border-b border-slate-200">
             <tr>

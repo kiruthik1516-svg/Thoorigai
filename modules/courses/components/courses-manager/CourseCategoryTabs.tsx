@@ -38,8 +38,8 @@ export function CourseCategoryTabs({
             >
               <span>{cat.name}</span>
               <span
-                className={`text-[10px] px-2 py-0.2 rounded-full font-bold ${
-                  isSelected ? 'bg-white/20 text-white' : 'bg-[var(--card)] text-[var(--mute)]'
+                className={`text-[11px] px-2 py-0.2 rounded-full font-bold ${
+                  isSelected ? 'bg-black/20 text-white' : 'bg-[var(--card)] text-[var(--mute)]'
                 }`}
               >
                 {cat.duration}

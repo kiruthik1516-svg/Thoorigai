@@ -362,7 +362,7 @@ export function StudentsView({
                               s.knowledgeTags.slice(0, 2).map((t) => (
                                 <span
                                   key={t}
-                                  className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100"
+                                  className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100"
                                 >
                                   {t}
                                 </span>
@@ -371,7 +371,7 @@ export function StudentsView({
                               <span className="text-xs text-slate-400">—</span>
                             )}
                             {s.knowledgeTags && s.knowledgeTags.length > 2 && (
-                              <span className="text-[10px] font-medium px-1 py-0.5 rounded bg-slate-100 text-slate-600">
+                              <span className="text-[11px] font-medium px-1 py-0.5 rounded bg-slate-100 text-slate-600">
                                 +{s.knowledgeTags.length - 2}
                               </span>
                             )}
@@ -536,13 +536,13 @@ export function StudentsView({
                                 {s.knowledgeTags.slice(0, 3).map((tag) => (
                                   <span
                                     key={tag}
-                                    className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100"
+                                    className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100"
                                   >
                                     {tag}
                                   </span>
                                 ))}
                                 {s.knowledgeTags.length > 3 && (
-                                  <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
+                                  <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
                                     +{s.knowledgeTags.length - 3}
                                   </span>
                                 )}

@@ -318,7 +318,7 @@ export function GoogleFormsImportModal({
                       <tr key={index} className="hover:bg-slate-50/80 transition-colors">
                         <td className="p-2.5 font-medium text-slate-900">
                           <div>{row.rawName}</div>
-                          <div className="text-[10px] text-slate-500 font-mono">{row.rawScore}</div>
+                          <div className="text-[11px] text-slate-500 font-mono">{row.rawScore}</div>
                         </td>
                         <td className="p-2.5 font-semibold text-slate-800">
                           {row.score} / {maxScore}{' '}
@@ -350,15 +350,15 @@ export function GoogleFormsImportModal({
                         </td>
                         <td className="p-2.5 text-center">
                           {row.outOfRange ? (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
                               Out of range
                             </span>
                           ) : row.matched ? (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                               Ready
                             </span>
                           ) : (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
                               Needs match
                             </span>
                           )}

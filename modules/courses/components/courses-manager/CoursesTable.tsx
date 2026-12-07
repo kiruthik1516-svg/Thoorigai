@@ -18,6 +18,7 @@ export function CoursesTable({
       className="overflow-x-auto w-full rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-xs"
       role="region"
       aria-label="Course list"
+      tabIndex={0}
     >
       <table className="w-full min-w-[760px] text-left text-xs" style={{ whiteSpace: 'normal' }}>
         <thead className="bg-[var(--panel)] border-b border-[var(--border)] text-[var(--mute)] font-bold uppercase tracking-wider text-[11px]">
@@ -101,11 +102,11 @@ export function CoursesTable({
                   </td>
                   <td className="py-3.5 px-4">
                     {isInclusive ? (
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-[#1b7a4b]">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-[#1b7a4b]">
                         GST Inclusive
                       </span>
                     ) : (
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-[#854d0e]">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-[#854d0e]">
                         GST Exclusive
                       </span>
                     )}

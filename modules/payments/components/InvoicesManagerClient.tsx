@@ -445,13 +445,13 @@ export function InvoicesManagerClient({
                     </span>
                     {p.cancelledAt ? (
                       <span
-                        className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold border border-red-200 bg-red-50 text-red-700"
+                        className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border border-red-200 bg-red-50 text-red-700"
                         title={p.cancelReason ?? 'Cancelled'}
                       >
                         Cancelled
                       </span>
                     ) : (
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-[#1b7a4b]">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-[#1b7a4b]">
                         Paid
                       </span>
                     )}
@@ -467,7 +467,7 @@ export function InvoicesManagerClient({
                   </div>
 
                   <div className="pt-2.5 border-t border-[var(--border)]">
-                    <span className="text-[10px] font-bold text-[var(--mute)] uppercase tracking-wider block">
+                    <span className="text-[11px] font-bold text-[var(--mute)] uppercase tracking-wider block">
                       Student
                     </span>
                     <h3 className="text-sm font-bold text-[var(--text)] leading-snug mt-0.5">{p.student}</h3>
@@ -494,7 +494,12 @@ export function InvoicesManagerClient({
         </div>
       ) : (
         /* High-Density Elevated Table View */
-        <div className="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-x-auto shadow-xs">
+        <div
+          role="region"
+          aria-label="Invoices table"
+          tabIndex={0}
+          className="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-x-auto shadow-xs"
+        >
           <table className="w-full text-left text-xs">
             <thead className="bg-[var(--panel)] border-b border-[var(--border)] text-[var(--mute)] font-bold uppercase tracking-wider text-[11px]">
               <tr>

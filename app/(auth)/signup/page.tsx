@@ -334,7 +334,7 @@ export default function SignupPage() {
                   Invite Code
                 </label>
                 {isFromUrl && (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-emerald-100 text-emerald-900 px-2 py-0.5 rounded-full border border-emerald-200">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-emerald-100 text-emerald-900 px-2 py-0.5 rounded-full border border-emerald-200">
                     <Sparkles size={11} className="text-emerald-700" aria-hidden="true" /> Link Applied
                   </span>
                 )}
@@ -454,7 +454,7 @@ export default function SignupPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="new-password"
-                className="w-full rounded-xl border border-slate-300 bg-slate-50/60 pl-9 pr-10 py-2 sm:py-2.5 text-xs sm:text-sm text-slate-900 placeholder:text-slate-500 transition-all focus:border-emerald-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-emerald-500/10 shadow-xs"
+                className="w-full rounded-xl border border-slate-300 bg-slate-50/60 pl-9 pr-11 py-2 sm:py-2.5 text-xs sm:text-sm text-slate-900 placeholder:text-slate-500 transition-all focus:border-emerald-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-emerald-500/10 shadow-xs"
               />
               <button
                 type="button"
@@ -475,7 +475,7 @@ export default function SignupPage() {
                   }`}
                 >
                   <span
-                    className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[9px] font-bold ${
+                    className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[11px] font-bold ${
                       hasMinLength ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'
                     }`}
                   >
@@ -489,7 +489,7 @@ export default function SignupPage() {
                   }`}
                 >
                   <span
-                    className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[9px] font-bold ${
+                    className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[11px] font-bold ${
                       hasLetter ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'
                     }`}
                   >
@@ -503,7 +503,7 @@ export default function SignupPage() {
                   }`}
                 >
                   <span
-                    className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[9px] font-bold ${
+                    className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[11px] font-bold ${
                       hasNumber ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'
                     }`}
                   >
@@ -542,7 +542,7 @@ export default function SignupPage() {
               <button
                 type="button"
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
+                className="absolute inset-y-0 right-0 w-11 justify-center flex items-center text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
                 aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
               >
                 {showConfirmPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
