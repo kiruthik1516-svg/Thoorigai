@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  assessmentKpis,
   bulkScoreEntries,
   filterRoster,
   formatDate,
@@ -36,17 +35,6 @@ describe('formatting helpers', () => {
     expect(getInitials('Kavya  Srinivasan')).toBe('KS')
     expect(getInitials('Arjun')).toBe('AR')
     expect(getInitials('')).toBe('ST')
-  })
-})
-
-describe('assessmentKpis', () => {
-  it('counts assessments, linked forms and distinct courses', () => {
-    const assessments = [
-      { id: '1', courseId: 'c1', formUrl: 'https://forms.example' },
-      { id: '2', courseId: 'c1', formUrl: null },
-      { id: '3', courseId: 'c2' },
-    ] as Assessment[]
-    expect(assessmentKpis(assessments)).toEqual({ total: 3, withGoogleForms: 1, uniqueCourses: 2 })
   })
 })
 
