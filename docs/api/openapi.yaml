@@ -152,6 +152,33 @@ paths:
       responses:
         '200': { description: Attendance saved }
         '409': { description: Duplicate session or attendance conflict }
+  /api/attendance/pins:
+    post:
+      operationId: pinAttendanceCourse
+      summary: Pin a course to the signed-in person's attendance quick select
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [courseId]
+              properties:
+                courseId: { type: string }
+      responses:
+        '200': { description: Course pinned }
+        '400': { description: Too many pinned courses (the limit is 12) }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    delete:
+      operationId: unpinAttendanceCourse
+      summary: Unpin a course from the signed-in person's attendance quick select
+      parameters:
+        - name: courseId
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Course unpinned }
   /api/assessments:
     get:
       operationId: listAssessments

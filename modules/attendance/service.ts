@@ -13,6 +13,8 @@ export async function listAttendancePage(options: {
   direction: 'asc' | 'desc'
   keyset?: boolean
   cursor?: string
+  /** Only the attendance this person marked (profile id). */
+  markedBy?: string
 }) {
   const supabase = await createClient()
   const offset = (options.page - 1) * options.pageSize
@@ -35,6 +37,7 @@ export async function listAttendancePage(options: {
     const cursor = decodeCursor(options.cursor, cursorSchema)
     query = query.or(`session_date.lt.${cursor.date},and(session_date.eq.${cursor.date},id.lt.${cursor.id})`)
   }
+  if (options.markedBy) query = query.eq('marked_by', options.markedBy)
   if (search) {
     query = query.or(`name.ilike.%${search}%,phone.ilike.%${search}%`, { referencedTable: 'students' })
   }

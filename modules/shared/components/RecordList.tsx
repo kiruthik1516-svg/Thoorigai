@@ -18,6 +18,7 @@ export function RecordList({
   previousCursor,
   nextCursor,
   headingLevel = 'h1',
+  extraParams = {},
   children,
 }: {
   title: string
@@ -37,12 +38,15 @@ export function RecordList({
   nextCursor?: string | null
   /** F-38: use 'h2' when the list is embedded in a page that already has its h1. */
   headingLevel?: 'h1' | 'h2'
+  /** Query parameters the page needs to keep (such as a selected tab) when searching or paging. */
+  extraParams?: Record<string, string>
   children: ReactNode
 }) {
   const Heading = headingLevel
   const totalPages = Math.max(1, Math.ceil((totalCount ?? 0) / pageSize))
   const pageHref = (value: number, next?: string, prior?: string) => {
     const params = new URLSearchParams({
+      ...extraParams,
       ...(search ? { search } : {}),
       ...(dateFilter ? { date: dateFilter } : {}),
       page: String(value),
@@ -91,6 +95,9 @@ export function RecordList({
             </label>
           )}
           <input type="hidden" name="pageSize" value={pageSize} />
+          {Object.entries(extraParams).map(([name, value]) => (
+            <input key={name} type="hidden" name={name} value={value} />
+          ))}
           {sortOptions.length > 0 && (
             <>
               <label className="sr-only" htmlFor="record-sort">

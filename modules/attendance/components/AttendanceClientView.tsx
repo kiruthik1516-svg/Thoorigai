@@ -25,6 +25,8 @@ import {
   Building,
   CalendarCheck,
   Sparkles,
+  Pin,
+  PinOff,
 } from 'lucide-react'
 import { CategoryBadge } from '@/components/CategoryBadge'
 import { AttendanceMarking } from './AttendanceMarking'
@@ -32,6 +34,7 @@ import { KpiCard } from '@/components/ui/KpiCard'
 import type { CourseCategory } from '@/lib/types'
 import { csvCell } from '@/lib/csv'
 import { indiaToday } from '@/lib/dates'
+import { apiErrorMessage } from '@/lib/api/error-message'
 import { formatIndiaDate } from '@/lib/dates'
 
 export interface CourseOption {
@@ -70,7 +73,13 @@ interface AttendanceClientViewProps {
   courseReports: CourseSummaryRow[]
   studentReports: StudentSummaryRow[]
   courseCategoryMap: Record<string, string | null | undefined>
+  /** Courses the signed-in person is assigned to teach. */
+  assignedCourseIds?: string[]
+  /** Courses the signed-in person pinned for quick marking. */
+  pinnedCourseIds?: string[]
   recordsSection: React.ReactNode
+  /** Whose records the Records tab lists; null when the person cannot switch (they see their own). */
+  recordsScope?: 'mine' | 'all' | null
 }
 
 export function AttendanceClientView({
@@ -82,7 +91,10 @@ export function AttendanceClientView({
   courseReports,
   studentReports,
   courseCategoryMap,
+  assignedCourseIds = [],
+  pinnedCourseIds = [],
   recordsSection,
+  recordsScope = null,
 }: AttendanceClientViewProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -99,6 +111,42 @@ export function AttendanceClientView({
 
   const [dateInput, setDateInput] = useState(selectedDate)
   const [courseInput, setCourseInput] = useState(selectedCourseId || '')
+  const [pinError, setPinError] = useState<string | null>(null)
+  const [pinBusy, setPinBusy] = useState(false)
+
+  // Quick select lists the assigned courses and the pinned ones, pinned first.
+  const quickCourses = useMemo(() => {
+    const assigned = new Set(assignedCourseIds)
+    const pinned = new Set(pinnedCourseIds)
+    return courses
+      .filter((c) => assigned.has(c.id) || pinned.has(c.id))
+      .map((c) => ({ ...c, pinned: pinned.has(c.id), assigned: assigned.has(c.id) }))
+      .sort((a, b) => Number(b.pinned) - Number(a.pinned) || a.name.localeCompare(b.name))
+  }, [courses, assignedCourseIds, pinnedCourseIds])
+  const courseIsPinned = pinnedCourseIds.includes(courseInput)
+
+  const setPinned = async (courseId: string, pin: boolean) => {
+    setPinBusy(true)
+    setPinError(null)
+    try {
+      const response = await fetch(
+        pin ? '/api/attendance/pins' : `/api/attendance/pins?courseId=${encodeURIComponent(courseId)}`,
+        {
+          method: pin ? 'POST' : 'DELETE',
+          ...(pin ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ courseId }) } : {}),
+        },
+      )
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null)
+        throw new Error(apiErrorMessage(payload, 'Could not update your pinned courses.'))
+      }
+      router.refresh()
+    } catch (err) {
+      setPinError(err instanceof Error ? err.message : 'Could not update your pinned courses.')
+    } finally {
+      setPinBusy(false)
+    }
+  }
 
   // Top KPIs computation
   const kpiData = useMemo(() => {
@@ -470,9 +518,23 @@ export function AttendanceClientView({
               className="p-5 rounded-2xl bg-gradient-to-b from-slate-50/80 via-slate-50/50 to-white border border-slate-200/80 shadow-2xs grid grid-cols-1 md:grid-cols-[1.6fr_1.2fr_auto] gap-4 items-end"
             >
               <label className="grid gap-2 text-sm font-semibold text-slate-800">
-                <span className="flex items-center gap-2">
-                  <GraduationCap size={16} className="text-indigo-600" />
-                  Course Curriculum
+                <span className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-2">
+                    <GraduationCap size={16} className="text-indigo-600" />
+                    Course Curriculum
+                  </span>
+                  {courseInput && (
+                    <button
+                      type="button"
+                      disabled={pinBusy}
+                      onClick={() => void setPinned(courseInput, !courseIsPinned)}
+                      aria-pressed={courseIsPinned}
+                      className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 cursor-pointer"
+                    >
+                      {courseIsPinned ? <PinOff size={13} aria-hidden="true" /> : <Pin size={13} aria-hidden="true" />}
+                      {courseIsPinned ? 'Unpin course' : 'Pin course'}
+                    </button>
+                  )}
                 </span>
                 <select
                   name="courseId"
@@ -582,48 +644,71 @@ export function AttendanceClientView({
                   </p>
                 </div>
 
-                {courses.length > 0 && (
-                  <div className="pt-6 border-t border-slate-200/70 text-left max-w-3xl mx-auto">
-                    <p className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-1.5">
-                      <Sparkles size={14} className="text-indigo-600" />
-                      Quick Select Active Curriculum
+                <div className="pt-6 border-t border-slate-200/70 text-left max-w-3xl mx-auto">
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-1.5">
+                    <Sparkles size={14} className="text-indigo-600" />
+                    Your courses
+                  </p>
+                  {pinError && (
+                    <p role="alert" className="mb-3 text-xs font-semibold text-rose-700">
+                      {pinError}
                     </p>
+                  )}
+                  {quickCourses.length > 0 ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                      {courses.slice(0, 6).map((c) => (
-                        <button
+                      {quickCourses.map((c) => (
+                        <div
                           key={c.id}
-                          type="button"
-                          onClick={() => {
-                            setCourseInput(c.id)
-                            navigateWithParams(c.id, dateInput)
-                          }}
-                          className="p-3.5 rounded-xl border border-slate-200 bg-white hover:border-indigo-300 hover:bg-indigo-50/30 hover:shadow-xs transition-all text-left group cursor-pointer flex flex-col justify-between gap-2"
+                          className="relative rounded-xl border border-slate-200 bg-white hover:border-indigo-300 hover:bg-indigo-50/30 hover:shadow-xs transition-all"
                         >
-                          <div>
-                            <span className="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md inline-block mb-1.5">
-                              {c.categoryName || 'Course'}
-                            </span>
-                            <h4 className="text-sm font-bold text-slate-900 group-hover:text-indigo-600 line-clamp-1">
-                              {c.name}
-                            </h4>
-                          </div>
-                          <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-100">
-                            <span>{c.duration || 'Standard'}</span>
-                            <span className="font-semibold text-indigo-600 group-hover:translate-x-0.5 transition-transform inline-flex items-center gap-0.5">
-                              Select &rarr;
-                            </span>
-                          </div>
-                        </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCourseInput(c.id)
+                              navigateWithParams(c.id, dateInput)
+                            }}
+                            className="group flex w-full flex-col justify-between gap-2 p-3.5 text-left cursor-pointer"
+                          >
+                            <div className="pr-8">
+                              <span className="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md inline-block mb-1.5">
+                                {c.categoryName || 'Course'}
+                              </span>
+                              <h4 className="text-sm font-bold text-slate-900 group-hover:text-indigo-600 line-clamp-1">
+                                {c.name}
+                              </h4>
+                            </div>
+                            <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-100 w-full">
+                              <span>
+                                {c.pinned ? 'Pinned' : 'Assigned'}
+                                {c.duration && c.duration !== 'null' ? ` · ${c.duration}` : ''}
+                              </span>
+                              <span className="font-semibold text-indigo-600 group-hover:translate-x-0.5 transition-transform inline-flex items-center gap-0.5">
+                                Select &rarr;
+                              </span>
+                            </div>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={pinBusy}
+                            onClick={() => void setPinned(c.id, !c.pinned)}
+                            aria-label={c.pinned ? `Unpin ${c.name}` : `Pin ${c.name}`}
+                            aria-pressed={c.pinned}
+                            className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-indigo-700 disabled:opacity-60 cursor-pointer"
+                          >
+                            {c.pinned ? <PinOff size={14} aria-hidden="true" /> : <Pin size={14} aria-hidden="true" />}
+                          </button>
+                        </div>
                       ))}
                     </div>
-                  </div>
-                )}
+                  ) : (
+                    <p className="text-sm text-slate-500">
+                      You have no assigned or pinned courses yet. Choose a course above, then pin it to keep it here.
+                    </p>
+                  )}
+                </div>
               </div>
             )}
           </section>
-
-          {/* Session Activity / Quick Records Section */}
-          <div className="pt-2">{recordsSection}</div>
         </div>
       )}
 
@@ -847,6 +932,32 @@ export function AttendanceClientView({
       {/* Panel 3: Full Records & Audit Log */}
       {activeTab === 'records' && (
         <div id="panel-records" role="tabpanel" aria-labelledby="tab-records">
+          {recordsScope && (
+            <div
+              role="group"
+              aria-label="Whose records"
+              className="mb-4 inline-flex rounded-full border border-slate-200 bg-white p-1 text-xs font-semibold"
+            >
+              {(
+                [
+                  ['mine', 'My records'],
+                  ['all', 'Everyone'],
+                ] as const
+              ).map(([value, label]) => (
+                <Link
+                  key={value}
+                  href={`/attendance?tab=records${value === 'all' ? '&scope=all' : ''}`}
+                  aria-current={recordsScope === value ? 'true' : undefined}
+                  className={`rounded-full px-3.5 py-1.5 ${
+                    recordsScope === value ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-50'
+                  }`}
+                  style={{ textDecoration: 'none' }}
+                >
+                  {label}
+                </Link>
+              ))}
+            </div>
+          )}
           {recordsSection}
         </div>
       )}
