@@ -69,14 +69,18 @@
     break-after: auto !important;
   }
 
+  /* The screen layout caps these at the window height (100dvh, and 100dvh - 56px for .content). A printed
+     page is a window too, so the cap would cut the last 56px (about 15mm) off an A4 invoice. */
   .app-shell {
     display: block !important;
     height: auto !important;
+    max-height: none !important;
     overflow: visible !important;
   }
   .main-area {
     display: block !important;
     height: auto !important;
+    max-height: none !important;
     overflow: visible !important;
   }
   .content {
@@ -84,6 +88,14 @@
     overflow: visible !important;
     padding: 0 !important;
     height: auto !important;
+    max-height: none !important;
+  }
+  /* The invoice page wrapper clips to its box on screen; on paper it must grow to the full A4 sheet. */
+  .preview-page:has(.ttk-invoice-paper) {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
   }
   .preview-layout {
     display: block !important;

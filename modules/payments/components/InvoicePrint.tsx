@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from 'react'
 import { brand } from '@/lib/brand'
 import { formatIndiaDate } from '@/lib/dates'
 import { ALL_PAYMENT_METHODS, normalizePaymentMethod } from '@/lib/payment-methods'
-import { isOpeningBalanceReceipt } from '@/lib/invoice-number'
+import { invoicePdfName, isOpeningBalanceReceipt } from '@/lib/invoice-number'
 
 const INVOICE_W = 794
 const INVOICE_H = 562
@@ -152,6 +152,18 @@ export function InvoicePrint({
   const halfGst = usesStoredTax ? Number(payment.cgst ?? 0) : paiseToRupees(breakdown.cgstPaise)
   const grandTotal = usesStoredTax ? Number(payment.grandTotal) : paiseToRupees(breakdown.totalPaise)
   const gstRate = usesStoredTax ? (payment.gstRate ?? 0) : currentGstRate
+
+  // The browser names a saved PDF after the page title, so while an invoice is open the title is
+  // "<student name> - <invoice number>" and the download is named that way (Ctrl+P included).
+  const pdfName = invoicePdfName(form.studentName, form.invoiceNumber)
+  useEffect(() => {
+    if (!pdfName) return
+    const previous = document.title
+    document.title = pdfName
+    return () => {
+      document.title = previous
+    }
+  }, [pdfName])
 
   const containerRef = useRef<HTMLElement>(null)
   const [scale, setScale] = useState(1)
