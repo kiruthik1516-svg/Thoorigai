@@ -22,7 +22,7 @@ export function DailyUpdatePrompt({ prompt }: { prompt: UpdatePrompt | null | un
               ? `You have not posted your daily update for ${formatIndiaDate(prompt.date, { weekday: true })}`
               : 'Post today’s daily update before you finish'}
           </h2>
-          <p className="mt-0.5 text-xs text-[var(--mute)]">
+          <p className="mt-0.5 text-xs text-[var(--ink)]">
             {yesterday
               ? 'You can still post it today. After that the day is locked.'
               : 'Say what you did today. Your draft is ready from your work in the app.'}
