@@ -207,6 +207,9 @@ export function Topbar({ onMenu, role }: { onMenu: () => void; role: Role }) {
       if (parts.length === 1) {
         return [...base, { label: 'Invoices', bold: true }]
       }
+      if (parts[1] === 'record') {
+        return [...base, { label: 'Invoices', href: '/invoices' }, { label: 'Record payment', bold: true }]
+      }
       const invoiceNo = decodeURIComponent(parts[1])
       return [
         ...base,
@@ -218,6 +221,9 @@ export function Topbar({ onMenu, role }: { onMenu: () => void; role: Role }) {
     if (parts[0] === 'courses') {
       if (parts.length === 1) {
         return [...base, { label: 'Courses', bold: true }]
+      }
+      if (parts[2] === 'materials') {
+        return [...base, { label: 'Course materials', href: '/materials' }, { label: 'Materials', bold: true }]
       }
       return [...base, { label: 'Courses', href: '/courses' }, { label: 'Course details', bold: true }]
     }

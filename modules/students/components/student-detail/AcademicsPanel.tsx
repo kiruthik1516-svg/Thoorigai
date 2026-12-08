@@ -13,7 +13,7 @@ export function AcademicsPanel({ student, assessments }: { student: Student; ass
       <div className="panel p-6 bg-white border border-slate-200/80 shadow-xs rounded-2xl">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-lg bg-indigo-50 text-indigo-600 border border-indigo-100">
+            <div className="p-2 rounded-lg bg-slate-50 text-slate-600 border border-slate-100">
               <Award size={18} />
             </div>
             <div>
@@ -22,14 +22,14 @@ export function AcademicsPanel({ student, assessments }: { student: Student; ass
             </div>
           </div>
           <div className="flex items-center gap-2.5 flex-wrap">
-            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-50 text-slate-700 border border-slate-200">
               {totalEvaluations > 0 ? `${avgScore}% Average` : 'No tests yet'}
             </span>
             <Link
               href={`/assessments?search=${encodeURIComponent(student.name)}`}
               className={buttonVariants({ variant: 'outline', size: 'sm', className: 'text-xs font-semibold' })}
             >
-              <Award size={14} className="mr-1.5 text-indigo-600" />
+              <Award size={14} className="mr-1.5 text-slate-600" />
               <span>Enter Assessment Score</span>
             </Link>
           </div>
@@ -38,16 +38,16 @@ export function AcademicsPanel({ student, assessments }: { student: Student; ass
         <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
           <div className="p-3 rounded-lg bg-slate-50 border border-slate-100">
             <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider block">Average</span>
-            <strong className="text-2xl font-bold text-indigo-600 mt-0.5 block">
+            <strong className="text-2xl font-bold text-slate-600 mt-0.5 block">
               {totalEvaluations > 0 ? `${avgScore}%` : '—'}
             </strong>
             <span className="text-[11px] text-slate-600 font-medium">Cohort score</span>
           </div>
 
-          <div className="p-3 rounded-lg bg-indigo-50/50 border border-indigo-100">
-            <span className="text-[11px] font-semibold text-indigo-700 uppercase tracking-wider block">Completed</span>
-            <strong className="text-2xl font-bold text-indigo-700 mt-0.5 block">{totalEvaluations}</strong>
-            <span className="text-[11px] text-indigo-600 font-medium">Tests graded</span>
+          <div className="p-3 rounded-lg bg-slate-50 border border-slate-100">
+            <span className="text-[11px] font-semibold text-slate-700 uppercase tracking-wider block">Completed</span>
+            <strong className="text-2xl font-bold text-slate-700 mt-0.5 block">{totalEvaluations}</strong>
+            <span className="text-[11px] text-slate-600 font-medium">Tests graded</span>
           </div>
 
           <div className="p-3 rounded-lg bg-emerald-50/50 border border-emerald-100">
@@ -106,9 +106,9 @@ export function AcademicsPanel({ student, assessments }: { student: Student; ass
       </div>
 
       {/* Course Curriculum & Learning Materials Banner */}
-      <div className="p-4 rounded-2xl border border-indigo-100 bg-indigo-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-xl bg-indigo-100 text-indigo-700 shrink-0">
+          <div className="p-2 rounded-xl bg-slate-100 text-slate-700 shrink-0">
             <BookOpen size={18} />
           </div>
           <div>

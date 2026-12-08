@@ -14,17 +14,6 @@ import { invoicePdfName, isOpeningBalanceReceipt } from '@/lib/invoice-number'
 const INVOICE_W = 794
 const INVOICE_H = 562
 
-const COURSE_OPTIONS = [
-  'Full Stack Developer Course - Java',
-  'Full Stack Developer Course - Python',
-  'Full Stack Developer Course - MERN',
-  'Data Science & Machine Learning',
-  'Python Programming',
-  'Web Design & Development',
-  'Android App Development',
-  'Digital Marketing',
-]
-
 const PAYMENT_TYPES = [
   '1st Part Fees Payment',
   '2nd Part Fees Payment',
@@ -35,6 +24,11 @@ const PAYMENT_TYPES = [
 ]
 
 const PAYMENT_MODES: readonly string[] = ALL_PAYMENT_METHODS
+
+/** The saved student's course first, then the academy's course list, with no repeats. */
+function courseChoices(current: string, courses: Course[]) {
+  return [...new Set([current, ...courses.map((c) => c.name)].filter(Boolean))]
+}
 
 function genInvSuffix() {
   const now = new Date()
@@ -84,6 +78,7 @@ export function InvoicePrint({
   onBack,
   gstRate: currentGstRate = 18,
   gstin,
+  courses = [],
   balanceAfter,
   canCancel = false,
 }: {
@@ -92,7 +87,7 @@ export function InvoicePrint({
   onBack: () => void
   gstRate?: number
   gstin: string | null
-  /** No longer used: an edited amount always takes GST out of it. Kept so callers need not change. */
+  /** The academy's courses, offered in the course list. */
   courses?: Course[]
   /** Rupees still due after this payment (printed under the amount in words). */
   balanceAfter?: number
@@ -110,7 +105,10 @@ export function InvoicePrint({
     status: 'Fully Paid' as const,
   }
 
-  const [form, setForm] = useState<InvoiceFormState>(() => {
+  const courseOptions = courseChoices(invoiceStudent.course, courses)
+
+  /** The invoice as recorded; Reset brings the printout back to this. */
+  const recordedForm = (): InvoiceFormState => {
     const suff = genInvSuffix()
     const y = new Date().getFullYear()
     return {
@@ -120,15 +118,16 @@ export function InvoicePrint({
       studentName: invoiceStudent.name,
       mobile: invoiceStudent.phone && invoiceStudent.phone !== '—' ? invoiceStudent.phone : '',
       studentId: `TAI-${invoiceStudent.registerId}`,
-      courseName: COURSE_OPTIONS.includes(invoiceStudent.course) ? invoiceStudent.course : 'custom',
-      courseCustom: COURSE_OPTIONS.includes(invoiceStudent.course) ? '' : invoiceStudent.course,
+      courseName: invoiceStudent.course,
+      courseCustom: '',
       paymentType: payment.paymentType || PAYMENT_TYPES[0],
       grossAmount: String(payment.amount),
       // The recorded method and reference print as stored (an unknown method used to print as UPI).
       paymentMode: normalizePaymentMethod(payment.method),
       transactionId: payment.transactionId ?? '',
     }
-  })
+  }
+  const [form, setForm] = useState<InvoiceFormState>(recordedForm)
 
   // F-07: a recorded payment carries its own tax treatment and amounts. Use them while the amount
   // is unchanged, so later course or GST-setting edits never alter an issued invoice.
@@ -213,20 +212,7 @@ export function InvoicePrint({
   const set = <K extends keyof InvoiceFormState>(key: K, value: InvoiceFormState[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }))
 
-  const resetForm = () => {
-    const y = new Date().getFullYear()
-    const suff = genInvSuffix()
-    setForm((prev) => ({
-      ...prev,
-      studentName: '',
-      mobile: '',
-      courseName: COURSE_OPTIONS[0],
-      courseCustom: '',
-      paymentType: PAYMENT_TYPES[0],
-      grossAmount: '',
-      transactionId: '',
-    }))
-  }
+  const resetForm = () => setForm(recordedForm())
 
   const newInvoice = () => {
     const suff = genInvSuffix()
@@ -238,7 +224,7 @@ export function InvoicePrint({
       studentName: '',
       mobile: '',
       studentId: `${y}/TTK01/CUS${suff}`,
-      courseName: COURSE_OPTIONS[0],
+      courseName: courseOptions[0] ?? 'custom',
       courseCustom: '',
       paymentType: PAYMENT_TYPES[0],
       grossAmount: '',
@@ -257,15 +243,18 @@ export function InvoicePrint({
               <ArrowLeft size={16} />
               Back
             </Button>
-            <h1 className="edit-form-heading">Invoice Details</h1>
+            <h1 className="edit-form-heading">Invoice details</h1>
           </div>
+          <p className="invoice-editor-note">
+            Changes here only change this printout. The saved invoice stays as it was recorded.
+          </p>
 
           <div className="edit-sidebar-body invoice-editor-body">
             {/* No "Invoice Details" section title: the header above already says it. */}
             <div className="edit-section">
               <div className="edit-row2">
                 <label className="edit-label">
-                  Invoice Number
+                  Invoice number
                   <input
                     type="text"
                     value={form.invoiceNumber}
@@ -303,9 +292,9 @@ export function InvoicePrint({
             </div>
 
             <div className="edit-section">
-              <div className="edit-section-title">Student Details</div>
+              <div className="edit-section-title">Student details</div>
               <label className="edit-label">
-                Student Name
+                Student name
                 <input
                   type="text"
                   placeholder="e.g. Bala Dinisha B"
@@ -316,7 +305,7 @@ export function InvoicePrint({
               </label>
               <div className="edit-row2">
                 <label className="edit-label">
-                  Mobile Number
+                  Mobile number
                   <input
                     type="text"
                     placeholder="9XXXXXXXXX"
@@ -338,23 +327,23 @@ export function InvoicePrint({
               </div>
               <div className={form.courseName === 'custom' ? 'edit-row2' : undefined}>
                 <label className="edit-label">
-                  Course Name
+                  Course
                   <select
                     value={form.courseName}
                     onChange={(e) => set('courseName', e.target.value)}
                     className="edit-input edit-input-light"
                   >
-                    {COURSE_OPTIONS.map((c) => (
+                    {courseOptions.map((c) => (
                       <option key={c} value={c}>
                         {c}
                       </option>
                     ))}
-                    <option value="custom">— Type custom course —</option>
+                    <option value="custom">Another course…</option>
                   </select>
                 </label>
                 {form.courseName === 'custom' && (
                   <label className="edit-label">
-                    Custom Course
+                    Course name
                     <input
                       type="text"
                       placeholder="Enter course name"
@@ -368,10 +357,10 @@ export function InvoicePrint({
             </div>
 
             <div className="edit-section">
-              <div className="edit-section-title">Payment Details</div>
+              <div className="edit-section-title">Payment details</div>
               <div className="edit-row2">
                 <label className="edit-label">
-                  Payment Type
+                  Payment type
                   <select
                     value={form.paymentType}
                     onChange={(e) => set('paymentType', e.target.value)}
@@ -400,7 +389,7 @@ export function InvoicePrint({
               {gross > 0 && (
                 <div className="edit-amount-display edit-amount-inline">
                   <div className="edit-amount-row">
-                    <span>{isInclusive ? 'Total (incl. GST)' : 'Gross Amount'}</span>
+                    <span>{gstRate > 0 ? 'Fee before GST' : 'Fee'}</span>
                     <span>{money(taxableValue)}</span>
                   </div>
                   {gstRate > 0 && (
@@ -410,14 +399,14 @@ export function InvoicePrint({
                     </div>
                   )}
                   <div className="edit-amount-row total">
-                    <span>Grand Total</span>
+                    <span>Grand total</span>
                     <span>{money(grandTotal)}</span>
                   </div>
                 </div>
               )}
               <div className="edit-row2">
                 <label className="edit-label">
-                  Payment Mode
+                  Payment mode
                   <select
                     value={form.paymentMode}
                     onChange={(e) => set('paymentMode', e.target.value)}
@@ -446,11 +435,19 @@ export function InvoicePrint({
 
           <div className="edit-sidebar-actions">
             <div className="edit-actions-row">
-              <Button variant="default" className="edit-btn" onClick={() => window.print()}>
+              <Button
+                variant="default"
+                className="edit-btn !bg-[var(--g1)] !text-white hover:!bg-[var(--g1b)]"
+                onClick={() => window.print()}
+              >
                 <Printer size={16} className="mr-2" /> Print / PDF
               </Button>
-              <Button variant="secondary" className="edit-btn" onClick={newInvoice}>
-                <Plus size={16} className="mr-2" /> New
+              <Button
+                variant="secondary"
+                className="edit-btn !border !border-[var(--border)] !bg-[var(--card)] !text-[var(--ink)]"
+                onClick={newInvoice}
+              >
+                <Plus size={16} className="mr-2" /> Blank invoice
               </Button>
               <Button variant="ghost" className="edit-btn edit-btn-cert-reset" onClick={resetForm}>
                 <RefreshCw size={16} className="mr-2" /> Reset
@@ -713,7 +710,7 @@ function CancelInvoiceControl({ payment, canCancel }: { payment: Payment; canCan
   if (!payment.id || !payment.invoice) return null
   if (payment.cancelledAt) {
     return (
-      <p role="status" className="mt-2 text-xs font-semibold text-red-700">
+      <p role="status" className="mt-2 text-xs font-semibold text-[var(--danger)]">
         Cancelled on {formatIndiaDate(payment.cancelledAt)}
         {payment.cancelReason ? `: ${payment.cancelReason}` : ''}
       </p>
@@ -722,7 +719,7 @@ function CancelInvoiceControl({ payment, canCancel }: { payment: Payment; canCan
   if (!canCancel) return null
   if (!open) {
     return (
-      <Button variant="ghost" size="sm" className="mt-2 text-red-700" onClick={() => setOpen(true)}>
+      <Button variant="ghost" size="sm" className="mt-2 text-[var(--danger)]" onClick={() => setOpen(true)}>
         <Ban size={14} className="mr-1" /> Cancel this invoice
       </Button>
     )
@@ -760,17 +757,23 @@ function CancelInvoiceControl({ payment, canCancel }: { payment: Payment; canCan
           placeholder="e.g. Entered twice"
         />
       </label>
-      <p className="text-[11px] text-gray-500">
+      <p className="text-[11px] text-[var(--mute)]">
         The invoice keeps its number and stays on record marked cancelled. It no longer counts toward the student&apos;s
         paid amount or revenue, and its QR code stops verifying. This cannot be undone.
       </p>
       {error && (
-        <p role="alert" className="text-xs text-red-700">
+        <p role="alert" className="text-xs text-[var(--danger)]">
           {error}
         </p>
       )}
       <div className="flex gap-2">
-        <Button variant="default" size="sm" disabled={busy || reason.trim().length < 3} onClick={submit}>
+        <Button
+          variant="default"
+          size="sm"
+          className="!bg-[var(--g1)] !text-white hover:!bg-[var(--g1b)]"
+          disabled={busy || reason.trim().length < 3}
+          onClick={submit}
+        >
           {busy ? 'Cancelling…' : 'Confirm cancel'}
         </Button>
         <Button variant="secondary" size="sm" disabled={busy} onClick={() => setOpen(false)}>

@@ -3,7 +3,6 @@ import { ArrowRight, CheckCircle2, CircleDollarSign, FileCheck2 } from 'lucide-r
 import Link from 'next/link'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { money } from '@/lib/formatters'
-import { Status } from '@/components/Status'
 import { PaymentsTable } from '@/components/shared/PaymentsTable'
 import { percentageOfRupees } from '@/lib/money'
 
@@ -34,9 +33,9 @@ export function StudentFeeSummary({
           </div>
           <div>
             <h2 id="section-fees-heading" className="text-base font-bold text-slate-900 tracking-tight">
-              Fee Summary & Payment History
+              Fees & payments
             </h2>
-            <p className="text-xs text-slate-500">Live account balance, installment milestones, and tax invoices</p>
+            <p className="text-xs text-slate-500">Balance, installments and tax invoices</p>
           </div>
         </div>
       </div>
@@ -49,16 +48,15 @@ export function StudentFeeSummary({
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
-                  Account Balance
+                  Account balance
                 </span>
-                <h3 className="text-sm font-bold text-slate-900">Live Fee Status</h3>
+                <h3 className="text-sm font-bold text-slate-900">Fee status</h3>
               </div>
-              <Status status={student.status} />
             </div>
 
             <div className="py-4 text-center">
-              <span className="text-xs uppercase tracking-wider font-semibold text-slate-400 block mb-1">
-                {balance === 0 ? 'All Fees Cleared' : 'Outstanding Dues'}
+              <span className="text-xs uppercase tracking-wider font-semibold text-slate-500 block mb-1">
+                {balance === 0 ? 'All fees cleared' : 'Outstanding dues'}
               </span>
               <div className={`text-3xl font-extrabold ${balance === 0 ? 'text-emerald-600' : 'text-amber-600'}`}>
                 {money(balance)}
@@ -89,31 +87,29 @@ export function StudentFeeSummary({
           <div>
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
-                  Ledger Overview
-                </span>
-                <h3 className="text-sm font-bold text-slate-900">Financial Status</h3>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">Ledger</span>
+                <h3 className="text-sm font-bold text-slate-900">Summary</h3>
               </div>
               <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
-                GST Rate: {gstRate}%
+                GST {gstRate}%
               </span>
             </div>
 
             <div className="py-3 text-xs space-y-2.5 text-slate-600">
               <div className="flex justify-between">
-                <span>Curriculum Course:</span>
+                <span>Course</span>
                 <strong className="text-slate-900 font-semibold">{student.course}</strong>
               </div>
               <div className="flex justify-between">
-                <span>Recorded Payments:</span>
+                <span>Payments recorded</span>
                 <strong className="text-slate-900 font-semibold">
                   {history.length} installment{history.length === 1 ? '' : 's'}
                 </strong>
               </div>
               <div className="flex justify-between">
-                <span>Settlement Progress:</span>
+                <span>Settled</span>
                 <strong className="text-emerald-700 font-semibold">
-                  {percentageOfRupees(student.paid, student.total)}% Complete
+                  {percentageOfRupees(student.paid, student.total)}%
                 </strong>
               </div>
             </div>
@@ -133,9 +129,9 @@ export function StudentFeeSummary({
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-emerald-50/80 p-3 rounded-xl border border-emerald-200">
                 <div className="flex items-center gap-2 flex-wrap text-emerald-800 text-xs font-semibold">
                   <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
-                  <span>Account settled in full</span>
+                  <span>Settled in full</span>
                   <span className="text-emerald-400 font-normal">•</span>
-                  <span className="text-emerald-700 font-medium">Eligible for certificate</span>
+                  <span className="text-emerald-700 font-medium">Eligible for a certificate</span>
                 </div>
                 <Button
                   variant="default"
@@ -144,11 +140,11 @@ export function StudentFeeSummary({
                   className="text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white shrink-0 shadow-xs"
                 >
                   <FileCheck2 size={14} className="mr-1.5" />
-                  Generate Certificate
+                  Generate certificate
                 </Button>
               </div>
             ) : (
-              <p className="text-xs text-slate-400 italic">No outstanding actions required.</p>
+              <p className="text-xs text-slate-500">No actions needed.</p>
             )}
           </div>
         </div>

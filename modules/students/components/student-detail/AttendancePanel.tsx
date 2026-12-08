@@ -12,6 +12,7 @@ export function AttendancePanel({ student, attendance }: { student: Student; att
   const [weekOffset, setWeekOffset] = useState(0)
   const { totalSessions, presentSessions, absentSessions, exemptSessions, attendanceRate } =
     attendanceSummary(attendance)
+  const hasRecords = totalSessions > 0
   const { weekDays, weekRangeLabel, isCurrentWeek, weekSummary } = useMemo(
     () => attendanceWeek(attendance, weekOffset),
     [attendance, weekOffset],
@@ -26,100 +27,76 @@ export function AttendancePanel({ student, attendance }: { student: Student; att
               <CalendarCheck size={18} />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-slate-900">Attendance Metrics</h3>
-              <p className="text-xs text-slate-500">Live roster records for {student.name}</p>
+              <h3 className="text-sm font-bold text-slate-900">Attendance</h3>
+              <p className="text-xs text-slate-500">Class sessions recorded for {student.name}</p>
             </div>
           </div>
           <div className="flex items-center gap-2.5 flex-wrap">
-            <span
-              className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border ${
-                attendanceRate >= 80
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                  : attendanceRate >= 70
-                    ? 'bg-amber-50 text-amber-700 border-amber-200'
-                    : 'bg-rose-50 text-rose-700 border-rose-200'
-              }`}
-            >
-              {attendanceRate >= 80 ? 'Good Standing' : attendanceRate >= 70 ? 'Average' : 'Attendance Alert'}
-            </span>
+            {hasRecords && (
+              <span
+                className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border ${
+                  attendanceRate >= 80
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : attendanceRate >= 70
+                      ? 'bg-amber-50 text-amber-700 border-amber-200'
+                      : 'bg-rose-50 text-rose-700 border-rose-200'
+                }`}
+              >
+                {attendanceRate >= 80 ? 'Good standing' : attendanceRate >= 70 ? 'Average' : 'Low attendance'}
+              </span>
+            )}
             <Link
               href={`/attendance?search=${encodeURIComponent(student.name)}`}
               className={buttonVariants({ variant: 'outline', size: 'sm', className: 'text-xs font-semibold' })}
             >
               <CalendarCheck size={14} className="mr-1.5 text-emerald-600" />
-              <span>Open Attendance Roster</span>
+              <span>Open attendance</span>
             </Link>
           </div>
         </div>
 
-        <div className="mt-5 grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
-          {/* Semicircle Gauge vs 75% threshold */}
-          <div className="flex flex-col items-center justify-center p-4 rounded-[22px] bg-[var(--panel)] border border-[var(--border)]">
-            <Gauge
-              value={attendanceRate}
-              size={150}
-              label="Attendance Rate"
-              sublabel={attendanceRate >= 75 ? 'Meets 75% minimum threshold' : 'Below 75% required threshold'}
-            />
-            <span
-              className={`mt-2 text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
-                attendanceRate >= 75 ? 'bg-[var(--success-bg)] text-[#1b7a4b]' : 'bg-[var(--danger-bg)] text-[#b53c37]'
-              }`}
-            >
-              {attendanceRate >= 75 ? 'Criterion Met (>= 75%)' : 'At-Risk (< 75%)'}
-            </span>
-          </div>
-
-          {/* Roster Metrics Breakdown */}
-          <div className="md:col-span-2 grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-            <div className="p-3.5 rounded-[18px] bg-[var(--panel)] border border-[var(--border)]">
-              <span className="text-[11px] font-semibold text-[var(--mute)] uppercase tracking-wider block">Rate</span>
-              <strong
-                className={`text-2xl font-extrabold mt-0.5 block ${
-                  attendanceRate >= 80 ? 'text-[#1b7a4b]' : attendanceRate >= 70 ? 'text-[#854d0e]' : 'text-[#b53c37]'
-                }`}
-              >
-                {totalSessions > 0 ? `${attendanceRate}%` : 'N/A'}
-              </strong>
-              <span className="text-[11px] text-[var(--mute)] font-medium">Weighted presence</span>
+        {hasRecords ? (
+          <div className="mt-5 grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+            {/* Semicircle Gauge vs 75% threshold */}
+            <div className="flex flex-col items-center justify-center p-4 rounded-[22px] bg-[var(--panel)] border border-[var(--border)]">
+              <Gauge
+                value={attendanceRate}
+                size={150}
+                label="Attendance rate"
+                sublabel={attendanceRate >= 75 ? 'Meets the 75% minimum' : 'Below the 75% minimum'}
+              />
             </div>
 
-            <div className="p-3.5 rounded-[18px] bg-[var(--success-bg)] border border-emerald-200/60">
-              <span className="text-[11px] font-semibold text-[#1b7a4b] uppercase tracking-wider block">Present</span>
-              <strong className="text-2xl font-extrabold text-[#1b7a4b] mt-0.5 block">{presentSessions}</strong>
-              <span className="text-[11px] text-[#1b7a4b] font-medium">Attended sessions</span>
-            </div>
-
-            <div className="p-3.5 rounded-[18px] bg-[var(--danger-bg)] border border-rose-200/60">
-              <span className="text-[11px] font-semibold text-[#b53c37] uppercase tracking-wider block">Absent</span>
-              <strong className="text-2xl font-extrabold text-[#b53c37] mt-0.5 block">{absentSessions}</strong>
-              <span className="text-[11px] text-[#b53c37] font-medium">Missed sessions</span>
-            </div>
-
-            <div className="p-3.5 rounded-[18px] bg-sky-50 border border-sky-200/60">
-              <span className="text-[11px] font-semibold text-sky-700 uppercase tracking-wider block">Exempt</span>
-              <strong className="text-2xl font-extrabold text-sky-700 mt-0.5 block">{exemptSessions}</strong>
-              <span className="text-xs text-sky-700 font-medium">Approved leave</span>
+            {/* Roster Metrics Breakdown */}
+            <div className="md:col-span-2 grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+              <Metric label="Rate" value={`${attendanceRate}%`} note="Of counted sessions" />
+              <Metric label="Present" value={presentSessions} note="Attended" />
+              <Metric label="Absent" value={absentSessions} note="Missed" />
+              <Metric label="Exempt" value={exemptSessions} note="Approved leave" />
             </div>
           </div>
-        </div>
+        ) : (
+          <p className="mt-5 rounded-[18px] bg-[var(--panel)] border border-[var(--border)] px-4 py-5 text-sm text-[var(--mute)] text-center">
+            No attendance recorded yet. The rate appears after the first class is marked.
+          </p>
+        )}
 
         {/* Weekly Attendance Schedule & Historic Navigation */}
         <div className="mt-6 pt-5 border-t border-slate-100">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
             <div className="flex items-center gap-2">
-              <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Weekly Roster</h4>
+              <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Weekly record</h4>
               {isCurrentWeek ? (
                 <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  Current Week
+                  This week
                 </span>
               ) : (
                 <button
                   type="button"
                   onClick={() => setWeekOffset(0)}
-                  className="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 underline transition-colors cursor-pointer"
+                  className="text-[11px] font-semibold text-[var(--g1)] hover:underline transition-colors cursor-pointer"
                 >
-                  Jump to Current Week
+                  Back to this week
                 </button>
               )}
             </div>
@@ -135,10 +112,10 @@ export function AttendancePanel({ student, attendance }: { student: Student; att
                 aria-label="Previous week"
               >
                 <ChevronLeft size={14} className="mr-0.5" />
-                <span>Prev</span>
+                <span>Previous</span>
               </Button>
 
-              <span className="text-xs font-semibold text-slate-800 font-mono px-2.5 py-1 bg-slate-100 rounded-lg border border-slate-200">
+              <span className="text-xs font-semibold text-slate-800 px-2.5 py-1 bg-slate-100 rounded-lg border border-slate-200">
                 {weekRangeLabel}
               </span>
 
@@ -166,17 +143,17 @@ export function AttendancePanel({ student, attendance }: { student: Student; att
                   key={day.dateStr}
                   className={`p-3 rounded-xl border text-xs flex flex-col justify-between min-h-[96px] transition-all ${
                     day.isToday
-                      ? 'border-indigo-300 ring-2 ring-indigo-500/20 bg-indigo-50/20'
+                      ? 'border-[var(--g1)] ring-2 ring-[var(--g1)]/15 bg-white'
                       : 'border-slate-200/80 bg-slate-50/50'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-1 pb-1">
                     <div>
                       <span className="text-[11px] font-bold text-slate-500 uppercase block">{day.dayName}</span>
-                      <span className="font-mono text-xs font-bold text-slate-900 block">{day.dateStr.slice(5)}</span>
+                      <span className="text-xs font-bold text-slate-900 block">{shortDay(day.dateStr)}</span>
                     </div>
                     {day.isToday && (
-                      <span className="text-[11px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-indigo-600 text-white tracking-wider">
+                      <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-[var(--g1)] text-white tracking-wider">
                         Today
                       </span>
                     )}
@@ -204,13 +181,13 @@ export function AttendancePanel({ student, attendance }: { student: Student; att
                         <span>{att.status === 'Excused' ? 'Exempt' : att.status}</span>
                       </span>
                     ) : day.isFuture ? (
-                      <span className="text-[11px] text-slate-400 font-medium italic block text-center py-1">
+                      <span className="text-[11px] text-slate-500 font-medium italic block text-center py-1">
                         Upcoming
                       </span>
                     ) : day.dayName === 'Sun' ? (
-                      <span className="text-[11px] text-slate-400 font-medium block text-center py-1">Weekend</span>
+                      <span className="text-[11px] text-slate-500 font-medium block text-center py-1">Weekend</span>
                     ) : (
-                      <span className="text-[11px] text-slate-400 font-medium block text-center py-1">No Session</span>
+                      <span className="text-[11px] text-slate-500 font-medium block text-center py-1">No Session</span>
                     )}
                   </div>
                 </div>
@@ -249,12 +226,30 @@ export function AttendancePanel({ student, attendance }: { student: Student; att
               </span>
             </div>
           ) : (
-            <p className="mt-3 text-xs text-slate-400 italic py-1">
+            <p className="mt-3 text-xs text-slate-500 italic py-1">
               No attendance sessions recorded for this week ({weekRangeLabel}).
             </p>
           )}
         </div>
       </div>
     </section>
+  )
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/** "2026-12-08" as "8 Dec", matching how dates read elsewhere. */
+function shortDay(iso: string): string {
+  const [, month, day] = iso.split('-').map(Number)
+  return `${day} ${MONTHS[month - 1]}`
+}
+
+function Metric({ label, value, note }: { label: string; value: string | number; note: string }) {
+  return (
+    <div className="p-3.5 rounded-[18px] bg-[var(--panel)] border border-[var(--border)]">
+      <span className="text-[11px] font-semibold text-[var(--mute)] uppercase tracking-wider block">{label}</span>
+      <strong className="text-2xl font-extrabold text-[var(--text-heading)] mt-0.5 block">{value}</strong>
+      <span className="text-[11px] text-[var(--mute)] font-medium">{note}</span>
+    </div>
   )
 }

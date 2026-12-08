@@ -73,63 +73,59 @@ export function AdminReportsClient({
 
   return (
     <div className="space-y-6">
-      {/* Title first, then the two report tabs. */}
       <div>
         <h1 className="text-3xl font-extrabold tracking-tight text-[var(--text)]">Reports</h1>
         <p className="text-xs text-[var(--mute)] mt-1">Fees, enrolment, attendance and results across the academy.</p>
       </div>
 
-      {/* Admin View Switcher Toggle */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-2 rounded-full bg-[var(--panel)] border border-[var(--border)] shadow-2xs">
-        <div
-          role="tablist"
-          aria-label="Reports view toggle"
-          className="inline-flex items-center p-1 rounded-full bg-[var(--card)] border border-[var(--border)] shadow-2xs"
+      <div
+        role="tablist"
+        aria-label="Report sections"
+        className="flex w-fit max-w-full items-center overflow-x-auto rounded-full border border-[var(--border)] bg-[var(--card)] p-1"
+      >
+        <button
+          type="button"
+          role="tab"
+          id="admin-reports-toggle-financial"
+          aria-selected={activeView === 'financial'}
+          aria-controls="admin-reports-financial-panel"
+          onClick={() => handleViewChange('financial')}
+          className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+            activeView === 'financial' ? 'text-white shadow-xs' : 'text-[var(--mute)] hover:text-[var(--text)]'
+          }`}
+          style={activeView === 'financial' ? { background: 'linear-gradient(135deg, var(--g1), var(--g1b))' } : {}}
         >
-          <button
-            type="button"
-            role="tab"
-            id="admin-reports-toggle-financial"
-            aria-selected={activeView === 'financial'}
-            aria-controls="admin-reports-financial-panel"
-            onClick={() => handleViewChange('financial')}
-            className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
-              activeView === 'financial' ? 'text-white shadow-xs' : 'text-[var(--mute)] hover:text-[var(--text)]'
-            }`}
-            style={activeView === 'financial' ? { background: 'linear-gradient(135deg, var(--g1), var(--g1b))' } : {}}
-          >
-            <CircleDollarSign size={14} />
-            <span>Fees and enrolment</span>
-          </button>
+          <CircleDollarSign size={14} />
+          <span>Fees and enrolment</span>
+        </button>
 
-          <button
-            type="button"
-            role="tab"
-            id="admin-reports-toggle-staff"
-            aria-selected={activeView === 'staff'}
-            aria-controls="admin-reports-staff-panel"
-            onClick={() => handleViewChange('staff')}
-            className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
-              activeView === 'staff' ? 'text-white shadow-xs' : 'text-[var(--mute)] hover:text-[var(--text)]'
-            }`}
-            style={activeView === 'staff' ? { background: 'linear-gradient(135deg, var(--g1), var(--g1b))' } : {}}
-          >
-            <GraduationCap size={14} />
-            <span>Attendance and results</span>
-            {lowAttendanceCount > 0 && (
-              <span
-                className="ml-0.5 px-2 py-0.5 rounded-full text-[11px] font-bold border transition-colors"
-                style={{
-                  background: activeView === 'staff' ? 'rgba(255,255,255,0.25)' : 'var(--g4)',
-                  color: activeView === 'staff' ? '#fff' : 'var(--g1)',
-                  borderColor: activeView === 'staff' ? 'rgba(255,255,255,0.3)' : 'var(--g5)',
-                }}
-              >
-                {lowAttendanceCount}
-              </span>
-            )}
-          </button>
-        </div>
+        <button
+          type="button"
+          role="tab"
+          id="admin-reports-toggle-staff"
+          aria-selected={activeView === 'staff'}
+          aria-controls="admin-reports-staff-panel"
+          onClick={() => handleViewChange('staff')}
+          className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+            activeView === 'staff' ? 'text-white shadow-xs' : 'text-[var(--mute)] hover:text-[var(--text)]'
+          }`}
+          style={activeView === 'staff' ? { background: 'linear-gradient(135deg, var(--g1), var(--g1b))' } : {}}
+        >
+          <GraduationCap size={14} />
+          <span>Attendance and results</span>
+          {lowAttendanceCount > 0 && (
+            <span
+              className="ml-0.5 px-2 py-0.5 rounded-full text-[11px] font-bold border transition-colors"
+              style={{
+                background: activeView === 'staff' ? 'rgba(255,255,255,0.25)' : 'var(--g4)',
+                color: activeView === 'staff' ? '#fff' : 'var(--g1)',
+                borderColor: activeView === 'staff' ? 'rgba(255,255,255,0.3)' : 'var(--g5)',
+              }}
+            >
+              {lowAttendanceCount}
+            </span>
+          )}
+        </button>
       </div>
 
       {/* Active Panel View */}

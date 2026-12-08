@@ -25,7 +25,7 @@ export function MaterialsGrid({
             {/* Visual Banner Header */}
             <div className={`p-4 relative ${theme.heroBg} flex items-center justify-between`}>
               <div className="flex items-center gap-3">
-                <div className={`w-10 h-10 rounded-xl ${theme.iconBg} flex items-center justify-center shadow-xs`}>
+                <div className={`w-10 h-10 rounded-xl ${theme.iconBg} flex items-center justify-center`}>
                   <Icon size={20} />
                 </div>
                 <div>
@@ -34,7 +34,6 @@ export function MaterialsGrid({
                   >
                     {theme.tag}
                   </span>
-                  <div className="text-[11px] text-[var(--mute)] font-medium mt-0.5">{theme.label}</div>
                 </div>
               </div>
 
@@ -43,8 +42,9 @@ export function MaterialsGrid({
                   href={material.signedUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="p-1.5 rounded-full bg-white/80 hover:bg-white text-[var(--text)] shadow-2xs transition-colors"
-                  title="Open in new window"
+                  className="p-1.5 rounded-full bg-[var(--card)] hover:bg-[var(--panel)] text-[var(--text)] border border-[var(--border)] transition-colors"
+                  title="Open in a new tab"
+                  aria-label={`Open ${material.title} in a new tab`}
                 >
                   <ExternalLink size={14} />
                 </a>
@@ -69,10 +69,10 @@ export function MaterialsGrid({
               <div className="mt-4 pt-3 border-t border-[var(--border)] flex items-center justify-between text-xs text-[var(--mute)]">
                 <div className="flex items-center gap-1.5 truncate max-w-[65%]">
                   <div className="w-5 h-5 rounded-full bg-[var(--panel)] text-[var(--text)] flex items-center justify-center text-[11px] font-bold shrink-0">
-                    {material.uploadedBy?.fullName?.[0] || 'U'}
+                    {material.uploadedBy?.fullName?.[0] || '?'}
                   </div>
                   <span className="truncate text-[var(--text)] font-semibold">
-                    {material.uploadedBy?.fullName || 'Staff'}
+                    {material.uploadedBy?.fullName || 'Unknown'}
                   </span>
                 </div>
                 <div className="flex items-center gap-1 text-[11px] text-[var(--mute)] shrink-0">
@@ -107,7 +107,7 @@ export function MaterialsGrid({
                     </a>
                   </>
                 ) : (
-                  <span className="text-[11px] text-[var(--mute)] italic">Cloud link pending</span>
+                  <span className="text-[11px] text-[var(--mute)] italic">File unavailable</span>
                 )}
               </div>
 
@@ -117,6 +117,7 @@ export function MaterialsGrid({
                   onClick={() => onDelete(material)}
                   className="p-1.5 rounded-full text-[var(--mute)] hover:text-[#b53c37] hover:bg-rose-500/10 transition-colors cursor-pointer"
                   title="Delete material"
+                  aria-label={`Delete ${material.title}`}
                 >
                   <Trash2 size={14} />
                 </button>

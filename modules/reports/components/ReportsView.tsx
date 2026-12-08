@@ -138,51 +138,44 @@ export function ReportsView({
         </div>
         <ReportDateRangeBar idPrefix="rep" range={range} onChange={setRange} onDownload={download} />
       </div>
-
-      {/* ═══════════════════════════════════════════════════════
-          4x2 BALANCED KPI METRICS GRID (8 Comprehensive Metrics)
-          ═══════════════════════════════════════════════════════ */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
-        {/* Row 1: Financial Performance */}
         <KpiCard
           title="Revenue collected"
           value={money(metrics.revenue)}
-          subtitle={`In selected period · GST ${money(metrics.gstCollected)}`}
+          subtitle={`Received in these dates · GST ${money(metrics.gstCollected)}`}
           icon={CircleDollarSign}
         />
 
         <KpiCard
           title="Total course fees"
           value={money(metrics.totalFees)}
-          subtitle="Enrolled cohort value"
+          subtitle="Fees of the enrolled students"
           icon={Wallet}
         />
 
         <KpiCard
           title="Outstanding balance"
           value={money(metrics.outstanding)}
-          subtitle="Pending collection"
+          subtitle="Still to collect at the end date"
           icon={ArrowDownRight}
         />
 
         <KpiCard
-          title="Collection efficiency"
+          title="Collection rate"
           value={`${metrics.collectionRate}%`}
           subtitle={`${money(metrics.totalPaid)} of ${money(metrics.totalFees)}`}
           icon={TrendingUp}
         />
-
-        {/* Row 2: Operational Health & Demographics */}
         <KpiCard title="Total students" value={metrics.studentCount} subtitle="Enrolled by the end date" icon={Users} />
 
         <KpiCard
-          title="Certificate eligible"
+          title="Fully paid students"
           value={metrics.fullyPaid}
-          subtitle="100% fees cleared"
+          subtitle="Course fees paid in full"
           icon={ShieldCheck}
         />
 
-        <KpiCard title="Pending dues" value={metrics.pending} subtitle="Students with balance" icon={Clock} />
+        <KpiCard title="Students with dues" value={metrics.pending} subtitle="Balance still to pay" icon={Clock} />
 
         <KpiCard
           title="Average course fee"
@@ -191,20 +184,13 @@ export function ReportsView({
           icon={GraduationCap}
         />
       </div>
-
-      {/* Curriculum Category Performance Tiers */}
       <CategoryPerformanceTiers categoryStats={metrics.categoryStats} />
-
-      {/* ═══════════════════════════════════════════════════════
-          DISTINCT GRAPH VISUALIZATIONS (6 Diverse Graph Types)
-          ═══════════════════════════════════════════════════════ */}
       <div className="report-grid">
-        {/* ── GRAPH 1: Payment Method Breakdown (SVG Donut Chart) ── */}
         <section className="panel report-main">
           <div className="panel-header chart-panel-header">
             <div>
               <h2>Payment method totals</h2>
-              <p>Revenue distribution by payment channel (selected period)</p>
+              <p>Fees received by payment method in the selected dates</p>
             </div>
           </div>
 
@@ -214,37 +200,31 @@ export function ReportsView({
             revenue={metrics.revenue}
           />
         </section>
-
-        {/* ── GRAPH 2: Enrollment by Course (Interactive Density Bar Chart) ── */}
         <section className="panel report-side">
           <div className="panel-header chart-panel-header">
             <div>
               <h2>Enrollment by course</h2>
-              <p>Student density across active training programs</p>
+              <p>Students enrolled in each course, as of the end date</p>
             </div>
           </div>
 
           <CourseEnrollmentChart courseCounts={metrics.courseCounts} totalStudents={metrics.studentCount} />
         </section>
-
-        {/* ── GRAPH 3: Acquisition Channels (Radar Chart) ── */}
         <section className="panel report-main">
           <div className="panel-header chart-panel-header">
             <div>
               <h2>Acquisition channels</h2>
-              <p>How registered students discovered the institute</p>
+              <p>How students first heard of the institute</p>
             </div>
           </div>
 
           <AcquisitionChannelsChart data={metrics.acquisitionChannels} />
         </section>
-
-        {/* ── GRAPH 4: Fees collected over time (Recharts Area Chart) ── */}
         <section className="panel report-side">
           <div className="panel-header chart-panel-header">
             <div>
               <h2>Fees collected over time</h2>
-              <p>Payments received each day in the selected dates</p>
+              <p>Fees received in the selected dates</p>
             </div>
           </div>
 
@@ -254,13 +234,11 @@ export function ReportsView({
             transactionCount={metrics.periodPayments.length}
           />
         </section>
-
-        {/* ── GRAPH 5: Payment Clearance Status (Gauge + Cards) ── */}
         <section className="panel report-main">
           <div className="panel-header chart-panel-header">
             <div>
               <h2>Payment clearance status</h2>
-              <p>Clearance ratio & active balances</p>
+              <p>Students who have paid in full and those with a balance</p>
             </div>
           </div>
 
@@ -273,13 +251,11 @@ export function ReportsView({
             outstanding={metrics.outstanding}
           />
         </section>
-
-        {/* ── GRAPH 6: Gender Demographics ── */}
         <section className="panel report-side">
           <div className="panel-header chart-panel-header">
             <div>
               <h2>Gender demographics</h2>
-              <p>Cohort gender distribution & representation</p>
+              <p>Students by gender, as of the end date</p>
             </div>
           </div>
 
@@ -294,13 +270,15 @@ export function ReportsView({
           />
         </section>
       </div>
-
-      {/* Recent Transactions Panel */}
       <section className="panel table-panel" style={{ marginTop: 20 }}>
         <div className="panel-header">
           <div>
-            <h2>Recent transactions</h2>
-            <p>{metrics.periodPayments.length} payment records in selected period</p>
+            <h2>Recent payments</h2>
+            <p>
+              {metrics.periodPayments.length === 0
+                ? 'No payments in the selected dates'
+                : `${metrics.periodPayments.length} ${metrics.periodPayments.length === 1 ? 'payment' : 'payments'} in the selected dates${metrics.periodPayments.length > 10 ? ', showing the latest 10' : ''}`}
+            </p>
           </div>
         </div>
         <PaymentsTable payments={metrics.periodPayments.slice(0, 10)} />

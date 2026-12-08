@@ -85,14 +85,6 @@ export function getInitials(name: string) {
   return (name.slice(0, 2) || 'ST').toUpperCase()
 }
 
-export function assessmentKpis(assessments: Assessment[]) {
-  return {
-    total: assessments.length,
-    withGoogleForms: assessments.filter((a) => !!a.formUrl).length,
-    uniqueCourses: new Set(assessments.map((a) => a.courseId)).size,
-  }
-}
-
 /** Roster rows for the Grading Studio after the graded/unmarked chip and the search box. */
 export function filterRoster(
   students: StudentOption[],
@@ -126,7 +118,7 @@ export function scoresByStudent(results: AssessmentResult[]): Record<string, str
 const BAND_COLOR: Record<Grade, string> = {
   Remedial: 'bg-rose-500',
   Pass: 'bg-amber-500',
-  'First Class': 'bg-indigo-500',
+  'First Class': 'bg-sky-500',
   Distinction: 'bg-emerald-500',
 }
 

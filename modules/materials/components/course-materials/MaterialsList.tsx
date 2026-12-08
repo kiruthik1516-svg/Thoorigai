@@ -12,14 +12,14 @@ export function MaterialsList({
   onDelete: (material: CourseMaterial) => void
 }) {
   return (
-    <div className="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden shadow-xs">
+    <div className="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-x-auto shadow-xs">
       <table className="w-full text-left text-xs">
         <thead className="bg-[var(--panel)] border-b border-[var(--border)] text-[var(--mute)] font-bold uppercase tracking-wider text-[11px]">
           <tr>
             <th className="py-3 px-4">Resource</th>
-            <th className="py-3 px-4">Category Type</th>
-            <th className="py-3 px-4">Uploaded By</th>
-            <th className="py-3 px-4">Date Added</th>
+            <th className="py-3 px-4">Type</th>
+            <th className="py-3 px-4">Uploaded by</th>
+            <th className="py-3 px-4">Added</th>
             <th className="py-3 px-4 text-right">Actions</th>
           </tr>
         </thead>
@@ -55,9 +55,9 @@ export function MaterialsList({
                 <td className="py-3 px-4 text-[var(--text)]">
                   <div className="flex items-center gap-1.5">
                     <div className="w-5 h-5 rounded-full bg-[var(--panel)] text-[var(--text)] flex items-center justify-center text-[11px] font-bold">
-                      {material.uploadedBy?.fullName?.[0] || 'S'}
+                      {material.uploadedBy?.fullName?.[0] || '?'}
                     </div>
-                    <span className="font-medium">{material.uploadedBy?.fullName || 'Staff Member'}</span>
+                    <span className="font-medium">{material.uploadedBy?.fullName || 'Unknown'}</span>
                   </div>
                 </td>
                 <td className="py-3 px-4 text-[var(--mute)] whitespace-nowrap">
@@ -73,6 +73,7 @@ export function MaterialsList({
                           rel="noopener noreferrer"
                           className="p-1.5 rounded-full text-[var(--mute)] hover:text-[var(--text)] hover:bg-[var(--panel)] transition-colors"
                           title="View"
+                          aria-label={`View ${material.title}`}
                         >
                           <Eye size={15} />
                         </a>
@@ -81,6 +82,7 @@ export function MaterialsList({
                           download
                           className="p-1.5 rounded-full text-[var(--g1)] hover:bg-[var(--panel)] transition-colors"
                           title="Download"
+                          aria-label={`Download ${material.title}`}
                         >
                           <Download size={15} />
                         </a>
@@ -92,6 +94,7 @@ export function MaterialsList({
                         onClick={() => onDelete(material)}
                         className="p-1.5 rounded-full text-[var(--mute)] hover:text-[#b53c37] hover:bg-rose-500/10 transition-colors cursor-pointer"
                         title="Delete"
+                        aria-label={`Delete ${material.title}`}
                       >
                         <Trash2 size={15} />
                       </button>

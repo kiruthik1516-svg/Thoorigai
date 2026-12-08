@@ -61,11 +61,9 @@ export function CoursesManager({
     <>
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-[var(--border)] mb-6">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-[var(--mute)]">ACADEMY CURRICULUM</p>
-          <h1 className="text-3xl font-extrabold tracking-tight text-[var(--text)]">Manage Courses</h1>
-          <p className="text-xs text-[var(--mute)] mt-1">
-            Configure academy curriculum programs, duration tiers, tuition fees, and GST pricing.
-          </p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--mute)]">ACADEMY CURRICULUM</p>
+          <h1 className="text-3xl font-extrabold tracking-tight text-[var(--text-heading)]">Courses</h1>
+          <p className="text-xs text-[var(--mute)] mt-1">Programs, duration tiers, tuition fees and GST pricing.</p>
         </div>
         <div className="flex items-center gap-2.5">
           {canManageCategories && (
@@ -74,7 +72,7 @@ export function CoursesManager({
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[var(--border)] bg-[var(--panel)] text-xs font-bold text-[var(--text)] hover:bg-[var(--card)] transition-colors"
             >
               <Layers size={14} className="text-[var(--mute)]" />
-              <span>Configure Categories</span>
+              <span>Categories</span>
             </Link>
           )}
           {canCreate && (
@@ -84,19 +82,14 @@ export function CoursesManager({
               style={{ background: 'linear-gradient(135deg, var(--g1), var(--g1b))' }}
             >
               <Plus size={14} />
-              <span>Add Course</span>
+              <span>Add course</span>
             </button>
           )}
         </div>
       </div>
 
       {/* Category Filter Tabs */}
-      <CourseCategoryTabs
-        categories={categories}
-        selectedCategoryId={selectedCategoryId}
-        visibleCount={visibleCourses.length}
-        tabUrl={tabUrl}
-      />
+      <CourseCategoryTabs categories={categories} selectedCategoryId={selectedCategoryId} tabUrl={tabUrl} />
 
       <section className="bg-[var(--card)] rounded-[22px] border border-[var(--border)] shadow-xs mb-6">
         <div className="p-5 border-b border-[var(--border)] flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -104,13 +97,12 @@ export function CoursesManager({
             <h2 className="text-base font-bold text-[var(--text)]">
               {selectedCategoryId
                 ? selectedCategoryId === 'uncategorized'
-                  ? 'Uncategorized Courses'
-                  : `${categories.find((c) => c.id === selectedCategoryId)?.name || 'Filtered'} Courses (${visibleCourses.length})`
-                : `Course Catalog (${visibleCourses.length})`}
+                  ? `Uncategorized courses (${visibleCourses.length})`
+                  : `${categories.find((c) => c.id === selectedCategoryId)?.name || 'Filtered'} courses (${visibleCourses.length})`
+                : `All courses (${visibleCourses.length})`}
             </h2>
             <p className="text-xs text-[var(--mute)] mt-0.5">
-              Academy curriculum with GST Inclusive and Exclusive pricing (
-              {gstRate > 0 ? `${gstRate}% GST applicable` : 'GST disabled'})
+              Fees shown include GST. {gstRate > 0 ? `GST is ${gstRate}%.` : 'GST is switched off.'}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 min-w-0">
@@ -124,7 +116,7 @@ export function CoursesManager({
                   name="search"
                   aria-label="Search courses"
                   type="text"
-                  placeholder="Search courses..."
+                  placeholder="Search courses"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   className="w-full sm:w-60 pl-9 pr-8 py-2 rounded-full border border-[var(--border)] bg-[var(--panel)] text-xs font-medium text-[var(--text)] placeholder:text-[var(--mute)] focus:outline-none focus:ring-1 focus:ring-[var(--g1)] shadow-2xs"
@@ -190,8 +182,8 @@ export function CoursesManager({
                   viewMode === 'table' ? 'text-white shadow-2xs' : 'text-[var(--mute)] hover:text-[var(--text)]'
                 }`}
                 style={viewMode === 'table' ? { background: 'linear-gradient(135deg, var(--g1), var(--g1b))' } : {}}
-                title="Table List View"
-                aria-label="Table List View"
+                title="Table view"
+                aria-label="Table view"
               >
                 <ListIcon size={15} />
               </button>
@@ -202,8 +194,8 @@ export function CoursesManager({
                   viewMode === 'grid' ? 'text-white shadow-2xs' : 'text-[var(--mute)] hover:text-[var(--text)]'
                 }`}
                 style={viewMode === 'grid' ? { background: 'linear-gradient(135deg, var(--g1), var(--g1b))' } : {}}
-                title="Course Cards Grid View"
-                aria-label="Course Cards Grid View"
+                title="Card view"
+                aria-label="Card view"
               >
                 <LayoutGrid size={15} />
               </button>

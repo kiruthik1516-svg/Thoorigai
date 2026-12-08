@@ -48,11 +48,7 @@ export function InvoiceTableRow({
       </td>
       <td className="py-3 px-4 hidden md:table-cell text-[var(--text)] font-medium">{courseName}</td>
       <td className="py-3 px-4 hidden lg:table-cell">
-        {catName ? (
-          <CategoryBadge categoryName={catName} />
-        ) : (
-          <span className="text-xs text-[var(--mute)] italic">Unassigned</span>
-        )}
+        {catName ? <CategoryBadge categoryName={catName} /> : <span className="text-xs text-[var(--mute)]">—</span>}
       </td>
       <td className="py-3 px-4 hidden sm:table-cell text-[var(--mute)] tabular-nums">{payment.date}</td>
       <td className="py-3 px-4 hidden sm:table-cell">

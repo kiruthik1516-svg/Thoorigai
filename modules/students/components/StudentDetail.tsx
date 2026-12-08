@@ -156,7 +156,7 @@ export function StudentDetail({
               size="sm"
               onClick={handlePrint}
               className="text-xs font-semibold shadow-xs"
-              title="Print official academic and financial transcript"
+              title="Print the student record"
             >
               <Printer size={15} />
               <span className="ml-1.5 hidden sm:inline">Print Profile</span>
@@ -166,7 +166,7 @@ export function StudentDetail({
               size="sm"
               onClick={() => setShowPrintPreviewModal(true)}
               className="text-xs text-slate-700 hover:text-slate-900 shadow-xs"
-              title="Preview printable A4 PDF dossier on screen"
+              title="Preview the printable A4 student record"
             >
               <FileText size={15} />
               <span className="ml-1.5 hidden sm:inline">Preview PDF</span>
@@ -300,9 +300,9 @@ export function StudentDetail({
               <FileText size={18} className="text-emerald-400" />
               <div>
                 <h3 id="print-preview-modal-title" className="text-sm font-bold tracking-tight">
-                  Academic &amp; Financial Dossier Preview
+                  Student Record Preview
                 </h3>
-                <p className="text-[11px] text-slate-400">A4 Structured Multi-Page PDF Document for {student.name}</p>
+                <p className="text-[11px] text-slate-400">A4 printout for {student.name}</p>
               </div>
             </div>
 

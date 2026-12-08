@@ -21,7 +21,7 @@ function initialForm(day: Day) {
 }
 
 const fieldClass =
-  'w-full rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-sm text-[var(--text)] focus:border-[var(--g1)] focus:outline-none'
+  'w-full rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm text-[var(--text)] focus:border-[var(--g1)] focus:outline-none'
 
 /** Write or edit your update for today or yesterday (older days are locked). */
 export function MyDayEditor({ today, yesterday }: { today: Day; yesterday: Day }) {
