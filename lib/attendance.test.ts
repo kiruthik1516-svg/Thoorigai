@@ -18,3 +18,13 @@ describe('attendance rule', () => {
     expect(isLowAttendance({ counted: 4, attended: 2 })).toBe(true)
   })
 })
+
+describe('class days and streaks', () => {
+  it('steps over Sundays', async () => {
+    const { shiftClassDay, weekdayOf } = await import('@/lib/attendance')
+    expect(weekdayOf('2026-12-06')).toBe(0)
+    expect(shiftClassDay('2026-12-05', 1)).toBe('2026-12-07')
+    expect(shiftClassDay('2026-12-07', -1)).toBe('2026-12-05')
+    expect(shiftClassDay('2026-12-08', 1)).toBe('2026-12-09')
+  })
+})

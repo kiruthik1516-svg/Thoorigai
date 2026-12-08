@@ -32,6 +32,28 @@
     display: none !important;
   }
 
+  /* The attendance register prints on its own landscape sheet. */
+  body.printing-attendance-register > *:not(.attendance-register-print-portal) {
+    display: none !important;
+  }
+  html:has(body.printing-attendance-register),
+  body.printing-attendance-register {
+    width: auto !important;
+  }
+  .attendance-register-print-portal {
+    display: block !important;
+    background: #ffffff !important;
+  }
+  .attendance-register-print {
+    page: register;
+    padding: 0;
+    color: #0f172a;
+  }
+  @page register {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+
   .student-dossier-print-portal {
     display: block !important;
     position: static !important;
@@ -260,7 +282,8 @@
 
 /* Screen styling: portal is hidden on normal screen */
 @media screen {
-  .student-dossier-print-portal {
+  .student-dossier-print-portal,
+  .attendance-register-print-portal {
     display: none !important;
   }
 

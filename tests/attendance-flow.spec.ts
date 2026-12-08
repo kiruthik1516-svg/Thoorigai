@@ -38,7 +38,15 @@ test('staff can load a roster and mark a student present', async ({ page }) => {
     page
       .getByRole('heading', { name: 'Attendance records' })
       .locator('xpath=following::tbody[1]')
-      .getByText(new Date().toISOString().slice(0, 10))
+      // Records show the day as "Tue, 8 Dec 2026".
+      .getByText(
+        new Date().toLocaleDateString('en-IN', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+          timeZone: 'Asia/Kolkata',
+        }),
+      )
       .first(),
   ).toBeVisible()
 })
