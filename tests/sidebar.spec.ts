@@ -35,6 +35,19 @@ test.describe('sidebar on a wide screen', () => {
     )
   })
 
+  test('the folded choice is remembered after a reload, with no expanded flash', async ({ page }) => {
+    await page.goto('/students')
+    await menuButton(page).click()
+    await expect(aside(page)).toHaveCSS('width', '68px')
+    await page.reload()
+    // the server renders the remembered width, so the first paint is already the rail
+    await expect(aside(page)).toHaveCSS('width', '68px')
+    await menuButton(page).click()
+    await expect(aside(page)).toHaveCSS('width', '256px')
+    await page.reload()
+    await expect(aside(page)).toHaveCSS('width', '256px')
+  })
+
   test('Ctrl+B folds and unfolds, but not while typing in a field', async ({ page }) => {
     await page.goto('/students')
     await page.keyboard.press('Control+b')
