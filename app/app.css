@@ -3365,6 +3365,66 @@ td strong {
   }
 }
 
+.preview-page .invoice-editor-note {
+  margin: 0 0 4px;
+  padding: 0 2px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--mute);
+}
+
+/* Phones: the invoice on top at full width, the form below, and the actions pinned to the bottom. */
+
+@media screen and (max-width: 900px) {
+  .preview-page:has(.ttk-invoice-paper) {
+    height: auto;
+    overflow: visible;
+  }
+  .preview-page:has(.ttk-invoice-paper) .preview-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .preview-page:has(.ttk-invoice-paper) .preview-document-container {
+    order: -1;
+    height: auto;
+    min-height: 0;
+    padding: 8px;
+  }
+  .preview-page:has(.ttk-invoice-paper) .preview-scaler-content,
+  .preview-page:has(.ttk-invoice-paper) .ttk-invoice-paper {
+    width: 794px;
+    min-width: 794px;
+  }
+  .preview-page:has(.ttk-invoice-paper) .preview-scaler-content {
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+  /* The scaled invoice is 562px tall on screen (the office copy), not a full A4 sheet. */
+  .preview-page:has(.ttk-invoice-paper) .preview-scaler-wrapper.ttk-invoice-scaler {
+    height: calc(562px * var(--scale, 1));
+  }
+  .preview-page:has(.ttk-invoice-paper) .edit-sidebar {
+    overflow: visible;
+  }
+  .preview-page:has(.ttk-invoice-paper) .invoice-editor-body {
+    overflow: visible;
+  }
+  .preview-page:has(.ttk-invoice-paper) .edit-sidebar.edit-sidebar-light .edit-actions-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .preview-page:has(.ttk-invoice-paper) .edit-actions-row .edit-btn:first-child {
+    grid-column: 1 / -1;
+  }
+  .preview-page:has(.ttk-invoice-paper) .edit-sidebar-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    padding-top: 8px;
+  }
+}
+
 /* Preview pages fill the viewport: less padding around them leaves room for the form. */
 
 .content:has(> .preview-page) {
