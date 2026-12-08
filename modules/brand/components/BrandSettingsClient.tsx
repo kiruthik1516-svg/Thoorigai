@@ -19,6 +19,7 @@ import {
   CheckCheck,
   AlertCircle,
   Lock,
+  Info,
 } from 'lucide-react'
 import { Card } from '@/components/ui/Card'
 import { PillButton } from '@/components/ui/PillButton'
@@ -114,19 +115,27 @@ export function BrandSettingsClient({ settings, editable }: { settings: BrandSet
           <p className="text-xs font-semibold uppercase tracking-wider text-[var(--mute)] mb-1">SETTINGS</p>
           <h1 className="text-3xl font-extrabold tracking-tight text-[var(--text-heading)]">Brand information</h1>
           <p className="text-sm text-[var(--mute)] mt-1">
-            Name, legal details and public links used on invoices, certificates and the verification page.
+            The academy&apos;s names, tagline, support email and web addresses.
           </p>
         </div>
+      </div>
+
+      <div className="flex items-start gap-3 rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-4 text-xs text-[var(--mute)]">
+        <Info size={16} className="mt-0.5 shrink-0 text-[var(--g1)]" />
+        <p>
+          These details are saved for the academy, but invoices, certificates and the public verification pages still
+          use the built-in brand. Changing them here does not change printed documents or QR codes yet.
+        </p>
       </div>
 
       {error && (
         <div
           role="alert"
-          className="flex items-start gap-3 rounded-2xl bg-[rgba(181,60,55,0.08)] border border-[rgba(181,60,55,0.25)] p-4 text-xs text-[#b53c37]"
+          className="flex items-start gap-3 rounded-2xl bg-[var(--danger-bg)] border border-[var(--danger-border)] p-4 text-xs text-[var(--danger)]"
         >
-          <AlertCircle size={18} className="text-[#b53c37] shrink-0 mt-0.5" />
+          <AlertCircle size={18} className="text-[var(--danger)] shrink-0 mt-0.5" />
           <div>
-            <p className="font-bold text-[#b53c37]">Unable to save changes</p>
+            <p className="font-bold text-[var(--danger)]">Could not save</p>
             <p className="mt-0.5">{error}</p>
           </div>
         </div>
@@ -145,10 +154,7 @@ export function BrandSettingsClient({ settings, editable }: { settings: BrandSet
             <Check size={14} />
           </div>
           <div>
-            <p className="font-bold text-[var(--g1b)]">Brand information updated successfully</p>
-            <p className="mt-0.5 text-[var(--mute)]">
-              All dynamic documents and public verification links reflect these updates immediately.
-            </p>
+            <p className="font-bold text-[var(--g1b)]">Brand information saved</p>
           </div>
         </div>
       )}
@@ -165,8 +171,8 @@ export function BrandSettingsClient({ settings, editable }: { settings: BrandSet
                       <Building2 size={18} />
                     </div>
                     <div>
-                      <h2 className="text-sm font-bold text-[var(--ink)]">Organization & Brand Identity</h2>
-                      <p className="text-xs text-[var(--mute)]">Public trade name, acronyms, and branding slogans</p>
+                      <h2 className="text-sm font-bold text-[var(--ink)]">Names and tagline</h2>
+                      <p className="text-xs text-[var(--mute)]">What the academy is called</p>
                     </div>
                   </div>
                 </div>
@@ -175,11 +181,8 @@ export function BrandSettingsClient({ settings, editable }: { settings: BrandSet
                   <div className="grid gap-4 sm:grid-cols-2">
                     {/* Display Name */}
                     <div className="space-y-1.5">
-                      <label
-                        htmlFor="displayName"
-                        className="block text-xs font-semibold tracking-wide text-[var(--ink)] uppercase"
-                      >
-                        Display Name <span className="text-[#b53c37]">*</span>
+                      <label htmlFor="displayName" className="block text-xs font-semibold text-[var(--ink)]">
+                        Display name <span className="text-[var(--danger)]">*</span>
                       </label>
                       <div className="relative">
                         <Building2
@@ -196,18 +199,13 @@ export function BrandSettingsClient({ settings, editable }: { settings: BrandSet
                           className="w-full pl-9 pr-3.5 py-2.5 rounded-full text-xs text-[var(--ink)] bg-[var(--panel)] border border-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--g1)] transition-colors"
                         />
                       </div>
-                      <p className="text-[11px] text-[var(--mute)]">
-                        Primary academy title in navigation, portals, and headers
-                      </p>
+                      <p className="text-[11px] text-[var(--mute)]">The name people know the academy by</p>
                     </div>
 
                     {/* Short Name */}
                     <div className="space-y-1.5">
-                      <label
-                        htmlFor="shortName"
-                        className="block text-xs font-semibold tracking-wide text-[var(--ink)] uppercase"
-                      >
-                        Short Name / Monogram <span className="text-[#b53c37]">*</span>
+                      <label htmlFor="shortName" className="block text-xs font-semibold text-[var(--ink)]">
+                        Short name <span className="text-[var(--danger)]">*</span>
                       </label>
                       <div className="relative">
                         <Sparkles
@@ -224,19 +222,14 @@ export function BrandSettingsClient({ settings, editable }: { settings: BrandSet
                           className="w-full pl-9 pr-3.5 py-2.5 rounded-full text-xs text-[var(--ink)] bg-[var(--panel)] border border-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--g1)] transition-colors"
                         />
                       </div>
-                      <p className="text-[11px] text-[var(--mute)]">
-                        Compact wordmark or acronym for mobile views & badges
-                      </p>
+                      <p className="text-[11px] text-[var(--mute)]">A short form, for badges and small spaces</p>
                     </div>
                   </div>
 
                   {/* Legal Name */}
                   <div className="space-y-1.5">
-                    <label
-                      htmlFor="legalName"
-                      className="block text-xs font-semibold tracking-wide text-[var(--ink)] uppercase"
-                    >
-                      Legal Registered Entity <span className="text-[#b53c37]">*</span>
+                    <label htmlFor="legalName" className="block text-xs font-semibold text-[var(--ink)]">
+                      Legal name <span className="text-[var(--danger)]">*</span>
                     </label>
                     <div className="relative">
                       <ShieldCheck
@@ -253,18 +246,13 @@ export function BrandSettingsClient({ settings, editable }: { settings: BrandSet
                         className="w-full pl-9 pr-3.5 py-2.5 rounded-full text-xs font-medium text-[var(--ink)] bg-[var(--panel)] border border-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--g1)] transition-colors"
                       />
                     </div>
-                    <p className="text-[11px] text-[var(--mute)]">
-                      Formal company name printed on tax receipts, audit records, and certificates
-                    </p>
+                    <p className="text-[11px] text-[var(--mute)]">The registered company name, as on tax documents</p>
                   </div>
 
                   {/* Tagline */}
                   <div className="space-y-1.5">
-                    <label
-                      htmlFor="tagline"
-                      className="block text-xs font-semibold tracking-wide text-[var(--ink)] uppercase"
-                    >
-                      Tagline / Motto
+                    <label htmlFor="tagline" className="block text-xs font-semibold text-[var(--ink)]">
+                      Tagline
                     </label>
                     <div className="relative">
                       <FileText
@@ -280,9 +268,7 @@ export function BrandSettingsClient({ settings, editable }: { settings: BrandSet
                         className="w-full pl-9 pr-3.5 py-2.5 rounded-full text-xs text-[var(--ink)] bg-[var(--panel)] border border-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--g1)] transition-colors"
                       />
                     </div>
-                    <p className="text-[11px] text-[var(--mute)]">
-                      Printed underneath academy logo on invoices, diplomas, and official letters
-                    </p>
+                    <p className="text-[11px] text-[var(--mute)]">A short line that goes under the logo</p>
                   </div>
                 </div>
               </div>
@@ -298,8 +284,8 @@ export function BrandSettingsClient({ settings, editable }: { settings: BrandSet
                       <Receipt size={18} />
                     </div>
                     <div>
-                      <h2 className="text-sm font-bold text-[var(--ink)]">Billing & Invoicing Rules</h2>
-                      <p className="text-xs text-[var(--mute)]">Invoice number generation & billing contact channels</p>
+                      <h2 className="text-sm font-bold text-[var(--ink)]">Contact</h2>
+                      <p className="text-xs text-[var(--mute)]">Where people can reach the academy</p>
                     </div>
                   </div>
                 </div>
@@ -308,11 +294,8 @@ export function BrandSettingsClient({ settings, editable }: { settings: BrandSet
                   <div className="grid gap-4 sm:grid-cols-2">
                     {/* Support Email */}
                     <div className="space-y-1.5">
-                      <label
-                        htmlFor="supportEmail"
-                        className="block text-xs font-semibold tracking-wide text-[var(--ink)] uppercase"
-                      >
-                        Support / Billing Email <span className="text-[#b53c37]">*</span>
+                      <label htmlFor="supportEmail" className="block text-xs font-semibold text-[var(--ink)]">
+                        Support email <span className="text-[var(--danger)]">*</span>
                       </label>
                       <div className="relative">
                         <Mail
@@ -329,7 +312,7 @@ export function BrandSettingsClient({ settings, editable }: { settings: BrandSet
                           className="w-full pl-9 pr-3.5 py-2.5 rounded-full text-xs text-[var(--ink)] bg-[var(--panel)] border border-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--g1)] transition-colors"
                         />
                       </div>
-                      <p className="text-[11px] text-[var(--mute)]">Printed on student receipts for billing queries</p>
+                      <p className="text-[11px] text-[var(--mute)]">For questions about fees and receipts</p>
                     </div>
                   </div>
                 </div>
@@ -343,9 +326,9 @@ export function BrandSettingsClient({ settings, editable }: { settings: BrandSet
                       <Globe size={18} />
                     </div>
                     <div>
-                      <h2 className="text-sm font-bold text-[var(--ink)]">Public Endpoints & Verification</h2>
+                      <h2 className="text-sm font-bold text-[var(--ink)]">Web addresses</h2>
                       <p className="text-xs text-[var(--mute)]">
-                        Official URLs for verification QR codes & academy website
+                        The academy website and the credential verification portal
                       </p>
                     </div>
                   </div>
@@ -355,11 +338,8 @@ export function BrandSettingsClient({ settings, editable }: { settings: BrandSet
                   {/* Website URL */}
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <label
-                        htmlFor="websiteUrl"
-                        className="block text-xs font-semibold tracking-wide text-[var(--ink)] uppercase"
-                      >
-                        Main Academy Website <span className="text-[#b53c37]">*</span>
+                      <label htmlFor="websiteUrl" className="block text-xs font-semibold text-[var(--ink)]">
+                        Website <span className="text-[var(--danger)]">*</span>
                       </label>
                       {formData.websiteUrl && (
                         <a
@@ -368,7 +348,7 @@ export function BrandSettingsClient({ settings, editable }: { settings: BrandSet
                           rel="noreferrer"
                           className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--g1)] hover:underline transition-colors"
                         >
-                          <span>Visit site</span>
+                          <span>Open site</span>
                           <ExternalLink size={12} />
                         </a>
                       )}
@@ -393,11 +373,8 @@ export function BrandSettingsClient({ settings, editable }: { settings: BrandSet
                   {/* Verification Site URL */}
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <label
-                        htmlFor="verifyBaseUrl"
-                        className="block text-xs font-semibold tracking-wide text-[var(--ink)] uppercase"
-                      >
-                        Public Verification Portal URL <span className="text-[#b53c37]">*</span>
+                      <label htmlFor="verifyBaseUrl" className="block text-xs font-semibold text-[var(--ink)]">
+                        Verification portal address <span className="text-[var(--danger)]">*</span>
                       </label>
                       {formData.verifyBaseUrl && (
                         <a
@@ -436,7 +413,7 @@ export function BrandSettingsClient({ settings, editable }: { settings: BrandSet
           <Card className="p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <span className="text-xs font-medium text-[var(--mute)]">
-                {isDirty ? 'Unsaved changes pending' : 'All brand settings saved'}
+                {isDirty ? 'You have unsaved changes' : 'All changes saved'}
               </span>
             </div>
 
@@ -449,11 +426,11 @@ export function BrandSettingsClient({ settings, editable }: { settings: BrandSet
                   disabled={saving}
                   icon={<RotateCcw size={14} />}
                 >
-                  Discard changes
+                  Discard
                 </PillButton>
               )}
               <PillButton type="submit" variant="primary" disabled={saving || !isDirty} icon={<Save size={15} />}>
-                {saving ? 'Saving...' : 'Save Changes'}
+                {saving ? 'Saving…' : 'Save changes'}
               </PillButton>
             </div>
           </Card>
