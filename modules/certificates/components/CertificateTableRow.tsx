@@ -7,7 +7,7 @@ import { Ban, Eye, ExternalLink, ShieldCheck } from 'lucide-react'
 import { apiErrorMessage } from '@/lib/api/error-message'
 import { CategoryBadge } from '@/components/CategoryBadge'
 import { PillButton } from '@/components/ui/PillButton'
-import { Tag } from '@/components/ui/Tag'
+import { formatIndiaDate } from '@/lib/dates'
 
 export interface CertificateRowItem {
   id: string
@@ -96,10 +96,10 @@ Reason:`,
         {categoryName ? (
           <CategoryBadge categoryName={categoryName} />
         ) : (
-          <span className="text-xs text-[var(--mute)] italic">Unassigned</span>
+          <span className="text-xs text-[var(--mute)]">—</span>
         )}
       </td>
-      <td className="py-3.5 px-5 text-xs text-[var(--mute)]">{certificate.issue_date}</td>
+      <td className="py-3.5 px-5 text-xs text-[var(--mute)]">{formatIndiaDate(certificate.issue_date)}</td>
       <td className="py-3.5 px-5">
         {revoked ? (
           <span
@@ -114,14 +114,14 @@ Reason:`,
             target="_blank"
             className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--g1)] hover:underline"
             onClick={(e) => e.stopPropagation()}
-            title="Verify public certificate record"
+            title="Open the public verification page"
           >
             <ShieldCheck size={13} />
-            <span>Verify</span>
+            <span>Verifiable</span>
             <ExternalLink size={11} />
           </Link>
         ) : (
-          <span className="text-xs text-[var(--mute)]">—</span>
+          <span className="text-xs text-[var(--mute)]">No QR code</span>
         )}
       </td>
       <td className="py-3.5 px-5 text-right" onClick={(e) => e.stopPropagation()}>

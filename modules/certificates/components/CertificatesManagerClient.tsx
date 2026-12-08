@@ -1,29 +1,25 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import {
   Award,
   GraduationCap,
-  ShieldCheck,
   Search,
   LayoutGrid,
   List as ListIcon,
   ExternalLink,
   Eye,
   Calendar,
-  BookOpen,
   X,
-  Layers,
   ChevronLeft,
   ChevronRight,
-  FileText,
 } from 'lucide-react'
+import { formatIndiaDate } from '@/lib/dates'
 import { CategoryBadge } from '@/components/CategoryBadge'
 import { CertificateTableRow, type CertificateRowItem } from './CertificateTableRow'
 import type { CourseCategory } from '@/lib/types'
-import { KpiCard } from '@/components/ui/KpiCard'
 import { PillButton } from '@/components/ui/PillButton'
 import { Tag } from '@/components/ui/Tag'
 import { Card } from '@/components/ui/Card'
@@ -62,17 +58,8 @@ export function CertificatesManagerClient({
   const router = useRouter()
   const searchParams = useSearchParams()
 
-  const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid')
+  const [viewMode, setViewMode] = useState<'grid' | 'table'>('table')
   const [searchInput, setSearchInput] = useState(initialSearch)
-
-  // Compute stats
-  const verifiableCount = useMemo(() => {
-    return certificates.filter((c) => Boolean(c.verification_code)).length
-  }, [certificates])
-
-  const coursesWithCertificates = useMemo(() => {
-    return new Set(certificates.map((c) => c.course_name.trim().toLowerCase())).size
-  }, [certificates])
 
   // Handle Search Submission
   const handleSearchSubmit = (e: React.FormEvent) => {
@@ -122,46 +109,25 @@ export function CertificatesManagerClient({
       {/* Page Heading & Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-1.5">
-            <Tag variant="warning">Verified Academic Credentials</Tag>
-          </div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-[var(--ink)]">Certificates</h1>
-          <p className="text-xs text-[var(--mute)] mt-1 max-w-xl">
-            Official completion diplomas, verification QR records, and graduation credentials.
+          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--mute)] mb-1">ACADEMY CREDENTIALS</p>
+          <h1 className="text-3xl font-extrabold tracking-tight text-[var(--text-heading)]">Certificates</h1>
+          <p className="text-sm text-[var(--mute)] mt-1">
+            Issued completion certificates and their verification status.
           </p>
         </div>
 
-        {/* Quick Actions */}
-        <div className="flex items-center gap-3">
-          <Link href="/students">
-            <PillButton variant="secondary" icon={<GraduationCap size={15} />}>
-              Eligible Students
-            </PillButton>
-          </Link>
-        </div>
-      </div>
-
-      {/* KPI Cards Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <KpiCard title="Total Certificates" value={totalCount} subtitle="Official diplomas issued" icon={Award} />
-        <KpiCard
-          title="QR Verifiable Records"
-          value={verifiableCount}
-          subtitle="Cryptographically protected"
-          icon={ShieldCheck}
-        />
-        <KpiCard
-          title="Programs Represented"
-          value={coursesWithCertificates}
-          subtitle="Curricula completed"
-          icon={BookOpen}
-        />
+        <Link href="/students?certificate=eligible">
+          <PillButton variant="secondary" icon={<GraduationCap size={15} />}>
+            Eligible students
+          </PillButton>
+        </Link>
       </div>
 
       {/* Program Category Filter Strip */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
         <button
           type="button"
+          aria-pressed={!categoryId}
           onClick={() => handleCategoryFilter(undefined)}
           className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
             !categoryId
@@ -169,8 +135,7 @@ export function CertificatesManagerClient({
               : 'bg-[var(--card)] text-[var(--ink)] border border-[var(--border)] hover:bg-[var(--panel)]'
           }`}
         >
-          <Layers size={14} className={!categoryId ? 'text-white' : 'text-[var(--mute)]'} />
-          <span>All Programs</span>
+          <span>All programs</span>
           <span
             className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
               !categoryId ? 'bg-black/20 text-white' : 'bg-[var(--panel)] text-[var(--mute)]'
@@ -186,6 +151,7 @@ export function CertificatesManagerClient({
             <button
               key={cat.id}
               type="button"
+              aria-pressed={isSelected}
               onClick={() => handleCategoryFilter(cat.id)}
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
                 isSelected
@@ -214,7 +180,7 @@ export function CertificatesManagerClient({
             <input
               aria-label="Search certificate ID, student name, or course"
               type="text"
-              placeholder="Search certificate ID, student name, or course..."
+              placeholder="Search certificate ID, student or course"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               className="w-full pl-9 pr-8 py-2 rounded-full text-xs text-[var(--ink)] bg-[var(--panel)] border border-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--g1)]"
@@ -223,6 +189,7 @@ export function CertificatesManagerClient({
               <button
                 type="button"
                 onClick={handleClearSearch}
+                aria-label="Clear search"
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--mute)] hover:text-[var(--ink)] p-0.5"
               >
                 <X size={14} />
@@ -234,7 +201,7 @@ export function CertificatesManagerClient({
             {/* Sort Selector */}
             <div className="flex items-center gap-2 text-xs text-[var(--mute)]">
               <label htmlFor="certificates-sort-select" className="hidden sm:inline font-medium">
-                Sort:
+                Sort by
               </label>
               <select
                 id="certificates-sort-select"
@@ -243,8 +210,8 @@ export function CertificatesManagerClient({
                 onChange={(e) => handleSortChange(e.target.value)}
                 className="px-3 py-1.5 rounded-full text-xs text-[var(--ink)] bg-[var(--panel)] border border-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--g1)] font-medium"
               >
-                <option value="issue_date">Issue Date</option>
-                <option value="student_name">Student Name</option>
+                <option value="issue_date">Issue date</option>
+                <option value="student_name">Student name</option>
                 <option value="certificate_id">Certificate ID</option>
               </select>
             </div>
@@ -254,24 +221,28 @@ export function CertificatesManagerClient({
               <button
                 type="button"
                 onClick={() => setViewMode('grid')}
+                aria-pressed={viewMode === 'grid'}
+                aria-label="Card view"
                 className={`p-1.5 rounded-full text-xs font-semibold transition-all ${
                   viewMode === 'grid'
-                    ? 'bg-[var(--card)] text-[var(--g1)] shadow-2xs font-bold'
+                    ? 'bg-[var(--g1)] text-white shadow-xs font-bold'
                     : 'text-[var(--mute)] hover:text-[var(--ink)]'
                 }`}
-                title="Diploma Showcase Cards"
+                title="Card view"
               >
                 <LayoutGrid size={15} />
               </button>
               <button
                 type="button"
                 onClick={() => setViewMode('table')}
+                aria-pressed={viewMode === 'table'}
+                aria-label="Table view"
                 className={`p-1.5 rounded-full text-xs font-semibold transition-all ${
                   viewMode === 'table'
-                    ? 'bg-[var(--card)] text-[var(--g1)] shadow-2xs font-bold'
+                    ? 'bg-[var(--g1)] text-white shadow-xs font-bold'
                     : 'text-[var(--mute)] hover:text-[var(--ink)]'
                 }`}
-                title="Table List View"
+                title="Table view"
               >
                 <ListIcon size={15} />
               </button>
@@ -287,10 +258,12 @@ export function CertificatesManagerClient({
           title="No certificates found"
           description={
             searchInput
-              ? `No certificate records match "${searchInput}". Try clearing search filters.`
-              : 'No certificates have been issued under this curriculum tier yet.'
+              ? `No certificates match "${searchInput}".`
+              : categoryId
+                ? 'No certificates have been issued for this category yet.'
+                : 'No certificates have been issued yet. Issue one from a fully paid student.'
           }
-          actionLabel={searchInput ? 'Clear Search Filter' : undefined}
+          actionLabel={searchInput ? 'Clear search' : undefined}
           onAction={searchInput ? handleClearSearch : undefined}
         />
       ) : viewMode === 'grid' ? (
@@ -303,39 +276,39 @@ export function CertificatesManagerClient({
             return (
               <div
                 key={cert.id}
+                role="link"
+                tabIndex={0}
                 onClick={() => router.push(certUrl)}
+                onKeyDown={(e) => {
+                  if (e.target === e.currentTarget && e.key === 'Enter') router.push(certUrl)
+                }}
                 className="group bg-[var(--card)] border border-[var(--border)] rounded-[22px] overflow-hidden shadow-xs hover:border-[var(--g1)] transition-all duration-200 cursor-pointer flex flex-col justify-between"
-                title={`Click to view & print certificate ${cert.certificate_id}`}
+                title={`Open certificate ${cert.certificate_id}`}
               >
                 {/* Diploma Card Frame Header */}
                 <div className="bg-[var(--panel)] border-b border-[var(--border)] px-5 py-3.5 flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-full bg-[var(--g1)] text-white flex items-center justify-center shadow-2xs font-bold text-xs">
-                      ★
-                    </div>
                     <span className="font-mono text-xs font-bold text-[var(--ink)] tracking-wide">
                       {cert.certificate_id}
                     </span>
                   </div>
-                  {catName ? <CategoryBadge categoryName={catName} /> : <Tag variant="neutral">Standard</Tag>}
+                  {catName && <CategoryBadge categoryName={catName} />}
                 </div>
 
                 {/* Diploma Card Body */}
                 <div className="p-5 flex-1 flex flex-col justify-between">
                   <div>
                     <span className="text-[11px] font-semibold text-[var(--mute)] uppercase tracking-wider block">
-                      Candidate
+                      Student
                     </span>
                     <h3 className="text-base font-bold text-[var(--ink)] group-hover:text-[var(--g1)] transition-colors mt-0.5 leading-snug">
                       {cert.student_name}
                     </h3>
-                    <div className="text-xs text-[var(--mute)] mt-1 font-medium">
-                      Student #{cert.student_register_id}
-                    </div>
+                    <div className="text-xs text-[var(--mute)] mt-1 font-mono">TAI-{cert.student_register_id}</div>
 
                     <div className="mt-4 pt-3 border-t border-[var(--border-subtle)]">
                       <span className="text-[11px] font-semibold text-[var(--mute)] uppercase tracking-wider block">
-                        Course Curriculum
+                        Course
                       </span>
                       <p className="text-xs font-semibold text-[var(--ink)] mt-0.5 line-clamp-1">{cert.course_name}</p>
                     </div>
@@ -345,13 +318,19 @@ export function CertificatesManagerClient({
                   <div className="mt-4 pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between text-xs text-[var(--mute)]">
                     <div className="flex items-center gap-1.5 font-medium">
                       <Calendar size={13} className="text-[var(--mute)]" />
-                      <span>{cert.issue_date}</span>
+                      <span>{formatIndiaDate(cert.issue_date)}</span>
                     </div>
 
-                    {cert.verification_code ? (
-                      <Tag variant="success">QR Verifiable</Tag>
+                    {cert.revoked_at ? (
+                      <Tag variant="danger" size="sm">
+                        Revoked
+                      </Tag>
+                    ) : cert.verification_code ? (
+                      <Tag variant="success" size="sm">
+                        Verifiable
+                      </Tag>
                     ) : (
-                      <span className="text-[11px] text-[var(--mute)]">Offline Record</span>
+                      <span className="text-[11px] text-[var(--mute)]">No QR code</span>
                     )}
                   </div>
                 </div>
@@ -359,16 +338,16 @@ export function CertificatesManagerClient({
                 {/* Diploma Card Footer Action */}
                 <div className="px-5 py-3 bg-[var(--panel)] border-t border-[var(--border)] flex items-center justify-between">
                   <span className="text-xs text-[var(--g1)] font-semibold flex items-center gap-1.5 group-hover:underline">
-                    <Eye size={13} /> View & Print Certificate
+                    <Eye size={13} /> View & print
                   </span>
-                  {cert.verification_code && (
+                  {cert.verification_code && !cert.revoked_at && (
                     <Link
                       href={`/verify/${cert.verification_code}`}
                       target="_blank"
                       onClick={(e) => e.stopPropagation()}
                       className="text-xs text-[var(--ink)] hover:text-[var(--g1)] font-semibold flex items-center gap-1 hover:underline"
                     >
-                      <span>Public Verify</span>
+                      <span>Public page</span>
                       <ExternalLink size={11} />
                     </Link>
                   )}
@@ -388,8 +367,8 @@ export function CertificatesManagerClient({
                   <th className="py-3 px-5">Student</th>
                   <th className="py-3 px-5">Course</th>
                   <th className="py-3 px-5">Category</th>
-                  <th className="py-3 px-5">Issue Date</th>
-                  <th className="py-3 px-5">Public Verify</th>
+                  <th className="py-3 px-5">Issued</th>
+                  <th className="py-3 px-5">Verification</th>
                   <th className="py-3 px-5 text-right">Actions</th>
                 </tr>
               </thead>
@@ -414,11 +393,18 @@ export function CertificatesManagerClient({
       {/* Modern Pagination Controls */}
       <Card className="px-5 py-3 flex items-center justify-between text-xs text-[var(--mute)]">
         <div>
-          Showing page <span className="font-semibold text-[var(--ink)]">{page}</span> of{' '}
-          <span className="font-semibold text-[var(--ink)]">{totalPages}</span> ({totalCount} total certificates)
+          <span className="font-semibold text-[var(--ink)]">{totalCount}</span>{' '}
+          {totalCount === 1 ? 'certificate' : 'certificates'}
+          {totalPages > 1 && (
+            <>
+              {' '}
+              · Page <span className="font-semibold text-[var(--ink)]">{page}</span> of{' '}
+              <span className="font-semibold text-[var(--ink)]">{totalPages}</span>
+            </>
+          )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className={`flex items-center gap-2 ${totalPages > 1 ? '' : 'hidden'}`}>
           <Link
             href={`/certificates?${new URLSearchParams({
               ...(initialSearch ? { search: initialSearch } : {}),
