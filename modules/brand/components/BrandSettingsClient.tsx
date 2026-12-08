@@ -111,13 +111,10 @@ export function BrandSettingsClient({ settings, editable }: { settings: BrandSet
       {/* Page Heading */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-1.5">
-            <Tag variant="neutral">CONFIGURATION</Tag>
-          </div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-[var(--ink)]">Brand information</h1>
-          <p className="text-xs text-[var(--mute)] mt-1">
-            Configure core identity, official legal details, and public verification endpoints used across student
-            invoices, completion certificates, and public portals.
+          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--mute)] mb-1">SETTINGS</p>
+          <h1 className="text-3xl font-extrabold tracking-tight text-[var(--text-heading)]">Brand information</h1>
+          <p className="text-sm text-[var(--mute)] mt-1">
+            Name, legal details and public links used on invoices, certificates and the verification page.
           </p>
         </div>
       </div>
@@ -172,7 +169,6 @@ export function BrandSettingsClient({ settings, editable }: { settings: BrandSet
                       <p className="text-xs text-[var(--mute)]">Public trade name, acronyms, and branding slogans</p>
                     </div>
                   </div>
-                  <Tag variant="neutral">Identity</Tag>
                 </div>
 
                 <div className="p-6 space-y-4">
@@ -306,7 +302,6 @@ export function BrandSettingsClient({ settings, editable }: { settings: BrandSet
                       <p className="text-xs text-[var(--mute)]">Invoice number generation & billing contact channels</p>
                     </div>
                   </div>
-                  <Tag variant="neutral">Billing</Tag>
                 </div>
 
                 <div className="p-6 space-y-4">
@@ -354,7 +349,6 @@ export function BrandSettingsClient({ settings, editable }: { settings: BrandSet
                       </p>
                     </div>
                   </div>
-                  <Tag variant="neutral">Portals</Tag>
                 </div>
 
                 <div className="p-6 space-y-4">

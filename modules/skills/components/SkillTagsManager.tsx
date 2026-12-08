@@ -27,7 +27,6 @@ import {
 } from 'lucide-react'
 import type { SkillTag } from '@/modules/skills/types'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
-import { KpiCard } from '@/components/ui/KpiCard'
 import { Card } from '@/components/ui/Card'
 import { PillButton } from '@/components/ui/PillButton'
 import { Tag } from '@/components/ui/Tag'
@@ -391,36 +390,6 @@ export function SkillTagsManager({
         </div>
       )}
 
-      {/* METRIC OVERVIEW CARDS (only on standalone page, not modal) */}
-      {!isModal && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          <KpiCard
-            title="Total Skill Tags"
-            value={skills.length}
-            subtitle="Configured in academy catalog"
-            icon={Tags}
-          />
-          <KpiCard
-            title="Active Domains"
-            value={Object.entries(domainCounts).filter(([k, v]) => k !== 'all' && v > 0).length}
-            subtitle="Frontend, Backend, AI, DevOps"
-            icon={Globe}
-          />
-          <KpiCard
-            title="Suggested Presets"
-            value={availablePresets.length}
-            subtitle="Popular tech stack ready"
-            icon={Wand2}
-          />
-          <KpiCard
-            title="Learner Dossier"
-            value="Synchronized"
-            subtitle="Live in registration & profiles"
-            icon={Check}
-          />
-        </div>
-      )}
-
       {/* QUICK ADD & POPULAR PRESETS COMPONENT */}
       <Card className="p-5 space-y-4">
         <div>
@@ -578,7 +547,7 @@ export function SkillTagsManager({
       {/* VIEW: GRID MODE */}
       {viewMode === 'grid' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredSkills.map((skill, index) => {
+          {filteredSkills.map((skill) => {
             const isEditing = editingId === skill.id
             const domain = getSkillDomain(skill.name)
             const DomainIcon = domain.icon
@@ -668,8 +637,8 @@ export function SkillTagsManager({
                 </div>
 
                 <div className="mt-3.5 pt-2.5 border-t border-[var(--border-subtle)] flex items-center justify-between text-[11px] text-[var(--mute)]">
-                  <span className="font-mono text-[11px]">#Index: {index + 1}</span>
-                  <span>{formatIndiaDate(skill.createdAt, { fallback: 'Standard Tag' })}</span>
+                  <span>Added</span>
+                  <span>{formatIndiaDate(skill.createdAt, { fallback: '—' })}</span>
                 </div>
               </Card>
             )

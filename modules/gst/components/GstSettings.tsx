@@ -68,13 +68,9 @@ export function GstSettingsPage({
       {/* Page Heading */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-1.5">
-            <Tag variant="neutral">CONFIGURATION</Tag>
-          </div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-[var(--ink)]">GST Settings</h1>
-          <p className="text-xs text-[var(--mute)] mt-1">
-            Configure Goods & Services Tax rates, GSTIN, and tax computation for invoices.
-          </p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--mute)] mb-1">SETTINGS</p>
+          <h1 className="text-3xl font-extrabold tracking-tight text-[var(--text-heading)]">GST Settings</h1>
+          <p className="text-sm text-[var(--mute)] mt-1">GST rate and GSTIN used on invoices.</p>
         </div>
       </div>
 
