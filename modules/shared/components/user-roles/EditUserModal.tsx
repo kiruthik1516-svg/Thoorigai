@@ -15,7 +15,7 @@ import {
 } from './model'
 
 const inputClass =
-  'w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600'
+  'w-full px-3 py-1.5 text-xs border border-[var(--border)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--g1)]/20 focus:border-[var(--g1)]'
 
 type TextField = Exclude<keyof UserDetailsForm, 'customMeta'>
 
@@ -70,13 +70,13 @@ export function EditUserModal({
       role="dialog"
       aria-modal="true"
       aria-label="Edit user"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-3 sm:p-4 animate-in fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-3 sm:p-4 animate-in fade-in"
     >
-      <div className="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-2xl w-full max-h-[92vh] overflow-y-auto p-5 sm:p-7 relative">
+      <div className="bg-[var(--card)] rounded-2xl shadow-xl border border-[var(--border)] max-w-2xl w-full max-h-[92vh] overflow-y-auto p-5 sm:p-7 relative">
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100"
+          className="absolute top-4 right-4 p-1.5 rounded-lg text-[var(--mute)] hover:text-[var(--ink)] hover:bg-[var(--panel)]"
         >
           <X size={18} />
         </button>
@@ -84,22 +84,22 @@ export function EditUserModal({
         <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pr-8">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="w-2 h-2 rounded-full bg-teal-500" />
-              <span className="text-xs uppercase font-bold text-teal-700 tracking-wider">User Settings</span>
+              <span className="w-2 h-2 rounded-full bg-[var(--g4)]0" />
+              <span className="text-xs uppercase font-bold text-[var(--g1)] tracking-wider">User settings</span>
             </div>
-            <h3 className="text-lg font-bold text-slate-900">
+            <h3 className="text-lg font-bold text-[var(--text-heading)]">
               Contact Details & Metadata for {user.full_name || 'User'}
             </h3>
-            <p className="text-xs text-slate-500 font-mono mt-0.5">ID: {user.id}</p>
+            <p className="text-xs text-[var(--mute)] font-mono mt-0.5">ID: {user.id}</p>
           </div>
           {canViewLog && (
             <Link
               href={`/audit-log?userName=${encodeURIComponent(user.full_name || '')}&search=${encodeURIComponent(user.id)}`}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-colors shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-[var(--ink)] bg-[var(--panel)] hover:bg-[var(--hover-bg)] border border-[var(--border)] transition-colors shrink-0"
               title="View user activity & audit log"
             >
-              <History size={14} className="text-slate-600" />
-              View User Log
+              <History size={14} className="text-[var(--ink)]" />
+              View activity
             </Link>
           )}
         </div>
@@ -107,12 +107,12 @@ export function EditUserModal({
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Identity & Basic Info */}
           <div className="space-y-3">
-            <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider border-b border-slate-100 pb-1.5">
-              Profile Name
+            <h4 className="text-xs font-bold text-[var(--text-heading)] uppercase tracking-wider border-b border-[var(--border)] pb-1.5">
+              Name
             </h4>
             <div>
-              <label htmlFor="user-detail-fullName" className="block text-xs font-medium text-slate-700 mb-1">
-                Full Name
+              <label htmlFor="user-detail-fullName" className="block text-xs font-medium text-[var(--ink)] mb-1">
+                Full name
               </label>
               <input
                 id="user-detail-fullName"
@@ -127,13 +127,13 @@ export function EditUserModal({
 
           {/* Contact Details */}
           <div className="space-y-3">
-            <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider border-b border-slate-100 pb-1.5">
-              Contact Details
+            <h4 className="text-xs font-bold text-[var(--text-heading)] uppercase tracking-wider border-b border-[var(--border)] pb-1.5">
+              Contact details
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label htmlFor="user-detail-phone" className="block text-xs font-medium text-slate-700 mb-1">
-                  Primary Phone
+                <label htmlFor="user-detail-phone" className="block text-xs font-medium text-[var(--ink)] mb-1">
+                  Phone
                 </label>
                 <input
                   id="user-detail-phone"
@@ -145,8 +145,8 @@ export function EditUserModal({
                 />
               </div>
               <div>
-                <label htmlFor="user-detail-altPhone" className="block text-xs font-medium text-slate-700 mb-1">
-                  Alternate Phone
+                <label htmlFor="user-detail-altPhone" className="block text-xs font-medium text-[var(--ink)] mb-1">
+                  Alternate phone
                 </label>
                 <input
                   id="user-detail-altPhone"
@@ -158,8 +158,8 @@ export function EditUserModal({
                 />
               </div>
               <div>
-                <label htmlFor="user-detail-email" className="block text-xs font-medium text-slate-700 mb-1">
-                  Contact Email
+                <label htmlFor="user-detail-email" className="block text-xs font-medium text-[var(--ink)] mb-1">
+                  Email
                 </label>
                 <input
                   id="user-detail-email"
@@ -171,8 +171,8 @@ export function EditUserModal({
                 />
               </div>
               <div>
-                <label htmlFor="user-detail-city" className="block text-xs font-medium text-slate-700 mb-1">
-                  City / Region
+                <label htmlFor="user-detail-city" className="block text-xs font-medium text-[var(--ink)] mb-1">
+                  City or region
                 </label>
                 <input
                   id="user-detail-city"
@@ -184,8 +184,8 @@ export function EditUserModal({
                 />
               </div>
               <div className="sm:col-span-2">
-                <label htmlFor="user-detail-address" className="block text-xs font-medium text-slate-700 mb-1">
-                  Office / Address
+                <label htmlFor="user-detail-address" className="block text-xs font-medium text-[var(--ink)] mb-1">
+                  Address
                 </label>
                 <input
                   id="user-detail-address"
@@ -197,8 +197,11 @@ export function EditUserModal({
                 />
               </div>
               <div className="sm:col-span-2">
-                <label htmlFor="user-detail-emergencyContact" className="block text-xs font-medium text-slate-700 mb-1">
-                  Emergency Contact
+                <label
+                  htmlFor="user-detail-emergencyContact"
+                  className="block text-xs font-medium text-[var(--ink)] mb-1"
+                >
+                  Emergency contact
                 </label>
                 <input
                   id="user-detail-emergencyContact"
@@ -214,12 +217,12 @@ export function EditUserModal({
 
           {/* Metadata */}
           <div className="space-y-3">
-            <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider border-b border-slate-100 pb-1.5">
-              Operational Metadata
+            <h4 className="text-xs font-bold text-[var(--text-heading)] uppercase tracking-wider border-b border-[var(--border)] pb-1.5">
+              Work details
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label htmlFor="user-detail-department" className="block text-xs font-medium text-slate-700 mb-1">
+                <label htmlFor="user-detail-department" className="block text-xs font-medium text-[var(--ink)] mb-1">
                   Department
                 </label>
                 <input
@@ -232,7 +235,7 @@ export function EditUserModal({
                 />
               </div>
               <div>
-                <label htmlFor="user-detail-designation" className="block text-xs font-medium text-slate-700 mb-1">
+                <label htmlFor="user-detail-designation" className="block text-xs font-medium text-[var(--ink)] mb-1">
                   Designation
                 </label>
                 <input
@@ -245,8 +248,8 @@ export function EditUserModal({
                 />
               </div>
               <div>
-                <label htmlFor="user-detail-employeeId" className="block text-xs font-medium text-slate-700 mb-1">
-                  Employee / Staff ID
+                <label htmlFor="user-detail-employeeId" className="block text-xs font-medium text-[var(--ink)] mb-1">
+                  Employee ID
                 </label>
                 <input
                   id="user-detail-employeeId"
@@ -258,8 +261,8 @@ export function EditUserModal({
                 />
               </div>
               <div className="sm:col-span-2">
-                <label htmlFor="user-detail-bio" className="block text-xs font-medium text-slate-700 mb-1">
-                  Bio / Notes
+                <label htmlFor="user-detail-bio" className="block text-xs font-medium text-[var(--ink)] mb-1">
+                  Notes
                 </label>
                 <textarea
                   id="user-detail-bio"
@@ -275,13 +278,13 @@ export function EditUserModal({
             {/* Custom Metadata Key-Values */}
             <div className="pt-2 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-slate-600 uppercase">Custom Metadata Attributes</span>
+                <span className="text-[11px] font-semibold text-[var(--ink)] uppercase">Custom fields</span>
                 <button
                   type="button"
                   onClick={() => setCustomMeta((prev) => [...prev, { id: newCustomMetaId(), key: '', value: '' }])}
-                  className="text-xs text-teal-600 hover:text-teal-700 font-medium inline-flex items-center gap-1"
+                  className="text-xs text-[var(--g1)] hover:text-[var(--g1b)] font-medium inline-flex items-center gap-1"
                 >
-                  <Plus size={12} /> Add Attribute
+                  <Plus size={12} /> Add attribute
                 </button>
               </div>
               {form.customMeta.map((item) => (
@@ -293,7 +296,7 @@ export function EditUserModal({
                     onChange={(e) =>
                       setCustomMeta((prev) => prev.map((c) => (c.id === item.id ? { ...c, key: e.target.value } : c)))
                     }
-                    className="w-1/3 px-2.5 py-1 text-xs font-mono border border-slate-300 rounded-md"
+                    className="w-1/3 px-2.5 py-1 text-xs font-mono border border-[var(--border)] rounded-md"
                   />
                   <input
                     type="text"
@@ -302,12 +305,12 @@ export function EditUserModal({
                     onChange={(e) =>
                       setCustomMeta((prev) => prev.map((c) => (c.id === item.id ? { ...c, value: e.target.value } : c)))
                     }
-                    className="flex-1 px-2.5 py-1 text-xs border border-slate-300 rounded-md"
+                    className="flex-1 px-2.5 py-1 text-xs border border-[var(--border)] rounded-md"
                   />
                   <button
                     type="button"
                     onClick={() => setCustomMeta((prev) => prev.filter((c) => c.id !== item.id))}
-                    className="p-1 text-slate-400 hover:text-rose-600"
+                    className="p-1 text-[var(--mute)] hover:text-rose-600"
                   >
                     <Trash2 size={13} />
                   </button>
@@ -318,7 +321,7 @@ export function EditUserModal({
 
           {form.courseScope && (
             <fieldset className="space-y-2">
-              <legend className="w-full text-xs font-bold text-slate-800 uppercase tracking-wider border-b border-slate-100 pb-1.5 mb-1">
+              <legend className="w-full text-xs font-bold text-[var(--text-heading)] uppercase tracking-wider border-b border-[var(--border)] pb-1.5 mb-1">
                 Course access
               </legend>
               {(
@@ -334,7 +337,7 @@ export function EditUserModal({
                 <label
                   key={value}
                   className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border p-3 ${
-                    form.courseScope === value ? 'border-teal-600 bg-teal-50/60' : 'border-slate-200'
+                    form.courseScope === value ? 'border-[var(--g5)] bg-[var(--g4)]/60' : 'border-[var(--border)]'
                   }`}
                 >
                   <input
@@ -343,11 +346,11 @@ export function EditUserModal({
                     value={value}
                     checked={form.courseScope === value}
                     onChange={() => setForm((current) => ({ ...current, courseScope: value }))}
-                    className="mt-0.5 accent-teal-700"
+                    className="mt-0.5 accent-[var(--g1)]"
                   />
                   <span>
-                    <span className="block text-sm font-semibold text-slate-900">{label}</span>
-                    <span className="block text-xs text-slate-600">{hint}</span>
+                    <span className="block text-sm font-semibold text-[var(--text-heading)]">{label}</span>
+                    <span className="block text-xs text-[var(--ink)]">{hint}</span>
                   </span>
                 </label>
               ))}
@@ -375,7 +378,7 @@ export function EditUserModal({
                     size="sm"
                     disabled={accessBusy}
                     onClick={() => onRevokeAccess(user.id)}
-                    className="text-xs font-semibold border-amber-300 text-amber-900 hover:bg-amber-100 bg-white"
+                    className="text-xs font-semibold border-amber-300 text-amber-900 hover:bg-amber-100 bg-[var(--card)]"
                     title="Demote to Pending approval"
                   >
                     <UserMinus size={14} className="mr-1.5 text-amber-700" />
@@ -403,15 +406,15 @@ export function EditUserModal({
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-100">
-            <Button type="button" variant="ghost" size="sm" onClick={onClose} className="text-xs text-slate-600">
+          <div className="flex items-center justify-end gap-2 pt-4 border-t border-[var(--border)]">
+            <Button type="button" variant="ghost" size="sm" onClick={onClose} className="text-xs text-[var(--ink)]">
               Cancel
             </Button>
             <Button
               type="submit"
               disabled={saving}
               size="sm"
-              className="text-xs font-semibold bg-teal-700 hover:bg-teal-800 text-white shadow-xs"
+              className="text-xs font-semibold bg-[var(--g1)] hover:bg-[var(--g1b)] text-white shadow-xs"
             >
               {saving ? 'Saving...' : 'Save User Details'}
             </Button>

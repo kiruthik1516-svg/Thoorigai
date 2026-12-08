@@ -75,6 +75,12 @@ export function UsersTable({
   const giveableRoles = assignableRoles(actorRole)
   const canRemove = can(actorRole, 'users', 'delete')
   const canViewLog = can(actorRole, 'audit', 'read')
+  // Two people can share a name; a short account ID tells their rows apart (the full ID is searchable).
+  const nameCounts = users.reduce<Record<string, number>>((counts, user) => {
+    const key = (user.full_name ?? '').trim().toLowerCase()
+    counts[key] = (counts[key] ?? 0) + 1
+    return counts
+  }, {})
 
   return (
     <>
@@ -106,7 +112,7 @@ export function UsersTable({
               type="text"
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Search name, ID, or role..."
+              placeholder="Search name, ID or role"
               className="w-full sm:w-60 pl-9 pr-3.5 py-2 border border-[var(--border)] rounded-full text-xs text-[var(--ink)] placeholder:text-[var(--mute)] focus:outline-none focus:ring-2 focus:ring-[var(--g1)] transition-colors bg-[var(--panel)]"
             />
           </div>
@@ -135,7 +141,7 @@ export function UsersTable({
               ) : (
                 <>
                   <Save size={14} className="mr-1.5" />
-                  Save Changes
+                  Save changes
                 </>
               )}
             </button>
@@ -150,37 +156,37 @@ export function UsersTable({
         aria-label="Users and roles"
         tabIndex={0}
       >
-        <table className="min-w-[640px] w-full divide-y divide-gray-200">
+        <table className="min-w-[640px] w-full divide-y divide-[var(--border)]">
           <caption className="sr-only">Users and assigned roles</caption>
-          <thead className="bg-gray-50/80">
+          <thead className="bg-[var(--panel)]">
             <tr>
               <th
                 scope="col"
-                className="px-6 py-3.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider"
+                className="px-6 py-3.5 text-left text-xs font-semibold text-[var(--mute)] uppercase tracking-wider"
               >
                 User
               </th>
               <th
                 scope="col"
-                className="px-6 py-3.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider"
+                className="px-6 py-3.5 text-left text-xs font-semibold text-[var(--mute)] uppercase tracking-wider"
               >
                 Role
               </th>
               <th
                 scope="col"
-                className="px-6 py-3.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider"
+                className="px-6 py-3.5 text-left text-xs font-semibold text-[var(--mute)] uppercase tracking-wider"
               >
                 Created
               </th>
               <th
                 scope="col"
-                className="px-6 py-3.5 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider"
+                className="px-6 py-3.5 text-right text-xs font-semibold text-[var(--mute)] uppercase tracking-wider"
               >
-                Quick Actions
+                Actions
               </th>
             </tr>
           </thead>
-          <tbody className="bg-white divide-y divide-gray-100">
+          <tbody className="bg-[var(--card)] divide-y divide-[var(--border)]">
             {users.map((user) => {
               const isModified = pendingChanges[user.id] !== undefined
               const isSelf = user.id === currentUserId
@@ -192,26 +198,33 @@ export function UsersTable({
               return (
                 <tr
                   key={user.id}
-                  className={`hover:bg-gray-50/70 transition-colors ${
+                  className={`hover:bg-[var(--hover-bg)] transition-colors ${
                     isPending ? 'bg-amber-50/20' : isModified ? 'bg-amber-50/40' : ''
                   }`}
                 >
                   <th scope="row" className="px-6 py-4 whitespace-nowrap text-left font-medium">
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold text-slate-900">{user.full_name || 'Unnamed user'}</span>
+                      <span className="text-sm font-semibold text-[var(--text-heading)]">
+                        {user.full_name || 'Unnamed user'}
+                      </span>
+                      {user.full_name && nameCounts[user.full_name.trim().toLowerCase()] > 1 && (
+                        <span className="font-mono text-[11px] text-[var(--mute)]" title={`Account ID ${user.id}`}>
+                          #{user.id.slice(0, 8)}
+                        </span>
+                      )}
                       {user.disabled_at && (
-                        <span className="text-[11px] font-semibold bg-red-50 text-red-700 px-1.5 py-0.5 rounded border border-red-200">
+                        <span className="rounded border border-[var(--danger-border)] bg-[var(--danger-bg)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--danger)]">
                           Disabled
                         </span>
                       )}
                       {isSelf && (
-                        <span className="text-[11px] font-semibold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded border border-slate-200">
+                        <span className="rounded border border-[var(--border)] bg-[var(--panel)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--mute)]">
                           You
                         </span>
                       )}
                       {user.role === 'staff' && user.course_scope === 'assigned' && (
                         <span
-                          className="text-[11px] font-semibold bg-sky-50 text-sky-800 px-1.5 py-0.5 rounded border border-sky-200"
+                          className="rounded border border-[var(--border)] bg-[var(--panel)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--mute)]"
                           title="Sees only the courses assigned in Settings → Trainers"
                         >
                           Assigned courses only
@@ -220,7 +233,7 @@ export function UsersTable({
                       {isPending && (
                         <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full border border-amber-200">
                           <Clock size={10} className="text-amber-600" />
-                          Awaiting Approval
+                          Awaiting approval
                         </span>
                       )}
                       {isModified && (
@@ -230,22 +243,22 @@ export function UsersTable({
                       )}
                     </div>
                     {(user.contact_details?.phone || user.contact_details?.email || user.metadata?.department) && (
-                      <div className="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] text-slate-500">
+                      <div className="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] text-[var(--mute)]">
                         {user.contact_details?.phone && (
-                          <span className="inline-flex items-center gap-1 font-mono text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">
-                            <Phone size={10} className="text-slate-400" />
+                          <span className="inline-flex items-center gap-1 font-mono text-[var(--ink)] bg-[var(--panel)] px-1.5 py-0.5 rounded">
+                            <Phone size={10} className="text-[var(--mute)]" />
                             {user.contact_details.phone}
                           </span>
                         )}
                         {user.contact_details?.email && (
-                          <span className="inline-flex items-center gap-1 text-slate-600">
-                            <Mail size={10} className="text-slate-400" />
+                          <span className="inline-flex items-center gap-1 text-[var(--ink)]">
+                            <Mail size={10} className="text-[var(--mute)]" />
                             {user.contact_details.email}
                           </span>
                         )}
                         {user.metadata?.department && (
-                          <span className="inline-flex items-center gap-1 bg-teal-50 text-teal-800 px-1.5 py-0.5 rounded border border-teal-200 text-[11px] font-medium">
-                            <Building size={10} className="text-teal-600" />
+                          <span className="inline-flex items-center gap-1 rounded border border-[var(--border)] bg-[var(--panel)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--ink)]">
+                            <Building size={10} className="text-[var(--mute)]" />
                             {user.metadata.department}
                           </span>
                         )}
@@ -261,12 +274,12 @@ export function UsersTable({
                       className={`border rounded-lg px-2.5 py-1 text-sm font-medium transition-colors ${
                         isSelf || !manageable
                           ? // Locked (your own role, or an account you cannot manage): no arrow, so it reads as a label.
-                            'appearance-none cursor-not-allowed border-transparent bg-slate-100 text-slate-600'
+                            'appearance-none cursor-not-allowed border-transparent bg-[var(--panel)] text-[var(--mute)]'
                           : isPending
                             ? 'shadow-2xs border-amber-300 bg-amber-50/50 text-amber-900 font-semibold'
                             : isModified
                               ? 'shadow-2xs border-amber-400 bg-amber-50/60 text-amber-900 focus:ring-amber-500/20'
-                              : 'shadow-2xs border-gray-300 bg-white text-slate-800 focus:ring-indigo-500/20'
+                              : 'shadow-2xs border-[var(--border)] bg-[var(--card)] text-[var(--ink)] focus:ring-[var(--g1)]/20'
                       }`}
                       value={user.role}
                       disabled={saving || approvingId !== null || isSelf || !manageable}
@@ -281,17 +294,17 @@ export function UsersTable({
                         ))}
                     </select>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-xs text-slate-500 tabular-nums">
+                  <td className="px-6 py-4 whitespace-nowrap text-xs text-[var(--mute)] tabular-nums">
                     {formatIndiaDate(user.created_at)}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right space-x-1.5">
                     {canViewLog && (
                       <Link
                         href={`/audit-log?userName=${encodeURIComponent(user.full_name || '')}&search=${encodeURIComponent(user.id)}`}
-                        className="inline-flex items-center justify-center px-2.5 py-1 text-xs font-medium text-slate-700 hover:text-slate-900 border border-slate-200 rounded-md hover:bg-slate-50 transition-colors"
+                        className="inline-flex items-center justify-center px-2.5 py-1 text-xs font-medium text-[var(--ink)] border border-[var(--border)] rounded-md hover:bg-[var(--hover-bg)] transition-colors"
                         title="View user activity and audit log"
                       >
-                        <History size={13} className="mr-1 text-slate-500" />
+                        <History size={13} className="mr-1 text-[var(--mute)]" />
                         Activity
                       </Link>
                     )}
@@ -301,10 +314,10 @@ export function UsersTable({
                         size="sm"
                         variant="outline"
                         onClick={() => onEdit(user)}
-                        className="text-xs text-slate-700 hover:text-slate-900 border-slate-200 hover:bg-slate-50 px-2.5 py-1"
+                        className="text-xs text-[var(--ink)] border-[var(--border)] hover:bg-[var(--hover-bg)] px-2.5 py-1"
                         title="Edit user settings, contact details & metadata"
                       >
-                        <UserCog size={13} className="mr-1 text-slate-500" />
+                        <UserCog size={13} className="mr-1 text-[var(--mute)]" />
                         Edit
                       </Button>
                     )}
@@ -315,10 +328,10 @@ export function UsersTable({
                         variant="outline"
                         disabled={saving}
                         onClick={() => onResetPassword(user)}
-                        className="text-xs text-slate-700 hover:text-slate-900 border-slate-200 hover:bg-slate-50 px-2.5 py-1"
+                        className="text-xs text-[var(--ink)] border-[var(--border)] hover:bg-[var(--hover-bg)] px-2.5 py-1"
                         title="Email a reset link, or create one to hand over"
                       >
-                        <KeyRound size={13} className="mr-1 text-slate-500" />
+                        <KeyRound size={13} className="mr-1 text-[var(--mute)]" />
                         Reset password
                       </Button>
                     )}
@@ -329,10 +342,10 @@ export function UsersTable({
                         variant="ghost"
                         disabled={saving}
                         onClick={() => onRemove(user)}
-                        className="text-xs text-rose-700 hover:text-rose-900 hover:bg-rose-50 px-2 py-1"
+                        className="text-xs text-[var(--danger)] hover:bg-[var(--danger-bg)] px-2 py-1"
                         title="Permanently remove this former user (clears their details and frees their email)"
                       >
-                        <Trash2 size={13} className="mr-1 text-rose-600" />
+                        <Trash2 size={13} className="mr-1" />
                         Remove permanently
                       </Button>
                     )}
@@ -343,10 +356,10 @@ export function UsersTable({
                         variant="ghost"
                         disabled={saving || revokingUserId === user.id}
                         onClick={() => onRevokeAccess(user.id)}
-                        className="text-xs text-amber-700 hover:text-amber-900 hover:bg-amber-50 px-2 py-1"
+                        className="text-xs text-[var(--ink)] hover:bg-[var(--hover-bg)] px-2 py-1"
                         title="Stop this person signing in now. Their account moves to Pending until approved again."
                       >
-                        <UserMinus size={13} className="mr-1 text-amber-600" />
+                        <UserMinus size={13} className="mr-1 text-[var(--mute)]" />
                         {revokingUserId === user.id ? 'Removing access…' : 'Remove access'}
                       </Button>
                     )}
@@ -358,15 +371,15 @@ export function UsersTable({
                           variant="outline"
                           disabled={saving || isApproving}
                           onClick={() => onQuickApprove(user.id, 'staff')}
-                          className="text-xs font-semibold border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 hover:border-amber-400 shadow-2xs"
+                          className="text-xs font-semibold border-[var(--g5)] bg-[var(--g4)] hover:bg-[var(--g4)] text-[var(--g1b)] shadow-2xs"
                           title="Approve user with Staff privileges"
                         >
                           {isApproving ? (
                             'Approving...'
                           ) : (
                             <>
-                              <UserCheck size={14} className="mr-1 text-amber-700" />
-                              Approve as Staff
+                              <UserCheck size={14} className="mr-1" />
+                              Approve as staff
                             </>
                           )}
                         </Button>
@@ -376,15 +389,15 @@ export function UsersTable({
                             size="sm"
                             disabled={saving || isApproving}
                             onClick={() => onQuickApprove(user.id, 'admin')}
-                            className="text-xs font-semibold bg-purple-600 hover:bg-purple-700 text-white shadow-2xs px-2.5 py-1"
+                            className="text-xs font-semibold !bg-[var(--g1)] hover:!bg-[var(--g1b)] !text-white shadow-2xs px-2.5 py-1"
                             title="Approve user with Administrator privileges"
                           >
                             {isApproving ? (
                               'Approving...'
                             ) : (
                               <>
-                                <Shield size={13} className="mr-1 text-purple-200" />
-                                Approve as Admin
+                                <Shield size={13} className="mr-1" />
+                                Approve as admin
                               </>
                             )}
                           </Button>
@@ -397,19 +410,21 @@ export function UsersTable({
             })}
             {users.length === 0 && (
               <tr>
-                <td colSpan={4} className="px-6 py-12 text-center text-sm text-gray-500">
+                <td colSpan={4} className="px-6 py-12 text-center text-sm text-[var(--mute)]">
                   {activeTab === 'pending' ? (
                     <div className="flex flex-col items-center justify-center space-y-2">
-                      <div className="w-10 h-10 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                      <div className="w-10 h-10 rounded-full bg-[var(--g4)] text-[var(--g1)] flex items-center justify-center">
                         <Check size={20} />
                       </div>
-                      <p className="font-medium text-slate-800">No pending approvals</p>
-                      <p className="text-xs text-slate-500">All registered users have been approved or reviewed.</p>
+                      <p className="font-medium text-[var(--text-heading)]">No pending approvals</p>
+                      <p className="text-xs text-[var(--mute)]">
+                        Everyone who has registered has been approved or reviewed.
+                      </p>
                     </div>
                   ) : totalUsers === 0 ? (
                     'No users found.'
                   ) : (
-                    'No users match your search and filter criteria.'
+                    'No users match your search.'
                   )}
                 </td>
               </tr>
@@ -423,7 +438,7 @@ export function UsersTable({
         <div className="flex items-center justify-between p-3.5 rounded-xl border border-amber-200 bg-amber-50/70 text-xs shadow-xs animate-in fade-in">
           <span className="font-medium text-amber-900">
             You have {changedCount} pending role {changedCount === 1 ? 'change' : 'changes'}. Click &quot;Save
-            Changes&quot; to apply.
+            changes&quot; to apply.
           </span>
           <div className="flex items-center gap-2">
             <Button
@@ -444,7 +459,7 @@ export function UsersTable({
               disabled={saving || approvingId !== null}
               className="text-xs font-semibold shadow-xs"
             >
-              {saving ? 'Saving...' : 'Save Changes'}
+              {saving ? 'Saving...' : 'Save changes'}
             </Button>
           </div>
         </div>

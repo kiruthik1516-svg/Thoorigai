@@ -36,7 +36,7 @@ export function RoleFilterTabs({
           }`}
         >
           <Users size={13} />
-          All Users
+          All users
           <span
             className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
               activeTab === 'all' ? 'bg-black/20 text-white' : 'bg-[var(--panel)] text-[var(--mute)]'
@@ -58,7 +58,7 @@ export function RoleFilterTabs({
           }`}
         >
           <Clock size={13} className={counts.pending > 0 && activeTab !== 'pending' ? 'text-[#854d0e]' : ''} />
-          Pending Approval
+          Pending approval
           {counts.pending > 0 && (
             <span
               className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
@@ -161,7 +161,7 @@ export function RoleFilterTabs({
         className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-[var(--g1)] text-white hover:opacity-90 transition-opacity shadow-xs shrink-0 cursor-pointer"
       >
         <Plus size={14} className="mr-1" />
-        Generate Invite Code
+        New invite code
       </button>
     </div>
   )

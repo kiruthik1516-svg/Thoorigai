@@ -45,31 +45,31 @@ export function ResetPasswordModal({ user, onClose }: { user: UserProfile; onClo
       role="dialog"
       aria-modal="true"
       aria-label="Reset password"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-3 sm:p-4 animate-in fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-3 sm:p-4 animate-in fade-in"
     >
-      <div className="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full max-h-[92vh] overflow-y-auto p-4 sm:p-6 relative">
+      <div className="bg-[var(--card)] rounded-2xl shadow-xl border border-[var(--border)] max-w-md w-full max-h-[92vh] overflow-y-auto p-4 sm:p-6 relative">
         <button
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100"
+          className="absolute top-4 right-4 p-1.5 rounded-lg text-[var(--mute)] hover:text-[var(--ink)] hover:bg-[var(--panel)]"
         >
           <X size={18} />
         </button>
 
         <div className="flex items-center gap-2 mb-4">
-          <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-600 flex items-center justify-center">
+          <div className="w-9 h-9 rounded-xl bg-[var(--g4)] border border-[var(--g5)] text-[var(--g1)] flex items-center justify-center">
             <KeyRound size={18} />
           </div>
           <div>
-            <h3 className="text-base font-bold text-slate-900">Reset password</h3>
-            <p className="text-xs text-slate-500">{user.full_name || user.id}</p>
+            <h3 className="text-base font-bold text-[var(--text-heading)]">Reset password</h3>
+            <p className="text-xs text-[var(--mute)]">{user.full_name || user.id}</p>
           </div>
         </div>
 
         {outcome?.mode === 'link' ? (
           <div className="space-y-3">
-            <p className="text-xs text-slate-600">
+            <p className="text-xs text-[var(--ink)]">
               Send this one-time link to <strong>{user.full_name || 'the user'}</strong> yourself. They open it, choose
               a new password and sign in. It works once and expires in {outcome.expiresInMinutes} minutes.
             </p>
@@ -78,12 +78,12 @@ export function ResetPasswordModal({ user, onClose }: { user: UserProfile; onClo
               aria-label="Password reset link"
               value={outcome.link}
               onFocus={(e) => e.currentTarget.select()}
-              className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono text-slate-800"
+              className="w-full rounded-lg border border-[var(--border)] bg-[var(--panel)] px-3 py-2 text-xs font-mono text-[var(--text-heading)]"
             />
             <Button
               type="button"
               onClick={() => copy(outcome.link, 'reset-link', 'link')}
-              className="w-full text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white"
+              className="w-full text-xs font-semibold bg-[var(--g1)] hover:bg-[var(--g1b)] text-white"
             >
               {copiedLinkId === 'reset-link' ? (
                 <>
@@ -114,7 +114,7 @@ export function ResetPasswordModal({ user, onClose }: { user: UserProfile; onClo
               onClick={() => run('email')}
               className="w-full justify-start text-xs font-semibold"
             >
-              <Mail size={14} className="mr-2 text-slate-500" />
+              <Mail size={14} className="mr-2 text-[var(--mute)]" />
               {busy === 'email' ? 'Sending...' : 'Email them a reset link'}
             </Button>
             <Button
@@ -124,7 +124,7 @@ export function ResetPasswordModal({ user, onClose }: { user: UserProfile; onClo
               onClick={() => run('link')}
               className="w-full justify-start text-xs font-semibold"
             >
-              <Link2 size={14} className="mr-2 text-slate-500" />
+              <Link2 size={14} className="mr-2 text-[var(--mute)]" />
               {busy === 'link' ? 'Creating...' : 'Create a link instead (if email fails)'}
             </Button>
           </div>
@@ -139,7 +139,7 @@ export function ResetPasswordModal({ user, onClose }: { user: UserProfile; onClo
           </p>
         )}
 
-        <Button type="button" variant="ghost" onClick={onClose} className="w-full mt-3 text-xs text-slate-600">
+        <Button type="button" variant="ghost" onClick={onClose} className="w-full mt-3 text-xs text-[var(--ink)]">
           {outcome ? 'Done' : 'Cancel'}
         </Button>
       </div>
