@@ -330,17 +330,19 @@ export function UserSettingsView({ initialProfile }: UserSettingsViewProps) {
             })}
           </div>
           {/* Role and sign-in email are shown in the header above; this says how they change. */}
-          <p className="text-[11px] leading-relaxed text-[var(--mute)]">
-            Your role ({roleLabel(initialProfile.role)}) is set by an admin.{' '}
-            {can(initialProfile.role, 'users', 'read') ? (
-              <Link href="/settings/users" className="font-semibold text-[var(--g1)] hover:underline">
-                Manage roles
-              </Link>
-            ) : (
-              'Ask an admin if it needs to change.'
-            )}{' '}
-            Your sign-in email is used to sign in and for password resets, and can&apos;t be changed here.
-          </p>
+          <div className="space-y-1 text-xs leading-relaxed text-[var(--mute)]">
+            <p>
+              Your role ({roleLabel(initialProfile.role)}) is set by an admin.{' '}
+              {can(initialProfile.role, 'users', 'read') ? (
+                <Link href="/settings/users" className="font-semibold text-[var(--g1)] hover:underline">
+                  Manage roles
+                </Link>
+              ) : (
+                'Ask an admin if it needs to change.'
+              )}
+            </p>
+            <p>Your sign-in email is used to sign in and for password resets, and can&apos;t be changed here.</p>
+          </div>
         </Card>
 
         {/* Contact details */}
