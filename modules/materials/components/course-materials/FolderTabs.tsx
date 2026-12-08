@@ -2,12 +2,12 @@ import { FileArchive, FileText, Folder, Image as ImageIcon, Presentation, type L
 import type { FolderCategory } from './model'
 
 const TABS: { folder: FolderCategory; label: string; icon: LucideIcon }[] = [
-  { folder: 'all', label: 'All Resources', icon: Folder },
-  { folder: 'pdf', label: 'PDF Documents', icon: FileText },
-  { folder: 'presentation', label: 'Presentations & Slides', icon: Presentation },
-  { folder: 'image', label: 'Images & Diagrams', icon: ImageIcon },
-  { folder: 'document', label: 'Docs & Guides', icon: FileText },
-  { folder: 'zip', label: 'Archives & Code', icon: FileArchive },
+  { folder: 'all', label: 'All', icon: Folder },
+  { folder: 'pdf', label: 'PDFs', icon: FileText },
+  { folder: 'presentation', label: 'Presentations', icon: Presentation },
+  { folder: 'image', label: 'Images', icon: ImageIcon },
+  { folder: 'document', label: 'Documents', icon: FileText },
+  { folder: 'zip', label: 'Archives', icon: FileArchive },
 ]
 
 export function FolderTabs({
@@ -21,7 +21,7 @@ export function FolderTabs({
 }) {
   return (
     <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar p-1.5 rounded-full bg-[var(--card)] border border-[var(--border)] shadow-xs">
-      {TABS.map(({ folder, label, icon: Icon }) => {
+      {TABS.filter(({ folder }) => folder === 'all' || counts[folder] > 0).map(({ folder, label, icon: Icon }) => {
         const active = activeFolder === folder
         return (
           <button
@@ -36,7 +36,7 @@ export function FolderTabs({
             <Icon size={14} />
             <span>{label}</span>
             <span
-              className={`px-1.5 py-0.2 rounded-full text-[11px] font-bold ${
+              className={`px-1.5 py-0.5 rounded-full text-[11px] font-bold ${
                 active ? 'bg-black/20 text-white' : 'bg-[var(--panel)] text-[var(--mute)]'
               }`}
             >

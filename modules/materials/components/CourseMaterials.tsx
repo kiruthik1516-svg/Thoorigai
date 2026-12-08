@@ -64,37 +64,34 @@ export function CourseMaterials({
 
   return (
     <div className="space-y-5">
-      {/* Android Tablet File Manager Header Bar */}
-      <div className="bg-white border border-gray-200/90 rounded-2xl p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-[var(--card)] border border-[var(--border)] rounded-[22px] p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          {/* Breadcrumb row */}
-          <div className="flex items-center gap-2 text-xs text-gray-500 mb-1.5 font-medium">
-            <Link href="/courses" className="tap-link hover:text-blue-600 flex items-center gap-1 transition-colors">
-              <ArrowLeft size={13} />
-              Courses
-            </Link>
-            <span>/</span>
-            <span className="text-gray-700 font-semibold">{courseName}</span>
-            <span>/</span>
-            <span className="text-blue-600 font-medium">Curriculum Files</span>
-          </div>
+          <Link
+            href="/materials"
+            className="tap-link inline-flex items-center gap-1 text-xs font-medium text-[var(--mute)] hover:text-[var(--g1)] transition-colors mb-2"
+          >
+            <ArrowLeft size={13} />
+            Course materials
+          </Link>
 
           <div className="flex items-center gap-3">
             <div
               className="w-10 h-10 rounded-full flex items-center justify-center shadow-xs"
-              style={{ background: 'var(--g4)', color: 'var(--g1)' }}
+              style={{ background: 'var(--panel)', color: 'var(--g1)' }}
             >
               <FolderOpen size={20} />
             </div>
             <div>
               <h1 className="text-xl font-extrabold text-[var(--text-heading)] tracking-tight leading-none flex items-center gap-2.5">
-                {courseName} Materials
-                <span className="text-xs px-2.5 py-0.5 rounded-full bg-[var(--g4)] text-[var(--g1)] font-bold border border-[var(--g3)]">
-                  {materials.length} {materials.length === 1 ? 'file' : 'files'}
-                </span>
+                {courseName}
+                {materials.length > 0 && (
+                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-[var(--panel)] text-[var(--text)] font-semibold border border-[var(--border)]">
+                    {materials.length} {materials.length === 1 ? 'file' : 'files'}
+                  </span>
+                )}
               </h1>
               <p className="text-xs text-[var(--mute)] mt-1">
-                Syllabus, presentation slide decks, worksheets, and downloadable references
+                Syllabus, slides, worksheets and other files for this course
               </p>
             </div>
           </div>
@@ -108,7 +105,7 @@ export function CourseMaterials({
             <input
               aria-label="Search files"
               type="text"
-              placeholder="Search files..."
+              placeholder="Search files"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full pl-9 pr-8 py-2 border border-[var(--border)] rounded-full text-xs text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--g1)] bg-[var(--card)] placeholder:text-[var(--mute)]"
@@ -117,6 +114,7 @@ export function CourseMaterials({
               <button
                 type="button"
                 onClick={() => setSearch('')}
+                aria-label="Clear search"
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--mute)] hover:text-[var(--text)] p-0.5"
               >
                 <X size={13} />
@@ -129,6 +127,7 @@ export function CourseMaterials({
             <button
               type="button"
               onClick={() => setViewMode('grid')}
+              aria-pressed={viewMode === 'grid'}
               className={`p-1.5 px-2.5 rounded-full text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 ${
                 viewMode === 'grid'
                   ? 'bg-[var(--g1)] text-white shadow-xs'
@@ -142,6 +141,7 @@ export function CourseMaterials({
             <button
               type="button"
               onClick={() => setViewMode('list')}
+              aria-pressed={viewMode === 'list'}
               className={`p-1.5 px-2.5 rounded-full text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 ${
                 viewMode === 'list'
                   ? 'bg-[var(--g1)] text-white shadow-xs'
@@ -158,7 +158,7 @@ export function CourseMaterials({
           {canUpload && (
             <button type="button" onClick={openUpload} className="btn-primary">
               <UploadCloud size={14} />
-              <span>Upload Material</span>
+              <span>Upload file</span>
             </button>
           )}
         </div>
@@ -180,7 +180,7 @@ export function CourseMaterials({
       )}
 
       {/* Folder Tabs Strip */}
-      <FolderTabs activeFolder={activeFolder} counts={counts} onChange={setActiveFolder} />
+      {materials.length > 0 && <FolderTabs activeFolder={activeFolder} counts={counts} onChange={setActiveFolder} />}
 
       {/* Main Content Area */}
       {filteredMaterials.length === 0 ? (
@@ -192,14 +192,16 @@ export function CourseMaterials({
             <FolderOpen size={28} />
           </div>
           <h3 className="text-base font-bold text-[var(--text)] mb-1">
-            {search ? 'No materials match your search' : 'No materials in this folder'}
+            {search ? 'No files match your search' : materials.length === 0 ? 'No files yet' : 'No files of this type'}
           </h3>
           <p className="text-xs text-[var(--mute)] max-w-sm mx-auto mb-4">
             {search
-              ? `No curriculum files matching "${search}" were found. Try clearing your search term.`
-              : `Upload syllabus documents, lesson slides, and reference files for ${courseName}.`}
+              ? `Nothing matches "${search}". Try a different search.`
+              : canUpload
+                ? `Upload the syllabus, slides and reference files for ${courseName}.`
+                : `No files have been uploaded for ${courseName} yet.`}
           </p>
-          {canUpload && (
+          {canUpload && !search && (
             <button
               type="button"
               onClick={openUpload}
@@ -207,7 +209,7 @@ export function CourseMaterials({
               style={{ background: 'linear-gradient(135deg, var(--g1), var(--g1b))' }}
             >
               <UploadCloud size={14} className="mr-0.5" />
-              Upload First File
+              Upload a file
             </button>
           )}
         </div>
@@ -232,9 +234,9 @@ export function CourseMaterials({
       {/* Delete Confirmation Dialog */}
       <ConfirmDialog
         isOpen={pendingDelete !== null}
-        title={`Delete "${pendingDelete?.title || 'Course Material'}"?`}
-        description="Are you sure you want to delete this file? It will be removed from the course curriculum and storage."
-        confirmText="Delete Material"
+        title={`Delete "${pendingDelete?.title || 'this file'}"?`}
+        description="This removes the file from the course and from storage. It cannot be undone."
+        confirmText="Delete file"
         destructive
         onConfirm={handleDeleteConfirmed}
         onCancel={() => setPendingDelete(null)}

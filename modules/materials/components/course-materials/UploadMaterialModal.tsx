@@ -84,14 +84,15 @@ export function UploadMaterialModal({
               <UploadCloud size={18} />
             </div>
             <div>
-              <h3 className="text-base font-bold text-[var(--text)]">Upload Learning Material</h3>
-              <p className="text-xs text-[var(--mute)]">Adding resource for {courseName}</p>
+              <h3 className="text-base font-bold text-[var(--text)]">Upload a file</h3>
+              <p className="text-xs text-[var(--mute)]">For {courseName}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={uploading}
+            aria-label="Close"
             className="text-[var(--mute)] hover:text-[var(--text)] p-1.5 rounded-full hover:bg-[var(--panel)] transition-colors cursor-pointer"
           >
             <X size={18} />
@@ -128,7 +129,7 @@ export function UploadMaterialModal({
               isDragOver
                 ? 'border-[var(--g1)] bg-[var(--panel)]'
                 : newMaterial.file
-                  ? 'border-[#1b7a4b] bg-emerald-500/10'
+                  ? 'border-[var(--g1)] bg-[var(--panel)]'
                   : 'border-[var(--border)] hover:border-[var(--g1)] bg-[var(--panel)]'
             }`}
           >
@@ -170,9 +171,7 @@ export function UploadMaterialModal({
                     browse
                   </span>
                 </p>
-                <p className="text-xs text-[var(--mute)] mt-1">
-                  Supports PDF documents, PNG, and JPEG files up to 4 MB
-                </p>
+                <p className="text-xs text-[var(--mute)] mt-1">PDF, PNG or JPEG, up to 4 MB</p>
               </div>
             )}
           </div>
@@ -180,7 +179,7 @@ export function UploadMaterialModal({
           {/* Title Field */}
           <div>
             <label htmlFor="material-title" className="block text-xs font-bold text-[var(--text)] mb-1">
-              Material Title <span className="text-[#b53c37]">*</span>
+              Title <span className="text-[#b53c37]">*</span>
             </label>
             <input
               id="material-title"
@@ -196,7 +195,7 @@ export function UploadMaterialModal({
           {/* Type Category */}
           <div>
             <p id="material-type-label" className="block text-xs font-bold text-[var(--text)] mb-1">
-              Resource Category <span className="text-[#b53c37]">*</span>
+              Type <span className="text-[#b53c37]">*</span>
             </p>
             <div role="group" aria-labelledby="material-type-label" className="grid grid-cols-2 gap-2.5">
               <button
@@ -212,7 +211,7 @@ export function UploadMaterialModal({
                 }
               >
                 <FileText size={16} />
-                <span>PDF Document</span>
+                <span>PDF</span>
               </button>
 
               <button
@@ -228,7 +227,7 @@ export function UploadMaterialModal({
                 }
               >
                 <ImageIcon size={16} />
-                <span>Diagram / Image</span>
+                <span>Image</span>
               </button>
             </div>
           </div>

@@ -17,7 +17,7 @@ export async function listCourseMaterials(
   courseId: string,
   page: number,
   pageSize: number,
-): Promise<{ courseName: string; data: CourseMaterial[] }> {
+): Promise<{ courseName: string; data: CourseMaterial[]; totalCount: number }> {
   const supabase = await createClient()
   const { data: course, error: courseError } = await supabase
     .from('courses')
@@ -27,7 +27,7 @@ export async function listCourseMaterials(
   if (courseError) throw courseError
   if (!course) throw new NotFoundError('Course was not found.')
   const offset = (page - 1) * pageSize
-  const { data, error } = await supabase
+  const { data, error, count } = await supabase
     .from('course_materials')
     .select('id,course_id,title,type,storage_path,uploaded_by,created_at,courses(id,name)', { count: 'exact' })
     .eq('course_id', courseId)
@@ -54,5 +54,5 @@ export async function listCourseMaterials(
       signedUrl: materialDownloadPath(String(material.id)),
     }
   })
-  return { courseName: String(course.name), data: materials }
+  return { courseName: String(course.name), data: materials, totalCount: count ?? materials.length }
 }
