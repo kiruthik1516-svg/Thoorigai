@@ -25,33 +25,33 @@ const INVITE_ROLES: Array<{
 }> = [
   {
     role: 'staff',
-    title: 'Staff Access',
+    title: 'Staff access',
     code: 'STAFF-XXXX',
     Icon: UserCheck,
-    on: 'bg-indigo-50/80 border-indigo-300 ring-2 ring-indigo-500/20 shadow-xs',
-    iconOn: 'text-indigo-600',
-    textOn: 'text-indigo-950',
-    button: 'bg-indigo-600 hover:bg-indigo-700',
+    on: 'bg-[var(--g4)]/80 border-[var(--g5)] ring-2 ring-[var(--g1)]/20 shadow-xs',
+    iconOn: 'text-[var(--g1)]',
+    textOn: 'text-[var(--text-heading)]',
+    button: 'bg-[var(--g1)] hover:bg-[var(--g1b)]',
   },
   {
     role: 'moderator',
-    title: 'Moderator Access',
+    title: 'Moderator access',
     code: 'MOD-XXXX',
     Icon: ShieldHalf,
-    on: 'bg-teal-50/90 border-teal-300 ring-2 ring-teal-500/20 shadow-xs',
-    iconOn: 'text-teal-600',
-    textOn: 'text-teal-950',
-    button: 'bg-teal-700 hover:bg-teal-800',
+    on: 'bg-[var(--g4)]/90 border-[var(--g5)] ring-2 ring-[var(--g1)]/20 shadow-xs',
+    iconOn: 'text-[var(--g1)]',
+    textOn: 'text-[var(--text-heading)]',
+    button: 'bg-[var(--g1)] hover:bg-[var(--g1b)]',
   },
   {
     role: 'admin',
-    title: 'Admin Access',
+    title: 'Admin access',
     code: 'ADMIN-XXXX',
     Icon: Shield,
-    on: 'bg-purple-50/90 border-purple-300 ring-2 ring-purple-500/20 shadow-xs',
-    iconOn: 'text-purple-600',
-    textOn: 'text-purple-950',
-    button: 'bg-purple-600 hover:bg-purple-700',
+    on: 'bg-[var(--g4)]/90 border-[var(--g5)] ring-2 ring-[var(--g1)]/20 shadow-xs',
+    iconOn: 'text-[var(--g1)]',
+    textOn: 'text-[var(--text-heading)]',
+    button: 'bg-[var(--g1)] hover:bg-[var(--g1b)]',
   },
 ]
 
@@ -102,13 +102,13 @@ export function GenerateInviteModal({
       role="dialog"
       aria-modal="true"
       aria-label="Invite code"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-3 sm:p-4 animate-in fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-3 sm:p-4 animate-in fade-in"
     >
-      <div className="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full max-h-[92vh] overflow-y-auto p-4 sm:p-6 relative">
+      <div className="bg-[var(--card)] rounded-2xl shadow-xl border border-[var(--border)] max-w-md w-full max-h-[92vh] overflow-y-auto p-4 sm:p-6 relative">
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100"
+          className="absolute top-4 right-4 p-1.5 rounded-lg text-[var(--mute)] hover:text-[var(--ink)] hover:bg-[var(--panel)]"
         >
           <X size={18} />
         </button>
@@ -120,21 +120,22 @@ export function GenerateInviteModal({
             </div>
 
             <div>
-              <h3 className="text-base font-bold text-slate-900">Invite Code Created</h3>
-              <p className="text-xs text-slate-500 mt-1">
+              <h3 className="text-base font-bold text-[var(--text-heading)]">Invite Code Created</h3>
+              <p className="text-xs text-[var(--mute)] mt-1">
                 Share this one-time code or direct link with your new{' '}
-                <strong className="text-slate-800 uppercase">{generatedInvite.role}</strong>. It expires automatically.
+                <strong className="text-[var(--text-heading)] uppercase">{generatedInvite.role}</strong>. It expires
+                automatically.
               </p>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-              <span className="text-[11px] uppercase font-bold text-slate-400 tracking-wider block mb-1">
+            <div className="p-3.5 rounded-xl bg-[var(--panel)] border border-[var(--border)]">
+              <span className="text-[11px] uppercase font-bold text-[var(--mute)] tracking-wider block mb-1">
                 One-Time Code
               </span>
-              <p className="font-mono text-xl font-extrabold text-indigo-700 tracking-wider select-all">
+              <p className="font-mono text-xl font-extrabold text-[var(--g1)] tracking-wider select-all">
                 {generatedInvite.code}
               </p>
-              <span className="text-[11px] text-slate-500 block mt-1">
+              <span className="text-[11px] text-[var(--mute)] block mt-1">
                 Expires {formatIndiaDateTime(generatedInvite.expiresAt)} · Single use only
               </span>
             </div>
@@ -161,7 +162,7 @@ export function GenerateInviteModal({
                 type="button"
                 variant="default"
                 onClick={() => copy(inviteSignupUrl(generatedInvite.code), 'modal-link', 'link')}
-                className="text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white"
+                className="text-xs font-semibold bg-[var(--g1)] hover:bg-[var(--g1b)] text-white"
               >
                 {copiedLinkId === 'modal-link' ? (
                   <>
@@ -179,7 +180,7 @@ export function GenerateInviteModal({
               type="button"
               variant="ghost"
               onClick={onClose}
-              className="w-full text-xs text-slate-600 hover:text-slate-900"
+              className="w-full text-xs text-[var(--ink)] hover:text-[var(--text-heading)]"
             >
               Done
             </Button>
@@ -187,19 +188,19 @@ export function GenerateInviteModal({
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="flex items-center gap-2">
-              <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-600 flex items-center justify-center">
+              <div className="w-9 h-9 rounded-xl bg-[var(--g4)] border border-[var(--g5)] text-[var(--g1)] flex items-center justify-center">
                 <KeyRound size={18} />
               </div>
               <div>
-                <h3 className="text-base font-bold text-slate-900">Generate Invite Code</h3>
-                <p className="text-xs text-slate-500">Create an expiring, one-time invitation code.</p>
+                <h3 className="text-base font-bold text-[var(--text-heading)]">New invite code</h3>
+                <p className="text-xs text-[var(--mute)]">Create an expiring, one-time invitation code.</p>
               </div>
             </div>
 
             <div className="space-y-3 pt-2">
               <div>
-                <label htmlFor="invite-role-select" className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Assigned Role
+                <label htmlFor="invite-role-select" className="block text-xs font-semibold text-[var(--ink)] mb-1.5">
+                  Role
                 </label>
                 <div className={`grid ${GRID_COLUMNS[options.length]} gap-2 mb-2`}>
                   {options.map(({ role: value, title, code, Icon, on, iconOn, textOn }) => (
@@ -208,15 +209,15 @@ export function GenerateInviteModal({
                       type="button"
                       onClick={() => setRole(value)}
                       className={`flex items-start gap-2 p-2.5 rounded-xl border text-left transition-all ${
-                        role === value ? on : 'bg-white border-slate-200 hover:bg-slate-50'
+                        role === value ? on : 'bg-[var(--card)] border-[var(--border)] hover:bg-[var(--panel)]'
                       }`}
                     >
-                      <Icon size={16} className={`mt-0.5 shrink-0 ${role === value ? iconOn : 'text-slate-400'}`} />
+                      <Icon size={16} className={`mt-0.5 shrink-0 ${role === value ? iconOn : 'text-[var(--mute)]'}`} />
                       <div>
-                        <span className={`block text-xs font-bold ${role === value ? textOn : 'text-slate-700'}`}>
+                        <span className={`block text-xs font-bold ${role === value ? textOn : 'text-[var(--ink)]'}`}>
                           {title}
                         </span>
-                        <span className="block text-[11px] text-slate-500 font-mono mt-0.5">Code: {code}</span>
+                        <span className="block text-[11px] text-[var(--mute)] font-mono mt-0.5">Code: {code}</span>
                       </div>
                     </button>
                   ))}
@@ -224,7 +225,7 @@ export function GenerateInviteModal({
 
                 <select
                   id="invite-role-select"
-                  aria-label="Assigned Role"
+                  aria-label="Role"
                   value={role}
                   onChange={(e) => setRole(e.target.value as InviteRole)}
                   className="sr-only"
@@ -238,15 +239,15 @@ export function GenerateInviteModal({
               </div>
 
               <div>
-                <label htmlFor="invite-expiry-select" className="block text-xs font-semibold text-slate-700 mb-1">
-                  Expiration Window
+                <label htmlFor="invite-expiry-select" className="block text-xs font-semibold text-[var(--ink)] mb-1">
+                  Expiration
                 </label>
                 <select
                   id="invite-expiry-select"
-                  aria-label="Expiration Window"
+                  aria-label="Expiration"
                   value={expiresInHours}
                   onChange={(e) => setExpiresInHours(Number(e.target.value))}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-medium text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                  className="w-full px-3 py-2 border border-[var(--border)] rounded-lg text-xs font-medium text-[var(--text-heading)] bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-[var(--g1)]/20 focus:border-[var(--g1)]"
                 >
                   <option value={24}>24 Hours (Recommended)</option>
                   <option value={72}>3 Days (72 Hours)</option>
@@ -256,8 +257,8 @@ export function GenerateInviteModal({
               </div>
 
               <div>
-                <label htmlFor="invite-recipient-email" className="block text-xs font-semibold text-slate-700 mb-1">
-                  Restrict to Email <span className="font-normal text-slate-400">(Optional)</span>
+                <label htmlFor="invite-recipient-email" className="block text-xs font-semibold text-[var(--ink)] mb-1">
+                  Restrict to an email <span className="font-normal text-[var(--mute)]">(Optional)</span>
                 </label>
                 <input
                   id="invite-recipient-email"
@@ -265,16 +266,16 @@ export function GenerateInviteModal({
                   placeholder="e.g. rajesh@thoorigai.local (leave blank for any email)"
                   value={recipientEmail}
                   onChange={(e) => setRecipientEmail(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs text-slate-900 placeholder:text-slate-400 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                  className="w-full px-3 py-2 border border-[var(--border)] rounded-lg text-xs text-[var(--text-heading)] placeholder:text-[var(--mute)] bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-[var(--g1)]/20 focus:border-[var(--g1)]"
                 />
-                <span className="text-[11px] text-slate-500 mt-1 block">
+                <span className="text-[11px] text-[var(--mute)] mt-1 block">
                   If set, only a user registering with this exact email can redeem this code.
                 </span>
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
-              <Button type="button" variant="ghost" size="sm" onClick={onClose} className="text-xs text-slate-600">
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-[var(--border)]">
+              <Button type="button" variant="ghost" size="sm" onClick={onClose} className="text-xs text-[var(--ink)]">
                 Cancel
               </Button>
               <Button
