@@ -5,25 +5,20 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import {
   Receipt,
-  CreditCard,
   Banknote,
   Search,
   LayoutGrid,
   List as ListIcon,
   Calendar,
   X,
-  Layers,
   ChevronLeft,
   ChevronRight,
-  TrendingUp,
-  FileCheck2,
 } from 'lucide-react'
 import { money } from '@/lib/formatters'
 import { CategoryBadge } from '@/components/CategoryBadge'
 import { InvoiceTableRow } from './InvoiceTableRow'
 import { InvoiceLink } from '@/components/shared/InvoiceLink'
 import type { Payment } from '@/lib/types'
-import { KpiCard } from '@/components/ui/KpiCard'
 
 interface InvoicesManagerClientProps {
   payments: Payment[]
@@ -63,29 +58,11 @@ export function InvoicesManagerClient({
   const [startDateInput, setStartDateInput] = useState(initialStartDate)
   const [endDateInput, setEndDateInput] = useState(initialEndDate)
 
-  // Compute metrics
-  // Cancelled invoices stay listed but collected nothing, so they are left out of the totals.
-  const activePayments = useMemo(() => payments.filter((p) => !p.cancelledAt), [payments])
-  const totalVolume = useMemo(() => {
-    return activePayments.reduce((acc, p) => acc + (p.amount || 0), 0)
-  }, [activePayments])
-
-  const avgPayment = useMemo(() => {
-    if (!activePayments.length) return 0
-    return Math.round(totalVolume / activePayments.length)
-  }, [totalVolume, activePayments.length])
-
-  // Payment method counts
-  const methodCounts = useMemo(() => {
-    const res = { upi: 0, bank: 0, cash: 0 }
-    payments.forEach((p) => {
-      const m = (p.method || '').toLowerCase()
-      if (m.includes('upi') || m.includes('gpay') || m.includes('phonepe')) res.upi++
-      else if (m.includes('bank') || m.includes('net') || m.includes('neft')) res.bank++
-      else res.cash++
-    })
-    return res
-  }, [payments])
+  // Cancelled invoices stay listed but collected nothing, so they are left out of the total.
+  const pageTotal = useMemo(
+    () => payments.filter((p) => !p.cancelledAt).reduce((acc, p) => acc + (p.amount || 0), 0),
+    [payments],
+  )
 
   // Handle Search & Filter Submission
   const handleFilterSubmit = (e: React.FormEvent) => {
@@ -147,24 +124,27 @@ export function InvoicesManagerClient({
   }
 
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize))
+  // Paging keeps every filter, including the date range (it used to drop startDate and endDate).
+  const pageHref = (target: number) =>
+    `/invoices?${new URLSearchParams({
+      ...(initialSearch ? { search: initialSearch } : {}),
+      ...(initialDate ? { date: initialDate } : {}),
+      ...(initialStartDate ? { startDate: initialStartDate } : {}),
+      ...(initialEndDate ? { endDate: initialEndDate } : {}),
+      sort,
+      direction,
+      page: String(target),
+      pageSize: String(pageSize),
+    })}`
 
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-[var(--border)]">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span
-              className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold"
-              style={{ background: 'var(--panel)', color: 'var(--g1)' }}
-            >
-              Fee Collections & Billing
-            </span>
-          </div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-[var(--text)]">Invoices</h1>
-          <p className="text-xs text-[var(--mute)] mt-1">
-            Browse tax invoices, fee receipts, and installment milestones categorized by curriculum tier.
-          </p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--mute)] mb-1">FEES & BILLING</p>
+          <h1 className="text-3xl font-extrabold tracking-tight text-[var(--text-heading)]">Invoices</h1>
+          <p className="text-xs text-[var(--mute)] mt-1">Tax invoices and fee receipts for every payment recorded.</p>
         </div>
 
         <div className="flex items-center gap-3">
@@ -174,33 +154,9 @@ export function InvoicesManagerClient({
             style={{ background: 'linear-gradient(135deg, var(--g1), var(--g1b))' }}
           >
             <Banknote size={15} />
-            <span>Record Payment</span>
+            <span>Record payment</span>
           </Link>
         </div>
-      </div>
-
-      {/* Metric Cards Banner. The amounts cover only the invoices listed on this page. */}
-      {/* Phones get one line instead of three stacked cards, so the list starts on the first screen. */}
-      <p className="sm:hidden text-xs text-[var(--mute)]">
-        <strong className="text-[var(--text-heading)]">{totalCount}</strong> invoices in all ·{' '}
-        <strong className="text-[var(--text-heading)]">{money(totalVolume)}</strong> on this page
-      </p>
-      <div className="hidden sm:grid grid-cols-3 gap-4">
-        <KpiCard
-          title="Amount on this page"
-          value={money(totalVolume)}
-          subtitle={`Total of the ${activePayments.length} ${activePayments.length === 1 ? 'invoice' : 'invoices'} listed below, not counting cancelled ones`}
-          icon={TrendingUp}
-        />
-
-        <KpiCard title="Invoices" value={totalCount} subtitle="All invoices issued so far" icon={Receipt} />
-
-        <KpiCard
-          title="Average payment"
-          value={money(avgPayment)}
-          subtitle="Per invoice listed below"
-          icon={CreditCard}
-        />
       </div>
 
       {/* Search, Date Filter, Sort, and View Mode Toolbar */}
@@ -211,7 +167,7 @@ export function InvoicesManagerClient({
             <input
               type="text"
               aria-label="Search invoice number, student name, or course"
-              placeholder="Search invoice number, student name, or course..."
+              placeholder="Search invoice, student or course"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               className="w-full pl-9 pr-8 py-2 border border-[var(--border)] rounded-full text-xs text-[var(--text)] placeholder-[var(--mute)] focus:outline-none focus:ring-1 focus:ring-[var(--g1)] bg-[var(--panel)]"
@@ -244,7 +200,7 @@ export function InvoicesManagerClient({
               style={dateMode === 'single' ? { background: 'linear-gradient(135deg, var(--g1), var(--g1b))' } : {}}
               aria-pressed={dateMode === 'single'}
             >
-              Single Date
+              One day
             </button>
             <button
               type="button"
@@ -256,7 +212,7 @@ export function InvoicesManagerClient({
               style={dateMode === 'range' ? { background: 'linear-gradient(135deg, var(--g1), var(--g1b))' } : {}}
               aria-pressed={dateMode === 'range'}
             >
-              Date Range
+              Range
             </button>
           </div>
 
@@ -287,7 +243,7 @@ export function InvoicesManagerClient({
             /* Date Range Pickers */
             <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
               <div className="flex items-center gap-1.5 border border-[var(--border)] rounded-full px-3 py-1.5 bg-[var(--panel)]">
-                <span className="text-[11px] font-bold text-[var(--mute)]">From:</span>
+                <span className="text-[11px] font-bold text-[var(--mute)]">From</span>
                 <input
                   id="invoice-start-date"
                   type="date"
@@ -309,7 +265,7 @@ export function InvoicesManagerClient({
               </div>
 
               <div className="flex items-center gap-1.5 border border-[var(--border)] rounded-full px-3 py-1.5 bg-[var(--panel)]">
-                <span className="text-[11px] font-bold text-[var(--mute)]">To:</span>
+                <span className="text-[11px] font-bold text-[var(--mute)]">To</span>
                 <input
                   id="invoice-end-date"
                   type="date"
@@ -355,7 +311,7 @@ export function InvoicesManagerClient({
           {/* Sort Selector */}
           <div className="flex items-center gap-1.5 text-xs text-[var(--mute)]">
             <label htmlFor="invoices-sort-select" className="hidden sm:inline font-bold">
-              Sort:
+              Sort by
             </label>
             <select
               id="invoices-sort-select"
@@ -365,7 +321,7 @@ export function InvoicesManagerClient({
               className="px-3 py-1.5 border border-[var(--border)] rounded-full text-xs text-[var(--text)] bg-[var(--panel)] focus:outline-none focus:ring-1 focus:ring-[var(--g1)] font-semibold"
             >
               <option value="invoice">Invoice #</option>
-              <option value="payment_date">Payment Date</option>
+              <option value="payment_date">Payment date</option>
               <option value="amount">Amount</option>
             </select>
           </div>
@@ -375,22 +331,26 @@ export function InvoicesManagerClient({
             <button
               type="button"
               onClick={() => setViewMode('table')}
+              aria-pressed={viewMode === 'table'}
+              aria-label="Table view"
               className={`p-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                 viewMode === 'table' ? 'text-white shadow-2xs' : 'text-[var(--mute)] hover:text-[var(--text)]'
               }`}
               style={viewMode === 'table' ? { background: 'linear-gradient(135deg, var(--g1), var(--g1b))' } : {}}
-              title="Table List View"
+              title="Table view"
             >
               <ListIcon size={15} />
             </button>
             <button
               type="button"
               onClick={() => setViewMode('grid')}
+              aria-pressed={viewMode === 'grid'}
+              aria-label="Card view"
               className={`p-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                 viewMode === 'grid' ? 'text-white shadow-2xs' : 'text-[var(--mute)] hover:text-[var(--text)]'
               }`}
               style={viewMode === 'grid' ? { background: 'linear-gradient(135deg, var(--g1), var(--g1b))' } : {}}
-              title="Financial Cards View"
+              title="Card view"
             >
               <LayoutGrid size={15} />
             </button>
@@ -410,7 +370,7 @@ export function InvoicesManagerClient({
           <h3 className="text-base font-bold text-[var(--text)] mb-1">No invoices found</h3>
           <p className="text-xs text-[var(--mute)] max-w-sm mx-auto mb-4">
             {hasActiveFilter
-              ? 'No invoices match your selected search or date criteria. Try resetting filters.'
+              ? 'No invoices match this search or date. Try resetting the filters.'
               : 'No invoices have been recorded yet.'}
           </p>
           {hasActiveFilter && (
@@ -420,7 +380,7 @@ export function InvoicesManagerClient({
               className="text-xs font-bold hover:underline cursor-pointer"
               style={{ color: 'var(--g1)' }}
             >
-              Reset Filters
+              Reset filters
             </button>
           )}
         </div>
@@ -522,23 +482,25 @@ export function InvoicesManagerClient({
         </div>
       )}
 
-      {/* Pagination Controls */}
-      <div className="bg-[var(--card)] border border-[var(--border)] rounded-full px-5 py-3 shadow-xs flex items-center justify-between text-xs text-[var(--mute)]">
+      {/* Summary & pagination */}
+      <div className="bg-[var(--card)] border border-[var(--border)] rounded-full px-5 py-3 shadow-xs flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--mute)]">
         <div>
-          Showing page <span className="font-bold text-[var(--text)]">{page}</span> of{' '}
-          <span className="font-bold text-[var(--text)]">{totalPages}</span> ({totalCount} total invoices)
+          Showing{' '}
+          <span className="font-bold text-[var(--text)]">
+            {totalCount === 0 ? 0 : (page - 1) * pageSize + 1}–{Math.min(page * pageSize, totalCount)}
+          </span>{' '}
+          of <span className="font-bold text-[var(--text)]">{totalCount}</span> invoices
+          {payments.length > 0 && (
+            <>
+              {' '}
+              · <span className="font-bold text-[var(--text)]">{money(pageTotal)}</span> on this page
+            </>
+          )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className={`flex items-center gap-2 ${totalPages > 1 ? '' : 'hidden'}`}>
           <Link
-            href={`/invoices?${new URLSearchParams({
-              ...(initialSearch ? { search: initialSearch } : {}),
-              ...(initialDate ? { date: initialDate } : {}),
-              sort,
-              direction,
-              page: String(Math.max(1, page - 1)),
-              pageSize: String(pageSize),
-            })}`}
+            href={pageHref(Math.max(1, page - 1))}
             aria-disabled={page <= 1}
             className={`pager-link inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full border border-[var(--border)] bg-[var(--panel)] font-bold transition-colors ${
               page <= 1 ? 'pointer-events-none opacity-40' : 'hover:bg-[var(--card)] text-[var(--text)]'
@@ -547,16 +509,11 @@ export function InvoicesManagerClient({
             <ChevronLeft size={14} />
             <span>Previous</span>
           </Link>
-
+          <span className="font-semibold text-[var(--text)]">
+            Page {page} of {totalPages}
+          </span>
           <Link
-            href={`/invoices?${new URLSearchParams({
-              ...(initialSearch ? { search: initialSearch } : {}),
-              ...(initialDate ? { date: initialDate } : {}),
-              sort,
-              direction,
-              page: String(page + 1),
-              pageSize: String(pageSize),
-            })}`}
+            href={pageHref(page + 1)}
             aria-disabled={page >= totalPages}
             className={`pager-link inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full border border-[var(--border)] bg-[var(--panel)] font-bold transition-colors ${
               page >= totalPages ? 'pointer-events-none opacity-40' : 'hover:bg-[var(--card)] text-[var(--text)]'

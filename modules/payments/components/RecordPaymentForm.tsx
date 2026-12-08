@@ -233,18 +233,12 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
               <ArrowLeft size={14} />
               <span>Invoices</span>
             </Link>
-            <span className="text-slate-300">/</span>
-            <span className="text-xs font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200/80">
-              Record Fee Payment
-            </span>
           </nav>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2.5">
-            <CircleDollarSign className="text-emerald-600 shrink-0" size={26} />
-            <span>Record Payment & Issue Tax Invoice</span>
+            <span>Record a payment</span>
           </h1>
           <p className="text-xs text-slate-500 mt-1 max-w-2xl">
-            Choose a student, then enter the amount and how they paid. The tax invoice, with its CGST and SGST split, is
-            created for you.
+            Choose a student, then enter the amount and how they paid. The tax invoice is created for you.
           </p>
         </div>
 
@@ -255,16 +249,9 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-2xs transition-colors"
             >
               <User size={14} className="text-slate-500" />
-              <span>Student Profile</span>
+              <span>Student profile</span>
             </Link>
           )}
-          <Link
-            href="/invoices"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-50 shadow-2xs transition-colors"
-          >
-            <Receipt size={14} className="text-slate-500" />
-            <span>Invoices Ledger</span>
-          </Link>
         </div>
       </div>
 
@@ -395,7 +382,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                   }`}
                 >
-                  Outstanding Dues Only
+                  With dues
                 </button>
                 <button
                   type="button"
@@ -406,7 +393,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                   }`}
                 >
-                  All Enrollees
+                  All students
                 </button>
                 {selectedStudent && (
                   <Button
