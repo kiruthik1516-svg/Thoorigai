@@ -14,6 +14,7 @@ interface InputProps {
   min?: number
   max?: number
   step?: string
+  'aria-label'?: string
 }
 
 export function Input({
@@ -30,6 +31,7 @@ export function Input({
   step,
   id,
   inputMode,
+  'aria-label': ariaLabel,
 }: InputProps) {
   if (rows && rows > 1) {
     return (
@@ -49,6 +51,7 @@ export function Input({
     <input
       type={type}
       id={id}
+      aria-label={ariaLabel}
       inputMode={inputMode}
       value={value}
       onChange={onChange}

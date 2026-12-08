@@ -1,11 +1,11 @@
 'use client'
 
 import { useState } from 'react'
-import { ArrowRight, CalendarDays, Check, ClipboardList, Copy, ExternalLink, FileSpreadsheet } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, ClipboardList, Copy, ExternalLink, Search, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { CategoryBadge } from '@/components/CategoryBadge'
 import type { CourseCategory } from '@/lib/types'
+import { CourseSelectItems } from './CourseSelectItems'
 import { formatDate, type Assessment, type Course } from './model'
 
 export function AssessmentLibrary({
@@ -13,27 +13,37 @@ export function AssessmentLibrary({
   courses,
   categories,
   courseFilter,
-  categoryFilter,
+  search,
+  page,
+  pageSize,
   totalCount,
-  hasMore,
   onCourseChange,
-  onCategoryChange,
-  onLoadMore,
+  onSearch,
+  onPage,
   onOpen,
+  onCreate,
 }: {
   assessments: Assessment[]
   courses: Course[]
   categories: CourseCategory[]
   courseFilter: string
-  categoryFilter: string
+  /** The search the list was loaded with. */
+  search: string
+  page: number
+  pageSize: number
   totalCount: number
-  hasMore: boolean
   onCourseChange: (courseId: string) => void
-  onCategoryChange: (categoryId: string) => void
-  onLoadMore: () => void
+  onSearch: (search: string) => void
+  onPage: (page: number) => void
   onOpen: (assessmentId: string) => void
+  onCreate: () => void
 }) {
   const [copiedFormId, setCopiedFormId] = useState<string | null>(null)
+  const [query, setQuery] = useState(search)
+  const filtered = Boolean(search || courseFilter)
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize))
+  const from = totalCount === 0 ? 0 : (page - 1) * pageSize + 1
+  const to = Math.min(totalCount, (page - 1) * pageSize + assessments.length)
 
   const handleCopyLink = async (formUrl: string, id: string) => {
     try {
@@ -41,233 +51,240 @@ export function AssessmentLibrary({
       setCopiedFormId(id)
       setTimeout(() => setCopiedFormId(null), 2000)
     } catch {
-      // Fallback
+      // Clipboard blocked: the link is still one click away.
     }
   }
 
+  const categoryOf = (assessment: Assessment) =>
+    courses.find((c) => c.id === assessment.courseId || c.name === assessment.courseName)?.categoryName
+
   return (
-    <section className="panel p-6 sm:p-7 shadow-xs border border-slate-200/90 space-y-6">
-      {/* Filter Toolbar */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-4 border-b border-slate-100">
-        <div className="space-y-0.5">
-          <h2 className="text-xl font-bold text-slate-900">Assessments Catalog</h2>
-          <p className="text-xs sm:text-sm text-slate-700">
-            Filter by curriculum or category tier to review student evaluations and launch quizzes.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <div>
-            <label className="sr-only" htmlFor="category-tier-filter">
-              Category Tier Filter
-            </label>
-            <Select
-              value={categoryFilter}
-              onValueChange={(value) => {
-                const newCat = (value as string) || ''
-                onCategoryChange(newCat)
-                if (newCat) {
-                  const currentCrs = courses.find((c) => c.id === courseFilter)
-                  if (currentCrs && currentCrs.categoryId !== newCat) {
-                    onCourseChange('')
-                  }
-                }
+    <section className="panel p-4 sm:p-6 space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+        <form
+          role="search"
+          onSubmit={(e) => {
+            e.preventDefault()
+            onSearch(query.trim())
+          }}
+          className="relative w-full sm:w-72"
+        >
+          <Search
+            size={14}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--mute)] pointer-events-none"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            aria-label="Search assessments by title"
+            placeholder="Search by title"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="w-full min-h-10 rounded-xl border border-[var(--border)] bg-[var(--card)] pl-9 pr-9 text-xs text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--g1)]"
+          />
+          {query && (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => {
+                setQuery('')
+                if (search) onSearch('')
               }}
-              placeholder="All Categories"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-[var(--mute)] hover:text-[var(--text-heading)] cursor-pointer"
             >
-              <SelectTrigger id="category-tier-filter" className="w-[180px] min-h-10 text-xs font-medium">
-                <SelectValue placeholder="All Categories" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="">All Categories</SelectItem>
-                {categories.map((cat) => (
-                  <SelectItem key={cat.id} value={cat.id}>
-                    {cat.name} ({cat.duration})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+              <X size={14} />
+            </button>
+          )}
+        </form>
 
-          <div>
-            <label className="sr-only" htmlFor="course-batch-filter">
-              Course Batch Filter
-            </label>
-            <Select
-              value={courseFilter}
-              onValueChange={(value) => onCourseChange(value as string)}
-              placeholder="All Curricula"
-            >
-              <SelectTrigger id="course-batch-filter" className="w-[220px] min-h-10 text-xs font-medium">
-                <SelectValue placeholder="All Curricula" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="">All Curricula</SelectItem>
-                {courses
-                  .filter((c) => !categoryFilter || c.categoryId === categoryFilter)
-                  .map((course) => (
-                    <SelectItem key={course.id} value={course.id}>
-                      {course.name}
-                    </SelectItem>
-                  ))}
-              </SelectContent>
-            </Select>
-          </div>
+        <div>
+          <label className="sr-only" htmlFor="course-batch-filter">
+            Course
+          </label>
+          <Select value={courseFilter} onValueChange={(value) => onCourseChange(value as string)}>
+            <SelectTrigger id="course-batch-filter" className="w-full sm:w-[240px] min-h-10 text-xs font-medium">
+              <SelectValue placeholder="All courses" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="">All courses</SelectItem>
+              <CourseSelectItems courses={courses} categories={categories} />
+            </SelectContent>
+          </Select>
         </div>
+
+        <p className="text-xs text-[var(--mute)] sm:ml-auto">
+          {totalCount} {totalCount === 1 ? 'assessment' : 'assessments'}
+          {filtered ? ' match' : ''}
+        </p>
       </div>
 
-      {/* Assessment Table / Cards */}
-      <div
-        role="region"
-        aria-label="Assessments table"
-        tabIndex={0}
-        className="stack-table overflow-x-auto rounded-xl border border-[var(--border)] shadow-xs bg-[var(--card)]"
-      >
-        <table className="w-full min-w-[700px] text-left" style={{ whiteSpace: 'normal' }}>
-          <thead className="bg-slate-50/90 border-b border-slate-200">
-            <tr>
-              <th scope="col" className="p-4 font-bold text-slate-900 text-xs uppercase tracking-wider w-28">
-                Date
-              </th>
-              <th scope="col" className="p-4 font-bold text-slate-900 text-xs uppercase tracking-wider w-48">
-                Curriculum
-              </th>
-              <th scope="col" className="p-4 font-bold text-slate-900 text-xs uppercase tracking-wider">
-                Assessment Title
-              </th>
-              <th
-                scope="col"
-                className="p-4 font-bold text-slate-900 text-xs uppercase tracking-wider w-24 text-center"
-              >
-                Max Score
-              </th>
-              <th scope="col" className="p-4 font-bold text-slate-900 text-xs uppercase tracking-wider w-36">
-                Google Form
-              </th>
-              <th scope="col" className="p-4 font-bold text-slate-900 text-xs uppercase tracking-wider text-right w-36">
-                Actions
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {assessments.map((assessment) => (
-              <tr
-                key={assessment.id}
-                className="hover:bg-slate-50/80 transition-colors group cursor-pointer"
-                onClick={() => onOpen(assessment.id)}
-              >
-                <td className="p-4 text-xs font-medium text-slate-600">
-                  <div className="flex items-center gap-1.5">
-                    <CalendarDays size={13} className="text-slate-400" />
-                    <span>{formatDate(assessment.assessmentDate)}</span>
-                  </div>
-                </td>
-
-                <td className="p-4">
-                  <div className="flex flex-col items-start gap-1">
-                    <span className="text-xs sm:text-sm font-semibold text-slate-900 line-clamp-1">
-                      {assessment.courseName}
-                    </span>
-                    {(() => {
-                      const crs = courses.find((c) => c.id === assessment.courseId || c.name === assessment.courseName)
-                      const catName = crs?.categoryName
-                      if (!catName) return null
-                      return <CategoryBadge categoryName={catName} />
-                    })()}
-                  </div>
-                </td>
-
-                <td className="p-4">
-                  <div className="space-y-1">
-                    <span className="font-bold text-slate-900 group-hover:text-indigo-600 transition-colors text-sm sm:text-base">
-                      {assessment.title}
-                    </span>
-                    {assessment.createdBy && (
-                      <p className="text-[11px] text-slate-700">
-                        Created by {assessment.createdBy.fullName} ({assessment.createdBy.role})
-                      </p>
-                    )}
-                  </div>
-                </td>
-
-                <td className="p-4 text-center">
-                  <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-800 border border-slate-200/80">
-                    {assessment.maxScore} pts
-                  </span>
-                </td>
-
-                <td className="p-4" onClick={(e) => e.stopPropagation()}>
-                  {assessment.formUrl ? (
-                    <div className="flex items-center gap-1.5">
-                      <a
-                        href={assessment.formUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 transition-all"
-                        title="Open Google Form Quiz"
-                      >
-                        <FileSpreadsheet size={13} />
-                        <span>Quiz</span>
-                        <ExternalLink size={11} />
-                      </a>
-                      <button
-                        type="button"
-                        onClick={() => handleCopyLink(assessment.formUrl!, assessment.id)}
-                        className="p-1.5 rounded-lg border border-slate-200 text-slate-700 hover:text-slate-900 hover:bg-slate-100 cursor-pointer transition-all"
-                        title="Copy student quiz link"
-                      >
-                        {copiedFormId === assessment.id ? (
-                          <Check size={13} className="text-emerald-600" />
-                        ) : (
-                          <Copy size={13} />
-                        )}
-                      </button>
-                    </div>
-                  ) : (
-                    <span className="text-xs text-slate-700 italic">None linked</span>
-                  )}
-                </td>
-
-                <td className="p-4 text-right" onClick={(e) => e.stopPropagation()}>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    aria-label={`View results for ${assessment.title}`}
-                    onClick={() => onOpen(assessment.id)}
-                    className="text-xs font-semibold cursor-pointer hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-300"
-                  >
-                    <span>Open Studio</span>
-                    <ArrowRight size={13} className="ml-1" />
-                  </Button>
-                </td>
-              </tr>
-            ))}
-
-            {assessments.length === 0 && (
+      {assessments.length === 0 ? (
+        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-[var(--border)] py-12 text-center">
+          <ClipboardList size={28} className="text-[var(--mute)]" aria-hidden="true" />
+          <p className="text-sm font-semibold text-[var(--text-heading)]">
+            {filtered ? 'No assessments match' : 'No assessments yet'}
+          </p>
+          <p className="text-xs text-[var(--mute)]">
+            {filtered ? 'Try another title or choose all courses.' : 'Create one to start recording scores.'}
+          </p>
+          {!filtered && (
+            <Button type="button" onClick={onCreate} className="btn-primary mt-2 cursor-pointer">
+              New assessment
+            </Button>
+          )}
+        </div>
+      ) : (
+        <div
+          role="region"
+          aria-label="Assessments table"
+          tabIndex={0}
+          className="stack-table overflow-x-auto rounded-xl border border-[var(--border)] bg-[var(--card)]"
+        >
+          <table className="w-full min-w-[700px] text-left" style={{ whiteSpace: 'normal' }}>
+            <thead>
               <tr>
-                <td colSpan={6} className="text-center py-12 text-slate-700 space-y-2">
-                  <ClipboardList size={32} className="mx-auto text-slate-600" />
-                  <p className="text-sm font-semibold text-slate-900">No assessments match current filters</p>
-                  <p className="text-xs text-slate-700">Create a new assessment above or choose another curriculum.</p>
-                </td>
+                <th scope="col" className="p-3.5 w-28">
+                  Date
+                </th>
+                <th scope="col" className="p-3.5">
+                  Assessment
+                </th>
+                <th scope="col" className="p-3.5 w-56">
+                  Course
+                </th>
+                <th scope="col" className="p-3.5 w-20 text-right">
+                  Out of
+                </th>
+                <th scope="col" className="p-3.5 w-32">
+                  Quiz form
+                </th>
+                <th scope="col" className="p-3.5 w-28 text-right">
+                  <span className="sr-only">Actions</span>
+                </th>
               </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody className="divide-y divide-[var(--border)]">
+              {assessments.map((assessment) => (
+                <tr
+                  key={assessment.id}
+                  className="hover:bg-[var(--hover-bg)] transition-colors cursor-pointer"
+                  onClick={() => onOpen(assessment.id)}
+                >
+                  <td className="p-3.5 text-xs font-medium text-[var(--mute)] whitespace-nowrap">
+                    {formatDate(assessment.assessmentDate)}
+                  </td>
 
-      {/* Pagination / Load More */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-2">
-        <div className="text-xs text-slate-700">
-          Showing {assessments.length} of {totalCount} assessments
+                  <td className="p-3.5">
+                    <span className="font-semibold text-[var(--text-heading)] text-sm">{assessment.title}</span>
+                    {assessment.createdBy?.fullName && (
+                      <p className="text-[11px] text-[var(--mute)] mt-0.5">Added by {assessment.createdBy.fullName}</p>
+                    )}
+                  </td>
+
+                  <td className="p-3.5">
+                    <span className="text-sm font-medium text-[var(--text-heading)]">
+                      {assessment.courseName}
+                      {categoryOf(assessment) && (
+                        <span className="whitespace-nowrap text-[11px] font-normal text-[var(--mute)]">
+                          {' '}
+                          &middot; {categoryOf(assessment)}
+                        </span>
+                      )}
+                    </span>
+                  </td>
+
+                  <td className="p-3.5 text-right text-sm font-bold tabular-nums text-[var(--text-heading)]">
+                    {assessment.maxScore}
+                  </td>
+
+                  <td className="p-3.5" onClick={(e) => e.stopPropagation()}>
+                    {assessment.formUrl ? (
+                      <div className="flex items-center gap-1.5">
+                        <a
+                          href={assessment.formUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] px-2.5 py-1 text-xs font-semibold text-[var(--g1)] hover:bg-[var(--g4)]"
+                          title="Open the Google Form"
+                        >
+                          <span>Open</span>
+                          <ExternalLink size={11} aria-hidden="true" />
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyLink(assessment.formUrl!, assessment.id)}
+                          className="p-1.5 rounded-lg border border-[var(--border)] text-[var(--mute)] hover:text-[var(--text-heading)] hover:bg-[var(--hover-bg)] cursor-pointer"
+                          title="Copy the quiz link for students"
+                          aria-label={`Copy quiz link for ${assessment.title}`}
+                        >
+                          {copiedFormId === assessment.id ? (
+                            <Check size={13} className="text-emerald-600" />
+                          ) : (
+                            <Copy size={13} />
+                          )}
+                        </button>
+                      </div>
+                    ) : (
+                      <span className="text-xs text-[var(--mute)]">—</span>
+                    )}
+                  </td>
+
+                  <td className="p-3.5 text-right" onClick={(e) => e.stopPropagation()}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      aria-label={`Open scores for ${assessment.title}`}
+                      onClick={() => onOpen(assessment.id)}
+                      className="text-xs font-semibold cursor-pointer"
+                    >
+                      Scores
+                      <ChevronRight size={13} className="ml-1" aria-hidden="true" />
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-        {hasMore && (
-          <Button variant="outline" onClick={onLoadMore} className="text-xs font-semibold cursor-pointer">
-            Load More Assessments
-          </Button>
-        )}
-      </div>
+      )}
+
+      {totalPages > 1 && (
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--mute)]">
+          <span>
+            Showing{' '}
+            <strong>
+              {from}-{to}
+            </strong>{' '}
+            of <strong>{totalCount}</strong>
+          </span>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              onClick={() => onPage(page - 1)}
+              disabled={page <= 1}
+              className="pager-link disabled:opacity-40"
+              aria-label="Previous page"
+            >
+              <ChevronLeft size={16} />
+            </Button>
+            <span className="font-medium">
+              Page {page} of {totalPages}
+            </span>
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              onClick={() => onPage(page + 1)}
+              disabled={page >= totalPages}
+              className="pager-link disabled:opacity-40"
+              aria-label="Next page"
+            >
+              <ChevronRight size={16} />
+            </Button>
+          </div>
+        </div>
+      )}
     </section>
   )
 }
