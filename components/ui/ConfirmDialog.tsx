@@ -34,7 +34,7 @@ export function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-200"
       data-testid="confirm-dialog-overlay"
     >
       <div
@@ -46,11 +46,11 @@ export function ConfirmDialog({
         className="relative w-full max-w-md max-h-[90vh] overflow-y-auto"
         tabIndex={-1}
       >
-        <div className="relative bg-white text-[var(--ink)] shadow-2xl rounded-2xl border border-slate-200 p-6 sm:p-7">
+        <div className="relative bg-[var(--card)] text-[var(--ink)] shadow-2xl rounded-2xl border border-[var(--border)] p-6 sm:p-7">
           {/* Close button */}
           <button
             onClick={onCancel}
-            className="absolute right-4 top-4 p-1.5 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+            className="absolute right-4 top-4 p-1.5 rounded-full text-[var(--mute)] hover:text-[var(--ink)] hover:bg-[var(--panel)] transition-colors cursor-pointer"
             aria-label="Close"
           >
             <X size={18} />
@@ -65,11 +65,14 @@ export function ConfirmDialog({
             </div>
 
             <div className="flex-1 min-w-0">
-              <h2 id="confirm-dialog-title" className="text-base font-bold text-slate-900 leading-tight">
+              <h2 id="confirm-dialog-title" className="text-base font-bold text-[var(--text-heading)] leading-tight">
                 {title}
               </h2>
               {description && (
-                <p id="confirm-dialog-description" className="mt-2 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                <p
+                  id="confirm-dialog-description"
+                  className="mt-2 text-xs sm:text-sm text-[var(--mute)] leading-relaxed"
+                >
                   {description}
                 </p>
               )}
