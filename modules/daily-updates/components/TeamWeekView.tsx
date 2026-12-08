@@ -96,7 +96,10 @@ export function TeamWeekView({
           <tbody>
             {members.map((member) => (
               <tr key={member.userId} className="border-b border-[var(--border)] last:border-0">
-                <th scope="row" className="px-4 py-2 text-left font-semibold text-[var(--text-heading)]">
+                <th
+                  scope="row"
+                  className="!bg-transparent px-4 py-2 text-left !text-sm !font-semibold !normal-case !tracking-normal text-[var(--text-heading)]"
+                >
                   <span className="block truncate">{member.name}</span>
                   <span className="block text-[11px] font-semibold uppercase tracking-wide text-[var(--mute)]">
                     {roleLabels[member.role]}

@@ -8,10 +8,10 @@ export function DailyUpdatePrompt({ prompt }: { prompt: UpdatePrompt | null | un
   if (!prompt) return null
   const yesterday = prompt.kind === 'yesterday'
   return (
-    <div className="mb-6 flex shrink-0 flex-col gap-3 rounded-[22px] border border-violet-200 bg-violet-50/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="mb-6 flex shrink-0 flex-col gap-3 rounded-[22px] border border-[var(--g5)] bg-[var(--g4)] p-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-start gap-3">
         <span
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-violet-200 bg-white text-violet-700"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--g5)] bg-[var(--card)] text-[var(--g1)]"
           aria-hidden="true"
         >
           <NotebookPen size={18} />
