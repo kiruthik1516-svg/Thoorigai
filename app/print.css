@@ -77,6 +77,12 @@
     max-height: none !important;
     overflow: visible !important;
   }
+  .app-shell-inner {
+    display: block !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
   .main-area {
     display: block !important;
     height: auto !important;
