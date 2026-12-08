@@ -207,6 +207,9 @@ export function Topbar({ onMenu, role }: { onMenu: () => void; role: Role }) {
       if (parts.length === 1) {
         return [...base, { label: 'Invoices', bold: true }]
       }
+      if (parts[1] === 'record') {
+        return [...base, { label: 'Invoices', href: '/invoices' }, { label: 'Record payment', bold: true }]
+      }
       const invoiceNo = decodeURIComponent(parts[1])
       return [
         ...base,
