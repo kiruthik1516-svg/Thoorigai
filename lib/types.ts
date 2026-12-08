@@ -49,8 +49,10 @@ export type Student = {
   registerId: number
   name: string
   course: string
-  /** ISO date string YYYY-MM-DD or display string depending on source */
+  /** The batch or track the student is on (free text, e.g. "Full Stack - Python"). */
   batch: string
+  /** The day the batch starts, YYYY-MM-DD. */
+  batchStartDate?: string
   /** Rupees at the API/UI boundary; the database stores integer paise. */
   total: number
   /** Rupees at the API/UI boundary; the database stores integer paise. */

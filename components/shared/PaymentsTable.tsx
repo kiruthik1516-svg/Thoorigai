@@ -1,4 +1,7 @@
-import { InvoiceLink } from '@/components/shared/InvoiceLink'
+'use client'
+
+import { useRouter } from 'next/navigation'
+import { InvoiceLink, invoiceHref } from '@/components/shared/InvoiceLink'
 import type { Payment } from '@/lib/types'
 import { money } from '@/lib/formatters'
 
@@ -47,7 +50,9 @@ function formatPaymentType(p: Payment, index?: number): { title: string; isFull:
   return { title: 'Part Fees Payment', isFull: false }
 }
 
+/** Payments as a table. A row opens its invoice (click, or Enter on the invoice number), like the Invoices list. */
 export function PaymentsTable({ payments, compact = false }: { payments: Payment[]; compact?: boolean }) {
+  const router = useRouter()
   return (
     <div className="data-wrap stack-table" role="region" aria-label="Payments history table" tabIndex={0}>
       <table className="w-full table-auto" style={{ whiteSpace: 'normal' }}>
@@ -74,7 +79,12 @@ export function PaymentsTable({ payments, compact = false }: { payments: Payment
               const { title, isFull } = formatPaymentType(p, index)
 
               return (
-                <tr key={p.id} className="hover:bg-slate-50/70 transition-colors">
+                <tr
+                  key={p.id}
+                  onClick={() => router.push(invoiceHref(p.invoice || p.id))}
+                  title={`Open invoice ${p.invoice || p.id}`}
+                  className="cursor-pointer hover:bg-slate-50/70 transition-colors"
+                >
                   <td className="mono" style={{ whiteSpace: 'nowrap', fontSize: '11px' }}>
                     <InvoiceLink invoice={p.invoice || p.id} />
                   </td>

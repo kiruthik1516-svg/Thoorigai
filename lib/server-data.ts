@@ -17,6 +17,7 @@ export function studentFromRow(row: Record<string, unknown>): Student {
     name: String(row.name),
     course: String(row.course),
     batch: String(row.batch),
+    batchStartDate: row.batch_start_date ? String(row.batch_start_date).slice(0, 10) : undefined,
     total,
     paid,
     phone: String(row.phone ?? ''),
@@ -122,6 +123,10 @@ export function paymentFromRow(row: Record<string, unknown>): Payment {
   return base
 }
 
+export type StudentPaymentFilter = 'paid' | 'due'
+export type StudentCertificateFilter = 'eligible' | 'certified' | 'not-eligible'
+const NO_STUDENT_ID = '00000000-0000-0000-0000-000000000000'
+
 export async function listStudents(
   supabaseClient: SupabaseClient,
   options: {
@@ -132,6 +137,10 @@ export async function listStudents(
     direction?: 'asc' | 'desc'
     categoryId?: string
     course?: string
+    /** Fee status: everything paid ('paid') or a balance still due ('due'). Managers only. */
+    payment?: StudentPaymentFilter
+    /** Certificate state: paid in full with none issued, holding one, or not yet eligible. Managers only. */
+    certificate?: StudentCertificateFilter
     /** Admins and moderators: include total, paid and status (staff cannot read them). */
     withFees?: boolean
   } = {},
@@ -172,6 +181,31 @@ export async function listStudents(
       query = query.in('course', names)
     } else {
       query = query.eq('course', '__no_matching_course__')
+    }
+  }
+
+  // Fee-based filters need the fee columns, which only managers read; for anyone else they are ignored.
+  if (options.withFees) {
+    if (options.payment === 'paid') query = query.eq('status', 'Fully Paid')
+    if (options.payment === 'due') query = query.eq('status', 'Pending')
+    if (options.certificate) {
+      if (options.certificate === 'not-eligible') {
+        query = query.eq('status', 'Pending')
+      } else {
+        const { data: held, error: heldError } = await supabaseClient
+          .from('certificates')
+          .select('student_id')
+          .is('revoked_at', null)
+        if (heldError) throw heldError
+        const certified = Array.from(new Set((held ?? []).map((row) => String(row.student_id))))
+        if (options.certificate === 'certified') {
+          query = certified.length > 0 ? query.in('id', certified) : query.eq('id', NO_STUDENT_ID)
+        } else {
+          query = query.eq('status', 'Fully Paid')
+          // ids are UUIDs read from the database, so they are safe to list in the filter.
+          if (certified.length > 0) query = query.not('id', 'in', `(${certified.join(',')})`)
+        }
+      }
     }
   }
 

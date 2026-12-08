@@ -21,6 +21,7 @@ export async function createStudentWithPaymentAtomic(
       phone: student.phone,
       course: student.course,
       batch: student.batch,
+      batch_start_date: student.batchStartDate ?? null,
       total: rupeesToPaise(student.total),
       gender: student.gender ?? null,
       dob: student.dob ?? null,

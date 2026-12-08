@@ -987,6 +987,7 @@ export type Database = {
           alt_phone: string | null
           area: string | null
           batch: string
+          batch_start_date: string | null
           city: string | null
           comments: string | null
           country: string | null
@@ -1012,6 +1013,7 @@ export type Database = {
           alt_phone?: string | null
           area?: string | null
           batch: string
+          batch_start_date?: string | null
           city?: string | null
           comments?: string | null
           country?: string | null
@@ -1037,6 +1039,7 @@ export type Database = {
           alt_phone?: string | null
           area?: string | null
           batch?: string
+          batch_start_date?: string | null
           city?: string | null
           comments?: string | null
           country?: string | null
@@ -1059,6 +1062,39 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      user_pinned_courses: {
+        Row: {
+          course_id: string
+          pinned_at: string
+          user_id: string
+        }
+        Insert: {
+          course_id: string
+          pinned_at?: string
+          user_id: string
+        }
+        Update: {
+          course_id?: string
+          pinned_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_pinned_courses_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_pinned_courses_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       verifiable_documents: {
         Row: {
@@ -1294,6 +1330,7 @@ export type Database = {
           alt_phone: string | null
           area: string | null
           batch: string
+          batch_start_date: string | null
           city: string | null
           comments: string | null
           country: string | null

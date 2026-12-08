@@ -147,6 +147,7 @@ export function AddStudent({
       phone: phone.trim(),
       course,
       batch,
+      batchStartDate: batch,
       total: totalNum,
       ...(paidNum > 0 ? { paymentMethod } : {}),
       paid: paidNum,

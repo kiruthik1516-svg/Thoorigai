@@ -21,6 +21,11 @@ export const paymentDateSchema = pastOrTodaySchema.refine((value) => value >= EA
   message: 'The payment date cannot be before 2020. Check the year.',
 })
 
+/** The day a student's batch starts: a real date from 2020 (the database refuses earlier ones); a future start is fine. */
+export const batchStartDateSchema = isoDateSchema.refine((value) => value >= EARLIEST_PAYMENT_DATE, {
+  message: 'The batch start date cannot be before 2020. Check the year.',
+})
+
 /** A certificate issue date: a real date, not in the future and not before 2020. */
 export const certificateIssueDateSchema = pastOrTodaySchema.refine((value) => value >= EARLIEST_CERTIFICATE_DATE, {
   message: 'The issue date cannot be before 2020. Check the year.',
@@ -60,6 +65,8 @@ const studentProfileFields = {
   phone: phoneSchema,
   gender: z.preprocess(blankToNull, z.union([z.enum(['Male', 'Female', 'Others']), z.null()]).optional()),
   dob: z.preprocess(blankToNull, z.union([pastOrTodaySchema, z.null()]).optional()),
+  /** When the batch begins; with the course's duration it gives the end date. Blank on enrolment means today. */
+  batchStartDate: z.preprocess(blankToNull, z.union([batchStartDateSchema, z.null()]).optional()),
   altPhone: z.preprocess(blankToNull, z.union([phoneSchema, z.null()]).optional()),
   maritalStatus: optionalText(50),
   email: z.preprocess(

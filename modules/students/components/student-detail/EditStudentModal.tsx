@@ -20,6 +20,7 @@ type FieldKey =
   | 'maritalStatus'
   | 'course'
   | 'batch'
+  | 'batchStartDate'
   | 'country'
   | 'state'
   | 'city'
@@ -34,7 +35,8 @@ const TEXT_FIELDS: { key: FieldKey; label: string; type?: string; required?: boo
   { key: 'email', label: 'Email', type: 'email' },
   { key: 'dob', label: 'Date of birth', type: 'date' },
   { key: 'maritalStatus', label: 'Marital status' },
-  { key: 'batch', label: 'Batch start', required: true },
+  { key: 'batch', label: 'Batch / track name', required: true },
+  { key: 'batchStartDate', label: 'Batch start date', type: 'date' },
   { key: 'country', label: 'Country' },
   { key: 'state', label: 'State' },
   { key: 'city', label: 'City' },
@@ -53,6 +55,7 @@ function initialValues(student: Student): Record<FieldKey, string> {
     maritalStatus: student.maritalStatus ?? '',
     course: student.course ?? '',
     batch: student.batch ?? '',
+    batchStartDate: student.batchStartDate ?? '',
     country: student.country ?? '',
     state: student.state ?? '',
     city: student.city ?? '',

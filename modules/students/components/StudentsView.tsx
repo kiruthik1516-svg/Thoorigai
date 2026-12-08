@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import type { Student, Course, CourseCategory, Role } from '@/lib/types'
 import { knownPhone, money } from '@/lib/formatters'
 import { Status } from '@/components/Status'
-import { CategoryBadge } from '@/components/CategoryBadge'
+import { CourseCell, BatchStartCell } from '@/modules/students/components/StudentCells'
 import { Avatar } from '@/components/ui/Avatar'
 import { can } from '@/lib/auth/permissions'
 
@@ -19,6 +19,9 @@ export function StudentsView({
   courses = [],
   selectedCategoryId = '',
   selectedCourse = '',
+  selectedPayment = '',
+  selectedCertificate = '',
+  today,
   totalCount,
   page,
   pageSize,
@@ -31,6 +34,12 @@ export function StudentsView({
   courses?: Course[]
   selectedCategoryId?: string
   selectedCourse?: string
+  /** 'paid' or 'due'; managers only. */
+  selectedPayment?: string
+  /** 'eligible', 'certified' or 'not-eligible'; managers only. */
+  selectedCertificate?: string
+  /** Today in India (YYYY-MM-DD), from the server so batch progress renders the same on both sides. */
+  today: string
   totalCount: number
   page: number
   pageSize: number
@@ -42,6 +51,8 @@ export function StudentsView({
   const [searchTerm, setSearchTerm] = useState(initialSearch)
   const [categoryFilter, setCategoryFilter] = useState(selectedCategoryId)
   const [courseFilter, setCourseFilter] = useState(selectedCourse)
+  const [paymentFilter, setPaymentFilter] = useState(selectedPayment)
+  const [certificateFilter, setCertificateFilter] = useState(selectedCertificate)
   // Phones open in card view (mobile audit); an explicit choice on the toggle always wins.
   const isPhone = useMediaQuery('(max-width: 767px)')
   const [chosenView, setViewMode] = useState<'table' | 'grid' | null>(null)
@@ -57,26 +68,32 @@ export function StudentsView({
     return courses.filter((c) => c.categoryId === categoryFilter)
   }, [courses, categoryFilter])
 
-  // Map course names to category names for fast badge rendering in table rows
-  const courseCategoryMap = useMemo(() => {
-    const map = new Map<string, string>()
-    courses.forEach((c) => {
-      if (c.categoryName) {
-        map.set(c.name.trim().toLowerCase(), c.categoryName)
-      }
-    })
-    return map
-  }, [courses])
+  // Course lengths by name, for each student's course label and batch progress.
+  const durationByCourse = useMemo(
+    () => new Map(courses.map((c) => [c.name.trim().toLowerCase(), c.duration] as const)),
+    [courses],
+  )
 
-  const applyFilters = (filters: { search?: string; categoryId?: string; course?: string; page?: number }) => {
+  const applyFilters = (filters: {
+    search?: string
+    categoryId?: string
+    course?: string
+    payment?: string
+    certificate?: string
+    page?: number
+  }) => {
     const params = new URLSearchParams()
     const s = filters.search !== undefined ? filters.search.trim() : searchTerm.trim()
     const cat = filters.categoryId !== undefined ? filters.categoryId : categoryFilter
     const crs = filters.course !== undefined ? filters.course : courseFilter
+    const pay = filters.payment !== undefined ? filters.payment : paymentFilter
+    const cert = filters.certificate !== undefined ? filters.certificate : certificateFilter
 
     if (s) params.set('search', s)
     if (cat) params.set('categoryId', cat)
     if (crs) params.set('course', crs)
+    if (pay) params.set('payment', pay)
+    if (cert) params.set('certificate', cert)
     params.set('page', String(filters.page ?? 1))
     params.set('pageSize', String(pageSize))
     router.push(`/students?${params.toString()}`)
@@ -122,6 +139,8 @@ export function StudentsView({
     setSearchTerm('')
     setCategoryFilter('')
     setCourseFilter('')
+    setPaymentFilter('')
+    setCertificateFilter('')
     router.push(`/students?page=1&pageSize=${pageSize}`)
   }
 
@@ -129,8 +148,10 @@ export function StudentsView({
     applyFilters({ page: newPage })
   }
 
-  const hasActiveFilters = Boolean(searchTerm || categoryFilter || courseFilter)
   const isStaff = !can(role, 'payments', 'read')
+  const hasActiveFilters = Boolean(
+    searchTerm || categoryFilter || courseFilter || (!isStaff && (paymentFilter || certificateFilter)),
+  )
 
   return (
     <>
@@ -224,6 +245,49 @@ export function StudentsView({
               </select>
             </div>
 
+            {/* Fee and certificate filters: fees are hidden from staff, so these are too. */}
+            {!isStaff && (
+              <>
+                <div className="min-w-[150px]">
+                  <label htmlFor="payment-filter" className="sr-only">
+                    Course payment
+                  </label>
+                  <select
+                    id="payment-filter"
+                    value={paymentFilter}
+                    onChange={(e) => {
+                      setPaymentFilter(e.target.value)
+                      applyFilters({ payment: e.target.value, page: 1 })
+                    }}
+                    className="w-full px-3.5 py-2 border border-[var(--border)] rounded-full text-xs text-[var(--text)] bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-[var(--g1)] transition-colors cursor-pointer"
+                  >
+                    <option value="">Any payment status</option>
+                    <option value="paid">Fully paid</option>
+                    <option value="due">Balance due</option>
+                  </select>
+                </div>
+                <div className="min-w-[170px]">
+                  <label htmlFor="certificate-filter" className="sr-only">
+                    Certificate eligibility
+                  </label>
+                  <select
+                    id="certificate-filter"
+                    value={certificateFilter}
+                    onChange={(e) => {
+                      setCertificateFilter(e.target.value)
+                      applyFilters({ certificate: e.target.value, page: 1 })
+                    }}
+                    className="w-full px-3.5 py-2 border border-[var(--border)] rounded-full text-xs text-[var(--text)] bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-[var(--g1)] transition-colors cursor-pointer"
+                  >
+                    <option value="">Any certificate status</option>
+                    <option value="eligible">Eligible, not issued</option>
+                    <option value="certified">Certificate issued</option>
+                    <option value="not-eligible">Not eligible yet</option>
+                  </select>
+                </div>
+              </>
+            )}
+
             {/* Clear All Filters Button */}
             {hasActiveFilters && (
               <button
@@ -288,7 +352,7 @@ export function StudentsView({
                     <th>Register ID</th>
                     <th>Student</th>
                     <th>Course & Curriculum</th>
-                    <th>Batch</th>
+                    <th>Batch start</th>
                     <th>Contact & Location</th>
                     <th>Specialization</th>
                     <th className="align-right">Action</th>
@@ -298,7 +362,7 @@ export function StudentsView({
                     <th>Register ID</th>
                     <th>Student</th>
                     <th>Course</th>
-                    <th>Batch</th>
+                    <th>Batch start</th>
                     <th className="align-right">Total fees</th>
                     <th className="align-right">Balance</th>
                     <th>Status</th>
@@ -307,8 +371,6 @@ export function StudentsView({
               </thead>
               <tbody>
                 {students.map((s) => {
-                  const categoryName = courseCategoryMap.get(s.course.trim().toLowerCase())
-
                   if (isStaff) {
                     return (
                       <tr
@@ -343,12 +405,11 @@ export function StudentsView({
                           </Link>
                         </td>
                         <td className="text-sm text-slate-700">
-                          <div className="flex flex-col items-start gap-1">
-                            <span className="font-medium text-slate-900 leading-snug">{s.course}</span>
-                            {categoryName && <CategoryBadge categoryName={categoryName} />}
-                          </div>
+                          <CourseCell student={s} durationByCourse={durationByCourse} />
                         </td>
-                        <td className="text-sm text-slate-600">{s.batch}</td>
+                        <td>
+                          <BatchStartCell student={s} durationByCourse={durationByCourse} today={today} />
+                        </td>
                         <td className="text-xs text-slate-600">
                           <div className="flex flex-col gap-0.5">
                             <span className="truncate max-w-[170px] text-slate-700 font-medium">{s.email || '—'}</span>
@@ -423,12 +484,11 @@ export function StudentsView({
                         </Link>
                       </td>
                       <td className="text-sm text-slate-700">
-                        <div className="flex flex-col items-start gap-1">
-                          <span className="font-medium text-slate-900 leading-snug">{s.course}</span>
-                          {categoryName && <CategoryBadge categoryName={categoryName} />}
-                        </div>
+                        <CourseCell student={s} durationByCourse={durationByCourse} />
                       </td>
-                      <td className="text-sm text-slate-600">{s.batch}</td>
+                      <td>
+                        <BatchStartCell student={s} durationByCourse={durationByCourse} today={today} />
+                      </td>
                       <td className="align-right text-sm font-medium text-slate-900">{money(s.total)}</td>
                       <td className="align-right amount text-sm font-bold text-slate-900">
                         {money(Math.max(0, s.total - s.paid))}
@@ -466,7 +526,6 @@ export function StudentsView({
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {students.map((s) => {
-                  const categoryName = courseCategoryMap.get(s.course.trim().toLowerCase())
                   const balance = Math.max(0, s.total - s.paid)
 
                   return (
@@ -490,12 +549,9 @@ export function StudentsView({
                           {!isStaff && <Status status={s.status} />}
                         </div>
 
-                        <div className="mb-3 pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-                          <div className="truncate pr-2">
-                            <span className="text-slate-900 font-semibold block truncate">{s.course}</span>
-                            <span className="text-slate-500 text-[11px]">Batch: {s.batch}</span>
-                          </div>
-                          {categoryName && <CategoryBadge categoryName={categoryName} />}
+                        <div className="mb-3 pt-2 border-t border-slate-100 space-y-2 text-xs">
+                          <CourseCell student={s} durationByCourse={durationByCourse} />
+                          <BatchStartCell student={s} durationByCourse={durationByCourse} today={today} />
                         </div>
 
                         {!isStaff ? (

@@ -4,6 +4,7 @@ import { listCourseCategories, listCourseOptions } from '@/modules/courses/servi
 import { parseListQuery } from '@/modules/shared/list-query'
 import { StudentsView } from '@/modules/students/components/StudentsView'
 import { can } from '@/lib/auth/permissions'
+import { indiaToday } from '@/lib/dates'
 
 export const dynamic = 'force-dynamic'
 
@@ -12,6 +13,11 @@ export default async function StudentsPage({ searchParams }: PageProps<'/student
   const query = parseListQuery(sp)
   const categoryId = typeof sp.categoryId === 'string' && sp.categoryId ? sp.categoryId : undefined
   const course = typeof sp.course === 'string' && sp.course ? sp.course : undefined
+  const payment = sp.payment === 'paid' || sp.payment === 'due' ? sp.payment : undefined
+  const certificate =
+    sp.certificate === 'eligible' || sp.certificate === 'certified' || sp.certificate === 'not-eligible'
+      ? sp.certificate
+      : undefined
 
   const [profile, result, categories, courses] = await Promise.all([
     requirePermission('students', 'read'),
@@ -22,6 +28,8 @@ export default async function StudentsPage({ searchParams }: PageProps<'/student
       direction: query.direction,
       categoryId,
       course,
+      payment,
+      certificate,
     }),
     listCourseCategories(),
     listCourseOptions(),
@@ -34,6 +42,9 @@ export default async function StudentsPage({ searchParams }: PageProps<'/student
       courses={courses}
       selectedCategoryId={categoryId}
       selectedCourse={course}
+      selectedPayment={payment}
+      selectedCertificate={certificate}
+      today={indiaToday()}
       totalCount={result.totalCount}
       page={query.page}
       pageSize={query.pageSize}

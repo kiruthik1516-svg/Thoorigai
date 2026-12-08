@@ -160,7 +160,7 @@ export function StudentFeeSummary({
           <div>
             <h2>Payment history</h2>
             <p>
-              {history.length} payment{history.length === 1 ? '' : 's'} · Most recent first
+              {history.length} payment{history.length === 1 ? '' : 's'} · First to last
             </p>
           </div>
         </div>

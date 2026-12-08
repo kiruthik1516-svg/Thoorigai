@@ -6,7 +6,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
  * moderators read them through manager_students().
  */
 export const STUDENT_PUBLIC_COLUMNS =
-  'id,register_id,name,course,batch,phone,created_at,updated_at,gender,dob,alt_phone,marital_status,email,country,state,city,area,lead_source,comments,knowledge_tags'
+  'id,register_id,name,course,batch,batch_start_date,phone,created_at,updated_at,gender,dob,alt_phone,marital_status,email,country,state,city,area,lead_source,comments,knowledge_tags'
 
 // The builder type of an untyped students select (rows are loosely typed, as before).
 const untypedStudentsSelect = (client: SupabaseClient) => client.from('students').select('*')
