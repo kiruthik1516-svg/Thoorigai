@@ -60,22 +60,9 @@ export function NeedsAttentionPanel({ items }: { items: AttentionItem[] }) {
   )
 }
 
-const TONES = {
-  green: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  amber: 'bg-amber-50 text-amber-700 border-amber-200',
-  blue: 'bg-sky-50 text-sky-700 border-sky-200',
-  violet: 'bg-violet-50 text-violet-700 border-violet-200',
-} as const
-
-type Tone = keyof typeof TONES
-
-const KIND_TONE: Record<AttentionItem['kind'], Tone> = {
-  myUpdate: 'violet',
-  certificates: 'green',
-  fees: 'amber',
-  attendance: 'blue',
-  updates: 'violet',
-}
+/** One neutral look for every chip and tile icon, so the panel follows the active theme instead of adding colours. */
+const BADGE =
+  'border-[var(--border)] bg-[color-mix(in_srgb,var(--text-heading)_6%,transparent)] text-[var(--text-heading)]'
 
 /** The few words that stand for one item while the panel is closed. */
 function chipText(item: AttentionItem): string {
@@ -95,9 +82,7 @@ function chipText(item: AttentionItem): string {
 
 function Chip({ item }: { item: AttentionItem }) {
   return (
-    <span
-      className={`rounded-full border px-2.5 py-1 text-xs font-semibold tabular-nums ${TONES[KIND_TONE[item.kind]]}`}
-    >
+    <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold tabular-nums ${BADGE}`}>
       {chipText(item)}
     </span>
   )
@@ -111,7 +96,6 @@ function AttentionTile({ item }: { item: AttentionItem }) {
       return (
         <Tile
           icon={<Award size={18} />}
-          tone="green"
           value={String(item.count)}
           label={`${item.count === 1 ? 'student has' : 'students have'} paid in full but no certificate`}
           detail="Open a student and choose Certificate to issue one."
@@ -123,7 +107,6 @@ function AttentionTile({ item }: { item: AttentionItem }) {
       return (
         <Tile
           icon={<IndianRupee size={18} />}
-          tone="amber"
           value={money(item.totalBalance)}
           label={`still to collect from ${item.count} ${item.count === 1 ? 'student' : 'students'}`}
           detail="Largest balance first."
@@ -140,7 +123,6 @@ function AttentionTile({ item }: { item: AttentionItem }) {
       return (
         <Tile
           icon={<NotebookPen size={18} />}
-          tone="violet"
           value={String(missing > 0 ? missing : item.unseen)}
           label={
             missing > 0
@@ -163,7 +145,6 @@ function AttentionTile({ item }: { item: AttentionItem }) {
 
 type TileProps = {
   icon: React.ReactNode
-  tone: Tone
   value: string
   label: string
   detail: string
@@ -174,7 +155,6 @@ function myUpdateTile(item: Extract<AttentionItem, { kind: 'myUpdate' }>): TileP
   const yesterday = item.prompt.kind === 'yesterday'
   return {
     icon: <NotebookPen size={18} />,
-    tone: 'violet',
     value: 'Your update',
     label: yesterday
       ? `not posted for ${formatIndiaDate(item.prompt.date, { weekday: true })}`
@@ -189,7 +169,6 @@ function myUpdateTile(item: Extract<AttentionItem, { kind: 'myUpdate' }>): TileP
 function attendanceTile(item: Extract<AttentionItem, { kind: 'attendance' }>): TileProps {
   return {
     icon: <CalendarX size={18} />,
-    tone: 'blue',
     value: 'Not marked',
     label: 'Attendance today',
     detail: item.lastMarkedDate
@@ -220,12 +199,12 @@ function Tile(props: TileProps) {
   )
 }
 
-function TileBody({ icon, tone, value, label, detail, children }: TileProps) {
+function TileBody({ icon, value, label, detail, children }: TileProps) {
   return (
     <>
       <div className="flex items-start gap-3">
         <span
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border ${TONES[tone]}`}
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border ${BADGE}`}
           aria-hidden="true"
         >
           {icon}
@@ -266,7 +245,9 @@ function StudentRow({ student }: { student: AttentionStudent }) {
           </span>
         </span>
         {student.balance !== undefined ? (
-          <span className="shrink-0 tabular-nums text-xs font-bold text-amber-700">{money(student.balance)}</span>
+          <span className="shrink-0 tabular-nums text-xs font-bold text-[var(--text-heading)]">
+            {money(student.balance)}
+          </span>
         ) : (
           <ChevronRight size={16} className="shrink-0 text-[var(--mute)]" aria-hidden="true" />
         )}
