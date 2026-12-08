@@ -93,7 +93,7 @@ export function StudentProfileHero({
       <dl className="mt-5 pt-5 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-4 text-sm">
         <Detail label="Phone">
           {hasPhone ? (
-            <a href={`tel:+91${student.phone}`} className="tap-link justify-start! font-mono hover:text-indigo-600">
+            <a href={`tel:+91${student.phone}`} className="tap-link justify-start! font-mono hover:text-[var(--g1)]">
               +91 {student.phone}
             </a>
           ) : (
@@ -102,14 +102,14 @@ export function StudentProfileHero({
         </Detail>
         {hasAltPhone && (
           <Detail label="Alternate phone">
-            <a href={`tel:+91${student.altPhone}`} className="tap-link justify-start! font-mono hover:text-indigo-600">
+            <a href={`tel:+91${student.altPhone}`} className="tap-link justify-start! font-mono hover:text-[var(--g1)]">
               +91 {student.altPhone}
             </a>
           </Detail>
         )}
         {student.email && (
           <Detail label="Email">
-            <a href={`mailto:${student.email}`} className="hover:text-indigo-600 truncate block" title={student.email}>
+            <a href={`mailto:${student.email}`} className="hover:text-[var(--g1)] truncate block" title={student.email}>
               {student.email}
             </a>
           </Detail>

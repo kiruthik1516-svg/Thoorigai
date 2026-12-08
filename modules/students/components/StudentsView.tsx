@@ -153,6 +153,8 @@ export function StudentsView({
     searchTerm || categoryFilter || courseFilter || (!isStaff && (paymentFilter || certificateFilter)),
   )
 
+  const location = (s: Student) => [s.area, s.city, s.state].filter(Boolean).join(', ')
+
   return (
     <>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
@@ -176,11 +178,10 @@ export function StudentsView({
       </div>
 
       <section className="rounded-[26px] bg-[var(--panel)] border border-[var(--border)] p-4 sm:p-6 mb-8">
-        {/* Search & Cascading Filter Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-[var(--border)]">
-          <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[280px]">
-            {/* Search Input */}
-            <form onSubmit={handleSearchSubmit} className="relative flex-1 min-w-[200px] max-w-xs">
+        {/* Search, count and view toggle on one row; filters on the row below. */}
+        <div className="pb-4 mb-4 border-b border-[var(--border)] space-y-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <form onSubmit={handleSearchSubmit} className="relative flex-1 min-w-[220px] sm:max-w-md">
               <Search
                 size={15}
                 className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--mute)] pointer-events-none"
@@ -190,7 +191,7 @@ export function StudentsView({
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Search name, phone, or register ID..."
+                placeholder="Search name, phone or register ID"
                 className="w-full pl-9 pr-8 py-2 border border-[var(--border)] rounded-full text-xs text-[var(--text)] placeholder:text-[var(--mute)] focus:outline-none focus:ring-2 focus:ring-[var(--g1)] transition-colors bg-[var(--card)]"
               />
               {searchTerm && (
@@ -205,141 +206,116 @@ export function StudentsView({
               )}
             </form>
 
-            {/* Category Filter Dropdown */}
-            <div className="min-w-[150px]">
-              <label htmlFor="category-filter" className="sr-only">
-                Course Category
-              </label>
-              <select
-                id="category-filter"
-                value={categoryFilter}
-                onChange={(e) => handleCategoryChange(e.target.value)}
-                className="w-full px-3.5 py-2 border border-[var(--border)] rounded-full text-xs text-[var(--text)] bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-[var(--g1)] transition-colors cursor-pointer"
-              >
-                <option value="">All Categories</option>
-                {categories.map((cat) => (
-                  <option key={cat.id} value={cat.id}>
-                    {cat.name} ({cat.duration})
-                  </option>
-                ))}
-              </select>
-            </div>
+            <div className="flex items-center gap-3 ml-auto">
+              <div className="text-xs text-[var(--mute)] whitespace-nowrap font-medium">
+                <strong className="text-[var(--text-heading)]">{totalCount}</strong>{' '}
+                {hasActiveFilters ? 'matching' : 'enrolled'}
+              </div>
 
-            {/* Specific Course Filter Dropdown */}
-            <div className="min-w-[170px] max-w-xs">
-              <label htmlFor="course-filter" className="sr-only">
-                Specific Course
-              </label>
-              <select
-                id="course-filter"
-                value={courseFilter}
-                onChange={(e) => handleCourseChange(e.target.value)}
-                className="w-full px-3.5 py-2 border border-[var(--border)] rounded-full text-xs text-[var(--text)] bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-[var(--g1)] transition-colors cursor-pointer truncate"
-              >
-                <option value="">{categoryFilter ? 'All Courses in Category' : 'All Courses'}</option>
-                {filteredCourseOptions.map((c) => (
-                  <option key={c.id} value={c.name}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+              {/* View Mode Toggle: Table List vs Grid Cards */}
+              <div className="flex items-center bg-[var(--card)] p-1 rounded-full border border-[var(--border)] shrink-0 shadow-xs">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('table')}
+                  aria-pressed={viewMode === 'table'}
+                  className={`p-1.5 px-2.5 rounded-full text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 ${
+                    viewMode === 'table'
+                      ? 'bg-[var(--g1)] text-white shadow-xs'
+                      : 'text-[var(--mute)] hover:text-[var(--text)]'
+                  }`}
+                  title="Table view"
+                  aria-label="Table view"
+                >
+                  <ListIcon size={14} />
+                  <span className="hidden sm:inline">Table</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('grid')}
+                  aria-pressed={viewMode === 'grid'}
+                  className={`p-1.5 px-2.5 rounded-full text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 ${
+                    viewMode === 'grid'
+                      ? 'bg-[var(--g1)] text-white shadow-xs'
+                      : 'text-[var(--mute)] hover:text-[var(--text)]'
+                  }`}
+                  title="Card view"
+                  aria-label="Card view"
+                >
+                  <LayoutGrid size={14} />
+                  <span className="hidden sm:inline">Cards</span>
+                </button>
+              </div>
             </div>
+          </div>
+
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:flex lg:flex-wrap items-center gap-2.5">
+            <FilterSelect
+              id="category-filter"
+              label="Course category"
+              value={categoryFilter}
+              onChange={handleCategoryChange}
+            >
+              <option value="">All categories</option>
+              {categories.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.name} ({cat.duration})
+                </option>
+              ))}
+            </FilterSelect>
+
+            <FilterSelect id="course-filter" label="Specific course" value={courseFilter} onChange={handleCourseChange}>
+              <option value="">{categoryFilter ? 'All courses in category' : 'All courses'}</option>
+              {filteredCourseOptions.map((c) => (
+                <option key={c.id} value={c.name}>
+                  {c.name}
+                </option>
+              ))}
+            </FilterSelect>
 
             {/* Fee and certificate filters: fees are hidden from staff, so these are too. */}
             {!isStaff && (
               <>
-                <div className="min-w-[150px]">
-                  <label htmlFor="payment-filter" className="sr-only">
-                    Course payment
-                  </label>
-                  <select
-                    id="payment-filter"
-                    value={paymentFilter}
-                    onChange={(e) => {
-                      setPaymentFilter(e.target.value)
-                      applyFilters({ payment: e.target.value, page: 1 })
-                    }}
-                    className="w-full px-3.5 py-2 border border-[var(--border)] rounded-full text-xs text-[var(--text)] bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-[var(--g1)] transition-colors cursor-pointer"
-                  >
-                    <option value="">Any payment status</option>
-                    <option value="paid">Fully paid</option>
-                    <option value="due">Balance due</option>
-                  </select>
-                </div>
-                <div className="min-w-[170px]">
-                  <label htmlFor="certificate-filter" className="sr-only">
-                    Certificate eligibility
-                  </label>
-                  <select
-                    id="certificate-filter"
-                    value={certificateFilter}
-                    onChange={(e) => {
-                      setCertificateFilter(e.target.value)
-                      applyFilters({ certificate: e.target.value, page: 1 })
-                    }}
-                    className="w-full px-3.5 py-2 border border-[var(--border)] rounded-full text-xs text-[var(--text)] bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-[var(--g1)] transition-colors cursor-pointer"
-                  >
-                    <option value="">Any certificate status</option>
-                    <option value="eligible">Eligible, not issued</option>
-                    <option value="certified">Certificate issued</option>
-                    <option value="not-eligible">Not eligible yet</option>
-                  </select>
-                </div>
+                <FilterSelect
+                  id="payment-filter"
+                  label="Course payment"
+                  value={paymentFilter}
+                  onChange={(v) => {
+                    setPaymentFilter(v)
+                    applyFilters({ payment: v, page: 1 })
+                  }}
+                >
+                  <option value="">Any payment status</option>
+                  <option value="paid">Fully paid</option>
+                  <option value="due">Balance due</option>
+                </FilterSelect>
+                <FilterSelect
+                  id="certificate-filter"
+                  label="Certificate eligibility"
+                  value={certificateFilter}
+                  onChange={(v) => {
+                    setCertificateFilter(v)
+                    applyFilters({ certificate: v, page: 1 })
+                  }}
+                >
+                  <option value="">Any certificate status</option>
+                  <option value="eligible">Eligible, not issued</option>
+                  <option value="certified">Certificate issued</option>
+                  <option value="not-eligible">Not eligible yet</option>
+                </FilterSelect>
               </>
             )}
 
-            {/* Clear All Filters Button */}
             {hasActiveFilters && (
               <button
                 type="button"
                 onClick={handleClearAllFilters}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold text-[var(--mute)] bg-[var(--panel)] hover:text-[var(--text)] transition-colors cursor-pointer border border-[var(--border)]"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold text-[var(--mute)] bg-[var(--panel)] hover:text-[var(--text)] transition-colors cursor-pointer border border-[var(--border)]"
                 title="Reset all filters"
               >
                 <X size={13} />
                 <span>Reset</span>
               </button>
             )}
-          </div>
-
-          <div className="flex items-center gap-3 self-end sm:self-auto">
-            <div className="text-xs text-[var(--mute)] whitespace-nowrap font-medium">
-              Total Enrolled: <strong className="text-[var(--text-heading)]">{totalCount}</strong>
-            </div>
-
-            {/* View Mode Toggle: Table List vs Grid Cards */}
-            <div className="flex items-center bg-[var(--card)] p-1 rounded-full border border-[var(--border)] shrink-0 shadow-xs">
-              <button
-                type="button"
-                onClick={() => setViewMode('table')}
-                aria-pressed={viewMode === 'table'}
-                className={`p-1.5 px-2.5 rounded-full text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 ${
-                  viewMode === 'table'
-                    ? 'bg-[var(--g1)] text-white shadow-xs'
-                    : 'text-[var(--mute)] hover:text-[var(--text)]'
-                }`}
-                title="Table List View"
-                aria-label="Table List View"
-              >
-                <ListIcon size={14} />
-                <span className="hidden sm:inline">Table</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('grid')}
-                aria-pressed={viewMode === 'grid'}
-                className={`p-1.5 px-2.5 rounded-full text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 ${
-                  viewMode === 'grid'
-                    ? 'bg-[var(--g1)] text-white shadow-xs'
-                    : 'text-[var(--mute)] hover:text-[var(--text)]'
-                }`}
-                title="Cards Grid View"
-                aria-label="Cards Grid View"
-              >
-                <LayoutGrid size={14} />
-                <span className="hidden sm:inline">Cards</span>
-              </button>
-            </div>
           </div>
         </div>
 
@@ -351,10 +327,10 @@ export function StudentsView({
                   <tr>
                     <th>Register ID</th>
                     <th>Student</th>
-                    <th>Course & Curriculum</th>
+                    <th>Course</th>
                     <th>Batch start</th>
-                    <th>Contact & Location</th>
-                    <th>Specialization</th>
+                    <th>Contact</th>
+                    <th>Skills</th>
                     <th className="align-right">Action</th>
                   </tr>
                 ) : (
@@ -371,88 +347,9 @@ export function StudentsView({
               </thead>
               <tbody>
                 {students.map((s) => {
-                  if (isStaff) {
-                    return (
-                      <tr
-                        key={s.registerId}
-                        className="clickable-row hover:bg-slate-50/80 transition-colors"
-                        onClick={() => router.push(`/students/${s.registerId}`)}
-                      >
-                        <td className="mono font-mono font-medium text-slate-500">
-                          <Link
-                            href={`/students/${s.registerId}`}
-                            onClick={(e) => e.stopPropagation()}
-                            className="hover:text-indigo-600 hover:underline"
-                          >
-                            TAI-{s.registerId}
-                          </Link>
-                        </td>
-                        <td>
-                          <Link
-                            href={`/students/${s.registerId}`}
-                            onClick={(e) => e.stopPropagation()}
-                            className="student-cell flex items-center gap-2.5"
-                          >
-                            <Avatar name={s.name} size="sm" />
-                            <div>
-                              <strong className="block text-sm font-semibold text-slate-900 hover:text-indigo-600">
-                                {s.name}
-                              </strong>
-                              <small className="block text-xs text-slate-500">
-                                {knownPhone(s.phone) ?? 'No phone'}
-                              </small>
-                            </div>
-                          </Link>
-                        </td>
-                        <td className="text-sm text-slate-700">
-                          <CourseCell student={s} durationByCourse={durationByCourse} />
-                        </td>
-                        <td>
-                          <BatchStartCell student={s} durationByCourse={durationByCourse} today={today} />
-                        </td>
-                        <td className="text-xs text-slate-600">
-                          <div className="flex flex-col gap-0.5">
-                            <span className="truncate max-w-[170px] text-slate-700 font-medium">{s.email || '—'}</span>
-                            <span className="text-slate-400">
-                              {[s.area, s.city, s.state].filter(Boolean).join(', ') || 'Tamil Nadu, India'}
-                            </span>
-                          </div>
-                        </td>
-                        <td>
-                          <div className="flex flex-wrap gap-1 max-w-[190px]">
-                            {s.knowledgeTags && s.knowledgeTags.length > 0 ? (
-                              s.knowledgeTags.slice(0, 2).map((t) => (
-                                <span
-                                  key={t}
-                                  className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100"
-                                >
-                                  {t}
-                                </span>
-                              ))
-                            ) : (
-                              <span className="text-xs text-slate-400">—</span>
-                            )}
-                            {s.knowledgeTags && s.knowledgeTags.length > 2 && (
-                              <span className="text-[11px] font-medium px-1 py-0.5 rounded bg-slate-100 text-slate-600">
-                                +{s.knowledgeTags.length - 2}
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        <td className="align-right">
-                          <Link
-                            href={`/students/${s.registerId}`}
-                            onClick={(e) => e.stopPropagation()}
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700 hover:underline"
-                          >
-                            <span>Profile</span>
-                            <ChevronRight size={13} />
-                          </Link>
-                        </td>
-                      </tr>
-                    )
-                  }
-
+                  const balance = Math.max(0, s.total - s.paid)
+                  const phone = knownPhone(s.phone)
+                  const place = location(s)
                   return (
                     <tr
                       key={s.registerId}
@@ -463,7 +360,7 @@ export function StudentsView({
                         <Link
                           href={`/students/${s.registerId}`}
                           onClick={(e) => e.stopPropagation()}
-                          className="hover:text-indigo-600 hover:underline"
+                          className="hover:text-[var(--g1)] hover:underline"
                         >
                           TAI-{s.registerId}
                         </Link>
@@ -476,10 +373,10 @@ export function StudentsView({
                         >
                           <Avatar name={s.name} size="sm" />
                           <div>
-                            <strong className="block text-sm font-semibold text-slate-900 hover:text-indigo-600">
+                            <strong className="block text-sm font-semibold text-slate-900 hover:text-[var(--g1)]">
                               {s.name}
                             </strong>
-                            <small className="block text-xs text-slate-500">{knownPhone(s.phone) ?? 'No phone'}</small>
+                            {phone && <small className="block text-xs text-slate-500">{phone}</small>}
                           </div>
                         </Link>
                       </td>
@@ -489,13 +386,54 @@ export function StudentsView({
                       <td>
                         <BatchStartCell student={s} durationByCourse={durationByCourse} today={today} />
                       </td>
-                      <td className="align-right text-sm font-medium text-slate-900">{money(s.total)}</td>
-                      <td className="align-right amount text-sm font-bold text-slate-900">
-                        {money(Math.max(0, s.total - s.paid))}
-                      </td>
-                      <td>
-                        <Status status={s.status} />
-                      </td>
+                      {isStaff ? (
+                        <>
+                          <td className="text-xs text-slate-600">
+                            <div className="flex flex-col gap-0.5">
+                              <span className="truncate max-w-[170px] text-slate-700 font-medium">
+                                {s.email || '—'}
+                              </span>
+                              {place && <span className="text-slate-500">{place}</span>}
+                            </div>
+                          </td>
+                          <td>
+                            <div className="flex flex-wrap gap-1 max-w-[190px]">
+                              {s.knowledgeTags && s.knowledgeTags.length > 0 ? (
+                                s.knowledgeTags.slice(0, 2).map((t) => <Tag key={t}>{t}</Tag>)
+                              ) : (
+                                <span className="text-xs text-slate-500">—</span>
+                              )}
+                              {s.knowledgeTags && s.knowledgeTags.length > 2 && (
+                                <Tag>+{s.knowledgeTags.length - 2}</Tag>
+                              )}
+                            </div>
+                          </td>
+                          <td className="align-right">
+                            <Link
+                              href={`/students/${s.registerId}`}
+                              onClick={(e) => e.stopPropagation()}
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--g1)] hover:underline"
+                            >
+                              <span>Profile</span>
+                              <ChevronRight size={13} />
+                            </Link>
+                          </td>
+                        </>
+                      ) : (
+                        <>
+                          <td className="align-right text-sm font-medium text-slate-900">{money(s.total)}</td>
+                          <td
+                            className={`align-right amount text-sm ${
+                              balance > 0 ? 'font-bold text-slate-900' : 'font-medium text-slate-500'
+                            }`}
+                          >
+                            {money(balance)}
+                          </td>
+                          <td>
+                            <Status status={s.status} />
+                          </td>
+                        </>
+                      )}
                     </tr>
                   )
                 })}
@@ -511,125 +449,113 @@ export function StudentsView({
               </tbody>
             </table>
           </div>
+        ) : /* Students Grid View */ students.length === 0 ? (
+          <div className="py-12 text-center text-slate-500 text-sm">
+            <p className="font-medium text-slate-700">No students found</p>
+            <p className="text-xs text-slate-500 mt-1">
+              {hasActiveFilters
+                ? 'No students match your search or filter criteria. Try resetting filters.'
+                : 'No students registered yet.'}
+            </p>
+          </div>
         ) : (
-          /* Students Grid View */
-          <div className="p-4">
-            {students.length === 0 ? (
-              <div className="py-12 text-center text-slate-500 text-sm">
-                <p className="font-medium text-slate-700">No students found</p>
-                <p className="text-xs text-slate-500 mt-1">
-                  {hasActiveFilters
-                    ? 'No students match your search or filter criteria. Try resetting filters.'
-                    : 'No students registered yet.'}
-                </p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {students.map((s) => {
-                  const balance = Math.max(0, s.total - s.paid)
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {students.map((s) => {
+              const balance = Math.max(0, s.total - s.paid)
+              const phone = knownPhone(s.phone)
+              const place = location(s)
 
-                  return (
-                    <div
-                      key={s.registerId}
-                      onClick={() => router.push(`/students/${s.registerId}`)}
-                      className="bg-[var(--card)] border border-[var(--border)] rounded-[22px] p-5 shadow-[var(--shadow-card)] hover:border-[var(--g1)] transition-all cursor-pointer group flex flex-col justify-between"
-                      title={`View student ${s.name}`}
-                    >
-                      <div>
-                        <div className="flex items-start justify-between gap-2 mb-3">
-                          <div className="flex items-center gap-3 min-w-0">
-                            <Avatar name={s.name} size="md" />
-                            <div className="min-w-0">
-                              <strong className="block text-sm font-bold text-[var(--text-heading)] group-hover:text-[var(--g1)] transition-colors truncate">
-                                {s.name}
-                              </strong>
-                              <span className="block text-xs font-mono text-[var(--mute)]">TAI-{s.registerId}</span>
-                            </div>
-                          </div>
-                          {!isStaff && <Status status={s.status} />}
+              return (
+                <div
+                  key={s.registerId}
+                  onClick={() => router.push(`/students/${s.registerId}`)}
+                  className="bg-[var(--card)] border border-[var(--border)] rounded-[22px] p-5 shadow-[var(--shadow-card)] hover:border-[var(--g1)] transition-all cursor-pointer group flex flex-col justify-between"
+                  title={`View student ${s.name}`}
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2 mb-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <Avatar name={s.name} size="md" />
+                        <div className="min-w-0">
+                          <strong className="block text-sm font-bold text-[var(--text-heading)] group-hover:text-[var(--g1)] transition-colors truncate">
+                            {s.name}
+                          </strong>
+                          <span className="block text-xs font-mono text-[var(--mute)]">TAI-{s.registerId}</span>
                         </div>
+                      </div>
+                      {!isStaff && <Status status={s.status} />}
+                    </div>
 
-                        <div className="mb-3 pt-2 border-t border-slate-100 space-y-2 text-xs">
-                          <CourseCell student={s} durationByCourse={durationByCourse} />
-                          <BatchStartCell student={s} durationByCourse={durationByCourse} today={today} />
+                    <div className="mb-3 pt-3 border-t border-[var(--border)] space-y-2 text-xs">
+                      <CourseCell student={s} durationByCourse={durationByCourse} />
+                      <BatchStartCell student={s} durationByCourse={durationByCourse} today={today} />
+                    </div>
+
+                    {!isStaff ? (
+                      <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-100 mb-3 space-y-1 text-xs">
+                        <div className="flex justify-between items-center text-slate-600">
+                          <span>Total fees</span>
+                          <strong className="text-slate-900">{money(s.total)}</strong>
                         </div>
-
-                        {!isStaff ? (
-                          <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-100 mb-3 space-y-1 text-xs">
-                            <div className="flex justify-between items-center text-slate-600">
-                              <span>Total Fees:</span>
-                              <strong className="text-slate-900">{money(s.total)}</strong>
-                            </div>
-                            <div className="flex justify-between items-center">
-                              <span className="text-slate-600">Balance:</span>
-                              <strong
-                                className={balance > 0 ? 'text-amber-700 font-bold' : 'text-emerald-700 font-bold'}
-                              >
-                                {balance === 0 ? 'Fully Paid' : money(balance)}
-                              </strong>
-                            </div>
-                            {s.studentSource && (
-                              <div className="flex justify-between items-center text-[11px] text-slate-500 pt-1 border-t border-slate-200/60">
-                                <span>Source:</span>
-                                <span className="font-medium text-slate-700">{s.studentSource}</span>
-                              </div>
-                            )}
-                          </div>
-                        ) : (
-                          <div className="mb-3 space-y-1.5 text-xs text-slate-600">
-                            <div className="truncate">
-                              <span className="text-slate-500 block text-[11px]">Email:</span>
-                              <span className="font-medium text-slate-800 truncate block">{s.email || '—'}</span>
-                            </div>
-                            <div>
-                              <span className="text-slate-500 block text-[11px]">Location:</span>
-                              <span className="text-slate-700 text-xs truncate block">
-                                {[s.area, s.city, s.state].filter(Boolean).join(', ') || 'Tamil Nadu, India'}
-                              </span>
-                            </div>
-                            {s.knowledgeTags && s.knowledgeTags.length > 0 && (
-                              <div className="flex flex-wrap gap-1 pt-1">
-                                {s.knowledgeTags.slice(0, 3).map((tag) => (
-                                  <span
-                                    key={tag}
-                                    className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100"
-                                  >
-                                    {tag}
-                                  </span>
-                                ))}
-                                {s.knowledgeTags.length > 3 && (
-                                  <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
-                                    +{s.knowledgeTags.length - 3}
-                                  </span>
-                                )}
-                              </div>
-                            )}
+                        <div className="flex justify-between items-center">
+                          <span className="text-slate-600">Balance</span>
+                          <strong className={balance > 0 ? 'text-amber-700 font-bold' : 'text-slate-500 font-semibold'}>
+                            {balance === 0 ? 'Nil' : money(balance)}
+                          </strong>
+                        </div>
+                        {s.studentSource && (
+                          <div className="flex justify-between items-center text-[11px] text-slate-500 pt-1 border-t border-slate-200/60">
+                            <span>Source</span>
+                            <span className="font-medium text-slate-700">{s.studentSource}</span>
                           </div>
                         )}
                       </div>
-
-                      <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                        <span className="text-slate-600 text-[11px]">Phone: {knownPhone(s.phone) ?? 'Not added'}</span>
-                        <span className="inline-flex items-center gap-1 font-semibold text-indigo-600 group-hover:text-indigo-700">
-                          Profile <ChevronRight size={13} />
-                        </span>
+                    ) : (
+                      <div className="mb-3 space-y-1.5 text-xs text-slate-600">
+                        {s.email && (
+                          <div className="truncate">
+                            <span className="text-slate-500 block text-[11px]">Email</span>
+                            <span className="font-medium text-slate-800 truncate block">{s.email}</span>
+                          </div>
+                        )}
+                        {place && (
+                          <div>
+                            <span className="text-slate-500 block text-[11px]">Location</span>
+                            <span className="text-slate-700 text-xs truncate block">{place}</span>
+                          </div>
+                        )}
+                        {s.knowledgeTags && s.knowledgeTags.length > 0 && (
+                          <div className="flex flex-wrap gap-1 pt-1">
+                            {s.knowledgeTags.slice(0, 3).map((tag) => (
+                              <Tag key={tag}>{tag}</Tag>
+                            ))}
+                            {s.knowledgeTags.length > 3 && <Tag>+{s.knowledgeTags.length - 3}</Tag>}
+                          </div>
+                        )}
                       </div>
-                    </div>
-                  )
-                })}
-              </div>
-            )}
+                    )}
+                  </div>
+
+                  <div className="pt-3 border-t border-[var(--border)] flex items-center justify-between text-xs">
+                    <span className="text-slate-600 text-[11px]">{phone ?? ''}</span>
+                    <span className="inline-flex items-center gap-1 font-semibold text-[var(--g1)] group-hover:underline">
+                      Profile <ChevronRight size={13} />
+                    </span>
+                  </div>
+                </div>
+              )
+            })}
           </div>
         )}
 
-        {/* Table summary & Pagination */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-3 border-t border-slate-100 bg-slate-50/40 text-xs text-slate-500">
-          <div className="table-summary border-0 p-0">
+        {/* Summary & pagination */}
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 mt-4 border-t border-[var(--border)] text-xs text-slate-500">
+          <div>
             Showing{' '}
-            <strong>
-              {fromIndex}-{toIndex}
+            <strong className="text-slate-700">
+              {fromIndex}–{toIndex}
             </strong>{' '}
-            of <strong>{totalCount}</strong> students
+            of <strong className="text-slate-700">{totalCount}</strong> students
           </div>
           <div className="flex items-center gap-2">
             <Button
@@ -659,5 +585,44 @@ export function StudentsView({
         </div>
       </section>
     </>
+  )
+}
+
+function FilterSelect({
+  id,
+  label,
+  value,
+  onChange,
+  children,
+}: {
+  id: string
+  label: string
+  value: string
+  onChange: (value: string) => void
+  children: React.ReactNode
+}) {
+  return (
+    <div className="min-w-0 lg:w-[190px]">
+      <label htmlFor={id} className="sr-only">
+        {label}
+      </label>
+      <select
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full px-3.5 py-2 border border-[var(--border)] rounded-full text-xs text-[var(--text)] bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-[var(--g1)] transition-colors cursor-pointer truncate"
+      >
+        {children}
+      </select>
+    </div>
+  )
+}
+
+/** A neutral skill chip; the list is a roster, not a place for colour. */
+function Tag({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+      {children}
+    </span>
   )
 }

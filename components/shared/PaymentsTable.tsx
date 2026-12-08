@@ -93,7 +93,7 @@ export function PaymentsTable({ payments, compact = false }: { payments: Payment
                       className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold border ${
                         isFull
                           ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                          : 'bg-indigo-50 text-indigo-800 border-indigo-200/80'
+                          : 'bg-slate-50 text-slate-700 border-slate-200'
                       }`}
                     >
                       {title}
