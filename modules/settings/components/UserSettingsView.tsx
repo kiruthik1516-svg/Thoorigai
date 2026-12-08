@@ -68,7 +68,7 @@ const inputBase =
   'w-full py-2.5 text-xs rounded-full border bg-[var(--panel)] text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-[var(--g1)] transition-colors'
 
 function inputClass(hasError: boolean, withIcon = false) {
-  return `${inputBase} ${withIcon ? 'pl-9 pr-3.5' : 'px-3.5'} ${hasError ? 'border-rose-400' : 'border-[var(--border)]'}`
+  return `${inputBase} ${withIcon ? 'pl-9 pr-3.5' : 'px-3.5'} ${hasError ? 'border-[var(--danger)]' : 'border-[var(--border)]'}`
 }
 
 /** Validation responses carry the useful message in error.details[0]. */
@@ -84,7 +84,7 @@ function roleLabel(role: Role) {
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null
   return (
-    <p id={id} className="mt-1 pl-3 text-[11px] font-medium text-rose-700">
+    <p id={id} className="mt-1 pl-3 text-[11px] font-medium text-[var(--danger)]">
       {message}
     </p>
   )
@@ -245,7 +245,7 @@ export function UserSettingsView({ initialProfile }: UserSettingsViewProps) {
       <div className={options.wide ? 'sm:col-span-2' : undefined}>
         <label htmlFor={`settings-${id}`} className="block text-xs font-semibold text-[var(--ink)] mb-1.5">
           {label}
-          {options.required && <span className="text-rose-700"> *</span>}
+          {options.required && <span className="text-[var(--danger)]"> *</span>}
         </label>
         <div className="relative">
           {options.icon && (
@@ -329,20 +329,30 @@ export function UserSettingsView({ initialProfile }: UserSettingsViewProps) {
               required: true,
             })}
           </div>
-          {/* Role and sign-in email are shown in the header above; this says how they change. */}
-          <div className="space-y-1 text-xs leading-relaxed text-[var(--mute)]">
-            <p>
-              Your role ({roleLabel(initialProfile.role)}) is set by an admin.{' '}
-              {can(initialProfile.role, 'users', 'read') ? (
-                <Link href="/settings/users" className="font-semibold text-[var(--g1)] hover:underline">
-                  Manage roles
-                </Link>
-              ) : (
-                'Ask an admin if it needs to change.'
-              )}
-            </p>
-            <p>Your sign-in email is used to sign in and for password resets, and can&apos;t be changed here.</p>
-          </div>
+          {/* Read-only facts, with how each one changes. */}
+          <dl className="grid grid-cols-1 gap-5 border-t border-[var(--border)] pt-5 text-xs sm:grid-cols-2">
+            <div>
+              <dt className="font-semibold text-[var(--ink)]">Role</dt>
+              <dd className="mt-1 text-[var(--mute)]">
+                <span className="font-semibold text-[var(--ink)]">{roleLabel(initialProfile.role)}</span>
+                <br />
+                Your role is set by an admin.{' '}
+                {can(initialProfile.role, 'users', 'read') ? (
+                  <Link href="/settings/users" className="font-semibold text-[var(--g1)] hover:underline">
+                    Manage roles
+                  </Link>
+                ) : (
+                  'Ask an admin if it needs to change.'
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt className="font-semibold text-[var(--ink)]">Sign-in email</dt>
+              <dd className="mt-1 text-[var(--mute)]">
+                The address shown above. It is used to sign in and for password resets, and can&apos;t be changed here.
+              </dd>
+            </div>
+          </dl>
         </Card>
 
         {/* Contact details */}
@@ -537,7 +547,7 @@ export function UserSettingsView({ initialProfile }: UserSettingsViewProps) {
                           <button
                             type="button"
                             onClick={() => setCustom((fields) => fields.filter((item) => item.id !== field.id))}
-                            className="p-2 text-[var(--mute)] hover:text-rose-700 hover:bg-[var(--panel)] rounded-full transition-colors cursor-pointer"
+                            className="p-2 text-[var(--mute)] hover:text-[var(--danger)] hover:bg-[var(--panel)] rounded-full transition-colors cursor-pointer"
                             aria-label={`Remove ${field.key.trim() || `custom field ${index + 1}`}`}
                             title="Remove field"
                           >
@@ -580,7 +590,7 @@ export function UserSettingsView({ initialProfile }: UserSettingsViewProps) {
         >
           <div className="text-xs min-w-0" aria-live="polite">
             {errorMsg ? (
-              <p role="alert" className="flex items-center gap-2 font-medium text-rose-700">
+              <p role="alert" className="flex items-center gap-2 font-medium text-[var(--danger)]">
                 <AlertCircle size={15} className="shrink-0" />
                 {errorMsg}
               </p>

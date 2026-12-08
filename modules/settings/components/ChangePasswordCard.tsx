@@ -115,7 +115,7 @@ export function ChangePasswordCard() {
         <p className="text-[11px] text-[var(--mute)]">At least 8 characters, with a letter and a number.</p>
 
         {error && (
-          <div role="alert" className="flex items-center gap-2 text-xs font-medium text-rose-700">
+          <div role="alert" className="flex items-center gap-2 text-xs font-medium text-[var(--danger)]">
             <AlertCircle size={15} className="shrink-0" />
             <span>{error}</span>
           </div>
