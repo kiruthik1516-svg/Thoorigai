@@ -29,14 +29,14 @@ export function PaymentClearanceChart({
   const data = useMemo(() => {
     return [
       {
-        name: 'Fully Cleared',
+        name: 'Fully paid',
         value: Math.max(0, fullyPaid),
         count: fullyPaid,
         pct: totalStudents ? Math.round((fullyPaid / totalStudents) * 100) : 0,
         fill: 'var(--g1)',
       },
       {
-        name: 'Pending Dues',
+        name: 'With dues',
         value: Math.max(0, pending),
         count: pending,
         pct: totalStudents ? Math.round((pending / totalStudents) * 100) : 0,
@@ -46,8 +46,8 @@ export function PaymentClearanceChart({
   }, [fullyPaid, pending, totalStudents])
 
   const chartConfig = {
-    fullyCleared: { label: 'Fully Cleared', color: 'var(--g1)' },
-    pendingDues: { label: 'Pending Dues', color: 'var(--g3)' },
+    fullyCleared: { label: 'Fully paid', color: 'var(--g1)' },
+    pendingDues: { label: 'With dues', color: 'var(--g3)' },
   } satisfies ChartConfig
 
   return (
@@ -104,13 +104,13 @@ export function PaymentClearanceChart({
         {/* Center ratio label */}
         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none transition-all duration-300">
           <span className="text-2xl font-extrabold font-mono text-[var(--ink)] tracking-tight">
-            {activeName === 'Fully Cleared'
+            {activeName === 'Fully paid'
               ? `${totalStudents ? Math.round((fullyPaid / totalStudents) * 100) : 0}%`
-              : activeName === 'Pending Dues'
+              : activeName === 'With dues'
                 ? `${totalStudents ? Math.round((pending / totalStudents) * 100) : 0}%`
                 : `${collectionRate}%`}
           </span>
-          <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--mute)] max-w-[100px] truncate text-center">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--mute)] max-w-[100px] text-center">
             {activeName ? activeName : 'Settled'}
           </span>
         </div>
@@ -118,17 +118,17 @@ export function PaymentClearanceChart({
 
       {/* Modern Status Cards Stack */}
       <div className="md:col-span-7 flex flex-col gap-3">
-        {/* Card 1: Fully Cleared */}
+        {/* Card 1: Fully paid */}
         <div
           className={cn(
             'p-3.5 rounded-2xl border transition-all duration-300 cursor-pointer',
-            activeName === 'Fully Cleared'
+            activeName === 'Fully paid'
               ? 'border-[var(--g1)] bg-[var(--card)] shadow-lg scale-[1.02] -translate-y-0.5'
               : activeName !== null
                 ? 'border-[var(--border)] bg-[var(--panel)]/40 opacity-40'
                 : 'border-[var(--border)] bg-[var(--panel)]/50 hover:bg-[var(--card)] hover:border-[var(--g5)]',
           )}
-          onMouseEnter={() => setActiveName('Fully Cleared')}
+          onMouseEnter={() => setActiveName('Fully paid')}
           onMouseLeave={() => setActiveName(null)}
         >
           <div className="flex items-center justify-between gap-2 mb-2">
@@ -136,7 +136,7 @@ export function PaymentClearanceChart({
               <div
                 className={cn(
                   'w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border transition-all',
-                  activeName === 'Fully Cleared'
+                  activeName === 'Fully paid'
                     ? 'border-[var(--g1)] ring-2 ring-[var(--g1)]/30 text-[var(--g1)]'
                     : 'border-[var(--g5)] text-[var(--g1)]',
                 )}
@@ -145,15 +145,15 @@ export function PaymentClearanceChart({
                 <CheckCircle2 size={16} />
               </div>
               <div>
-                <h4 className="text-xs font-bold text-[var(--ink)]">Fully Cleared</h4>
-                <p className="text-[11px] text-[var(--mute)]">Ready for certificate</p>
+                <h4 className="text-xs font-bold text-[var(--ink)]">Fully paid</h4>
+                <p className="text-[11px] text-[var(--mute)]">Fees paid in full</p>
               </div>
             </div>
             <div className="text-right">
               <span
                 className={cn(
                   'text-base font-mono block transition-transform',
-                  activeName === 'Fully Cleared'
+                  activeName === 'Fully paid'
                     ? 'font-extrabold text-[var(--ink)] scale-110'
                     : 'font-bold text-[var(--ink)]',
                 )}
@@ -164,23 +164,23 @@ export function PaymentClearanceChart({
                 className="text-[11px] font-bold px-1.5 py-0.5 rounded-full border transition-all inline-block"
                 style={{
                   background:
-                    activeName === 'Fully Cleared'
+                    activeName === 'Fully paid'
                       ? 'var(--g1)'
                       : 'linear-gradient(135deg, var(--g4) 0%, var(--panel) 100%)',
-                  color: activeName === 'Fully Cleared' ? '#fff' : 'var(--g1b)',
-                  borderColor: activeName === 'Fully Cleared' ? 'var(--g1)' : 'var(--g5)',
+                  color: activeName === 'Fully paid' ? '#fff' : 'var(--g1b)',
+                  borderColor: activeName === 'Fully paid' ? 'var(--g1)' : 'var(--g5)',
                 }}
               >
-                {totalStudents ? Math.round((fullyPaid / totalStudents) * 100) : 0}% cohort
+                {totalStudents ? Math.round((fullyPaid / totalStudents) * 100) : 0}% of students
               </span>
             </div>
           </div>
           <div className="flex items-center justify-between pt-2 border-t border-[var(--border)] text-[11px] text-[var(--mute)]">
-            <span>Collected Fees</span>
+            <span>Collected</span>
             <span
               className={cn(
                 'font-mono font-bold transition-colors',
-                activeName === 'Fully Cleared' ? 'text-[var(--g1b)]' : 'text-[var(--ink)]',
+                activeName === 'Fully paid' ? 'text-[var(--g1b)]' : 'text-[var(--ink)]',
               )}
             >
               {money(totalPaid)}
@@ -188,17 +188,17 @@ export function PaymentClearanceChart({
           </div>
         </div>
 
-        {/* Card 2: Pending Dues */}
+        {/* Card 2: With dues */}
         <div
           className={cn(
             'p-3.5 rounded-2xl border transition-all duration-300 cursor-pointer',
-            activeName === 'Pending Dues'
+            activeName === 'With dues'
               ? 'border-[var(--g1b)] bg-[var(--card)] shadow-lg scale-[1.02] -translate-y-0.5'
               : activeName !== null
                 ? 'border-[var(--border)] bg-[var(--panel)]/40 opacity-40'
                 : 'border-[var(--border)] bg-[var(--panel)]/50 hover:bg-[var(--card)] hover:border-[var(--g5)]',
           )}
-          onMouseEnter={() => setActiveName('Pending Dues')}
+          onMouseEnter={() => setActiveName('With dues')}
           onMouseLeave={() => setActiveName(null)}
         >
           <div className="flex items-center justify-between gap-2 mb-2">
@@ -206,7 +206,7 @@ export function PaymentClearanceChart({
               <div
                 className={cn(
                   'w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border transition-all',
-                  activeName === 'Pending Dues'
+                  activeName === 'With dues'
                     ? 'border-[var(--g1b)] ring-2 ring-[var(--g1b)]/30 text-[var(--g1b)]'
                     : 'border-[var(--g5)] text-[var(--g1b)]',
                 )}
@@ -215,7 +215,7 @@ export function PaymentClearanceChart({
                 <Clock size={16} />
               </div>
               <div>
-                <h4 className="text-xs font-bold text-[var(--ink)]">Pending Dues</h4>
+                <h4 className="text-xs font-bold text-[var(--ink)]">With dues</h4>
                 <p className="text-[11px] text-[var(--mute)]">{money(outstanding)} due</p>
               </div>
             </div>
@@ -223,7 +223,7 @@ export function PaymentClearanceChart({
               <span
                 className={cn(
                   'text-base font-mono block transition-transform',
-                  activeName === 'Pending Dues'
+                  activeName === 'With dues'
                     ? 'font-extrabold text-[var(--ink)] scale-110'
                     : 'font-bold text-[var(--ink)]',
                 )}
@@ -234,23 +234,23 @@ export function PaymentClearanceChart({
                 className="text-[11px] font-bold px-1.5 py-0.5 rounded-full border transition-all inline-block"
                 style={{
                   background:
-                    activeName === 'Pending Dues'
+                    activeName === 'With dues'
                       ? 'var(--g1b)'
                       : 'linear-gradient(135deg, var(--g4) 0%, var(--panel) 100%)',
-                  color: activeName === 'Pending Dues' ? '#fff' : 'var(--g1b)',
-                  borderColor: activeName === 'Pending Dues' ? 'var(--g1b)' : 'var(--g5)',
+                  color: activeName === 'With dues' ? '#fff' : 'var(--g1b)',
+                  borderColor: activeName === 'With dues' ? 'var(--g1b)' : 'var(--g5)',
                 }}
               >
-                {totalStudents ? Math.round((pending / totalStudents) * 100) : 0}% cohort
+                {totalStudents ? Math.round((pending / totalStudents) * 100) : 0}% of students
               </span>
             </div>
           </div>
           <div className="flex items-center justify-between pt-2 border-t border-[var(--border)] text-[11px] text-[var(--mute)]">
-            <span>Receivable Balance</span>
+            <span>Balance due</span>
             <span
               className={cn(
                 'font-mono font-bold transition-colors',
-                activeName === 'Pending Dues' ? 'text-[var(--g1b)]' : 'text-[var(--ink)]',
+                activeName === 'With dues' ? 'text-[var(--g1b)]' : 'text-[var(--ink)]',
               )}
             >
               {money(outstanding)}
