@@ -127,6 +127,12 @@ describe('dashboard service', () => {
         if (table === 'course_materials') {
           return resolve({ count: 5 })
         }
+        if (table === 'course_categories') {
+          return resolve({ data: [{ id: 'cat1', name: 'Elite', duration: '12 weeks' }] })
+        }
+        if (table === 'courses') {
+          return resolve({ data: [{ id: 'c1', name: 'Dev', duration: '3 Months', category_id: 'cat1' }] })
+        }
         return resolve({ data: [] })
       }
       return query
@@ -140,8 +146,9 @@ describe('dashboard service', () => {
     expect(staffData.todayAttendance.rate).toBe(50)
     expect(staffData.recentAssessments).toHaveLength(1)
     expect(staffData.materialsCount).toBe(5)
-    expect(staffData.categoryMix).toBeDefined()
-    expect(staffData.categoryMix.length).toBeGreaterThanOrEqual(3)
+    expect(staffData.categoryMix).toEqual([
+      { id: 'cat1', name: 'Elite', duration: '12 weeks', courseNames: ['Dev'], studentCount: 2 },
+    ])
     // Bob attended 1 of 4 counted sessions (25%), below the 75% watchlist line.
     expect(staffData.lowAttendanceStudents.map((s) => s.name)).toEqual(['Bob'])
     expect(staffData.lowAttendanceStudents[0].rate).toBe(25)

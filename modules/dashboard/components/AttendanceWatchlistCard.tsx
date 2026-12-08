@@ -4,7 +4,7 @@ import React, { useCallback, useRef, useState } from 'react'
 import { useDialog } from '@/lib/hooks/useDialog'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { AlertTriangle, ArrowRight, ChevronDown, Phone, X } from 'lucide-react'
+import { ArrowRight, ChevronDown, Phone, X } from 'lucide-react'
 import { ModernTable } from '@/components/ui/ModernTable'
 import { knownPhone } from '@/lib/formatters'
 
@@ -68,9 +68,9 @@ export function AttendanceWatchlistCard({
                 #{s.registerId}
               </span>
             </div>
-            {s.phone && (
+            {knownPhone(s.phone) && (
               <span className="text-[11px] text-[var(--mute)] mt-0.5 flex items-center gap-1">
-                <Phone size={9} /> {knownPhone(s.phone) ?? 'No phone'}
+                <Phone size={9} aria-hidden="true" /> {knownPhone(s.phone)}
               </span>
             )}
           </div>,
@@ -113,23 +113,18 @@ export function AttendanceWatchlistCard({
 
   return (
     <>
-      <div
-        className={`panel p-5 flex flex-col justify-between transition-all duration-200 ease-out hover:-translate-y-1 hover:border-[var(--g5)] ${className}`}
-      >
+      <div className={`panel p-5 flex flex-col justify-between ${className}`}>
         <div>
           {/* Header: Title on Left, View all attendance on Right */}
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-            <div className="flex items-center gap-2">
-              <AlertTriangle size={16} className="text-amber-500 shrink-0" />
-              <h2 className="text-sm font-semibold text-slate-900">Attendance Watchlist</h2>
-            </div>
+          <div className="flex items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
+            <h2 className="text-sm font-semibold text-[var(--text-heading)]">Attendance watchlist</h2>
 
             <Link
               href="/attendance"
               className="group text-xs font-semibold flex items-center gap-1 text-[var(--g1)] hover:underline underline-offset-4 decoration-[var(--g1)] transition-all cursor-pointer"
               style={{ color: 'var(--g1)' }}
             >
-              <span>View all attendance</span>
+              <span>View attendance</span>
               <ArrowRight size={12} className="transition-transform group-hover:translate-x-0.5" />
             </Link>
           </div>
@@ -155,7 +150,7 @@ export function AttendanceWatchlistCard({
               <ModernTable
                 columns={columns}
                 rows={buildRows(displayedStudents)}
-                emptyMessage="All active students meet the 75% threshold!"
+                emptyMessage="Every student is at 75% or above."
               />
             )}
           </div>
@@ -170,7 +165,7 @@ export function AttendanceWatchlistCard({
                 title={`View all ${students.length} students on watchlist`}
               >
                 <span className="text-[11px] text-[var(--mute)] group-hover:text-[var(--g1)] transition-colors">
-                  Show all {students.length} students ({students.length - 2} more)
+                  Show all {students.length} students
                 </span>
                 <ChevronDown
                   size={14}
@@ -182,9 +177,9 @@ export function AttendanceWatchlistCard({
         </div>
 
         {/* Footer Threshold Indicator (aligned with Today's Attendance Summary progress section) */}
-        <div className="mt-4 pt-3.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
-          <span className="font-medium">Watchlist Threshold</span>
-          <span className="font-bold text-amber-700">&lt; 75% Attendance</span>
+        <div className="mt-4 pt-3.5 border-t border-[var(--border)] flex items-center justify-between text-xs text-[var(--mute)]">
+          <span className="font-medium">Shown when attendance is below</span>
+          <span className="font-bold text-[var(--text-heading)]">75%</span>
         </div>
       </div>
 
@@ -205,19 +200,11 @@ export function AttendanceWatchlistCard({
             {/* Modal Header */}
             <div className="flex items-center justify-between pb-3 border-b border-[var(--border)]">
               <div className="flex items-center gap-2">
-                <AlertTriangle size={18} className="text-amber-500" />
                 <h3 id="watchlist-modal-title" className="text-sm font-bold text-[var(--text-heading)]">
-                  Attendance Watchlist (&lt; 75%)
+                  Attendance watchlist (below 75%)
                 </h3>
-                <span
-                  className="text-[11px] font-bold px-2 py-0.5 rounded-full border ml-1"
-                  style={{
-                    background: 'rgba(245, 158, 11, 0.12)',
-                    color: '#92400e',
-                    borderColor: 'rgba(245, 158, 11, 0.25)',
-                  }}
-                >
-                  {students.length} Students
+                <span className="ml-1 rounded-full border border-[var(--border)] px-2 py-0.5 text-[11px] font-bold text-[var(--mute)]">
+                  {students.length} {students.length === 1 ? 'student' : 'students'}
                 </span>
               </div>
 
@@ -236,7 +223,7 @@ export function AttendanceWatchlistCard({
               <ModernTable
                 columns={columns}
                 rows={buildRows(students, () => setIsModalOpen(false))}
-                emptyMessage="All active students meet the 75% threshold!"
+                emptyMessage="Every student is at 75% or above."
               />
             </div>
 
@@ -247,7 +234,7 @@ export function AttendanceWatchlistCard({
                 onClick={() => setIsModalOpen(false)}
                 className="text-xs font-semibold text-[var(--g1)] hover:underline flex items-center gap-1"
               >
-                Open Full Attendance Registry <ArrowRight size={12} />
+                Open attendance <ArrowRight size={12} />
               </Link>
               <button
                 type="button"
