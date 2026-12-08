@@ -8,9 +8,12 @@ import { indiaToday } from '@/lib/dates'
 
 export const dynamic = 'force-dynamic'
 
+/** The students list shows 15 to a page unless the URL asks for another length. */
+const STUDENTS_PAGE_SIZE = 15
+
 export default async function StudentsPage({ searchParams }: PageProps<'/students'>) {
   const sp = await searchParams
-  const query = parseListQuery(sp)
+  const query = parseListQuery(sp, STUDENTS_PAGE_SIZE)
   const categoryId = typeof sp.categoryId === 'string' && sp.categoryId ? sp.categoryId : undefined
   const course = typeof sp.course === 'string' && sp.course ? sp.course : undefined
   const payment = sp.payment === 'paid' || sp.payment === 'due' ? sp.payment : undefined
