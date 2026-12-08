@@ -11,6 +11,7 @@ import { addDaysIso, indiaToday } from '@/lib/dates'
 import { getMyUpdateDates, getTeamDay } from '@/modules/daily-updates/service'
 import { attentionDay, summarizeTeamDay, updatePrompt } from '@/modules/daily-updates/days'
 import { getAllStudents } from '@/modules/reports/service'
+import { firstNameOf } from '@/lib/greeting'
 import { DashboardMetrics } from '@/modules/dashboard/components/DashboardMetrics'
 import { StaffDashboardView } from '@/modules/dashboard/components/StaffDashboardView'
 import { getCachedCourseOptions, listCourseCategories } from '@/modules/courses/service'
@@ -36,6 +37,7 @@ export default async function DashboardPage() {
         data={staffData}
         canCreateStudent={can(profile.role, 'students', 'create')}
         updatePrompt={prompt}
+        userName={firstNameOf(profile.fullName)}
       />
     )
   }
@@ -84,18 +86,21 @@ export default async function DashboardPage() {
       courses={courses}
       pendingUsers={pendingUsers}
       academicData={academicData}
-      attentionItems={
-        attention
+      attentionItems={[
+        // The person's own missing update leads the panel; it still shows if the rest could not load.
+        ...(prompt ? [{ kind: 'myUpdate' as const, prompt }] : []),
+        ...(attention
           ? buildAttentionItems({
               students,
               ...attention,
               today: indiaToday(now),
               dailyUpdates: teamUpdates ? { date: updatesDay, ...summarizeTeamDay(teamUpdates, profile.id) } : null,
             })
-          : []
-      }
-      updatePrompt={prompt}
+          : []),
+      ]}
       canCreateStudent={can(profile.role, 'students', 'create')}
+      canRecordPayment={can(profile.role, 'payments', 'create')}
+      userName={firstNameOf(profile.fullName)}
     />
   )
 }

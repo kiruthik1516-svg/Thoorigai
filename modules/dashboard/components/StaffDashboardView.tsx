@@ -17,7 +17,7 @@ import {
 import type { StaffDashboardData } from '@/modules/dashboard/service'
 import { Button } from '@/components/ui/button'
 import { CategoryBadge } from '@/components/CategoryBadge'
-import { getTimeBasedGreeting } from '@/lib/greeting'
+import { getTimeBasedGreeting, greetWithName } from '@/lib/greeting'
 import { DailyUpdatePrompt } from '@/modules/daily-updates/components/DailyUpdatePrompt'
 import type { UpdatePrompt } from '@/modules/daily-updates/days'
 import { KpiCard } from '@/components/ui/KpiCard'
@@ -30,11 +30,14 @@ export function StaffDashboardView({
   data,
   canCreateStudent = true,
   updatePrompt = null,
+  userName = null,
 }: {
   data: StaffDashboardData
   canCreateStudent?: boolean
   /** A missing daily update to remind the person about. */
   updatePrompt?: UpdatePrompt | null
+  /** First name of the signed-in person, for the greeting. */
+  userName?: string | null
 }) {
   const [greetingData, setGreetingData] = useState(() => getTimeBasedGreeting())
 
@@ -67,7 +70,7 @@ export function StaffDashboardView({
             </p>
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[var(--text-heading)]">
-            {greetingData.greeting}
+            {greetWithName(greetingData.greeting, userName)}
           </h1>
           <p className="text-sm text-[var(--mute)] mt-1">{greetingData.subcopy}</p>
         </div>

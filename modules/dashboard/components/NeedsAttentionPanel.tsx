@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { ArrowRight, Award, CalendarX, ChevronDown, ChevronRight, IndianRupee, NotebookPen } from 'lucide-react'
 import { money } from '@/lib/formatters'
 import { formatIndiaDate } from '@/lib/dates'
-import { ATTENTION_PREVIEW, type AttentionItem, type AttentionStudent } from '@/modules/dashboard/attention'
+import type { AttentionItem, AttentionStudent } from '@/modules/dashboard/attention'
 
 /**
  * Work waiting on the admin. Closed it is one slim bar with a chip per item, so the dashboard stays the focus;
@@ -50,6 +50,7 @@ const TONES = {
 type Tone = keyof typeof TONES
 
 const KIND_TONE: Record<AttentionItem['kind'], Tone> = {
+  myUpdate: 'violet',
   certificates: 'green',
   fees: 'amber',
   attendance: 'blue',
@@ -59,6 +60,8 @@ const KIND_TONE: Record<AttentionItem['kind'], Tone> = {
 /** The few words that stand for one item while the panel is closed. */
 function chipText(item: AttentionItem): string {
   switch (item.kind) {
+    case 'myUpdate':
+      return item.prompt.kind === 'yesterday' ? 'Your update is missing' : 'Post today’s update'
     case 'certificates':
       return `${item.count} to certify`
     case 'fees':
@@ -82,6 +85,28 @@ function Chip({ item }: { item: AttentionItem }) {
 
 function AttentionTile({ item }: { item: AttentionItem }) {
   switch (item.kind) {
+    case 'myUpdate': {
+      const yesterday = item.prompt.kind === 'yesterday'
+      return (
+        <Tile
+          icon={<NotebookPen size={18} />}
+          tone="violet"
+          value="Your update"
+          label={
+            yesterday
+              ? `not posted for ${formatIndiaDate(item.prompt.date, { weekday: true })}`
+              : 'is due before you finish today'
+          }
+          detail={
+            yesterday
+              ? 'You can still post it today. After that the day is locked.'
+              : 'Say what you did today. Your draft is ready from your work in the app.'
+          }
+        >
+          <TileLink href="/daily-updates">{yesterday ? 'Post it now' : 'Post today’s update'}</TileLink>
+        </Tile>
+      )
+    }
     case 'certificates':
       return (
         <Tile
@@ -141,9 +166,8 @@ function AttentionTile({ item }: { item: AttentionItem }) {
           detail={missing > 0 ? (item.unseen > 0 ? unread : 'They were reminded at 6 pm.') : `Posted for ${day}.`}
         >
           {missing > 0 && (
-            <p className="text-sm text-[var(--text)]">
-              {item.missing.slice(0, ATTENTION_PREVIEW).join(', ')}
-              {missing > ATTENTION_PREVIEW ? ` and ${missing - ATTENTION_PREVIEW} more` : ''}
+            <p className="max-h-24 overflow-y-auto overscroll-contain text-sm text-[var(--text)]">
+              {item.missing.join(', ')}
             </p>
           )}
           <TileLink href={`/daily-updates?view=team&date=${item.date}`}>Open the team&rsquo;s updates</TileLink>
@@ -199,31 +223,14 @@ function Tile({
   )
 }
 
+/** Every student, in a list that scrolls once it is taller than a few rows. */
 function StudentList({ students, label }: { students: AttentionStudent[]; label: string }) {
-  const first = students.slice(0, ATTENTION_PREVIEW)
-  const rest = students.slice(ATTENTION_PREVIEW)
   return (
-    <>
-      <ul aria-label={label} className="divide-y divide-[var(--border)]">
-        {first.map((s) => (
-          <StudentRow key={s.registerId} student={s} />
-        ))}
-      </ul>
-      {rest.length > 0 && (
-        <details className="group/more">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center [&::-webkit-details-marker]:hidden gap-1 text-xs font-semibold text-[var(--g1)] hover:underline">
-            <ChevronRight size={14} className="transition-transform group-open/more:rotate-90" aria-hidden="true" />
-            <span className="group-open/more:hidden">Show {rest.length} more</span>
-            <span className="hidden group-open/more:inline">Show fewer</span>
-          </summary>
-          <ul aria-label={`${label} (continued)`} className="divide-y divide-[var(--border)]">
-            {rest.map((s) => (
-              <StudentRow key={s.registerId} student={s} />
-            ))}
-          </ul>
-        </details>
-      )}
-    </>
+    <ul aria-label={label} className="max-h-48 divide-y divide-[var(--border)] overflow-y-auto overscroll-contain pr-1">
+      {students.map((s) => (
+        <StudentRow key={s.registerId} student={s} />
+      ))}
+    </ul>
   )
 }
 

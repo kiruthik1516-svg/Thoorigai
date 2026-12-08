@@ -10,6 +10,17 @@ export type GreetingData = {
 // and the browser render the same greeting, so React does not throw away the server's page (hydration error #418).
 const INDIA_HOUR = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Kolkata', hour: 'numeric', hourCycle: 'h23' })
 
+/** The first word of a person's name, for greeting them ("Kiruthik Kumar" -> "Kiruthik"); null when there is none. */
+export function firstNameOf(fullName: string | null | undefined): string | null {
+  const first = (fullName ?? '').trim().split(/\s+/)[0]
+  return first ? first : null
+}
+
+/** "Good morning" or "Good morning, Kiruthik". */
+export function greetWithName(greeting: string, firstName: string | null | undefined): string {
+  return firstName ? `${greeting}, ${firstName}` : greeting
+}
+
 export function getTimeBasedGreeting(now: Date = new Date()): GreetingData {
   const hours = Number(INDIA_HOUR.format(now)) % 24
 

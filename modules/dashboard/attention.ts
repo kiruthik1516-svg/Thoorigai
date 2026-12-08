@@ -1,4 +1,5 @@
 import type { Student } from '@/lib/types'
+import type { UpdatePrompt } from '@/modules/daily-updates/days'
 
 /** A student named in a "Needs attention" item, linked to their page. */
 export type AttentionStudent = {
@@ -10,13 +11,12 @@ export type AttentionStudent = {
 }
 
 export type AttentionItem =
+  /** The signed-in person's own daily update is missing (or due today). Added by the page, not by buildAttentionItems. */
+  | { kind: 'myUpdate'; prompt: UpdatePrompt }
   | { kind: 'certificates'; count: number; students: AttentionStudent[] }
   | { kind: 'fees'; count: number; totalBalance: number; students: AttentionStudent[] }
   | { kind: 'attendance'; lastMarkedDate: string | null; daysSinceLastMarked: number | null }
   | { kind: 'updates'; date: string; missing: string[]; unseen: number }
-
-/** How many students a tile shows before "Show more". */
-export const ATTENTION_PREVIEW = 3
 
 /**
  * Work the dashboard should put in front of the admin, most useful first:
