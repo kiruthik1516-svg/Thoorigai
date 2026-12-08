@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { BookOpen, Clock, Sparkles } from 'lucide-react'
+import { BookOpen, Clock } from 'lucide-react'
 import type { Course } from '@/lib/types'
 import { money } from '@/lib/formatters'
 import { calculateGstForRupees } from '@/lib/money'
@@ -21,8 +21,8 @@ export function CoursesGrid({
       {courses.length === 0 ? (
         <div className="text-center py-12 text-[var(--mute)]">
           <BookOpen size={32} className="mx-auto text-[var(--mute)] mb-2" />
-          <p className="font-bold text-[var(--text)]">No courses found matching your criteria.</p>
-          <p className="text-xs text-[var(--mute)] mt-1">Try switching categories or clearing search filters.</p>
+          <p className="font-bold text-[var(--text)]">No courses match.</p>
+          <p className="text-xs text-[var(--mute)] mt-1">Try another category or a different search.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -31,7 +31,6 @@ export function CoursesGrid({
             const courseBreakdown = calculateGstForRupees(c.fee, gstRate, isInclusive)
             const courseGst = courseBreakdown.gstAmount
             const courseTotal = courseBreakdown.totalAmount
-            const isElite = c.categoryName?.toLowerCase().includes('elite')
 
             return (
               <div
@@ -53,35 +52,28 @@ export function CoursesGrid({
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div
                         className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-xs font-bold"
-                        style={{
-                          background: 'var(--panel)',
-                          color: 'var(--g1)',
-                        }}
+                        style={{ background: 'var(--panel)', color: 'var(--g1)' }}
                       >
-                        {isElite ? <Sparkles size={16} /> : <BookOpen size={16} />}
+                        <BookOpen size={16} />
                       </div>
                       <div className="min-w-0">
-                        <strong className="block font-bold text-[var(--text)] group-hover:text-[var(--g1)] transition-colors leading-snug truncate">
+                        <strong className="block font-bold text-[var(--text)] group-hover:text-[var(--g1)] transition-colors leading-snug line-clamp-2">
                           {c.name}
                         </strong>
                         <small className="block text-[var(--mute)] font-mono text-xs">{c.id}</small>
                       </div>
                     </div>
-                    {isInclusive ? (
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-[#1b7a4b] shrink-0">
-                        GST Incl.
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-[#854d0e] shrink-0">
-                        GST Excl.
-                      </span>
-                    )}
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--panel)] border border-[var(--border)] text-[var(--text)] shrink-0">
+                      {isInclusive ? 'GST included' : 'GST extra'}
+                    </span>
                   </div>
 
                   <div className="flex items-center justify-between text-xs mb-3">
                     <div className="flex items-center gap-1.5 text-[var(--text)] font-semibold">
                       <Clock size={13} className="text-[var(--mute)] shrink-0" />
-                      <span>{c.duration}</span>
+                      <span className={c.duration ? '' : 'text-[var(--mute)] font-normal'}>
+                        {c.duration || 'Not set'}
+                      </span>
                     </div>
                     {c.categoryName ? (
                       <CategoryBadge categoryName={c.categoryName} />
@@ -91,7 +83,7 @@ export function CoursesGrid({
                   </div>
 
                   <p className="text-[var(--mute)] text-xs line-clamp-2 leading-relaxed mb-3" title={c.description}>
-                    {c.description || 'No course description provided.'}
+                    {c.description || 'No description'}
                   </p>
                 </div>
 
@@ -105,11 +97,7 @@ export function CoursesGrid({
                     </div>
                     {gstRate > 0 && (
                       <div className="text-[11px] text-[var(--mute)] mt-0.5">
-                        {isInclusive ? (
-                          <span className="text-[#1b7a4b] font-semibold">Incl. {money(courseGst)} GST</span>
-                        ) : (
-                          <span>+{money(courseGst)} GST</span>
-                        )}
+                        {isInclusive ? <span>Incl. {money(courseGst)} GST</span> : <span>+{money(courseGst)} GST</span>}
                       </div>
                     )}
                   </div>

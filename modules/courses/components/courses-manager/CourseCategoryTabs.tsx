@@ -4,12 +4,10 @@ import type { CourseCategory } from '@/lib/types'
 export function CourseCategoryTabs({
   categories,
   selectedCategoryId,
-  visibleCount,
   tabUrl,
 }: {
   categories: CourseCategory[]
   selectedCategoryId?: string
-  visibleCount: number
   tabUrl: (categoryId?: string) => string
 }) {
   return (
@@ -22,7 +20,7 @@ export function CourseCategoryTabs({
           }`}
           style={!selectedCategoryId ? { background: 'linear-gradient(135deg, var(--g1), var(--g1b))' } : {}}
         >
-          All Courses
+          All courses
         </Link>
         {categories.map((cat) => {
           const isSelected = selectedCategoryId === cat.id
@@ -38,7 +36,7 @@ export function CourseCategoryTabs({
             >
               <span>{cat.name}</span>
               <span
-                className={`text-[11px] px-2 py-0.2 rounded-full font-bold ${
+                className={`text-[11px] px-2 py-0.5 rounded-full font-bold ${
                   isSelected ? 'bg-black/20 text-white' : 'bg-[var(--card)] text-[var(--mute)]'
                 }`}
               >
@@ -62,10 +60,6 @@ export function CourseCategoryTabs({
         >
           Uncategorized
         </Link>
-      </div>
-
-      <div className="text-xs text-[var(--mute)] font-semibold px-3 pb-1 sm:pb-0">
-        Showing {visibleCount} {visibleCount === 1 ? 'course' : 'courses'}
       </div>
     </div>
   )
