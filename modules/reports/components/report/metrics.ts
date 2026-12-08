@@ -58,6 +58,62 @@ function localIsoDate(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+/** Ranges up to this many days are charted per day; longer ones per month. */
+const MAX_DAILY_POINTS = 62
+
+export type VelocityPoint = { date: string; fullDate: string; amount: number }
+
+/**
+ * Money received per day (or per month for long ranges) across the whole selected window, so
+ * days without payments show as zero instead of being skipped and joined by a smooth line.
+ */
+export function buildVelocity(
+  payments: { day: string; amount: number }[],
+  startDate: string,
+  endDate: string,
+): VelocityPoint[] {
+  if (payments.length === 0) return []
+  const toUtc = (iso: string) => {
+    const [y, m, d] = iso.split('-').map(Number)
+    return Date.UTC(y, m - 1, d)
+  }
+  const first = toUtc(startDate)
+  const last = toUtc(endDate)
+  if (!Number.isFinite(first) || !Number.isFinite(last) || last < first) return []
+  const dayCount = Math.round((last - first) / 86_400_000) + 1
+
+  if (dayCount <= MAX_DAILY_POINTS) {
+    const byDay = countBy(
+      payments,
+      (p) => p.day,
+      (p) => p.amount,
+    )
+    return Array.from({ length: dayCount }, (_, i) => {
+      const d = new Date(first + i * 86_400_000)
+      const iso = d.toISOString().slice(0, 10)
+      const label = `${d.getUTCDate()} ${SHORT_MONTHS[d.getUTCMonth()]}`
+      return { date: label, fullDate: `${label} ${d.getUTCFullYear()}`, amount: byDay[iso] ?? 0 }
+    })
+  }
+
+  const byMonth = countBy(
+    payments,
+    (p) => p.day.slice(0, 7),
+    (p) => p.amount,
+  )
+  const points: VelocityPoint[] = []
+  const cursor = new Date(first)
+  cursor.setUTCDate(1)
+  while (cursor.getTime() <= last) {
+    const key = cursor.toISOString().slice(0, 7)
+    const label = `${SHORT_MONTHS[cursor.getUTCMonth()]} ${cursor.getUTCFullYear()}`
+    points.push({ date: SHORT_MONTHS[cursor.getUTCMonth()], fullDate: label, amount: byMonth[key] ?? 0 })
+    cursor.setUTCMonth(cursor.getUTCMonth() + 1)
+  }
+  return points
+}
+
 const percent = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0)
 
 export type ReportMetricsInput = {
@@ -162,18 +218,11 @@ export function computeReportMetrics({
     .sort((a, b) => b[1] - a[1])
     .map(([channel, count]) => ({ channel, students: count, sharePct: percent(count, students.length) }))
 
-  const velocity = Object.entries(
-    countBy(
-      periodPayments,
-      (p) => p.date,
-      (p) => p.amount,
-    ),
+  const velocity = buildVelocity(
+    periodPayments.map((p) => ({ day: paymentDay(p), amount: p.amount })),
+    startDate,
+    endDate,
   )
-    .sort((a, b) => parseDate(a[0]).getTime() - parseDate(b[0]).getTime())
-    .map(([date, amount]) => {
-      const parts = date.split(' ')
-      return { date: parts.length >= 2 ? `${parts[0]} ${parts[1]}` : date, fullDate: date, amount }
-    })
 
   const femaleStudents = students.filter((s) => s.gender === 'Female')
   const maleStudents = students.filter((s) => s.gender === 'Male')

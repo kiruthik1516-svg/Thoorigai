@@ -60,7 +60,7 @@ export function GenderDemographicsChart({
               }}
               onMouseEnter={() => setActiveGender('Female')}
               onMouseLeave={() => setActiveGender(null)}
-              title={`Female: ${femaleStudents.length} (${femalePct}%) — Light Theme Tone`}
+              title={`Female: ${femaleStudents.length} (${femalePct}%)`}
             />
           )}
           {malePct > 0 && (
@@ -76,7 +76,7 @@ export function GenderDemographicsChart({
               }}
               onMouseEnter={() => setActiveGender('Male')}
               onMouseLeave={() => setActiveGender(null)}
-              title={`Male: ${maleStudents.length} (${malePct}%) — Dark Theme Tone`}
+              title={`Male: ${maleStudents.length} (${malePct}%)`}
             />
           )}
           {otherPct > 0 && (
@@ -139,7 +139,7 @@ export function GenderDemographicsChart({
           <p className="text-[11px] text-[var(--mute)] px-0.5">
             {otherStudents.length > 0 && `Other: ${otherStudents.length} (${otherPct}%)`}
             {otherStudents.length > 0 && unspecifiedCount > 0 && ' · '}
-            {unspecifiedCount > 0 && `Not recorded: ${unspecifiedCount}`}
+            {unspecifiedCount > 0 && `Gender not recorded: ${unspecifiedCount}`}
           </p>
         )}
       </div>
@@ -174,7 +174,7 @@ export function GenderDemographicsChart({
               </div>
               <div>
                 <span className="text-xs font-bold text-[var(--ink)] block">Female</span>
-                <span className="text-[11px] text-[var(--mute)]">Cohort ratio</span>
+                <span className="text-[11px] text-[var(--mute)]">Of all students</span>
               </div>
             </div>
             <div className="text-right">
@@ -204,7 +204,7 @@ export function GenderDemographicsChart({
             </div>
           </div>
           <div className="flex items-center justify-between pt-2 border-t border-[var(--border)] text-[11px] text-[var(--mute)]">
-            <span>Avg Tuition</span>
+            <span>Average fee</span>
             <span
               className={cn(
                 'font-mono font-bold transition-colors',
@@ -244,7 +244,7 @@ export function GenderDemographicsChart({
               </div>
               <div>
                 <span className="text-xs font-bold text-[var(--ink)] block">Male</span>
-                <span className="text-[11px] text-[var(--mute)]">Cohort ratio</span>
+                <span className="text-[11px] text-[var(--mute)]">Of all students</span>
               </div>
             </div>
             <div className="text-right">
@@ -272,7 +272,7 @@ export function GenderDemographicsChart({
             </div>
           </div>
           <div className="flex items-center justify-between pt-2 border-t border-[var(--border)] text-[11px] text-[var(--mute)]">
-            <span>Avg Tuition</span>
+            <span>Average fee</span>
             <span
               className={cn(
                 'font-mono font-bold transition-colors',

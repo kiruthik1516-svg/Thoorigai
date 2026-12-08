@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Course, CourseCategory, Payment, Student } from '@/lib/types'
-import { computeReportMetrics, parseDate } from './metrics'
+import { buildVelocity, computeReportMetrics, parseDate } from './metrics'
 
 const student = (registerId: number, overrides: Partial<Student> = {}): Student => ({
   registerId,
@@ -142,7 +142,37 @@ describe('computeReportMetrics', () => {
     expect(edges.revenue).toBe(30)
   })
 
-  it('orders the cash-flow timeline by date', () => {
-    expect(metrics.velocity.map((v) => v.fullDate)).toEqual(['15 Jan 2026', '2026-02-01'])
+  it('charts a long range month by month, including months with no payments', () => {
+    expect(metrics.velocity.map((v) => [v.fullDate, v.amount])).toEqual([
+      ['Jan 2026', 400],
+      ['Feb 2026', 400],
+      ['Mar 2026', 0],
+    ])
+  })
+})
+
+describe('buildVelocity', () => {
+  it('lists every day of a short range, with zero on days without payments', () => {
+    const points = buildVelocity(
+      [
+        { day: '2026-12-02', amount: 500 },
+        { day: '2026-12-02', amount: 250 },
+        { day: '2026-12-04', amount: 100 },
+      ],
+      '2026-12-01',
+      '2026-12-05',
+    )
+    expect(points.map((p) => [p.date, p.amount])).toEqual([
+      ['1 Dec', 0],
+      ['2 Dec', 750],
+      ['3 Dec', 0],
+      ['4 Dec', 100],
+      ['5 Dec', 0],
+    ])
+    expect(points[1].fullDate).toBe('2 Dec 2026')
+  })
+
+  it('has nothing to chart when there were no payments', () => {
+    expect(buildVelocity([], '2026-12-01', '2026-12-05')).toEqual([])
   })
 })
