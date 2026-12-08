@@ -8,10 +8,11 @@ import { can } from '@/lib/auth/permissions'
 export default async function CourseMaterialsPage({ params, searchParams }: PageProps<'/courses/[id]/materials'>) {
   const profile = await requirePermission('materials', 'read')
   const [{ id }, search] = await Promise.all([params, searchParams])
-  const page = Number(search.page ?? 1)
   const pageSize = Number(search.pageSize ?? 25)
-  const pagination = pagePagination(page, pageSize)
+  const pagination = pagePagination(Number(search.page ?? 1), pageSize)
   const result = await listCourseMaterials(id, pagination.page, pagination.pageSize)
+  const current = pagination.page
+  const totalPages = Math.max(1, Math.ceil(result.totalCount / pagination.pageSize))
   return (
     <>
       <CourseMaterials
@@ -21,19 +22,27 @@ export default async function CourseMaterialsPage({ params, searchParams }: Page
         serverLoaded
         canUpload={can(profile.role, 'materials', 'create')}
       />
-      <div className="panel-header mt-4">
-        <Link
-          href={`/courses/${id}/materials?page=${Math.max(1, page - 1)}&pageSize=${pageSize}`}
-          aria-disabled={page === 1}
-          className="pager-link"
-        >
-          Previous
-        </Link>
-        <span>Page {page}</span>
-        <Link className="pager-link" href={`/courses/${id}/materials?page=${page + 1}&pageSize=${pageSize}`}>
-          Next
-        </Link>
-      </div>
+      {totalPages > 1 && (
+        <nav aria-label="Pages" className="mt-4 flex items-center justify-between text-xs text-[var(--mute)]">
+          <Link
+            href={`/courses/${id}/materials?page=${Math.max(1, current - 1)}&pageSize=${pagination.pageSize}`}
+            aria-disabled={current <= 1}
+            className={`pager-link ${current <= 1 ? 'pointer-events-none opacity-40' : ''}`}
+          >
+            Previous
+          </Link>
+          <span>
+            Page {current} of {totalPages}
+          </span>
+          <Link
+            aria-disabled={current >= totalPages}
+            className={`pager-link ${current >= totalPages ? 'pointer-events-none opacity-40' : ''}`}
+            href={`/courses/${id}/materials?page=${current + 1}&pageSize=${pagination.pageSize}`}
+          >
+            Next
+          </Link>
+        </nav>
+      )}
     </>
   )
 }

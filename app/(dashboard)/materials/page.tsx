@@ -24,7 +24,7 @@ export default async function MaterialsPage() {
   const items = (courses ?? []).map((c) => ({
     id: String(c.id),
     name: String(c.name),
-    duration: String(c.duration),
+    duration: c.duration == null ? '' : String(c.duration),
     categoryId: c.category_id ? String(c.category_id) : null,
     categoryName: c.category?.name ? String(c.category.name) : null,
     materialsCount:
@@ -37,7 +37,7 @@ export default async function MaterialsPage() {
         <div>
           <p className="eyebrow">LEARNING RESOURCES</p>
           <h1>Course materials</h1>
-          <p className="subcopy">Choose a curriculum program to view, download, or manage its learning resources.</p>
+          <p className="subcopy">Pick a course to view, download or manage its files.</p>
         </div>
       </div>
       {items.length ? (

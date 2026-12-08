@@ -219,6 +219,9 @@ export function Topbar({ onMenu, role }: { onMenu: () => void; role: Role }) {
       if (parts.length === 1) {
         return [...base, { label: 'Courses', bold: true }]
       }
+      if (parts[2] === 'materials') {
+        return [...base, { label: 'Course materials', href: '/materials' }, { label: 'Materials', bold: true }]
+      }
       return [...base, { label: 'Courses', href: '/courses' }, { label: 'Course details', bold: true }]
     }
 
