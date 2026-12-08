@@ -11,6 +11,10 @@ import type { AttentionItem, AttentionStudent } from '@/modules/dashboard/attent
  */
 export function NeedsAttentionPanel({ items }: { items: AttentionItem[] }) {
   if (items.length === 0) return null
+  // The person's own update and today's attendance are both "do this today" jobs, so they share one card
+  // and the panel stays at four cards across.
+  const myUpdate = items.find((i): i is Extract<AttentionItem, { kind: 'myUpdate' }> => i.kind === 'myUpdate')
+  const attendance = items.find((i): i is Extract<AttentionItem, { kind: 'attendance' }> => i.kind === 'attendance')
   return (
     // shrink-0: the page body is a flex column, and an overflow-hidden child would otherwise collapse to its border.
     <section aria-labelledby="needs-attention-heading" className="mb-6 shrink-0">
@@ -31,9 +35,25 @@ export function NeedsAttentionPanel({ items }: { items: AttentionItem[] }) {
           </span>
         </summary>
         <div className="grid grid-cols-1 gap-3 border-t border-[var(--border)] p-4 md:grid-cols-2 xl:grid-cols-4">
-          {items.map((item) => (
-            <AttentionTile key={item.kind} item={item} />
-          ))}
+          {items.map((item) => {
+            if (myUpdate && attendance) {
+              if (item.kind === 'attendance') return null
+              if (item.kind === 'myUpdate') {
+                return (
+                  <div
+                    key="today"
+                    className="flex flex-col gap-4 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4"
+                  >
+                    <TileBody {...myUpdateTile(myUpdate)} />
+                    <div className="border-t border-[var(--border)] pt-4">
+                      <TileBody {...attendanceTile(attendance)} />
+                    </div>
+                  </div>
+                )
+              }
+            }
+            return <AttentionTile key={item.kind} item={item} />
+          })}
         </div>
       </details>
     </section>
@@ -85,28 +105,8 @@ function Chip({ item }: { item: AttentionItem }) {
 
 function AttentionTile({ item }: { item: AttentionItem }) {
   switch (item.kind) {
-    case 'myUpdate': {
-      const yesterday = item.prompt.kind === 'yesterday'
-      return (
-        <Tile
-          icon={<NotebookPen size={18} />}
-          tone="violet"
-          value="Your update"
-          label={
-            yesterday
-              ? `not posted for ${formatIndiaDate(item.prompt.date, { weekday: true })}`
-              : 'is due before you finish today'
-          }
-          detail={
-            yesterday
-              ? 'You can still post it today. After that the day is locked.'
-              : 'Say what you did today. Your draft is ready from your work in the app.'
-          }
-        >
-          <TileLink href="/daily-updates">{yesterday ? 'Post it now' : 'Post today’s update'}</TileLink>
-        </Tile>
-      )
-    }
+    case 'myUpdate':
+      return <Tile {...myUpdateTile(item)} />
     case 'certificates':
       return (
         <Tile
@@ -132,23 +132,7 @@ function AttentionTile({ item }: { item: AttentionItem }) {
         </Tile>
       )
     case 'attendance':
-      return (
-        <Tile
-          icon={<CalendarX size={18} />}
-          tone="blue"
-          value="Not marked"
-          label="Attendance today"
-          detail={
-            item.lastMarkedDate
-              ? `Last marked on ${formatIndiaDate(item.lastMarkedDate, { weekday: true })}${
-                  item.daysSinceLastMarked ? ` (${daysAgo(item.daysSinceLastMarked)})` : ''
-                }.`
-              : 'Attendance has not been marked yet.'
-          }
-        >
-          <TileLink href="/attendance">Mark attendance</TileLink>
-        </Tile>
-      )
+      return <Tile {...attendanceTile(item)} />
     case 'updates': {
       const missing = item.missing.length
       const day = formatIndiaDate(item.date, { weekday: true })
@@ -177,6 +161,46 @@ function AttentionTile({ item }: { item: AttentionItem }) {
   }
 }
 
+type TileProps = {
+  icon: React.ReactNode
+  tone: Tone
+  value: string
+  label: string
+  detail: string
+  children: React.ReactNode
+}
+
+function myUpdateTile(item: Extract<AttentionItem, { kind: 'myUpdate' }>): TileProps {
+  const yesterday = item.prompt.kind === 'yesterday'
+  return {
+    icon: <NotebookPen size={18} />,
+    tone: 'violet',
+    value: 'Your update',
+    label: yesterday
+      ? `not posted for ${formatIndiaDate(item.prompt.date, { weekday: true })}`
+      : 'is due before you finish today',
+    detail: yesterday
+      ? 'You can still post it today. After that the day is locked.'
+      : 'Say what you did today. Your draft is ready from your work in the app.',
+    children: <TileLink href="/daily-updates">{yesterday ? 'Post it now' : 'Post today’s update'}</TileLink>,
+  }
+}
+
+function attendanceTile(item: Extract<AttentionItem, { kind: 'attendance' }>): TileProps {
+  return {
+    icon: <CalendarX size={18} />,
+    tone: 'blue',
+    value: 'Not marked',
+    label: 'Attendance today',
+    detail: item.lastMarkedDate
+      ? `Last marked on ${formatIndiaDate(item.lastMarkedDate, { weekday: true })}${
+          item.daysSinceLastMarked ? ` (${daysAgo(item.daysSinceLastMarked)})` : ''
+        }.`
+      : 'Attendance has not been marked yet.',
+    children: <TileLink href="/attendance">Mark attendance</TileLink>,
+  }
+}
+
 function TileLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
     <Link
@@ -188,23 +212,17 @@ function TileLink({ href, children }: { href: string; children: React.ReactNode 
   )
 }
 
-function Tile({
-  icon,
-  tone,
-  value,
-  label,
-  detail,
-  children,
-}: {
-  icon: React.ReactNode
-  tone: Tone
-  value: string
-  label: string
-  detail: string
-  children: React.ReactNode
-}) {
+function Tile(props: TileProps) {
   return (
     <div className="flex flex-col rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
+      <TileBody {...props} />
+    </div>
+  )
+}
+
+function TileBody({ icon, tone, value, label, detail, children }: TileProps) {
+  return (
+    <>
       <div className="flex items-start gap-3">
         <span
           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border ${TONES[tone]}`}
@@ -219,7 +237,7 @@ function Tile({
       </div>
       <p className="mt-2 text-xs text-[var(--mute)]">{detail}</p>
       <div className="mt-2">{children}</div>
-    </div>
+    </>
   )
 }
 
