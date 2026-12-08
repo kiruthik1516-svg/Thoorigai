@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import { Search, X, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, History, Activity } from 'lucide-react'
+import { Search, X, ChevronLeft, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react'
 import type { AuditEntry } from '@/modules/audit/service'
 import { Tag } from '@/components/ui/Tag'
 import { Card } from '@/components/ui/Card'
@@ -26,6 +26,41 @@ function actionLabel(action: string): string {
     default:
       return action
   }
+}
+
+/** Plain names for the tables the log records, in the order the filter lists them. */
+const TABLES: Array<{ value: string; label: string }> = [
+  { value: 'assessments', label: 'Assessments' },
+  { value: 'attendance', label: 'Attendance' },
+  { value: 'brand_settings', label: 'Brand settings' },
+  { value: 'course_categories', label: 'Course categories' },
+  { value: 'course_materials', label: 'Course materials' },
+  { value: 'course_trainers', label: 'Instructor assignments' },
+  { value: 'courses', label: 'Courses' },
+  { value: 'invite_codes', label: 'Invite codes' },
+  { value: 'notifications', label: 'Notifications' },
+  { value: 'payments', label: 'Payments' },
+  { value: 'profiles', label: 'Users' },
+  { value: 'skill_tags', label: 'Skill tags' },
+  { value: 'students', label: 'Students' },
+  { value: 'verifiable_documents', label: 'Certificates' },
+]
+
+function tableLabel(name: string): string {
+  if (name === 'auth.users') return 'Sign-in accounts'
+  return TABLES.find((t) => t.value === name)?.label ?? prettyFieldName(name)
+}
+
+/** What a row changed, in a few words: the edited fields for an update. */
+function changeSummary(entry: AuditEntry): string {
+  if (entry.action === 'insert') return 'New record'
+  if (entry.action === 'delete') return 'Record removed'
+  if (!entry.oldValues || !entry.newValues) return '—'
+  const fields = Object.keys(entry.newValues)
+    .filter((key) => !HIDDEN_FIELDS.has(key) && String(entry.oldValues?.[key]) !== String(entry.newValues?.[key]))
+    .map(prettyFieldName)
+  if (fields.length === 0) return 'No visible change'
+  return fields.length > 3 ? `${fields.slice(0, 3).join(', ')} +${fields.length - 3}` : fields.join(', ')
 }
 
 function prettyFieldName(raw: string): string {
@@ -62,7 +97,7 @@ function ChangeDiff({
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
         {fields.map(([key, val]) => (
-          <div key={key} className="p-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs">
+          <div key={key} className="p-2.5 rounded-xl bg-[var(--panel)] border border-[var(--border)] text-xs">
             <span className="text-[11px] font-semibold text-[var(--mute)] uppercase tracking-wider block mb-0.5">
               {prettyFieldName(key)}
             </span>
@@ -79,7 +114,7 @@ function ChangeDiff({
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
         {fields.map(([key, val]) => (
-          <div key={key} className="p-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs">
+          <div key={key} className="p-2.5 rounded-xl bg-[var(--panel)] border border-[var(--border)] text-xs">
             <span className="text-[11px] font-semibold text-[var(--mute)] uppercase tracking-wider block mb-0.5">
               {prettyFieldName(key)}
             </span>
@@ -100,7 +135,7 @@ function ChangeDiff({
         {changedFields.map((key) => (
           <div
             key={key}
-            className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs"
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-[var(--panel)] border border-[var(--border)] text-xs"
           >
             <span className="font-semibold text-[var(--ink)] min-w-[140px]">{prettyFieldName(key)}</span>
             <div className="flex items-center gap-2 flex-1 break-all">
@@ -138,18 +173,20 @@ function AuditRow({ entry }: { entry: AuditEntry }) {
         onClick={() => hasDetail && setExpanded((prev) => !prev)}
       >
         <td className="py-3.5 px-5 text-xs text-[var(--mute)] tabular-nums">{formatDateTime(entry.changedAt)}</td>
-        <td className="py-3.5 px-5">
-          <span className="text-xs font-semibold text-[var(--ink)] font-mono bg-[var(--panel)] px-2 py-1 rounded-md border border-[var(--border)]">
-            {entry.tableName}
-          </span>
-        </td>
+        <td className="py-3.5 px-5 text-xs font-semibold text-[var(--ink)]">{tableLabel(entry.tableName)}</td>
         <td className="py-3.5 px-5">
           <Tag variant={actionTagVariant}>{actionLabel(entry.action)}</Tag>
         </td>
-        <td className="py-3.5 px-5 font-mono text-xs text-[var(--mute)]">{entry.recordId.slice(0, 8)}…</td>
+        <td className="py-3.5 px-5 text-xs text-[var(--text)]">{changeSummary(entry)}</td>
         <td className="py-3.5 px-5">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-[var(--ink)]">{entry.actor}</span>
+            {entry.actor === '—' ? (
+              <span className="text-xs text-[var(--mute)]" title="No signed-in user: an automatic or imported change">
+                System
+              </span>
+            ) : (
+              <span className="text-xs font-semibold text-[var(--ink)]">{entry.actor}</span>
+            )}
             {entry.actorRole && (
               <span className="text-[11px] font-medium text-[var(--mute)] uppercase px-1.5 py-0.5 bg-[var(--panel)] rounded">
                 {entry.actorRole}
@@ -162,7 +199,8 @@ function AuditRow({ entry }: { entry: AuditEntry }) {
             <button
               type="button"
               className="tap-link p-1 rounded-full text-[var(--mute)] hover:text-[var(--ink)] hover:bg-[var(--panel)] transition-colors"
-              aria-label={expanded ? 'Collapse changes' : 'Expand changes'}
+              aria-label={expanded ? 'Hide details' : 'Show details'}
+              aria-expanded={expanded}
               onClick={(e) => {
                 e.stopPropagation()
                 setExpanded((prev) => !prev)
@@ -176,12 +214,12 @@ function AuditRow({ entry }: { entry: AuditEntry }) {
       {expanded && (
         <tr className="bg-[var(--panel)] border-b border-[var(--border)]">
           <td colSpan={6} className="p-4">
-            <div className="rounded-[18px] bg-[var(--bg)] p-4 border border-[var(--border)]">
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-[11px] font-bold text-[var(--mute)] uppercase tracking-wider">
-                  Audit Snapshot Details
+            <div className="rounded-[18px] bg-[var(--card)] p-4 border border-[var(--border)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <span className="text-[11px] font-bold text-[var(--mute)] uppercase tracking-wider">Details</span>
+                <span className="text-[11px] text-[var(--mute)]">
+                  Record <span className="font-mono">{entry.recordId}</span> &middot; log entry #{entry.id}
                 </span>
-                <span className="text-[11px] font-mono text-[var(--mute)]">ID: #{entry.id}</span>
               </div>
               <ChangeDiff action={entry.action} oldValues={entry.oldValues} newValues={entry.newValues} />
             </div>
@@ -332,24 +370,11 @@ export function AuditLogView({
 
   return (
     <div className="space-y-6">
-      {/* Page Heading & Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 mb-1.5">
-            <Tag variant="accent">SYSTEM ACTIVITY</Tag>
-          </div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-[var(--ink)]">Audit Log</h1>
-          <p className="text-xs text-[var(--mute)] mt-1">
-            Review changes to student, payment, and course records with granular field audit trail.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Tag variant="neutral">
-            <Activity size={12} className="inline mr-1" />
-            {entries.length} Entries Logged
-          </Tag>
-        </div>
+      <div>
+        <h1 className="text-3xl font-extrabold tracking-tight text-[var(--ink)]">Audit log</h1>
+        <p className="text-sm text-[var(--mute)] mt-1">
+          Who changed what, and when. Select a row to see the old and new values. Newest first.
+        </p>
       </div>
 
       {/* Filter Bar Panel */}
@@ -363,11 +388,11 @@ export function AuditLogView({
                 className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--mute)] pointer-events-none"
               />
               <input
-                aria-label="Search record ID, table, or action"
+                aria-label="Search by record ID or table"
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Search record ID, table, or action…"
+                placeholder="Search record ID or table…"
                 className="w-full pl-9 pr-8 py-2 rounded-full text-xs text-[var(--ink)] bg-[var(--panel)] border border-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--g1)] transition-colors placeholder:text-[var(--mute)]"
               />
               {searchTerm && (
@@ -385,11 +410,11 @@ export function AuditLogView({
             {/* User Search */}
             <form
               onSubmit={handleUserSearchSubmit}
-              className="relative flex-1 min-w-[150px] max-w-[200px]"
+              className="relative w-full flex-1 sm:min-w-[150px] sm:max-w-[200px]"
               ref={userSearchRef}
             >
               <input
-                aria-label="Filter by user name"
+                aria-label="Filter by person"
                 type="text"
                 value={userFilter}
                 onChange={(e) => {
@@ -399,7 +424,7 @@ export function AuditLogView({
                 onFocus={() => {
                   if (userFilter) setShowSuggestions(true)
                 }}
-                placeholder="Filter by user name…"
+                placeholder="Filter by person…"
                 className="w-full px-3.5 py-2 rounded-full text-xs text-[var(--ink)] bg-[var(--panel)] border border-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--g1)] transition-colors placeholder:text-[var(--mute)]"
               />
               {userFilter && (
@@ -443,7 +468,7 @@ export function AuditLogView({
             </form>
 
             {/* Table filter */}
-            <div className="min-w-[140px]">
+            <div className="w-full sm:w-auto sm:min-w-[160px]">
               <label htmlFor="audit-table-filter" className="sr-only">
                 Table
               </label>
@@ -453,25 +478,17 @@ export function AuditLogView({
                 onChange={(e) => handleTableChange(e.target.value)}
                 className="w-full px-3 py-2 rounded-full text-xs text-[var(--ink)] bg-[var(--panel)] border border-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--g1)] transition-colors cursor-pointer font-medium"
               >
-                <option value="">All Tables</option>
-                <option value="assessments">Assessments</option>
-                <option value="attendance">Attendance</option>
-                <option value="brand_settings">Brand Settings</option>
-                <option value="course_categories">Course Categories</option>
-                <option value="course_materials">Course Materials</option>
-                <option value="courses">Courses</option>
-                <option value="invite_codes">Invite Codes</option>
-                <option value="notifications">Notifications</option>
-                <option value="payments">Payments (Invoices)</option>
-                <option value="profiles">Profiles (Users)</option>
-                <option value="skill_tags">Skill Tags</option>
-                <option value="students">Students</option>
-                <option value="verifiable_documents">Verifiable Documents (Certificates)</option>
+                <option value="">All tables</option>
+                {TABLES.map((t) => (
+                  <option key={t.value} value={t.value}>
+                    {t.label}
+                  </option>
+                ))}
               </select>
             </div>
 
             {/* Action filter */}
-            <div className="min-w-[130px]">
+            <div className="w-full sm:w-auto sm:min-w-[130px]">
               <label htmlFor="audit-action-filter" className="sr-only">
                 Action
               </label>
@@ -481,7 +498,7 @@ export function AuditLogView({
                 onChange={(e) => handleActionChange(e.target.value)}
                 className="w-full px-3 py-2 rounded-full text-xs text-[var(--ink)] bg-[var(--panel)] border border-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--g1)] transition-colors cursor-pointer font-medium"
               >
-                <option value="">All Actions</option>
+                <option value="">All actions</option>
                 <option value="insert">Created</option>
                 <option value="update">Updated</option>
                 <option value="delete">Deleted</option>
@@ -504,12 +521,14 @@ export function AuditLogView({
           <table className="w-full text-left text-xs">
             <thead className="bg-[var(--panel)] border-b border-[var(--border)] text-[var(--mute)] font-semibold uppercase tracking-wider text-[11px]">
               <tr>
-                <th className="py-3 px-5">Timestamp</th>
-                <th className="py-3 px-5">Table</th>
+                <th className="py-3 px-5">When</th>
+                <th className="py-3 px-5">Area</th>
                 <th className="py-3 px-5">Action</th>
-                <th className="py-3 px-5">Record ID</th>
-                <th className="py-3 px-5">Changed By</th>
-                <th className="py-3 px-5 text-right" style={{ width: 48 }}></th>
+                <th className="py-3 px-5">What changed</th>
+                <th className="py-3 px-5">Changed by</th>
+                <th className="py-3 px-5 text-right" style={{ width: 48 }}>
+                  <span className="sr-only">Details</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -519,7 +538,7 @@ export function AuditLogView({
               {entries.length === 0 && (
                 <tr>
                   <td colSpan={6} className="text-center py-12 text-xs text-[var(--mute)]">
-                    {hasActiveFilters ? 'No audit records match your current filters.' : 'No audit records found.'}
+                    {hasActiveFilters ? 'Nothing matches these filters.' : 'Nothing has been logged yet.'}
                   </td>
                 </tr>
               )}
@@ -529,7 +548,7 @@ export function AuditLogView({
 
         {/* Pagination Toolbar */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-3 border-t border-[var(--border)] bg-[var(--panel)] text-xs text-[var(--mute)]">
-          <div className="font-medium">Cursor page {page}</div>
+          <div className="font-medium">Page {page}</div>
           <div className="flex items-center gap-2">
             <a
               href={
