@@ -6,6 +6,7 @@ import { brand } from '@/lib/brand'
 import { batchSchedule } from '@/lib/batch-schedule'
 import { differenceRupees, percentageOfRupees } from '@/lib/money'
 import { displayPercent, gradeFor, isPassingScore } from '@/lib/grading'
+import { attendancePercent, tallyAttendance } from '@/lib/attendance'
 import { courseLabel } from '@/modules/students/course-label'
 
 export interface StudentPrintDossierProps {
@@ -85,8 +86,8 @@ export function StudentPrintDossier({
   const absentSessions = attendance.filter((a) => a.status === 'Absent').length
   const lateSessions = attendance.filter((a) => a.status === 'Late').length
   const exemptSessions = attendance.filter((a) => a.status === 'Exempt' || a.status === 'Excused').length
-  const countableSessions = totalSessions - exemptSessions
-  const attendanceRate = countableSessions > 0 ? Math.round((presentSessions / countableSessions) * 100) : null
+  // The same rule as every other screen: Late counts as attended, exempt sessions are left out.
+  const attendanceRate = attendancePercent(tallyAttendance(attendance.map((a) => a.status)))
 
   // Assessments
   const totalEvaluations = assessments.length
