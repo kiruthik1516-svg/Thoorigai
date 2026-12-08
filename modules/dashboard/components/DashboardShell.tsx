@@ -10,14 +10,29 @@ import { Topbar } from '@/components/Topbar'
 import { SettingsDrawer } from '@/components/ui/SettingsDrawer'
 import { StackedTableLabels } from '@/components/ui/StackedTableLabels'
 import { useDialog } from '@/lib/hooks/useDialog'
+import { serializeSidebarCollapsed } from '@/lib/sidebar-preference'
 
 /** Below this width (and on short landscape phones) navigation lives in the slide-over drawer. */
 const DRAWER_QUERY = '(max-width: 1023px), (max-height: 500px)'
 
-export function DashboardShell({ role, children }: { role: Role; children: ReactNode }) {
-  const [collapsed, setCollapsed] = useState(false)
+export function DashboardShell({
+  role,
+  initialCollapsed = false,
+  children,
+}: {
+  role: Role
+  /** The remembered folded state, read from the request cookie so the first paint is already the right width. */
+  initialCollapsed?: boolean
+  children: ReactNode
+}) {
+  const [collapsed, setCollapsed] = useState(initialCollapsed)
   const [mobileOpen, setMobileOpen] = useState(false)
   const pathname = usePathname()
+
+  // Remember the fold across reloads (the drawer on small screens is not affected).
+  useEffect(() => {
+    document.cookie = serializeSidebarCollapsed(collapsed, window.location.protocol === 'https:')
+  }, [collapsed])
 
   // Auto-close mobile drawer when route changes
   useEffect(() => {

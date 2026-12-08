@@ -2,6 +2,7 @@ import { ThemeProvider } from '@/lib/ThemeContext'
 import { QueryProvider } from '@/lib/query/QueryProvider'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
 import { RecoveryLinkRedirect } from '@/components/auth/RecoveryLinkRedirect'
+import { ZodClientConfig } from '@/components/ZodClientConfig'
 // The dashboard and sign-in styles. Loads after app/globals.css (root layout), which the public pages get alone.
 import '@/app/app.css'
 // Dark theme for hard-coded Tailwind palette classes (generated: scripts/generate-dark-css.mjs).
@@ -16,6 +17,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   return (
     <ThemeProvider>
       <QueryProvider>
+        <ZodClientConfig />
         <RecoveryLinkRedirect />
         {children}
         <LoadingSpinner />
