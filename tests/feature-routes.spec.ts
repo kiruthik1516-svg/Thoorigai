@@ -12,7 +12,7 @@ const staffPages = [
 
 const adminOnlyPages = [
   ['/invoices', 'Invoices'],
-  ['/courses', 'Manage Courses'],
+  ['/courses', 'Courses'],
   ['/certificates', 'Certificates'],
   ['/settings/brand', 'Brand information'],
 ] as const

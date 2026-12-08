@@ -1,4 +1,4 @@
-import { BookOpen, Clock, Sparkles } from 'lucide-react'
+import { BookOpen, Clock } from 'lucide-react'
 import type { Course } from '@/lib/types'
 import { money } from '@/lib/formatters'
 import { calculateGstForRupees } from '@/lib/money'
@@ -15,7 +15,7 @@ export function CoursesTable({
 }) {
   return (
     <div
-      className="stack-table overflow-x-auto w-full rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-xs"
+      className="stack-table overflow-x-auto w-full bg-[var(--card)]"
       role="region"
       aria-label="Course list"
       tabIndex={0}
@@ -33,9 +33,9 @@ export function CoursesTable({
               Duration
             </th>
             <th className="py-3.5 px-4" style={{ width: '13%' }}>
-              Tax Mode
+              GST
             </th>
-            <th className="py-3.5 px-4" style={{ width: '20%' }}>
+            <th className="py-3.5 px-4 hidden md:table-cell" style={{ width: '20%' }}>
               Description
             </th>
             <th className="py-3.5 px-4 text-right" style={{ width: '12%', whiteSpace: 'nowrap' }}>
@@ -48,8 +48,8 @@ export function CoursesTable({
             <tr>
               <td colSpan={6} className="text-center py-12 text-[var(--mute)]">
                 <BookOpen size={32} className="mx-auto text-[var(--mute)] mb-2" />
-                <p className="font-bold text-[var(--text)]">No courses found matching your criteria.</p>
-                <p className="text-xs text-[var(--mute)] mt-1">Try switching categories or clearing search filters.</p>
+                <p className="font-bold text-[var(--text)]">No courses match.</p>
+                <p className="text-xs text-[var(--mute)] mt-1">Try another category or a different search.</p>
               </td>
             </tr>
           ) : (
@@ -59,7 +59,6 @@ export function CoursesTable({
               const courseBase = courseBreakdown.taxableAmount
               const courseGst = courseBreakdown.gstAmount
               const courseTotal = courseBreakdown.totalAmount
-              const isElite = c.categoryName?.toLowerCase().includes('elite')
 
               return (
                 <tr
@@ -72,12 +71,9 @@ export function CoursesTable({
                     <div className="flex items-center gap-2.5">
                       <div
                         className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-xs font-bold"
-                        style={{
-                          background: isElite ? 'var(--panel)' : 'var(--panel)',
-                          color: 'var(--g1)',
-                        }}
+                        style={{ background: 'var(--panel)', color: 'var(--g1)' }}
                       >
-                        {isElite ? <Sparkles size={16} /> : <BookOpen size={16} />}
+                        <BookOpen size={16} />
                       </div>
                       <div className="min-w-0">
                         <strong className="block font-bold text-[var(--text)] group-hover:text-[var(--g1)] transition-colors leading-snug">
@@ -97,21 +93,17 @@ export function CoursesTable({
                   <td className="py-3.5 px-4" style={{ whiteSpace: 'nowrap' }}>
                     <div className="flex items-center gap-1.5 text-[var(--text)] text-xs font-semibold">
                       <Clock size={13} className="text-[var(--mute)] shrink-0" />
-                      <span>{c.duration}</span>
+                      <span className={c.duration ? '' : 'text-[var(--mute)] font-normal'}>
+                        {c.duration || 'Not set'}
+                      </span>
                     </div>
                   </td>
                   <td className="py-3.5 px-4">
-                    {isInclusive ? (
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-[#1b7a4b]">
-                        GST Inclusive
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-[#854d0e]">
-                        GST Exclusive
-                      </span>
-                    )}
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--panel)] border border-[var(--border)] text-[var(--text)]">
+                      {isInclusive ? 'GST included' : 'GST extra'}
+                    </span>
                   </td>
-                  <td className="py-3.5 px-4">
+                  <td className="py-3.5 px-4 hidden md:table-cell">
                     <p className="text-[var(--mute)] text-xs line-clamp-2 leading-relaxed" title={c.description}>
                       {c.description || '—'}
                     </p>
@@ -122,8 +114,7 @@ export function CoursesTable({
                       <div className="text-[11px] text-[var(--mute)] mt-0.5">
                         {isInclusive ? (
                           <>
-                            Base: {money(courseBase)}{' '}
-                            <span className="text-[#1b7a4b] font-bold">({money(courseGst)} GST incl.)</span>
+                            Base: {money(courseBase)} <span>({money(courseGst)} GST incl.)</span>
                           </>
                         ) : (
                           <>

@@ -118,6 +118,7 @@ export function CourseFormModal({
             <button
               type="button"
               onClick={onClose}
+              aria-label="Close"
               className="text-[var(--mute)] hover:text-[var(--text)] p-1.5 rounded-full hover:bg-[var(--panel)] transition-colors cursor-pointer"
             >
               <X size={18} />
@@ -288,11 +289,9 @@ export function CourseFormModal({
                   <span className="flex items-center gap-1.5">
                     Fee Breakdown
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                        form.gstInclusive ? 'bg-emerald-500/15 text-[#1b7a4b]' : 'bg-amber-500/15 text-[#854d0e]'
-                      }`}
+                      className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${'bg-[var(--card)] border border-[var(--border)] text-[var(--text)]'}`}
                     >
-                      {form.gstInclusive ? 'GST Inclusive' : 'GST Exclusive'}
+                      {form.gstInclusive ? 'GST included' : 'GST extra'}
                     </span>
                   </span>
                   <span className="text-[var(--mute)] font-normal">
