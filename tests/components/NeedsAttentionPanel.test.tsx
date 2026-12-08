@@ -40,6 +40,38 @@ describe('NeedsAttentionPanel', () => {
     expect(screen.getByText('2 updates missing')).toBeInTheDocument()
   })
 
+  it('puts your own update and today’s attendance in one card, so five items make four cards', () => {
+    const { container } = render(
+      <NeedsAttentionPanel
+        items={[
+          { kind: 'myUpdate', prompt: { kind: 'yesterday', date: '2026-12-07' } },
+          { kind: 'certificates', count: 3, students: students(3) },
+          { kind: 'fees', count: 2, totalBalance: 45000, students: students(2, 22500) },
+          { kind: 'attendance', lastMarkedDate: '2026-11-28', daysSinceLastMarked: 10 },
+          { kind: 'updates', date: '2026-12-07', missing: ['A', 'B'], unseen: 0 },
+        ]}
+      />,
+    )
+    const grid = container.querySelector('details > div') as HTMLElement
+    expect(grid.children).toHaveLength(4)
+    const today = grid.children[0] as HTMLElement
+    expect(within(today).getByText('Your update')).toBeInTheDocument()
+    expect(within(today).getByText('Not marked')).toBeInTheDocument()
+    expect(within(today).getByRole('link', { name: /Post it now/ })).toHaveAttribute('href', '/daily-updates')
+    expect(within(today).getByRole('link', { name: /Mark attendance/ })).toHaveAttribute('href', '/attendance')
+    // The chips above still list every item.
+    expect(screen.getByText('No attendance today')).toBeInTheDocument()
+    expect(screen.getByText('Your update is missing')).toBeInTheDocument()
+  })
+
+  it('keeps a lone attendance item as its own card', () => {
+    const { container } = render(
+      <NeedsAttentionPanel items={[{ kind: 'attendance', lastMarkedDate: null, daysSinceLastMarked: null }]} />,
+    )
+    expect((container.querySelector('details > div') as HTMLElement).children).toHaveLength(1)
+    expect(screen.getByText('Not marked')).toBeInTheDocument()
+  })
+
   it('links each student waiting for a certificate to their page, all in one scrolling list', () => {
     render(<NeedsAttentionPanel items={[{ kind: 'certificates', count: 7, students: students(7) }]} />)
     expect(screen.getByRole('heading', { name: 'students have paid in full but no certificate' })).toBeInTheDocument()
