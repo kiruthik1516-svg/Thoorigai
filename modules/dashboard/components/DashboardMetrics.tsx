@@ -28,7 +28,7 @@ import type { Course, CourseCategory, Payment, Student } from '@/lib/types'
 import type { DashboardSummary } from '@/modules/dashboard/types'
 import type { StaffDashboardData } from '@/modules/dashboard/service'
 import { CategoryBadge } from '@/components/CategoryBadge'
-import { getTimeBasedGreeting } from '@/lib/greeting'
+import { getTimeBasedGreeting, greetWithName } from '@/lib/greeting'
 import { KpiCard } from '@/components/ui/KpiCard'
 import { PillButton } from '@/components/ui/PillButton'
 import { ModernTable } from '@/components/ui/ModernTable'
@@ -36,8 +36,6 @@ import { TodayAttendanceSummary } from './TodayAttendanceSummary'
 import { AttendanceWatchlistCard } from './AttendanceWatchlistCard'
 import { NeedsAttentionPanel } from './NeedsAttentionPanel'
 import { InvoiceLink, invoiceHref } from '@/components/shared/InvoiceLink'
-import { DailyUpdatePrompt } from '@/modules/daily-updates/components/DailyUpdatePrompt'
-import type { UpdatePrompt } from '@/modules/daily-updates/days'
 import type { AttentionItem } from '@/modules/dashboard/attention'
 
 export function DashboardMetrics({
@@ -50,7 +48,8 @@ export function DashboardMetrics({
   academicData = null,
   attentionItems = [],
   canCreateStudent = false,
-  updatePrompt = null,
+  canRecordPayment = false,
+  userName = null,
 }: {
   summary: DashboardSummary
   students?: Student[]
@@ -62,8 +61,10 @@ export function DashboardMetrics({
   /** The "Needs attention" panel (modules/dashboard/attention.ts). */
   attentionItems?: AttentionItem[]
   canCreateStudent?: boolean
-  /** A missing daily update to remind the signed-in person about. */
-  updatePrompt?: UpdatePrompt | null
+  /** Shows the Make payment button (admins and moderators). */
+  canRecordPayment?: boolean
+  /** First name of the signed-in person, for the greeting. */
+  userName?: string | null
 }) {
   const router = useRouter()
   const [greetingData, setGreetingData] = useState(() => getTimeBasedGreeting())
@@ -288,15 +289,25 @@ export function DashboardMetrics({
             {greetingData.formattedDate}
           </p>
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[var(--text-heading)]">
-            {greetingData.greeting}
+            {greetWithName(greetingData.greeting, userName)}
           </h1>
           <p className="text-sm text-[var(--mute)] mt-1">{greetingData.subcopy}</p>
         </div>
-        {canCreateStudent && (
-          <Link href="/students/new" className="btn-primary" style={{ textDecoration: 'none' }}>
-            <Plus size={16} />
-            <span>Add student</span>
-          </Link>
+        {(canRecordPayment || canCreateStudent) && (
+          <div className="flex flex-wrap items-center gap-2.5">
+            {canRecordPayment && (
+              <Link href="/invoices/record" className="btn-secondary" style={{ textDecoration: 'none' }}>
+                <Wallet size={16} />
+                <span>Make payment</span>
+              </Link>
+            )}
+            {canCreateStudent && (
+              <Link href="/students/new" className="btn-primary" style={{ textDecoration: 'none' }}>
+                <Plus size={16} />
+                <span>Add student</span>
+              </Link>
+            )}
+          </div>
         )}
       </div>
 
@@ -337,8 +348,6 @@ export function DashboardMetrics({
           </Link>
         </div>
       )}
-
-      <DailyUpdatePrompt prompt={updatePrompt} />
 
       <NeedsAttentionPanel items={attentionItems} />
 

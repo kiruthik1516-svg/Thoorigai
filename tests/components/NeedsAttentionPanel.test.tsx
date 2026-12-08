@@ -40,14 +40,15 @@ describe('NeedsAttentionPanel', () => {
     expect(screen.getByText('2 updates missing')).toBeInTheDocument()
   })
 
-  it('links each student waiting for a certificate to their page, three at a time', () => {
+  it('links each student waiting for a certificate to their page, all in one scrolling list', () => {
     render(<NeedsAttentionPanel items={[{ kind: 'certificates', count: 7, students: students(7) }]} />)
     expect(screen.getByRole('heading', { name: 'students have paid in full but no certificate' })).toBeInTheDocument()
     expect(screen.getByText('7', { selector: 'p' })).toBeInTheDocument()
     const first = screen.getByRole('list', { name: 'Students waiting for a certificate' })
-    expect(within(first).getAllByRole('link')).toHaveLength(3)
+    expect(within(first).getAllByRole('link')).toHaveLength(7)
+    expect(first).toHaveClass('overflow-y-auto')
     expect(within(first).getByRole('link', { name: /Student 1001/ })).toHaveAttribute('href', '/students/1001')
-    expect(screen.getByText('Show 4 more')).toBeInTheDocument()
+    expect(screen.queryByText(/Show \d+ more/)).not.toBeInTheDocument()
   })
 
   it('says how much is still to collect and shows each balance', () => {
@@ -75,11 +76,25 @@ describe('NeedsAttentionPanel', () => {
     )
     expect(screen.getByText('people have not posted a daily update for Sat, 5 Dec 2026')).toBeInTheDocument()
     expect(screen.getByText('1 posted update is waiting for you to read.')).toBeInTheDocument()
-    expect(screen.getByText('A, B, C and 4 more')).toBeInTheDocument()
+    expect(screen.getByText('A, B, C, D, E, F, G')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Open the team/ })).toHaveAttribute(
       'href',
       '/daily-updates?view=team&date=2026-12-05',
     )
+  })
+
+  it('folds the person’s own missing update into the panel, with a link to post it', () => {
+    render(<NeedsAttentionPanel items={[{ kind: 'myUpdate', prompt: { kind: 'yesterday', date: '2026-12-07' } }]} />)
+    expect(screen.getByText('Your update is missing')).toBeInTheDocument()
+    expect(screen.getByText('not posted for Mon, 7 Dec 2026')).toBeInTheDocument()
+    expect(screen.getByText('You can still post it today. After that the day is locked.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Post it now/ })).toHaveAttribute('href', '/daily-updates')
+  })
+
+  it('asks for today’s update when it is the same day', () => {
+    render(<NeedsAttentionPanel items={[{ kind: 'myUpdate', prompt: { kind: 'today', date: '2026-12-08' } }]} />)
+    expect(screen.getAllByText('Post today’s update').length).toBeGreaterThan(0)
+    expect(screen.getByText('is due before you finish today')).toBeInTheDocument()
   })
 
   it('counts unread updates when everyone has posted', () => {

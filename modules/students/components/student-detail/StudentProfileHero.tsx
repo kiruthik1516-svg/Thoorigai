@@ -5,6 +5,9 @@ import Link from 'next/link'
 import { knownPhone, money } from '@/lib/formatters'
 import { Status } from '@/components/Status'
 import { CategoryBadge } from '@/components/CategoryBadge'
+import { formatIndiaDate, indiaToday } from '@/lib/dates'
+import { batchSchedule } from '@/lib/batch-schedule'
+import { courseLabel } from '@/modules/students/course-label'
 
 export function StudentProfileHero({
   student,
@@ -21,6 +24,8 @@ export function StudentProfileHero({
   isStaff: boolean
   canRecordPayment: boolean
 }) {
+  const { title, plan } = courseLabel(student, new Map([[student.course.trim().toLowerCase(), courseDuration]]))
+  const schedule = batchSchedule(student.batchStartDate, courseDuration, indiaToday())
   return (
     <div className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-xs">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 pb-6 border-b border-slate-100">
@@ -38,10 +43,21 @@ export function StudentProfileHero({
               </span>
               {!student.moneyHidden && <Status status={student.status} />}
               <span className="text-slate-300">|</span>
-              <span className="font-semibold text-slate-800">{student.course}</span>
+              <span className="font-semibold text-slate-800">{title}</span>
+              {plan && <span className="text-slate-500">{plan}</span>}
               {categoryName && <CategoryBadge categoryName={categoryName} duration={courseDuration} />}
-              <span>•</span>
-              <span>Batch started {student.batch}</span>
+              {student.batchStartDate && (
+                <>
+                  <span>•</span>
+                  <span>
+                    Batch started {formatIndiaDate(student.batchStartDate)}
+                    {schedule ? ` · ${schedule.label}` : ''}
+                    {schedule?.endDate && schedule.state !== 'ended'
+                      ? ` · ends ${formatIndiaDate(schedule.endDate)}`
+                      : ''}
+                  </span>
+                </>
+              )}
             </div>
           </div>
         </div>

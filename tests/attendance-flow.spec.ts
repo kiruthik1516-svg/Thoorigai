@@ -32,10 +32,13 @@ test('staff can load a roster and mark a student present', async ({ page }) => {
   await expect(page.locator('p[role="status"]:visible')).toContainText('Attendance saved')
   const refreshedRoster = await refresh
   expect(refreshedRoster.ok()).toBe(true)
+  // The records live on their own tab and list what this person marked.
+  await page.goto('/attendance?tab=records')
   await expect(
     page
       .getByRole('heading', { name: 'Attendance records' })
       .locator('xpath=following::tbody[1]')
-      .getByText(new Date().toISOString().slice(0, 10)),
+      .getByText(new Date().toISOString().slice(0, 10))
+      .first(),
   ).toBeVisible()
 })

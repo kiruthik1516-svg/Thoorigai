@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getTimeBasedGreeting } from './greeting'
+import { firstNameOf, getTimeBasedGreeting, greetWithName } from './greeting'
 
 // Times are written with their India offset: the greeting follows India time whatever the machine's clock says.
 const ist = (time: string) => new Date(`2026-09-29T${time}+05:30`)
@@ -49,5 +49,24 @@ describe('getTimeBasedGreeting', () => {
     const result = getTimeBasedGreeting()
     expect(['Good morning', 'Good afternoon', 'Good evening']).toContain(result.greeting)
     expect(result.formattedDate).toBeTruthy()
+  })
+})
+
+describe('greeting a person by name', () => {
+  it('takes the first word of the full name', () => {
+    expect(firstNameOf('Kiruthik Kumar')).toBe('Kiruthik')
+    expect(firstNameOf('  Priya  ')).toBe('Priya')
+  })
+
+  it('has no first name when the name is missing or blank', () => {
+    expect(firstNameOf('')).toBeNull()
+    expect(firstNameOf('   ')).toBeNull()
+    expect(firstNameOf(null)).toBeNull()
+    expect(firstNameOf(undefined)).toBeNull()
+  })
+
+  it('adds the name after the greeting, or leaves the greeting alone', () => {
+    expect(greetWithName('Good morning', 'Kiruthik')).toBe('Good morning, Kiruthik')
+    expect(greetWithName('Good morning', null)).toBe('Good morning')
   })
 })

@@ -48,7 +48,8 @@ export function StudentDetail({
 }) {
   const isStaff = !can(role, 'payments', 'read') || Boolean(student.moneyHidden)
   const balance = differenceRupees(student.total, student.paid)
-  const history = payments.filter((p) => p.studentId === student.registerId)
+  // Payments arrive newest first; the history reads from the first instalment to the last.
+  const history = payments.filter((p) => p.studentId === student.registerId).reverse()
 
   // Celebration banner when redirected from /invoices/record
   const searchParams = useSearchParams()

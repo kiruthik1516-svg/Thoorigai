@@ -2,7 +2,14 @@ import 'server-only'
 import { createClient } from '@/lib/supabase/server'
 import { selectStudents } from '@/lib/supabase/students'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
-import { listStudents, listPayments, studentFromRow, withoutMoney } from '@/lib/server-data'
+import {
+  listStudents,
+  listPayments,
+  studentFromRow,
+  withoutMoney,
+  type StudentCertificateFilter,
+  type StudentPaymentFilter,
+} from '@/lib/server-data'
 import { normalizeJoined } from '@/lib/supabase/relations'
 import type { Role } from '@/lib/types'
 import { can } from '@/lib/auth/permissions'
@@ -31,6 +38,8 @@ export async function listStudentPage(options: {
   direction: 'asc' | 'desc'
   categoryId?: string
   course?: string
+  payment?: StudentPaymentFilter
+  certificate?: StudentCertificateFilter
 }) {
   const { role } = await getCurrentProfile()
   authorizeStudent(role, 'read')
@@ -45,6 +54,8 @@ export async function listStudentPage(options: {
     direction: options.direction,
     categoryId: options.categoryId,
     course: options.course,
+    payment: options.payment,
+    certificate: options.certificate,
     withFees: can(role, 'payments', 'read'),
   })
   return can(role, 'payments', 'read') ? result : { ...result, data: result.data.map(withoutMoney) }
@@ -78,6 +89,7 @@ const STUDENT_COLUMNS: Record<keyof Omit<StudentUpdateInput, 'total'>, string> =
   phone: 'phone',
   course: 'course',
   batch: 'batch',
+  batchStartDate: 'batch_start_date',
   gender: 'gender',
   dob: 'dob',
   altPhone: 'alt_phone',

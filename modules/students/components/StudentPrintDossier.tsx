@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Payment, Student } from '@/lib/types'
 import { money } from '@/lib/formatters'
+import { formatIndiaDate } from '@/lib/dates'
 import { brand } from '@/lib/brand'
 import { differenceRupees, percentageOfRupees } from '@/lib/money'
 import { displayPercent, gradeFor, isPassingScore } from '@/lib/grading'
@@ -65,6 +66,7 @@ export function StudentPrintDossier({
   const balance = differenceRupees(student.total, student.paid)
   // Staff never receive fee data (moneyHidden); the financial parts of the dossier are left out.
   const hideMoney = Boolean(student.moneyHidden)
+  const batchStarted = student.batchStartDate ? formatIndiaDate(student.batchStartDate) : student.batch
   const isSettled = balance === 0
   const history = payments.filter((p) => p.studentId === student.registerId)
 
@@ -251,7 +253,7 @@ export function StudentPrintDossier({
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <span className="text-slate-500 block">Batch Commenced</span>
-                    <strong className="text-slate-900 font-mono block">{student.batch}</strong>
+                    <strong className="text-slate-900 font-mono block">{batchStarted}</strong>
                   </div>
                   <div>
                     <span className="text-slate-500 block">Admission Source</span>
@@ -719,7 +721,7 @@ export function StudentPrintDossier({
               <h4 className="text-base font-bold text-indigo-950 tracking-tight mb-2">{student.course}</h4>
 
               <div className="flex justify-center items-center gap-3 text-[10px] text-slate-600 mb-4 font-mono">
-                <span>Batch Commenced: {student.batch}</span>
+                <span>Batch Commenced: {batchStarted}</span>
                 <span>•</span>
                 <span>
                   Category: {categoryName || 'Essential'} Tier ({courseDuration || '6 weeks'})

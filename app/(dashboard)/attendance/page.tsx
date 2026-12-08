@@ -50,7 +50,7 @@ function AttendanceStatusBadge({ status }: { status: string }) {
 }
 
 export default async function AttendancePage({ searchParams }: PageProps<'/attendance'>) {
-  await requirePermission('attendance', 'read')
+  const profile = await requirePermission('attendance', 'read')
   const params = await searchParams
   const courseId = Array.isArray(params.courseId) ? params.courseId[0] : params.courseId
   const date = Array.isArray(params.date) ? params.date[0] : params.date
@@ -66,6 +66,16 @@ export default async function AttendancePage({ searchParams }: PageProps<'/atten
   const courseCategoryMap: Record<string, string | null | undefined> = Object.fromEntries(
     courses.map((c) => [c.id, c.categoryName]),
   )
+
+  // Quick select: the courses this person is assigned to, plus any they pinned.
+  const [{ data: assignedRows, error: assignedError }, { data: pinRows, error: pinError }] = await Promise.all([
+    supabase.from('course_trainers').select('course_id').eq('trainer_id', profile.id),
+    supabase.from('user_pinned_courses').select('course_id').eq('user_id', profile.id),
+  ])
+  if (assignedError) throw assignedError
+  if (pinError) throw pinError
+  const assignedCourseIds = (assignedRows ?? []).map((row) => String(row.course_id))
+  const pinnedCourseIds = (pinRows ?? []).map((row) => String(row.course_id))
 
   let roster: { registerId: number; name: string; status: string | null }[] = []
   if (courseId && date) {
@@ -104,12 +114,16 @@ export default async function AttendancePage({ searchParams }: PageProps<'/atten
   }
 
   const query = parseCursorListQuery(await searchParams)
+  // Records show what the signed-in person marked. Admins and moderators can switch to everyone's.
+  const canSeeEveryone = profile.role === 'admin' || profile.role === 'moderator'
+  const scope = canSeeEveryone && params.scope === 'all' ? 'all' : 'mine'
   const result = await listAttendancePage({
     ...query,
     sort: 'session_date',
     direction: 'desc',
     keyset: true,
     cursor: query.cursor,
+    markedBy: scope === 'mine' ? profile.id : undefined,
   })
 
   const { data: courseReports, error: reportError } = await supabase
@@ -131,7 +145,12 @@ export default async function AttendancePage({ searchParams }: PageProps<'/atten
     <RecordList
       headingLevel="h2"
       title="Attendance records"
-      description="Attendance logs by student and course session."
+      description={
+        scope === 'mine'
+          ? 'The attendance you marked, by student and course session.'
+          : 'Attendance logs by student and course session, from everyone on the team.'
+      }
+      extraParams={{ tab: 'records', ...(scope === 'all' ? { scope: 'all' } : {}) }}
       basePath="/attendance"
       page={query.page}
       pageSize={query.pageSize}
@@ -178,7 +197,9 @@ export default async function AttendancePage({ searchParams }: PageProps<'/atten
         {result.data.length === 0 && (
           <tr>
             <td colSpan={6} className="text-center py-6 text-slate-500">
-              No attendance records match this search.
+              {scope === 'mine'
+                ? 'You have not marked any attendance that matches.'
+                : 'No attendance records match this search.'}
             </td>
           </tr>
         )}
@@ -227,7 +248,10 @@ export default async function AttendancePage({ searchParams }: PageProps<'/atten
       courseReports={courseRows}
       studentReports={studentRows}
       courseCategoryMap={courseCategoryMap}
+      assignedCourseIds={assignedCourseIds}
+      pinnedCourseIds={pinnedCourseIds}
       recordsSection={recordsSection}
+      recordsScope={canSeeEveryone ? scope : null}
     />
   )
 }
