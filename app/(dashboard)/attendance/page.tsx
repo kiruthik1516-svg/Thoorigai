@@ -11,7 +11,7 @@ import {
   type StudentSummaryRow,
 } from '@/modules/attendance/components/AttendanceClientView'
 import Link from 'next/link'
-import { indiaToday } from '@/lib/dates'
+import { formatIndiaDate, indiaToday } from '@/lib/dates'
 import { fullWeekdayName, isBatchEnded, isClassDay } from '@/lib/batch-schedule'
 
 function AttendanceStatusBadge({ status }: { status: string }) {
@@ -131,8 +131,12 @@ export default async function AttendancePage({ searchParams }: PageProps<'/atten
   // Records show what the signed-in person marked. Admins and moderators can switch to everyone's.
   const canSeeEveryone = profile.role === 'admin' || profile.role === 'moderator'
   const scope = canSeeEveryone && params.scope === 'all' ? 'all' : 'mine'
+  const statusParam = Array.isArray(params.status) ? params.status[0] : params.status
+  const recordStatus =
+    statusParam === 'Present' || statusParam === 'Absent' || statusParam === 'Exempt' ? statusParam : undefined
   const result = await listAttendancePage({
     ...query,
+    status: recordStatus,
     sort: 'session_date',
     direction: 'desc',
     keyset: true,
@@ -158,6 +162,7 @@ export default async function AttendancePage({ searchParams }: PageProps<'/atten
   const recordsSection = (
     <RecordList
       headingLevel="h2"
+      eyebrow="ATTENDANCE"
       title="Attendance records"
       description={
         scope === 'mine'
@@ -165,6 +170,9 @@ export default async function AttendancePage({ searchParams }: PageProps<'/atten
           : 'Attendance logs by student and course session, from everyone on the team.'
       }
       extraParams={{ tab: 'records', ...(scope === 'all' ? { scope: 'all' } : {}) }}
+      statusOptions={['Present', 'Absent', 'Exempt']}
+      statusFilter={recordStatus ?? ''}
+      shownCount={result.data.length}
       basePath="/attendance"
       page={query.page}
       pageSize={query.pageSize}
@@ -174,43 +182,42 @@ export default async function AttendancePage({ searchParams }: PageProps<'/atten
       nextCursor={result.nextCursor}
       search={query.search}
     >
-      <thead>
+      <thead className="bg-[var(--panel)] border-b border-[var(--border)] text-[var(--mute)] font-bold uppercase tracking-wider text-[11px]">
         <tr>
-          <th>Register ID</th>
-          <th>Student</th>
-          <th>Course</th>
-          <th>Date</th>
-          <th>Status</th>
-          <th>Marked by</th>
+          <th className="py-3 px-4">Student</th>
+          <th className="py-3 px-4 hidden md:table-cell">Course</th>
+          <th className="py-3 px-4">Date</th>
+          <th className="py-3 px-4">Status</th>
+          <th className="py-3 px-4 hidden sm:table-cell">Marked by</th>
         </tr>
       </thead>
-      <tbody>
+      <tbody className="divide-y divide-[var(--border)]">
         {result.data.map((row) => (
-          <tr key={row.id} className="hover:bg-slate-50/80 transition-colors">
-            <td className="font-mono font-medium text-slate-700">
-              <Link href={`/students/${row.studentId}`} className="text-[var(--g1)] hover:underline">
-                #{row.studentId}
-              </Link>
-            </td>
-            <td>
+          <tr key={row.id} className="hover:bg-[var(--panel)] transition-colors">
+            <td className="py-3 px-4">
               <Link
                 href={`/students/${row.studentId}`}
-                className="font-medium text-slate-900 hover:text-[var(--g1)] hover:underline"
+                className="font-bold text-[var(--text-heading)] hover:text-[var(--g1)] hover:underline"
               >
                 {row.studentName}
               </Link>
+              <div className="font-mono text-[11px] text-[var(--mute)]">#{row.studentId}</div>
+              {/* Phones: the course column is hidden, so it shows here. */}
+              <div className="md:hidden text-[11px] text-[var(--mute)] leading-snug">{row.courseName}</div>
             </td>
-            <td className="font-medium text-slate-800">{row.courseName}</td>
-            <td className="font-mono text-xs text-slate-600">{row.sessionDate}</td>
-            <td>
+            <td className="py-3 px-4 hidden md:table-cell font-medium text-[var(--text)]">{row.courseName}</td>
+            <td className="py-3 px-4 tabular-nums text-[var(--text)] whitespace-nowrap">
+              {formatIndiaDate(row.sessionDate)}
+            </td>
+            <td className="py-3 px-4">
               <AttendanceStatusBadge status={row.status} />
             </td>
-            <td className="text-slate-600 text-xs">{row.markedBy}</td>
+            <td className="py-3 px-4 hidden sm:table-cell text-[var(--mute)]">{row.markedBy}</td>
           </tr>
         ))}
         {result.data.length === 0 && (
           <tr>
-            <td colSpan={6} className="text-center py-6 text-slate-500">
+            <td colSpan={5} className="text-center py-10 text-[var(--mute)]">
               {scope === 'mine'
                 ? 'You have not marked any attendance that matches.'
                 : 'No attendance records match this search.'}

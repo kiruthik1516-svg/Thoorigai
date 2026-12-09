@@ -964,7 +964,7 @@ export function AttendanceClientView({
             <div
               role="group"
               aria-label="Whose records"
-              className="mb-4 inline-flex rounded-full border border-slate-200 bg-white p-1 text-xs font-semibold"
+              className="mb-4 inline-flex rounded-full border border-[var(--border)] bg-[var(--card)] p-1 text-xs font-semibold"
             >
               {(
                 [
@@ -977,7 +977,7 @@ export function AttendanceClientView({
                   href={`/attendance?tab=records${value === 'all' ? '&scope=all' : ''}`}
                   aria-current={recordsScope === value ? 'true' : undefined}
                   className={`rounded-full px-3.5 py-1.5 ${
-                    recordsScope === value ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-50'
+                    recordsScope === value ? 'bg-[var(--g1)] text-white' : 'text-[var(--mute)] hover:bg-[var(--panel)]'
                   }`}
                   style={{ textDecoration: 'none' }}
                 >
