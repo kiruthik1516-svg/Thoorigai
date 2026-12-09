@@ -45,9 +45,9 @@ const STUDENT_SOURCES = [
 const CITIES = ['Tuticorin', 'Tirunelveli', 'Madurai', 'Chennai', 'Coimbatore', 'Trichy', 'Salem', 'Nagercoil', 'Other']
 
 const CONTROL =
-  'w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-4 focus:ring-emerald-600/10'
+  'w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-[var(--g1)] focus:outline-none focus:ring-4 focus:ring-[color-mix(in_srgb,var(--g1)_14%,transparent)]'
 
-const LINK_BUTTON = 'cursor-pointer font-semibold text-emerald-700 hover:underline'
+const LINK_BUTTON = 'cursor-pointer font-semibold text-[var(--g1b)] hover:underline'
 
 /** One labelled field. `htmlFor` ties the label to its control. */
 function Field({
@@ -94,7 +94,7 @@ function Section({
       <div className="mb-5 flex items-start gap-3">
         <span
           aria-hidden="true"
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--g1)] text-xs font-bold text-white"
         >
           {step}
         </span>
@@ -280,6 +280,15 @@ export function AddStudent({
   const gstAmount = feeBreakdown.gstAmount
   const grandTotal = feeBreakdown.totalAmount
 
+  // Skill tags in rows of at most five, with the tags shared out evenly between the rows.
+  const skillRowCount = Math.max(1, Math.ceil(availableSkills.length / 5))
+  const skillRows: string[][] = []
+  for (let i = 0, start = 0; i < skillRowCount; i += 1) {
+    const size = Math.floor(availableSkills.length / skillRowCount) + (i < availableSkills.length % skillRowCount ? 1 : 0)
+    skillRows.push(availableSkills.slice(start, start + size))
+    start += size
+  }
+
   const dateWithDay = (iso: string) => (
     <>
       <strong className="text-slate-800">{formatIndiaDate(iso)}</strong>{' '}
@@ -324,7 +333,7 @@ export function AddStudent({
                   {(['Male', 'Female', 'Others'] as const).map((g) => (
                     <label
                       key={g}
-                      className="flex flex-1 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-600 shadow-sm transition hover:bg-slate-50 has-checked:border-emerald-600 has-checked:bg-emerald-50 has-checked:text-emerald-800 has-focus-visible:ring-4 has-focus-visible:ring-emerald-600/10"
+                      className="flex flex-1 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-600 shadow-sm transition hover:bg-slate-50 has-checked:border-[var(--g1)] has-checked:bg-[var(--g4)] has-checked:text-[var(--g1b)] has-focus-visible:ring-4 has-focus-visible:ring-[color-mix(in_srgb,var(--g1)_14%,transparent)]"
                     >
                       <input
                         type="radio"
@@ -459,7 +468,7 @@ export function AddStudent({
               </Field>
 
               {setsFees && (
-                <Field label="Student Source" htmlFor="student-source" required>
+                <Field label="Student Source" htmlFor="student-source" required className="md:col-span-2">
                   <select
                     id="student-source"
                     value={studentSource}
@@ -553,7 +562,7 @@ export function AddStudent({
             <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm" data-testid="batch-end-section">
               {!customEndOn ? (
                 <div className="flex items-start gap-3">
-                  <CalendarDays size={18} className="mt-0.5 shrink-0 text-emerald-700" aria-hidden="true" />
+                  <CalendarDays size={18} className="mt-0.5 shrink-0 text-[var(--g1)]" aria-hidden="true" />
                   <p className="text-slate-600" data-testid="estimated-batch-end">
                     {standardEnd ? (
                       <>
@@ -651,26 +660,31 @@ export function AddStudent({
           <Section step={4} title="Skills & notes" description="What the student already knows, and anything the team should remember.">
             <div>
               <span className="mb-2 block text-xs font-semibold text-slate-700">Knowledge / Skill Tags</span>
-              <div className="flex flex-wrap gap-2">
-                {availableSkills.map((tag) => {
-                  const active = selectedTags.includes(tag)
-                  return (
-                    <button
-                      key={tag}
-                      type="button"
-                      onClick={() => toggleTag(tag)}
-                      aria-pressed={active}
-                      className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
-                        active
-                          ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm'
-                          : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50'
-                      }`}
-                    >
-                      {tag}
-                      {active && <Check size={12} aria-hidden="true" />}
-                    </button>
-                  )
-                })}
+              {/* Balanced rows (13 tags show as 5 + 4 + 4, not 5 + 5 + 3) with every chip stretching to fill its row. */}
+              <div className="space-y-2">
+                {skillRows.map((row, rowIndex) => (
+                  <div key={rowIndex} className="flex flex-wrap gap-2">
+                    {row.map((tag) => {
+                      const active = selectedTags.includes(tag)
+                      return (
+                        <button
+                          key={tag}
+                          type="button"
+                          onClick={() => toggleTag(tag)}
+                          aria-pressed={active}
+                          className={`inline-flex min-w-[6.5rem] flex-1 items-center justify-center gap-1 rounded-full border px-3 py-2 text-xs font-medium transition-colors ${
+                            active
+                              ? 'border-[var(--g1)] bg-[var(--g1)] text-white shadow-sm'
+                              : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50'
+                          }`}
+                        >
+                          {tag}
+                          {active && <Check size={12} aria-hidden="true" />}
+                        </button>
+                      )
+                    })}
+                  </div>
+                ))}
               </div>
             </div>
 
@@ -726,7 +740,7 @@ export function AddStudent({
                     <span
                       className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${
                         isGstInclusive
-                          ? 'border border-emerald-200 bg-emerald-50 text-emerald-700'
+                          ? 'border border-[var(--g5)] bg-[var(--g4)] text-[var(--g1b)]'
                           : 'border border-amber-200 bg-amber-50 text-amber-700'
                       }`}
                     >
@@ -789,7 +803,7 @@ export function AddStudent({
                   <div className="flex items-center justify-between font-semibold text-slate-900">
                     <span className="flex items-center gap-1.5">
                       Fee Summary
-                      <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[11px] font-medium text-emerald-800">
+                      <span className="rounded bg-[var(--g4)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--g1b)]">
                         GST included
                       </span>
                     </span>
@@ -809,7 +823,7 @@ export function AddStudent({
                   )}
                   <div className="flex justify-between border-t border-slate-200 pt-1.5 text-sm font-bold text-slate-900">
                     <span>Total Payable:</span>
-                    <span className={isGstInclusive ? 'text-emerald-700' : 'text-slate-900'}>{money(grandTotal)}</span>
+                    <span className={isGstInclusive ? 'text-[var(--g1b)]' : 'text-slate-900'}>{money(grandTotal)}</span>
                   </div>
                 </div>
               )}

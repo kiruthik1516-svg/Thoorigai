@@ -482,10 +482,10 @@ export function AttendanceMarking({
         <div className="rounded-2xl border-2 border-dashed border-slate-200 p-12 text-center bg-slate-50/60 space-y-2">
           <GraduationCap size={36} className="mx-auto text-slate-400 mb-2" />
           <p className="text-base font-semibold text-slate-800">
-            {endedHidden > 0
-              ? 'No current students in this course'
-              : offDayHidden > 0
-                ? `No students have class on ${offDayName}`
+            {offDayHidden > 0
+              ? `No students have class on ${offDayName}`
+              : endedHidden > 0
+                ? 'No current students in this course'
                 : 'No students enrolled in this course'}
           </p>
           <p className="text-sm text-slate-500 max-w-sm mx-auto">
