@@ -6,10 +6,11 @@ import { calculateGstForRupees, rupeesToPaise } from '@/lib/money'
 import { CategoryBadge } from '@/components/CategoryBadge'
 import { DEFAULT_SKILL_TAGS } from '@/modules/skills/types'
 import type { StudentFormValues } from '@/lib/validation'
-import { indiaToday } from '@/lib/dates'
+import { indiaToday, formatIndiaDate } from '@/lib/dates'
 import { can } from '@/lib/auth/permissions'
 import { PAYMENT_METHODS } from '@/lib/payment-methods'
 import { allInCourseFee } from '@/lib/course-fee'
+import { batchEndDate } from '@/lib/batch-schedule'
 
 const DEFAULT_COURSE_OPTIONS = [
   'Professional Course',
@@ -506,6 +507,24 @@ export function AddStudent({
                 onChange={(e) => setBatch(e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
               />
+              {(() => {
+                const duration = courses?.find((c) => c.name === course)?.duration
+                const end = batchEndDate(batch, duration)
+                return (
+                  <p className="mt-1.5 text-xs text-slate-600" data-testid="estimated-batch-end">
+                    {end ? (
+                      <>
+                        Estimated end date: <strong className="text-slate-800">{formatIndiaDate(end)}</strong>{' '}
+                        <span className="text-slate-500">({duration} from the start date)</span>
+                      </>
+                    ) : (
+                      <span className="text-slate-500">
+                        The end date is worked out from the start date once the course length is known.
+                      </span>
+                    )}
+                  </p>
+                )
+              })()}
             </div>
           </div>
 

@@ -69,7 +69,11 @@ interface AttendanceClientViewProps {
   categories: CourseCategory[]
   selectedCourseId?: string
   selectedDate: string
-  roster: { registerId: number; name: string; status: string | null }[]
+  roster: { registerId: number; name: string; status: string | null; endedOn?: string }[]
+  /** Students left out because their batch has ended. */
+  endedHidden?: number
+  /** Whether ended students are listed. */
+  showEnded?: boolean
   courseReports: CourseSummaryRow[]
   studentReports: StudentSummaryRow[]
   courseCategoryMap: Record<string, string | null | undefined>
@@ -88,6 +92,8 @@ export function AttendanceClientView({
   selectedCourseId,
   selectedDate,
   roster,
+  endedHidden = 0,
+  showEnded = false,
   courseReports,
   studentReports,
   courseCategoryMap,
@@ -229,6 +235,16 @@ export function AttendanceClientView({
 
     params.set('tab', activeTab)
 
+    startTransition(() => {
+      router.push(`/attendance?${params.toString()}`)
+    })
+  }
+
+  const toggleEnded = () => {
+    const params = new URLSearchParams(searchParams.toString())
+    if (showEnded) params.delete('ended')
+    else params.set('ended', '1')
+    params.set('tab', activeTab)
     startTransition(() => {
       router.push(`/attendance?${params.toString()}`)
     })
@@ -623,6 +639,10 @@ export function AttendanceClientView({
             {/* Attendance Marking Table */}
             {selectedCourseId && selectedDate ? (
               <AttendanceMarking
+                key={`${selectedCourseId}|${selectedDate}|${showEnded}`}
+                endedHidden={endedHidden}
+                showEnded={showEnded}
+                onToggleEnded={toggleEnded}
                 courseId={selectedCourseId}
                 sessionDate={selectedDate}
                 roster={roster}

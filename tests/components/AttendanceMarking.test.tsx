@@ -77,4 +77,50 @@ describe('AttendanceMarking', () => {
     expect(cards.getByRole('button', { name: 'Absent for Asha' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByText('1 of 1 marked')).toBeInTheDocument()
   })
+
+  it('offers the ended students that were left out, and tags them once shown', async () => {
+    const onToggle = vi.fn()
+    const user = userEvent.setup()
+    const { rerender } = render(
+      <AttendanceMarking
+        courseId="CRS-01"
+        sessionDate="2026-12-09"
+        roster={[{ registerId: 42, name: 'Asha', status: null }]}
+        endedHidden={3}
+        onToggleEnded={onToggle}
+      />,
+    )
+    await user.click(screen.getByTestId('toggle-ended-students'))
+    expect(screen.getByTestId('toggle-ended-students')).toHaveTextContent('Show 3 ended students')
+    expect(onToggle).toHaveBeenCalledOnce()
+
+    rerender(
+      <AttendanceMarking
+        // The page re-keys the list when ended students are shown, so it starts from the new roster.
+        key="with-ended"
+        courseId="CRS-01"
+        sessionDate="2026-12-09"
+        roster={[
+          { registerId: 42, name: 'Asha', status: null },
+          { registerId: 43, name: 'Bala', status: null, endedOn: '2026-06-27' },
+        ]}
+        showEnded
+        onToggleEnded={onToggle}
+      />,
+    )
+    expect(screen.getByTestId('toggle-ended-students')).toHaveTextContent('Hide ended students')
+    expect(within(screen.getByRole('table')).getByText('Batch ended 27 Jun 2026')).toBeInTheDocument()
+  })
+
+  it('does not offer the toggle when nobody has ended', () => {
+    render(
+      <AttendanceMarking
+        courseId="CRS-01"
+        sessionDate="2026-12-09"
+        roster={[{ registerId: 42, name: 'Asha', status: null }]}
+        onToggleEnded={vi.fn()}
+      />,
+    )
+    expect(screen.queryByTestId('toggle-ended-students')).not.toBeInTheDocument()
+  })
 })

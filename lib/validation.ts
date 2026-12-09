@@ -67,6 +67,8 @@ const studentProfileFields = {
   dob: z.preprocess(blankToNull, z.union([pastOrTodaySchema, z.null()]).optional()),
   /** When the batch begins; with the course's duration it gives the end date. Blank on enrolment means today. */
   batchStartDate: z.preprocess(blankToNull, z.union([batchStartDateSchema, z.null()]).optional()),
+  /** Set by hand to override the course length; blank (null) returns it to automatic. */
+  batchEndDate: z.preprocess(blankToNull, z.union([batchStartDateSchema, z.null()]).optional()),
   altPhone: z.preprocess(blankToNull, z.union([phoneSchema, z.null()]).optional()),
   maritalStatus: optionalText(50),
   email: z.preprocess(

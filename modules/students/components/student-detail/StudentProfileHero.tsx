@@ -25,7 +25,7 @@ export function StudentProfileHero({
   canRecordPayment: boolean
 }) {
   const { title, plan } = courseLabel(student, new Map([[student.course.trim().toLowerCase(), courseDuration]]))
-  const schedule = batchSchedule(student.batchStartDate, courseDuration, indiaToday())
+  const schedule = batchSchedule(student.batchStartDate, courseDuration, indiaToday(), student.batchEndDate)
   const location = [student.area, student.city, student.state].filter(Boolean).join(', ')
   const gender = [student.gender, student.maritalStatus].filter(Boolean).join(' · ')
   const hasPhone = knownPhone(student.phone)

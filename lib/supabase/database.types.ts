@@ -988,6 +988,8 @@ export type Database = {
           area: string | null
           batch: string
           batch_start_date: string | null
+          batch_end_date: string | null
+          batch_end_manual: boolean
           city: string | null
           comments: string | null
           country: string | null
@@ -1014,6 +1016,8 @@ export type Database = {
           area?: string | null
           batch: string
           batch_start_date?: string | null
+          batch_end_date?: string | null
+          batch_end_manual?: boolean
           city?: string | null
           comments?: string | null
           country?: string | null
@@ -1040,6 +1044,8 @@ export type Database = {
           area?: string | null
           batch?: string
           batch_start_date?: string | null
+          batch_end_date?: string | null
+          batch_end_manual?: boolean
           city?: string | null
           comments?: string | null
           country?: string | null
@@ -1331,6 +1337,8 @@ export type Database = {
           area: string | null
           batch: string
           batch_start_date: string | null
+          batch_end_date: string | null
+          batch_end_manual: boolean
           city: string | null
           comments: string | null
           country: string | null

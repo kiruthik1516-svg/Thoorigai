@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import '@testing-library/jest-dom/vitest'
 import { EditStudentModal } from '@/modules/students/components/student-detail/EditStudentModal'
@@ -83,5 +83,42 @@ describe('EditStudentModal', () => {
     render(<EditStudentModal student={student} courses={courses} canEditFee={false} gstRate={18} onClose={vi.fn()} />)
     await user.selectOptions(screen.getByLabelText(/^Course/), 'Professional Course')
     expect(screen.getByText(/The fee becomes ₹49,560/)).toBeInTheDocument()
+  })
+
+  it('shows the end date, follows a new start date, and does not send it unless it is typed in', async () => {
+    const user = userEvent.setup()
+    const fetchMock = stubFetch()
+    const dated = { ...student, batchStartDate: '2026-12-21', batchEndDate: '2027-03-21' } as Student
+    const timed = courses.map((c) => ({ ...c, duration: '3 Months' })) as Course[]
+    render(<EditStudentModal student={dated} courses={timed} canEditFee={false} onClose={vi.fn()} />)
+    const end = screen.getByLabelText(/Batch end date/)
+    expect(end).toHaveValue('2027-03-21')
+
+    fireEvent.change(screen.getByLabelText(/Batch start date/), { target: { value: '2027-01-05' } })
+    expect(end).toHaveValue('2027-04-05')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    // The database works out the new end date itself, so the client sends only the start date.
+    expect(sentBody(fetchMock)).toEqual({ batchStartDate: '2027-01-05' })
+  })
+
+  it('sends a typed end date, and null when it is cleared to go back to automatic', async () => {
+    const user = userEvent.setup()
+    const dated = { ...student, batchStartDate: '2026-12-21', batchEndDate: '2027-03-21' } as Student
+    const timed = courses.map((c) => ({ ...c, duration: '3 Months' })) as Course[]
+
+    const first = stubFetch()
+    const { unmount } = render(
+      <EditStudentModal student={dated} courses={timed} canEditFee={false} onClose={vi.fn()} />,
+    )
+    fireEvent.change(screen.getByLabelText(/Batch end date/), { target: { value: '2027-05-01' } })
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect(sentBody(first)).toEqual({ batchEndDate: '2027-05-01' })
+    unmount()
+
+    const second = stubFetch()
+    render(<EditStudentModal student={dated} courses={timed} canEditFee={false} onClose={vi.fn()} />)
+    fireEvent.change(screen.getByLabelText(/Batch end date/), { target: { value: '' } })
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect(sentBody(second)).toEqual({ batchEndDate: null })
   })
 })

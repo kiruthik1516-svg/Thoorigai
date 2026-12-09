@@ -7,7 +7,8 @@ import { selectStudents } from '@/lib/supabase/students'
 import { paiseToRupees } from '@/lib/money'
 import { decodeCursor, encodeCursor } from '@/lib/pagination'
 import { z } from 'zod'
-import { formatIndiaDate } from '@/lib/dates'
+import { formatIndiaDate, indiaToday, isIsoDate } from '@/lib/dates'
+import { endedBefore } from '@/lib/batch-schedule'
 
 export function studentFromRow(row: Record<string, unknown>): Student {
   const total = paiseToRupees(Number(row.total ?? 0))
@@ -18,6 +19,7 @@ export function studentFromRow(row: Record<string, unknown>): Student {
     course: String(row.course),
     batch: String(row.batch),
     batchStartDate: row.batch_start_date ? String(row.batch_start_date).slice(0, 10) : undefined,
+    batchEndDate: row.batch_end_date ? String(row.batch_end_date).slice(0, 10) : undefined,
     total,
     paid,
     phone: String(row.phone ?? ''),
@@ -124,6 +126,8 @@ export function paymentFromRow(row: Record<string, unknown>): Payment {
 }
 
 export type StudentPaymentFilter = 'paid' | 'due'
+/** 'current' is running plus upcoming: everyone whose batch has not ended. */
+export type StudentBatchFilter = 'current' | 'running' | 'upcoming' | 'ended' | 'all'
 export type StudentCertificateFilter = 'eligible' | 'certified' | 'not-eligible'
 const NO_STUDENT_ID = '00000000-0000-0000-0000-000000000000'
 
@@ -141,6 +145,10 @@ export async function listStudents(
     payment?: StudentPaymentFilter
     /** Certificate state: paid in full with none issued, holding one, or not yet eligible. Managers only. */
     certificate?: StudentCertificateFilter
+    /** Which batches to list: not yet ended (running and upcoming), only running, only upcoming, only ended, or all. */
+    batchStatus?: StudentBatchFilter
+    /** Today in India (YYYY-MM-DD), for the batch status; defaults to now. */
+    today?: string
     /** Admins and moderators: include total, paid and status (staff cannot read them). */
     withFees?: boolean
   } = {},
@@ -149,14 +157,11 @@ export async function listStudents(
   const pageSize = options.pageSize ?? 25
   const pagination = pagePagination(page, pageSize)
 
-  let query = selectStudents(supabaseClient, { withFees: options.withFees ?? false, count: 'exact' })
   const search = options.search?.trim().slice(0, 100)
-  if (search) {
-    const safeSearch = search.replace(/[\\%_,()]/g, ' ').trim()
-    const registerId = /^\d+$/.test(safeSearch) ? `,register_id.eq.${Number(safeSearch)}` : ''
-    query = query.or(`name.ilike.%${safeSearch}%,phone.ilike.%${safeSearch}%${registerId}`)
-  }
+  const safeSearch = search ? search.replace(/[\\%_,()]/g, ' ').trim() : ''
 
+  // Looked up once; each query below is built from them (a builder is used up by its first await).
+  let courseNames: string[] | null = null
   if (options.course && options.course.trim()) {
     const courseQueryVal = options.course.trim().slice(0, 160)
     // F-36: never interpolate the filter into .or(); each lookup passes it as a single value.
@@ -169,7 +174,7 @@ export async function listStudents(
       if (mc.name) courseTerms.add(mc.name)
       if (mc.id) courseTerms.add(mc.id)
     }
-    query = query.in('course', Array.from(courseTerms))
+    courseNames = Array.from(courseTerms)
   } else if (options.categoryId && options.categoryId.trim()) {
     const { data: coursesInCategory, error: catError } = await supabaseClient
       .from('courses')
@@ -177,46 +182,78 @@ export async function listStudents(
       .eq('category_id', options.categoryId.trim())
     if (catError) throw catError
     const names = (coursesInCategory ?? []).map((c) => c.name)
-    if (names.length > 0) {
-      query = query.in('course', names)
-    } else {
-      query = query.eq('course', '__no_matching_course__')
-    }
+    courseNames = names.length > 0 ? names : ['__no_matching_course__']
   }
 
   // Fee-based filters need the fee columns, which only managers read; for anyone else they are ignored.
-  if (options.withFees) {
-    if (options.payment === 'paid') query = query.eq('status', 'Fully Paid')
-    if (options.payment === 'due') query = query.eq('status', 'Pending')
-    if (options.certificate) {
-      if (options.certificate === 'not-eligible') {
-        query = query.eq('status', 'Pending')
-      } else {
-        const { data: held, error: heldError } = await supabaseClient
-          .from('certificates')
-          .select('student_id')
-          .is('revoked_at', null)
-        if (heldError) throw heldError
-        const certified = Array.from(new Set((held ?? []).map((row) => String(row.student_id))))
-        if (options.certificate === 'certified') {
-          query = certified.length > 0 ? query.in('id', certified) : query.eq('id', NO_STUDENT_ID)
-        } else {
-          query = query.eq('status', 'Fully Paid')
-          // ids are UUIDs read from the database, so they are safe to list in the filter.
-          if (certified.length > 0) query = query.not('id', 'in', `(${certified.join(',')})`)
-        }
-      }
-    }
+  let certified: string[] = []
+  if (options.withFees && (options.certificate === 'certified' || options.certificate === 'eligible')) {
+    const { data: held, error: heldError } = await supabaseClient
+      .from('certificates')
+      .select('student_id')
+      .is('revoked_at', null)
+    if (heldError) throw heldError
+    certified = Array.from(new Set((held ?? []).map((row) => String(row.student_id))))
   }
 
-  const { data, error, count } = await query
-    .order(options.sort ?? 'register_id', { ascending: options.direction === 'asc' })
-    // F-36: unique tiebreaker so offset pages never repeat or skip rows.
-    .order('register_id', { ascending: options.direction === 'asc' })
-    .range(pagination.offset, pagination.offset + pagination.limit - 1)
+  // Every filter except the batch status, so the ended count can match what is on screen.
+  const filtered = (count?: 'exact') => {
+    let query = selectStudents(supabaseClient, { withFees: options.withFees ?? false, count })
+    if (safeSearch) {
+      const registerId = /^\d+$/.test(safeSearch) ? `,register_id.eq.${Number(safeSearch)}` : ''
+      query = query.or(`name.ilike.%${safeSearch}%,phone.ilike.%${safeSearch}%${registerId}`)
+    }
+    if (courseNames) query = query.in('course', courseNames)
+    if (options.withFees) {
+      if (options.payment === 'paid') query = query.eq('status', 'Fully Paid')
+      if (options.payment === 'due') query = query.eq('status', 'Pending')
+      if (options.certificate === 'not-eligible') {
+        query = query.eq('status', 'Pending')
+      } else if (options.certificate === 'certified') {
+        query = certified.length > 0 ? query.in('id', certified) : query.eq('id', NO_STUDENT_ID)
+      } else if (options.certificate === 'eligible') {
+        query = query.eq('status', 'Fully Paid')
+        // ids are UUIDs read from the database, so they are safe to list in the filter.
+        if (certified.length > 0) query = query.not('id', 'in', `(${certified.join(',')})`)
+      }
+    }
+    return query
+  }
+
+  // Batch status, judged on the day given (India time): an ended batch is past its end date and the grace period.
+  const today = options.today && isIsoDate(options.today) ? options.today : indiaToday()
+  const cutoff = endedBefore(today)
+  const batchStatus = options.batchStatus ?? 'all'
+  let query = filtered('exact')
+  if (batchStatus === 'ended') {
+    query = query.lt('batch_end_date', cutoff)
+  } else if (batchStatus !== 'all') {
+    // Not ended: no end date known, or the end date plus the grace period is still ahead.
+    query = query.or(`batch_end_date.is.null,batch_end_date.gte.${cutoff}`)
+    if (batchStatus === 'running') query = query.lte('batch_start_date', today)
+    if (batchStatus === 'upcoming') query = query.gt('batch_start_date', today)
+  }
+
+  // How many ended students the current view leaves out, so the page can offer them.
+  const endedHidden = async () => {
+    if (batchStatus === 'ended' || batchStatus === 'all') return 0
+    const { count, error } = await filtered('exact').lt('batch_end_date', cutoff).range(0, 0)
+    if (error) throw error
+    return count ?? 0
+  }
+
+  const [{ data, error, count }, hiddenEnded] = await Promise.all([
+    query
+      .order(options.sort ?? 'register_id', { ascending: options.direction === 'asc' })
+      // F-36: unique tiebreaker so offset pages never repeat or skip rows.
+      .order('register_id', { ascending: options.direction === 'asc' })
+      .range(pagination.offset, pagination.offset + pagination.limit - 1),
+    endedHidden(),
+  ])
 
   if (error) throw error
   return {
+    endedHidden: hiddenEnded,
     data: (data ?? []).map(studentFromRow),
     count: data?.length ?? 0,
     page,

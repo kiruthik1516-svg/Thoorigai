@@ -7,6 +7,7 @@ import {
   listPayments,
   studentFromRow,
   withoutMoney,
+  type StudentBatchFilter,
   type StudentCertificateFilter,
   type StudentPaymentFilter,
 } from '@/lib/server-data'
@@ -40,6 +41,8 @@ export async function listStudentPage(options: {
   course?: string
   payment?: StudentPaymentFilter
   certificate?: StudentCertificateFilter
+  batchStatus?: StudentBatchFilter
+  today?: string
 }) {
   const { role } = await getCurrentProfile()
   authorizeStudent(role, 'read')
@@ -56,6 +59,8 @@ export async function listStudentPage(options: {
     course: options.course,
     payment: options.payment,
     certificate: options.certificate,
+    batchStatus: options.batchStatus,
+    today: options.today,
     withFees: can(role, 'payments', 'read'),
   })
   return can(role, 'payments', 'read') ? result : { ...result, data: result.data.map(withoutMoney) }
@@ -69,6 +74,8 @@ function studentWriteError(error: { code?: string; message?: string }): never {
     throw new ConflictError(
       'This student has a certificate, so their course and fee are locked. Revoke the certificate first, or add them as a new student for another course.',
     )
+  if (message.includes('students_batch_end_after_start'))
+    throw new ValidationError('The batch end date cannot be before the batch start date.')
   if (message.includes('COURSE_NOT_FOUND')) throw new ValidationError('Choose a course from the course list.')
   if (message.includes('FEE_REQUIRED'))
     throw new ValidationError('The course fee must be more than zero. Ask an admin to set the course fee.')
@@ -90,6 +97,7 @@ const STUDENT_COLUMNS: Record<keyof Omit<StudentUpdateInput, 'total'>, string> =
   course: 'course',
   batch: 'batch',
   batchStartDate: 'batch_start_date',
+  batchEndDate: 'batch_end_date',
   gender: 'gender',
   dob: 'dob',
   altPhone: 'alt_phone',

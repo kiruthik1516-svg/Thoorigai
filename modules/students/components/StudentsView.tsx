@@ -21,6 +21,8 @@ export function StudentsView({
   selectedCourse = '',
   selectedPayment = '',
   selectedCertificate = '',
+  selectedBatch = 'current',
+  endedHidden = 0,
   today,
   totalCount,
   page,
@@ -38,6 +40,10 @@ export function StudentsView({
   selectedPayment?: string
   /** 'eligible', 'certified' or 'not-eligible'; managers only. */
   selectedCertificate?: string
+  /** 'current' (running and upcoming), 'running', 'upcoming', 'ended' or 'all'. */
+  selectedBatch?: string
+  /** Ended students the current view leaves out. */
+  endedHidden?: number
   /** Today in India (YYYY-MM-DD), from the server so batch progress renders the same on both sides. */
   today: string
   totalCount: number
@@ -53,6 +59,7 @@ export function StudentsView({
   const [courseFilter, setCourseFilter] = useState(selectedCourse)
   const [paymentFilter, setPaymentFilter] = useState(selectedPayment)
   const [certificateFilter, setCertificateFilter] = useState(selectedCertificate)
+  const [batchFilter, setBatchFilter] = useState(selectedBatch)
   // Phones open in card view (mobile audit); an explicit choice on the toggle always wins.
   const isPhone = useMediaQuery('(max-width: 767px)')
   const [chosenView, setViewMode] = useState<'table' | 'grid' | null>(null)
@@ -80,6 +87,7 @@ export function StudentsView({
     course?: string
     payment?: string
     certificate?: string
+    batch?: string
     page?: number
   }) => {
     const params = new URLSearchParams()
@@ -88,12 +96,15 @@ export function StudentsView({
     const crs = filters.course !== undefined ? filters.course : courseFilter
     const pay = filters.payment !== undefined ? filters.payment : paymentFilter
     const cert = filters.certificate !== undefined ? filters.certificate : certificateFilter
+    const batch = filters.batch !== undefined ? filters.batch : batchFilter
 
     if (s) params.set('search', s)
     if (cat) params.set('categoryId', cat)
     if (crs) params.set('course', crs)
     if (pay) params.set('payment', pay)
     if (cert) params.set('certificate', cert)
+    // Ended batches are left out by default; a search without a choice looks at everyone, so keep the choice in the link.
+    if (batch && (batch !== 'current' || s)) params.set('batch', batch)
     params.set('page', String(filters.page ?? 1))
     params.set('pageSize', String(pageSize))
     router.push(`/students?${params.toString()}`)
@@ -101,7 +112,10 @@ export function StudentsView({
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    applyFilters({ search: searchTerm, page: 1 })
+    // A search looks at every batch so an old student can still be found; the batch filter shows it.
+    const batch = searchTerm.trim() && batchFilter === 'current' ? 'all' : batchFilter
+    setBatchFilter(batch)
+    applyFilters({ search: searchTerm, batch, page: 1 })
   }
 
   const handleClearSearch = () => {
@@ -141,6 +155,7 @@ export function StudentsView({
     setCourseFilter('')
     setPaymentFilter('')
     setCertificateFilter('')
+    setBatchFilter('current')
     router.push(`/students?page=1&pageSize=${pageSize}`)
   }
 
@@ -150,7 +165,11 @@ export function StudentsView({
 
   const isStaff = !can(role, 'payments', 'read')
   const hasActiveFilters = Boolean(
-    searchTerm || categoryFilter || courseFilter || (!isStaff && (paymentFilter || certificateFilter)),
+    searchTerm ||
+    categoryFilter ||
+    courseFilter ||
+    batchFilter !== 'current' ||
+    (!isStaff && (paymentFilter || certificateFilter)),
   )
 
   const location = (s: Student) => [s.area, s.city, s.state].filter(Boolean).join(', ')
@@ -209,7 +228,7 @@ export function StudentsView({
             <div className="flex items-center gap-3 ml-auto">
               <div className="text-xs text-[var(--mute)] whitespace-nowrap font-medium">
                 <strong className="text-[var(--text-heading)]">{totalCount}</strong>{' '}
-                {hasActiveFilters ? 'matching' : 'enrolled'}
+                {hasActiveFilters ? 'matching' : 'current'}
               </div>
 
               {/* View Mode Toggle: Table List vs Grid Cards */}
@@ -272,6 +291,22 @@ export function StudentsView({
               ))}
             </FilterSelect>
 
+            <FilterSelect
+              id="batch-filter"
+              label="Batch status"
+              value={batchFilter}
+              onChange={(v) => {
+                setBatchFilter(v)
+                applyFilters({ batch: v, page: 1 })
+              }}
+            >
+              <option value="current">Current students</option>
+              <option value="running">Running now</option>
+              <option value="upcoming">Starting soon</option>
+              <option value="ended">Ended batches</option>
+              <option value="all">All students</option>
+            </FilterSelect>
+
             {/* Fee and certificate filters: fees are hidden from staff, so these are too. */}
             {!isStaff && (
               <>
@@ -317,6 +352,23 @@ export function StudentsView({
               </button>
             )}
           </div>
+
+          {endedHidden > 0 && batchFilter !== 'ended' && batchFilter !== 'all' && (
+            <p className="text-xs text-[var(--mute)]" data-testid="ended-hidden-note">
+              {endedHidden} {endedHidden === 1 ? 'student whose batch has' : 'students whose batches have'} ended{' '}
+              {endedHidden === 1 ? 'is' : 'are'} hidden.{' '}
+              <button
+                type="button"
+                onClick={() => {
+                  setBatchFilter('ended')
+                  applyFilters({ batch: 'ended', page: 1 })
+                }}
+                className="font-semibold text-[var(--text)] underline underline-offset-2 cursor-pointer"
+              >
+                Show ended batches
+              </button>
+            </p>
+          )}
         </div>
 
         {viewMode === 'table' ? (

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import '@testing-library/jest-dom/vitest'
 import { AddStudent } from '@/modules/students/components/AddStudent'
@@ -46,5 +46,26 @@ describe('AddStudent', () => {
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({ course: 'Elite Course', total: 25000, paid: 5000, paymentMethod: 'Cash' }),
     )
+  })
+
+  it('shows the estimated end date from the batch start date and the course length', async () => {
+    const courses = [
+      { id: 'intern', name: 'Internship', fee: 10000, gstInclusive: true, duration: '3 Months' },
+      { id: 'pro', name: 'Professional Course', fee: 42000, gstInclusive: true, duration: '6 Months' },
+    ] as Course[]
+    render(<AddStudent courses={courses} onClose={vi.fn()} onSave={vi.fn()} />)
+    const start = screen.getByLabelText(/Batch Start Date/)
+    fireEvent.change(start, { target: { value: '2026-12-21' } })
+    const note = screen.getByTestId('estimated-batch-end')
+    // The first course in the list is selected: Internship, 3 months.
+    expect(note).toHaveTextContent('Estimated end date: 21 Mar 2027')
+    await userEvent.setup().selectOptions(screen.getByLabelText(/^Course/), 'Professional Course')
+    expect(screen.getByTestId('estimated-batch-end')).toHaveTextContent('21 Jun 2027')
+  })
+
+  it('says the end date waits for the course length when it is not known', () => {
+    const courses = [{ id: 'x', name: 'Flexible', fee: 1000, gstInclusive: true, duration: 'Flexible' }] as Course[]
+    render(<AddStudent courses={courses} onClose={vi.fn()} onSave={vi.fn()} />)
+    expect(screen.getByTestId('estimated-batch-end')).toHaveTextContent('once the course length is known')
   })
 })
