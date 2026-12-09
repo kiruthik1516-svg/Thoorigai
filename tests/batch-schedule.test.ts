@@ -3,6 +3,7 @@ import {
   BATCH_GRACE_DAYS,
   batchEndDate,
   batchSchedule,
+  customBatchEnd,
   endedBefore,
   isBatchEnded,
   parseCourseDuration,
@@ -148,5 +149,20 @@ describe('batchSchedule with a saved end date', () => {
       endDate: '2026-09-01',
       state: 'running',
     })
+  })
+})
+
+describe('customBatchEnd', () => {
+  it('adds days, weeks or whole months to the start', () => {
+    expect(customBatchEnd('2026-12-21', 20, 'days')).toBe('2027-01-10')
+    expect(customBatchEnd('2026-12-21', 3, 'weeks')).toBe('2027-01-11')
+    expect(customBatchEnd('2026-11-30', 3, 'months')).toBe('2027-02-28')
+  })
+
+  it('is null for a missing start or a length that is not a whole number of at least 1', () => {
+    expect(customBatchEnd(null, 20, 'days')).toBeNull()
+    expect(customBatchEnd('2026-12-21', 0, 'days')).toBeNull()
+    expect(customBatchEnd('2026-12-21', 1.5, 'days')).toBeNull()
+    expect(customBatchEnd('2026-12-21', Number.NaN, 'days')).toBeNull()
   })
 })

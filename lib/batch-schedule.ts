@@ -37,6 +37,20 @@ export function isBatchEnded(endDate: string | null | undefined, today: string):
   return Boolean(endDate) && (endDate as string) < endedBefore(today)
 }
 
+export type CustomLengthUnit = 'days' | 'weeks' | 'months'
+
+/** The day a batch of a custom length ends: `amount` days, weeks or whole months after the start; null when it cannot be worked out. */
+export function customBatchEnd(
+  startDate: string | null | undefined,
+  amount: number,
+  unit: CustomLengthUnit,
+): string | null {
+  if (!startDate || !isIsoDate(startDate) || !Number.isInteger(amount) || amount < 1 || amount > 1000) return null
+  if (unit === 'days') return addDaysIso(startDate, amount)
+  if (unit === 'weeks') return addDaysIso(startDate, amount * 7)
+  return addMonthsIso(startDate, amount)
+}
+
 /** The day a batch ends when it starts on `startDate` and the course runs for `duration`; null when either is unknown. */
 export function batchEndDate(startDate: string | null | undefined, duration: string | null | undefined): string | null {
   if (!startDate || !isIsoDate(startDate)) return null
