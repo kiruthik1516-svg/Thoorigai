@@ -1,11 +1,14 @@
 import Link from 'next/link'
+import { cookies } from 'next/headers'
 import { requirePermission } from '@/lib/auth/current-profile'
 import { createClient } from '@/lib/supabase/server'
 import { listCourseCategories } from '@/modules/courses/service'
 import { MaterialsDirectory } from '@/modules/materials/components/MaterialsDirectory'
+import { MATERIALS_VIEW_COOKIE, parseViewMode } from '@/lib/view-mode'
 
 export default async function MaterialsPage() {
   await requirePermission('materials', 'read')
+  const initialView = parseViewMode((await cookies()).get(MATERIALS_VIEW_COOKIE)?.value)
   const supabase = await createClient()
 
   const [categories, { data: courses, error }] = await Promise.all([
@@ -41,7 +44,7 @@ export default async function MaterialsPage() {
         </div>
       </div>
       {items.length ? (
-        <MaterialsDirectory courses={items} categories={categories} />
+        <MaterialsDirectory courses={items} categories={categories} initialView={initialView} />
       ) : (
         <section className="panel p-6">
           <h2>No courses yet</h2>

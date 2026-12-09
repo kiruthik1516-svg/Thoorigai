@@ -15,6 +15,8 @@ export async function listAttendancePage(options: {
   cursor?: string
   /** Only the attendance this person marked (profile id). */
   markedBy?: string
+  /** Only records with this status (Present, Absent or Exempt). */
+  status?: 'Present' | 'Absent' | 'Exempt'
 }) {
   const supabase = await createClient()
   const offset = (options.page - 1) * options.pageSize
@@ -38,6 +40,7 @@ export async function listAttendancePage(options: {
     query = query.or(`session_date.lt.${cursor.date},and(session_date.eq.${cursor.date},id.lt.${cursor.id})`)
   }
   if (options.markedBy) query = query.eq('marked_by', options.markedBy)
+  if (options.status) query = query.eq('status', options.status)
   if (search) {
     query = query.or(`name.ilike.%${search}%,phone.ilike.%${search}%`, { referencedTable: 'students' })
   }

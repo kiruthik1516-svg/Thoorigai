@@ -303,6 +303,83 @@ body {
   p {
     margin: 0;
   }
+
+  /* Dropdowns: where the browser lets CSS style the open list (Chromium's customizable select) the list matches the
+     site; elsewhere the browser's own list is used. Colours come from tokens, so it follows light, dark and accent. */
+  @supports (appearance: base-select) {
+    select,
+    ::picker(select) {
+      appearance: base-select;
+    }
+
+    select::picker-icon {
+      color: var(--mute);
+      transition: rotate 0.2s ease;
+    }
+
+    select:open::picker-icon {
+      rotate: 180deg;
+    }
+
+    ::picker(select) {
+      box-sizing: border-box;
+      margin-block: 6px;
+      padding: 6px;
+      max-height: min(340px, 55vh);
+      border: 1px solid var(--input-border);
+      border-radius: 16px;
+      background: var(--input-bg);
+      box-shadow: var(--shadow-popover, 0 12px 32px -6px rgba(15, 23, 42, 0.18));
+    }
+
+    select option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 34px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      color: var(--text);
+      font: inherit;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    select option:hover,
+    select option:focus-visible {
+      background: var(--hover-bg);
+      outline: none;
+    }
+
+    select option:checked {
+      background: var(--g4);
+      color: var(--g1);
+      font-weight: 600;
+    }
+
+    select option::checkmark {
+      order: 1;
+      margin-left: auto;
+      color: var(--g1);
+    }
+
+    select option:disabled {
+      color: var(--mute-light);
+      cursor: not-allowed;
+    }
+  }
+}
+
+/* Selects that draw their own chevron (Tailwind appearance-none) still get the styled list; the built-in arrow stays
+   hidden so there is only one. Unlayered so it beats the utility class. */
+@supports (appearance: base-select) {
+  select.appearance-none {
+    appearance: base-select;
+  }
+
+  select.appearance-none::picker-icon {
+    display: none;
+  }
 }
 
 .mt-2 {

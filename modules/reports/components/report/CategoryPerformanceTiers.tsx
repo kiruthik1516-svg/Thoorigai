@@ -1,74 +1,96 @@
 import type { CategoryStat } from './metrics'
 import { money } from '@/lib/formatters'
+import { EVEN_GRID_CLASS, evenGridStyle } from '@/lib/even-grid'
 
 export function CategoryPerformanceTiers({ categoryStats }: { categoryStats: CategoryStat[] }) {
   if (categoryStats.length === 0) return null
   return (
     <section className="panel mb-6 p-5">
-      <div className="mb-4 border-b border-[var(--border)] pb-3">
-        <h2 className="text-lg font-bold text-[var(--text-heading)]">Fees by course category</h2>
-        <p className="text-xs text-[var(--mute)]">
-          Students, course fees and how much of them has been collected, as of the end date.
-        </p>
+      <div className="panel-header border-b border-gray-100 pb-3 mb-4 flex items-center justify-between">
+        <div>
+          <h2 className="text-lg font-bold text-gray-900">Curriculum Tier Performance</h2>
+          <p className="text-xs text-gray-500">
+            Enrollment volume, total tuition value, and fee realization by duration tier
+          </p>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-        {categoryStats.map((cat) => (
-          <div
-            key={cat.id}
-            className="flex flex-col justify-between rounded-xl border border-[var(--border)] bg-[var(--card)] p-4"
-          >
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-base font-bold text-[var(--text-heading)]">{cat.name}</h3>
-                {cat.duration ? (
-                  <span className="rounded-full border border-[var(--border)] bg-[var(--panel)] px-2 py-0.5 text-xs font-semibold text-[var(--mute)]">
+      <div className={`${EVEN_GRID_CLASS} gap-5`} style={evenGridStyle(categoryStats.length)}>
+        {categoryStats.map((cat) => {
+          const isInternship = cat.name.toLowerCase().includes('internship')
+          const isElite = cat.name.toLowerCase().includes('elite')
+          const isEssential = cat.name.toLowerCase().includes('essential')
+          const dotColor = isInternship
+            ? 'bg-emerald-500'
+            : isElite
+              ? 'bg-purple-500'
+              : isEssential
+                ? 'bg-amber-500'
+                : 'bg-blue-500'
+          const barColor = isInternship
+            ? 'bg-emerald-600'
+            : isElite
+              ? 'bg-purple-600'
+              : isEssential
+                ? 'bg-amber-500'
+                : 'bg-blue-600'
+
+          return (
+            <div
+              key={cat.id}
+              className="border border-gray-200/90 rounded-xl p-4 bg-gradient-to-br from-white to-slate-50/50 shadow-xs flex flex-col justify-between"
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className={`w-2.5 h-2.5 rounded-full ${dotColor}`} />
+                    <h3 className="font-bold text-gray-900 text-base">{cat.name}</h3>
+                  </div>
+                  <span className="text-xs font-semibold text-gray-600 bg-gray-100 px-2 py-0.5 rounded-full">
                     {cat.duration}
                   </span>
-                ) : null}
+                </div>
+
+                <div className="mt-4 grid grid-cols-2 gap-3 pb-3 border-b border-gray-100">
+                  <div>
+                    <span className="text-[11px] text-gray-400 uppercase font-medium">Students</span>
+                    <div className="text-lg font-bold text-gray-900 mt-0.5">{cat.studentCount}</div>
+                    <span className="text-[11px] text-gray-500">{cat.enrollmentShare}% of cohort</span>
+                  </div>
+                  <div>
+                    <span className="text-[11px] text-gray-400 uppercase font-medium">Realization</span>
+                    <div className="text-lg font-bold text-emerald-600 mt-0.5">{cat.collectionRate}%</div>
+                    <span className="text-[11px] text-gray-500">Collected vs Total</span>
+                  </div>
+                </div>
+
+                <div className="mt-3 space-y-1.5 text-xs">
+                  <div className="flex justify-between text-gray-600">
+                    <span>Total Tuition:</span>
+                    <strong className="text-gray-900">{money(cat.totalFees)}</strong>
+                  </div>
+                  <div className="flex justify-between text-gray-600">
+                    <span>Collected:</span>
+                    <strong className="text-emerald-700">{money(cat.collected)}</strong>
+                  </div>
+                  <div className="flex justify-between text-gray-600">
+                    <span>Pending Balance:</span>
+                    <strong className="text-amber-700">{money(cat.outstanding)}</strong>
+                  </div>
+                </div>
               </div>
 
-              <div className="mt-4 grid grid-cols-2 gap-3 border-b border-[var(--border)] pb-3">
-                <div>
-                  <span className="text-[11px] font-medium text-[var(--mute)]">Students</span>
-                  <div className="mt-0.5 text-lg font-bold text-[var(--text-heading)]">{cat.studentCount}</div>
-                  <span className="text-[11px] text-[var(--mute)]">{cat.enrollmentShare}% of all students</span>
-                </div>
-                <div>
-                  <span className="text-[11px] font-medium text-[var(--mute)]">Collected</span>
-                  <div className="mt-0.5 text-lg font-bold text-[var(--text-heading)]">{cat.collectionRate}%</div>
-                  <span className="text-[11px] text-[var(--mute)]">of course fees</span>
+              <div className="mt-4">
+                <div className="w-full bg-gray-200 h-2 rounded-full overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-500 ${barColor}`}
+                    style={{ width: `${Math.min(100, cat.collectionRate)}%` }}
+                  />
                 </div>
               </div>
-
-              <dl className="mt-3 space-y-1.5 text-xs">
-                <div className="flex justify-between text-[var(--mute)]">
-                  <dt>Course fees</dt>
-                  <dd className="font-semibold tabular-nums text-[var(--ink)]">{money(cat.totalFees)}</dd>
-                </div>
-                <div className="flex justify-between text-[var(--mute)]">
-                  <dt>Collected</dt>
-                  <dd className="font-semibold tabular-nums text-[var(--ink)]">{money(cat.collected)}</dd>
-                </div>
-                <div className="flex justify-between text-[var(--mute)]">
-                  <dt>Balance due</dt>
-                  <dd className="font-semibold tabular-nums text-[var(--ink)]">{money(cat.outstanding)}</dd>
-                </div>
-              </dl>
             </div>
-
-            <div
-              className="mt-4 h-2 w-full overflow-hidden rounded-full bg-[var(--panel)]"
-              role="img"
-              aria-label={`${cat.collectionRate}% of ${cat.name} fees collected`}
-            >
-              <div
-                className="h-full rounded-full bg-[var(--g1)]"
-                style={{ width: `${Math.min(100, cat.collectionRate)}%` }}
-              />
-            </div>
-          </div>
-        ))}
+          )
+        })}
       </div>
     </section>
   )

@@ -12,6 +12,11 @@ import { Status } from '@/components/Status'
 import { CourseCell, BatchStartCell } from '@/modules/students/components/StudentCells'
 import { Avatar } from '@/components/ui/Avatar'
 import { can } from '@/lib/auth/permissions'
+import {
+  DEFAULT_BATCH_FILTER,
+  serializeStudentsView,
+  type StudentsViewMode,
+} from '@/modules/students/preferences'
 
 export function StudentsView({
   students,
@@ -21,7 +26,8 @@ export function StudentsView({
   selectedCourse = '',
   selectedPayment = '',
   selectedCertificate = '',
-  selectedBatch = 'current',
+  selectedBatch = DEFAULT_BATCH_FILTER,
+  initialView = null,
   endedHidden = 0,
   today,
   totalCount,
@@ -44,6 +50,8 @@ export function StudentsView({
   selectedBatch?: string
   /** Ended students the current view leaves out. */
   endedHidden?: number
+  /** The table/cards choice saved from an earlier visit, if any. */
+  initialView?: StudentsViewMode | null
   /** Today in India (YYYY-MM-DD), from the server so batch progress renders the same on both sides. */
   today: string
   totalCount: number
@@ -62,7 +70,11 @@ export function StudentsView({
   const [batchFilter, setBatchFilter] = useState(selectedBatch)
   // Phones open in card view (mobile audit); an explicit choice on the toggle always wins.
   const isPhone = useMediaQuery('(max-width: 767px)')
-  const [chosenView, setViewMode] = useState<'table' | 'grid' | null>(null)
+  const [chosenView, setChosenView] = useState<StudentsViewMode | null>(initialView)
+  const setViewMode = (view: StudentsViewMode) => {
+    setChosenView(view)
+    document.cookie = serializeStudentsView(view, window.location.protocol === 'https:')
+  }
   const viewMode = chosenView ?? (isPhone ? 'grid' : 'table')
 
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize))
@@ -103,8 +115,8 @@ export function StudentsView({
     if (crs) params.set('course', crs)
     if (pay) params.set('payment', pay)
     if (cert) params.set('certificate', cert)
-    // Ended batches are left out by default; a search without a choice looks at everyone, so keep the choice in the link.
-    if (batch && (batch !== 'current' || s)) params.set('batch', batch)
+    // The default batch status is left out of the link; a search without a choice looks at everyone, so keep the choice then.
+    if (batch && (batch !== DEFAULT_BATCH_FILTER || s)) params.set('batch', batch)
     params.set('page', String(filters.page ?? 1))
     params.set('pageSize', String(pageSize))
     router.push(`/students?${params.toString()}`)
@@ -113,7 +125,7 @@ export function StudentsView({
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     // A search looks at every batch so an old student can still be found; the batch filter shows it.
-    const batch = searchTerm.trim() && batchFilter === 'current' ? 'all' : batchFilter
+    const batch = searchTerm.trim() && batchFilter === DEFAULT_BATCH_FILTER ? 'all' : batchFilter
     setBatchFilter(batch)
     applyFilters({ search: searchTerm, batch, page: 1 })
   }
@@ -155,7 +167,7 @@ export function StudentsView({
     setCourseFilter('')
     setPaymentFilter('')
     setCertificateFilter('')
-    setBatchFilter('current')
+    setBatchFilter(DEFAULT_BATCH_FILTER)
     router.push(`/students?page=1&pageSize=${pageSize}`)
   }
 
@@ -168,7 +180,7 @@ export function StudentsView({
     searchTerm ||
     categoryFilter ||
     courseFilter ||
-    batchFilter !== 'current' ||
+    batchFilter !== DEFAULT_BATCH_FILTER ||
     (!isStaff && (paymentFilter || certificateFilter)),
   )
 
@@ -228,7 +240,7 @@ export function StudentsView({
             <div className="flex items-center gap-3 ml-auto">
               <div className="text-xs text-[var(--mute)] whitespace-nowrap font-medium">
                 <strong className="text-[var(--text-heading)]">{totalCount}</strong>{' '}
-                {hasActiveFilters ? 'matching' : 'current'}
+                {hasActiveFilters ? 'matching' : 'running now'}
               </div>
 
               {/* View Mode Toggle: Table List vs Grid Cards */}
@@ -300,9 +312,9 @@ export function StudentsView({
                 applyFilters({ batch: v, page: 1 })
               }}
             >
-              <option value="current">Current</option>
               <option value="running">Running now</option>
               <option value="upcoming">Starting soon</option>
+              <option value="current">Running + starting soon</option>
               <option value="ended">Ended</option>
               <option value="all">All students</option>
             </FilterSelect>

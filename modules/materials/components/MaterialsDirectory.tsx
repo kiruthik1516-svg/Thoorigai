@@ -5,6 +5,8 @@ import Link from 'next/link'
 import { Clock, FileText, Search, FolderOpen, ArrowRight, X } from 'lucide-react'
 import type { CourseCategory } from '@/lib/types'
 import { CategoryBadge } from '@/components/CategoryBadge'
+import { ViewModeToggle } from '@/components/shared/ViewModeToggle'
+import { MATERIALS_VIEW_COOKIE, serializeViewMode, type ViewMode } from '@/lib/view-mode'
 
 export interface MaterialCourseItem {
   id: string
@@ -18,10 +20,18 @@ export interface MaterialCourseItem {
 export function MaterialsDirectory({
   courses,
   categories,
+  initialView = null,
 }: {
   courses: MaterialCourseItem[]
   categories: CourseCategory[]
+  /** The table/cards choice saved from an earlier visit, if any. */
+  initialView?: ViewMode | null
 }) {
+  const [view, setView] = useState<ViewMode>(initialView ?? 'grid')
+  const chooseView = (next: ViewMode) => {
+    setView(next)
+    document.cookie = serializeViewMode(MATERIALS_VIEW_COOKIE, next, window.location.protocol === 'https:')
+  }
   const [selectedCategory, setSelectedCategory] = useState<string>('all')
   const [search, setSearch] = useState('')
 
@@ -89,32 +99,111 @@ export function MaterialsDirectory({
           })}
         </div>
 
-        {/* Search Filter */}
-        <div className="relative min-w-[220px]">
-          <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--mute)]" />
-          <input
-            aria-label="Search courses"
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search courses"
-            className="w-full pl-9 pr-8 py-2 border border-[var(--border)] rounded-full text-xs text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--g1)] bg-[var(--card)] placeholder:text-[var(--mute)]"
-          />
-          {search && (
-            <button
-              type="button"
-              onClick={() => setSearch('')}
-              aria-label="Clear search"
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--mute)] hover:text-[var(--text)]"
-            >
-              <X size={13} />
-            </button>
-          )}
+        {/* Search Filter and view switch */}
+        <div className="flex items-center gap-3">
+          <div className="relative min-w-[220px]">
+            <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--mute)]" />
+            <input
+              aria-label="Search courses"
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search courses"
+              className="w-full pl-9 pr-8 py-2 border border-[var(--border)] rounded-full text-xs text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--g1)] bg-[var(--card)] placeholder:text-[var(--mute)]"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                aria-label="Clear search"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--mute)] hover:text-[var(--text)]"
+              >
+                <X size={13} />
+              </button>
+            )}
+          </div>
+          <ViewModeToggle value={view} onChange={chooseView} />
         </div>
       </div>
 
+      {view === 'table' && filteredCourses.length > 0 && (
+        <div
+          role="region"
+          aria-label="Courses table"
+          tabIndex={0}
+          className="stack-table bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-x-auto shadow-xs"
+        >
+          <table className="w-full text-left text-xs">
+            <thead className="bg-[var(--panel)] border-b border-[var(--border)] text-[var(--mute)] font-bold uppercase tracking-wider text-[11px]">
+              <tr>
+                <th className="py-3 px-4">Course</th>
+                <th className="py-3 px-4 hidden md:table-cell">Category</th>
+                <th className="py-3 px-4 hidden sm:table-cell">Duration</th>
+                <th className="py-3 px-4 hidden sm:table-cell">Files</th>
+                <th className="py-3 px-4 text-right">
+                  <span className="sr-only">Open</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--border)]">
+              {filteredCourses.map((course) => {
+                const files =
+                  course.materialsCount === 0
+                    ? 'No files yet'
+                    : `${course.materialsCount} ${course.materialsCount === 1 ? 'file' : 'files'}`
+                return (
+                  <tr key={course.id} className="relative hover:bg-[var(--panel)] transition-colors group">
+                    <td className="py-3 px-4">
+                      <div className="flex items-center gap-3">
+                        <span
+                          className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
+                          style={{ background: 'var(--panel)', color: 'var(--g1)' }}
+                        >
+                          <FolderOpen size={15} />
+                        </span>
+                        <div className="min-w-0">
+                          <Link
+                            href={`/courses/${encodeURIComponent(course.id)}/materials`}
+                            className="font-bold text-[var(--text-heading)] group-hover:text-[var(--g1)] after:absolute after:inset-0 after:content-['']"
+                            style={{ textDecoration: 'none' }}
+                          >
+                            {course.name}
+                          </Link>
+                          {/* Phones: the hidden columns show under the name. */}
+                          <div className="sm:hidden text-[11px] text-[var(--mute)] leading-snug mt-0.5">
+                            {[course.duration, files].filter(Boolean).join(' · ')}
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="py-3 px-4 hidden md:table-cell">
+                      {course.categoryName ? (
+                        <CategoryBadge categoryName={course.categoryName} />
+                      ) : (
+                        <span className="text-[var(--mute)]">—</span>
+                      )}
+                    </td>
+                    <td className="py-3 px-4 hidden sm:table-cell text-[var(--text)] font-medium">
+                      {course.duration || <span className="text-[var(--mute)]">—</span>}
+                    </td>
+                    <td
+                      className={`py-3 px-4 hidden sm:table-cell ${course.materialsCount > 0 ? 'font-semibold text-[var(--text)]' : 'text-[var(--mute)]'}`}
+                    >
+                      {files}
+                    </td>
+                    <td className="py-3 px-4 text-right text-[var(--g1)]">
+                      <ArrowRight size={14} className="inline group-hover:translate-x-1 transition-transform" />
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
       {/* Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      <div className={view === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5' : 'hidden'}>
         {filteredCourses.map((course) => {
           return (
             <Link

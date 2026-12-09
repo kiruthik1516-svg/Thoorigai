@@ -98,15 +98,51 @@ const SECTIONS = [
   { id: 'security', label: 'Security' },
 ] as const
 
-/** Jump links for a long page; each target section keeps its own scroll margin. */
+/**
+ * Jump links that stay on screen while the page scrolls: a pill bar pinned to the top on small screens and a rail
+ * beside the content on wide ones. The section in view is highlighted.
+ */
 function SectionNav() {
+  const [active, setActive] = useState<string>(SECTIONS[0].id)
+
+  useEffect(() => {
+    const targets = SECTIONS.map((section) => document.getElementById(section.id)).filter(
+      (el): el is HTMLElement => el !== null,
+    )
+    if (targets.length === 0 || typeof IntersectionObserver === 'undefined') return
+    const visible = new Set<string>()
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) visible.add(entry.target.id)
+          else visible.delete(entry.target.id)
+        }
+        // The first section (in page order) that is in the reading band wins.
+        const current = SECTIONS.find((section) => visible.has(section.id))
+        if (current) setActive(current.id)
+      },
+      { rootMargin: '-15% 0px -65% 0px' },
+    )
+    targets.forEach((el) => observer.observe(el))
+    return () => observer.disconnect()
+  }, [])
+
   return (
-    <nav aria-label="Settings sections" className="flex flex-wrap gap-2">
+    <nav
+      aria-label="Settings sections"
+      className="flex gap-1.5 overflow-x-auto rounded-full border border-[var(--border)] bg-[var(--card)]/95 p-1.5 shadow-xs backdrop-blur xl:flex-col xl:overflow-visible xl:rounded-[22px] xl:p-2"
+    >
       {SECTIONS.map((section) => (
         <a
           key={section.id}
           href={`#${section.id}`}
-          className="inline-flex min-h-9 items-center rounded-full border border-[var(--border)] bg-[var(--card)] px-3.5 text-xs font-semibold text-[var(--mute)] transition-colors hover:text-[var(--ink)]"
+          aria-current={active === section.id ? 'true' : undefined}
+          onClick={() => setActive(section.id)}
+          className={`inline-flex min-h-9 shrink-0 items-center rounded-full px-3.5 text-xs font-semibold transition-colors xl:rounded-2xl ${
+            active === section.id
+              ? 'bg-[var(--g4)] text-[var(--g1b)]'
+              : 'text-[var(--mute)] hover:bg-[var(--panel)] hover:text-[var(--ink)]'
+          }`}
         >
           {section.label}
         </a>
@@ -133,7 +169,7 @@ function SectionHeader({ icon, title, description }: { icon: React.ReactNode; ti
 function AppearanceCard() {
   const { theme, openSettings } = useTheme()
   return (
-    <Card id="appearance" className="scroll-mt-6 p-6 sm:p-7">
+    <Card id="appearance" className="scroll-mt-20 p-6 sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <SectionHeader
           icon={<Palette size={16} />}
@@ -275,7 +311,7 @@ export function UserSettingsView({ initialProfile }: UserSettingsViewProps) {
     : [form.details.timezone, ...COMMON_TIMEZONES]
 
   return (
-    <div className="max-w-5xl space-y-6 pb-16">
+    <div className="max-w-[1400px] space-y-6 pb-16">
       {/* Profile summary */}
       <div
         className="relative overflow-hidden rounded-[26px] p-6 sm:p-8 text-white shadow-md"
@@ -309,331 +345,343 @@ export function UserSettingsView({ initialProfile }: UserSettingsViewProps) {
         </div>
       </div>
 
-      <SectionNav />
+      <div className="grid items-start gap-6 xl:grid-cols-[200px_minmax(0,1fr)]">
+        <div className="sticky top-0 z-30 xl:top-4">
+          <SectionNav />
+        </div>
 
-      <form onSubmit={handleSave} noValidate className="space-y-6">
-        {/* Account */}
-        <Card id="account" className="scroll-mt-6 p-6 sm:p-7 space-y-6">
-          <div className="border-b border-[var(--border)] pb-4">
-            <SectionHeader
-              icon={<User size={16} />}
-              title="Account"
-              description="Your name as it appears across the app, in the audit log and on documents."
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            {textField('fullName', 'Full name', form.fullName, setName, {
-              placeholder: 'e.g. Priya Raman',
-              autoComplete: 'name',
-              required: true,
-            })}
-          </div>
-          {/* Read-only facts, with how each one changes. */}
-          <dl className="grid grid-cols-1 gap-5 border-t border-[var(--border)] pt-5 text-xs sm:grid-cols-2">
-            <div>
-              <dt className="font-semibold text-[var(--ink)]">Role</dt>
-              <dd className="mt-1 text-[var(--mute)]">
-                <span className="font-semibold text-[var(--ink)]">{roleLabel(initialProfile.role)}</span>
-                <br />
-                Your role is set by an admin.{' '}
-                {can(initialProfile.role, 'users', 'read') ? (
-                  <Link href="/settings/users" className="font-semibold text-[var(--g1)] hover:underline">
-                    Manage roles
-                  </Link>
-                ) : (
-                  'Ask an admin if it needs to change.'
-                )}
-              </dd>
-            </div>
-            <div>
-              <dt className="font-semibold text-[var(--ink)]">Sign-in email</dt>
-              <dd className="mt-1 text-[var(--mute)]">
-                The address shown above. It is used to sign in and for password resets, and can&apos;t be changed here.
-              </dd>
-            </div>
-          </dl>
-        </Card>
-
-        {/* Contact details */}
-        <Card id="contact" className="scroll-mt-6 p-6 sm:p-7 space-y-6">
-          <div className="border-b border-[var(--border)] pb-4">
-            <SectionHeader
-              icon={<Phone size={16} />}
-              title="Contact details"
-              description="How the academy can reach you. Visible to admins."
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            {textField('phone', 'Phone', form.contact.phone, (v) => setContact('phone', v), {
-              icon: <Phone size={14} />,
-              type: 'tel',
-              placeholder: '+91 98765 43210',
-              autoComplete: 'tel',
-              maxLength: 25,
-            })}
-            {textField('altPhone', 'Alternate phone', form.contact.altPhone, (v) => setContact('altPhone', v), {
-              icon: <Phone size={14} />,
-              type: 'tel',
-              placeholder: '+91 91234 56789',
-              maxLength: 25,
-            })}
-            {textField('email', 'Contact email', form.contact.email, (v) => setContact('email', v), {
-              icon: <Mail size={14} />,
-              type: 'email',
-              placeholder: 'If different from your sign-in email',
-              autoComplete: 'email',
-              maxLength: 254,
-            })}
-            {textField('city', 'City', form.contact.city, (v) => setContact('city', v), {
-              icon: <MapPin size={14} />,
-              placeholder: 'e.g. Madurai, Tamil Nadu',
-              autoComplete: 'address-level2',
-            })}
-            {textField('address', 'Work address', form.contact.address, (v) => setContact('address', v), {
-              placeholder: 'Branch or office address',
-              maxLength: 500,
-              wide: true,
-            })}
-            {textField(
-              'emergencyContact',
-              'Emergency contact',
-              form.contact.emergencyContact,
-              (v) => setContact('emergencyContact', v),
-              { placeholder: 'Name and phone number', wide: true },
-            )}
-            {/* Notes are only set by older versions; shown so they can still be edited or cleared. */}
-            {(form.contact.notes || saved.contact.notes) && (
-              <div className="sm:col-span-2">
-                <label htmlFor="settings-notes" className="block text-xs font-semibold text-[var(--ink)] mb-1.5">
-                  Notes
-                </label>
-                <textarea
-                  id="settings-notes"
-                  rows={2}
-                  maxLength={1000}
-                  value={form.contact.notes}
-                  onChange={(e) => setContact('notes', e.target.value)}
-                  className="w-full px-4 py-3 text-xs rounded-2xl border border-[var(--border)] bg-[var(--panel)] text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-[var(--g1)] transition-colors"
+        <div className="min-w-0 space-y-6">
+          <form onSubmit={handleSave} noValidate className="space-y-6">
+            {/* Account */}
+            <Card id="account" className="scroll-mt-20 p-6 sm:p-7 space-y-6">
+              <div className="border-b border-[var(--border)] pb-4">
+                <SectionHeader
+                  icon={<User size={16} />}
+                  title="Account"
+                  description="Your name as it appears across the app, in the audit log and on documents."
                 />
               </div>
-            )}
-          </div>
-        </Card>
 
-        {/* Work details and custom fields */}
-        <Card id="work" className="scroll-mt-6 p-6 sm:p-7 space-y-6">
-          <div className="border-b border-[var(--border)] pb-4">
-            <SectionHeader
-              icon={<Sparkles size={16} />}
-              title="Work details"
-              description="Your department, title and staff ID, plus any extra fields you want on record."
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            {textField('department', 'Department', form.details.department, (v) => setDetail('department', v), {
-              icon: <Building size={14} />,
-              placeholder: 'e.g. Training, Accounts, Admissions',
-            })}
-            {textField('designation', 'Job title', form.details.designation, (v) => setDetail('designation', v), {
-              icon: <Briefcase size={14} />,
-              placeholder: 'e.g. Lead Instructor',
-              autoComplete: 'organization-title',
-            })}
-            {textField('employeeId', 'Staff ID', form.details.employeeId, (v) => setDetail('employeeId', v), {
-              icon: <IdCard size={14} />,
-              placeholder: 'e.g. EMP-2026-088',
-              maxLength: 50,
-              mono: true,
-            })}
-
-            <div>
-              <label htmlFor="settings-timezone" className="block text-xs font-semibold text-[var(--ink)] mb-1.5">
-                Time zone
-              </label>
-              <div className="relative">
-                <Globe
-                  size={14}
-                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--mute)] pointer-events-none"
-                />
-                <select
-                  id="settings-timezone"
-                  value={form.details.timezone}
-                  onChange={(e) => setDetail('timezone', e.target.value)}
-                  className={`${inputClass(false, true)} appearance-none cursor-pointer`}
-                >
-                  {timezoneOptions.map((zone) => (
-                    <option key={zone} value={zone}>
-                      {zone.replace(/_/g, ' ')}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="sm:col-span-2">
-              <label htmlFor="settings-bio" className="block text-xs font-semibold text-[var(--ink)] mb-1.5">
-                Bio
-              </label>
-              <textarea
-                id="settings-bio"
-                rows={3}
-                maxLength={1000}
-                value={form.details.bio}
-                onChange={(e) => setDetail('bio', e.target.value)}
-                placeholder="A short description of your role and responsibilities"
-                className="w-full px-4 py-3 text-xs rounded-2xl border border-[var(--border)] bg-[var(--panel)] text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-[var(--g1)] transition-colors"
-              />
-              <p className="mt-1 pr-2 text-right text-[11px] text-[var(--mute)]">{form.details.bio.length}/1000</p>
-            </div>
-          </div>
-
-          {/* Custom fields */}
-          <div className="pt-4 border-t border-[var(--border-subtle)] space-y-3">
-            <div className="flex items-center justify-between gap-3 flex-wrap">
-              <div>
-                <h4 className="text-xs font-bold text-[var(--ink)]">Custom fields</h4>
-                <p className="text-[11px] text-[var(--mute)]">
-                  Extra details as name and value, e.g. qualification or blood_group.
-                </p>
-              </div>
-              <PillButton
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => setCustom((fields) => [...fields, { id: newFieldId(), key: '', value: '' }])}
-                icon={<Plus size={13} />}
-                disabled={form.custom.length >= 30}
-              >
-                Add field
-              </PillButton>
-            </div>
-
-            {form.custom.length === 0 ? (
-              <p className="p-4 rounded-2xl border border-dashed border-[var(--border)] bg-[var(--panel)] text-center text-xs text-[var(--mute)]">
-                No custom fields.
-              </p>
-            ) : (
-              <ul className="space-y-2.5">
-                {form.custom.map((field, index) => {
-                  const error = shownError(`custom:${field.id}`)
-                  const update = (patch: Partial<CustomField>) =>
-                    setCustom((fields) => fields.map((item) => (item.id === field.id ? { ...item, ...patch } : item)))
-                  return (
-                    <li key={field.id}>
-                      <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                        <input
-                          type="text"
-                          aria-label={`Custom field ${index + 1} name`}
-                          placeholder="Name"
-                          value={field.key}
-                          maxLength={50}
-                          onChange={(e) => update({ key: e.target.value })}
-                          aria-invalid={error ? true : undefined}
-                          className={`sm:w-1/3 font-mono ${inputClass(Boolean(error))}`}
-                        />
-                        <div className="flex items-center gap-2 flex-1">
-                          <input
-                            type="text"
-                            aria-label={`Custom field ${index + 1} value`}
-                            placeholder="Value"
-                            value={field.value}
-                            maxLength={1000}
-                            onChange={(e) => update({ value: e.target.value })}
-                            className={inputClass(false)}
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setCustom((fields) => fields.filter((item) => item.id !== field.id))}
-                            className="p-2 text-[var(--mute)] hover:text-[var(--danger)] hover:bg-[var(--panel)] rounded-full transition-colors cursor-pointer"
-                            aria-label={`Remove ${field.key.trim() || `custom field ${index + 1}`}`}
-                            title="Remove field"
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        </div>
-                      </div>
-                      <FieldError id={`custom-${field.id}-error`} message={error} />
-                    </li>
-                  )
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                {textField('fullName', 'Full name', form.fullName, setName, {
+                  placeholder: 'e.g. Priya Raman',
+                  autoComplete: 'name',
+                  required: true,
                 })}
-              </ul>
-            )}
-            <FieldError id="custom-error" message={errors.custom} />
+              </div>
+              {/* Read-only facts, with how each one changes. */}
+              <dl className="grid grid-cols-1 gap-5 border-t border-[var(--border)] pt-5 text-xs sm:grid-cols-2">
+                <div>
+                  <dt className="font-semibold text-[var(--ink)]">Role</dt>
+                  <dd className="mt-1 text-[var(--mute)]">
+                    <span className="font-semibold text-[var(--ink)]">{roleLabel(initialProfile.role)}</span>
+                    <br />
+                    Your role is set by an admin.{' '}
+                    {can(initialProfile.role, 'users', 'read') ? (
+                      <Link href="/settings/users" className="font-semibold text-[var(--g1)] hover:underline">
+                        Manage roles
+                      </Link>
+                    ) : (
+                      'Ask an admin if it needs to change.'
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-semibold text-[var(--ink)]">Sign-in email</dt>
+                  <dd className="mt-1 text-[var(--mute)]">
+                    The address shown above. It is used to sign in and for password resets, and can&apos;t be changed
+                    here.
+                  </dd>
+                </div>
+              </dl>
+            </Card>
 
-            <button
-              type="button"
-              onClick={() => setShowJson((value) => !value)}
-              className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--mute)] hover:text-[var(--ink)] cursor-pointer"
-              aria-expanded={showJson}
-            >
-              <Code2 size={12} />
-              {showJson ? 'Hide stored data' : 'Show stored data'}
-            </button>
-            {showJson && (
-              <pre className="p-4 bg-[var(--panel)] text-[var(--ink)] rounded-2xl text-xs font-mono overflow-x-auto max-h-48 border border-[var(--border)]">
-                {JSON.stringify(
-                  { contactDetails: payloadFromForm(form).contactDetails, metadata: payloadFromForm(form).metadata },
-                  null,
-                  2,
+            {/* Contact details */}
+            <Card id="contact" className="scroll-mt-20 p-6 sm:p-7 space-y-6">
+              <div className="border-b border-[var(--border)] pb-4">
+                <SectionHeader
+                  icon={<Phone size={16} />}
+                  title="Contact details"
+                  description="How the academy can reach you. Visible to admins."
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                {textField('phone', 'Phone', form.contact.phone, (v) => setContact('phone', v), {
+                  icon: <Phone size={14} />,
+                  type: 'tel',
+                  placeholder: '+91 98765 43210',
+                  autoComplete: 'tel',
+                  maxLength: 25,
+                })}
+                {textField('altPhone', 'Alternate phone', form.contact.altPhone, (v) => setContact('altPhone', v), {
+                  icon: <Phone size={14} />,
+                  type: 'tel',
+                  placeholder: '+91 91234 56789',
+                  maxLength: 25,
+                })}
+                {textField('email', 'Contact email', form.contact.email, (v) => setContact('email', v), {
+                  icon: <Mail size={14} />,
+                  type: 'email',
+                  placeholder: 'If different from your sign-in email',
+                  autoComplete: 'email',
+                  maxLength: 254,
+                })}
+                {textField('city', 'City', form.contact.city, (v) => setContact('city', v), {
+                  icon: <MapPin size={14} />,
+                  placeholder: 'e.g. Madurai, Tamil Nadu',
+                  autoComplete: 'address-level2',
+                })}
+                {textField('address', 'Work address', form.contact.address, (v) => setContact('address', v), {
+                  placeholder: 'Branch or office address',
+                  maxLength: 500,
+                  wide: true,
+                })}
+                {textField(
+                  'emergencyContact',
+                  'Emergency contact',
+                  form.contact.emergencyContact,
+                  (v) => setContact('emergencyContact', v),
+                  { placeholder: 'Name and phone number', wide: true },
                 )}
-              </pre>
-            )}
-          </div>
-        </Card>
+                {/* Notes are only set by older versions; shown so they can still be edited or cleared. */}
+                {(form.contact.notes || saved.contact.notes) && (
+                  <div className="sm:col-span-2">
+                    <label htmlFor="settings-notes" className="block text-xs font-semibold text-[var(--ink)] mb-1.5">
+                      Notes
+                    </label>
+                    <textarea
+                      id="settings-notes"
+                      rows={2}
+                      maxLength={1000}
+                      value={form.contact.notes}
+                      onChange={(e) => setContact('notes', e.target.value)}
+                      className="w-full px-4 py-3 text-xs rounded-2xl border border-[var(--border)] bg-[var(--panel)] text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-[var(--g1)] transition-colors"
+                    />
+                  </div>
+                )}
+              </div>
+            </Card>
 
-        {/* Save bar: sticks to the bottom of the screen while there are unsaved changes. */}
-        <div
-          className={`${dirty || errorMsg ? 'sticky bottom-4 z-20 shadow-lg' : ''} panel flex flex-wrap items-center justify-between gap-3 px-5 py-3`}
-        >
-          <div className="text-xs min-w-0" aria-live="polite">
-            {errorMsg ? (
-              <p role="alert" className="flex items-center gap-2 font-medium text-[var(--danger)]">
-                <AlertCircle size={15} className="shrink-0" />
-                {errorMsg}
-              </p>
-            ) : successMsg ? (
-              <p role="status" className="flex items-center gap-2 font-medium text-[var(--g1b)]">
-                <CheckCircle2 size={15} className="shrink-0" />
-                {successMsg}
-              </p>
-            ) : dirty ? (
-              <p className="font-medium text-[var(--ink)]">You have unsaved changes.</p>
-            ) : (
-              <p className="text-[var(--mute)]">All changes saved.</p>
-            )}
-          </div>
-          <div className="flex items-center gap-2">
-            <PillButton
-              type="button"
-              variant="ghost"
-              onClick={handleReset}
-              disabled={saving || !dirty}
-              icon={<RotateCcw size={13} />}
+            {/* Work details and custom fields */}
+            <Card id="work" className="scroll-mt-20 p-6 sm:p-7 space-y-6">
+              <div className="border-b border-[var(--border)] pb-4">
+                <SectionHeader
+                  icon={<Sparkles size={16} />}
+                  title="Work details"
+                  description="Your department, title and staff ID, plus any extra fields you want on record."
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                {textField('department', 'Department', form.details.department, (v) => setDetail('department', v), {
+                  icon: <Building size={14} />,
+                  placeholder: 'e.g. Training, Accounts, Admissions',
+                })}
+                {textField('designation', 'Job title', form.details.designation, (v) => setDetail('designation', v), {
+                  icon: <Briefcase size={14} />,
+                  placeholder: 'e.g. Lead Instructor',
+                  autoComplete: 'organization-title',
+                })}
+                {textField('employeeId', 'Staff ID', form.details.employeeId, (v) => setDetail('employeeId', v), {
+                  icon: <IdCard size={14} />,
+                  placeholder: 'e.g. EMP-2026-088',
+                  maxLength: 50,
+                  mono: true,
+                })}
+
+                <div>
+                  <label htmlFor="settings-timezone" className="block text-xs font-semibold text-[var(--ink)] mb-1.5">
+                    Time zone
+                  </label>
+                  <div className="relative">
+                    <Globe
+                      size={14}
+                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--mute)] pointer-events-none"
+                    />
+                    <select
+                      id="settings-timezone"
+                      value={form.details.timezone}
+                      onChange={(e) => setDetail('timezone', e.target.value)}
+                      className={`${inputClass(false, true)} appearance-none cursor-pointer`}
+                    >
+                      {timezoneOptions.map((zone) => (
+                        <option key={zone} value={zone}>
+                          {zone.replace(/_/g, ' ')}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label htmlFor="settings-bio" className="block text-xs font-semibold text-[var(--ink)] mb-1.5">
+                    Bio
+                  </label>
+                  <textarea
+                    id="settings-bio"
+                    rows={3}
+                    maxLength={1000}
+                    value={form.details.bio}
+                    onChange={(e) => setDetail('bio', e.target.value)}
+                    placeholder="A short description of your role and responsibilities"
+                    className="w-full px-4 py-3 text-xs rounded-2xl border border-[var(--border)] bg-[var(--panel)] text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-[var(--g1)] transition-colors"
+                  />
+                  <p className="mt-1 pr-2 text-right text-[11px] text-[var(--mute)]">{form.details.bio.length}/1000</p>
+                </div>
+              </div>
+
+              {/* Custom fields */}
+              <div className="pt-4 border-t border-[var(--border-subtle)] space-y-3">
+                <div className="flex items-center justify-between gap-3 flex-wrap">
+                  <div>
+                    <h4 className="text-xs font-bold text-[var(--ink)]">Custom fields</h4>
+                    <p className="text-[11px] text-[var(--mute)]">
+                      Extra details as name and value, e.g. qualification or blood_group.
+                    </p>
+                  </div>
+                  <PillButton
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setCustom((fields) => [...fields, { id: newFieldId(), key: '', value: '' }])}
+                    icon={<Plus size={13} />}
+                    disabled={form.custom.length >= 30}
+                  >
+                    Add field
+                  </PillButton>
+                </div>
+
+                {form.custom.length === 0 ? (
+                  <p className="p-4 rounded-2xl border border-dashed border-[var(--border)] bg-[var(--panel)] text-center text-xs text-[var(--mute)]">
+                    No custom fields.
+                  </p>
+                ) : (
+                  <ul className="space-y-2.5">
+                    {form.custom.map((field, index) => {
+                      const error = shownError(`custom:${field.id}`)
+                      const update = (patch: Partial<CustomField>) =>
+                        setCustom((fields) =>
+                          fields.map((item) => (item.id === field.id ? { ...item, ...patch } : item)),
+                        )
+                      return (
+                        <li key={field.id}>
+                          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                            <input
+                              type="text"
+                              aria-label={`Custom field ${index + 1} name`}
+                              placeholder="Name"
+                              value={field.key}
+                              maxLength={50}
+                              onChange={(e) => update({ key: e.target.value })}
+                              aria-invalid={error ? true : undefined}
+                              className={`sm:w-1/3 font-mono ${inputClass(Boolean(error))}`}
+                            />
+                            <div className="flex items-center gap-2 flex-1">
+                              <input
+                                type="text"
+                                aria-label={`Custom field ${index + 1} value`}
+                                placeholder="Value"
+                                value={field.value}
+                                maxLength={1000}
+                                onChange={(e) => update({ value: e.target.value })}
+                                className={inputClass(false)}
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setCustom((fields) => fields.filter((item) => item.id !== field.id))}
+                                className="p-2 text-[var(--mute)] hover:text-[var(--danger)] hover:bg-[var(--panel)] rounded-full transition-colors cursor-pointer"
+                                aria-label={`Remove ${field.key.trim() || `custom field ${index + 1}`}`}
+                                title="Remove field"
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            </div>
+                          </div>
+                          <FieldError id={`custom-${field.id}-error`} message={error} />
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+                <FieldError id="custom-error" message={errors.custom} />
+
+                <button
+                  type="button"
+                  onClick={() => setShowJson((value) => !value)}
+                  className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--mute)] hover:text-[var(--ink)] cursor-pointer"
+                  aria-expanded={showJson}
+                >
+                  <Code2 size={12} />
+                  {showJson ? 'Hide stored data' : 'Show stored data'}
+                </button>
+                {showJson && (
+                  <pre className="p-4 bg-[var(--panel)] text-[var(--ink)] rounded-2xl text-xs font-mono overflow-x-auto max-h-48 border border-[var(--border)]">
+                    {JSON.stringify(
+                      {
+                        contactDetails: payloadFromForm(form).contactDetails,
+                        metadata: payloadFromForm(form).metadata,
+                      },
+                      null,
+                      2,
+                    )}
+                  </pre>
+                )}
+              </div>
+            </Card>
+
+            {/* Save bar: sticks to the bottom of the screen while there are unsaved changes. */}
+            <div
+              className={`${dirty || errorMsg ? 'sticky bottom-4 z-20 shadow-lg' : ''} panel flex flex-wrap items-center justify-between gap-3 px-5 py-3`}
             >
-              Discard
-            </PillButton>
-            <PillButton type="submit" variant="primary" disabled={saving || !dirty} icon={<Save size={14} />}>
-              {saving ? 'Saving…' : 'Save changes'}
-            </PillButton>
-          </div>
-        </div>
-      </form>
+              <div className="text-xs min-w-0" aria-live="polite">
+                {errorMsg ? (
+                  <p role="alert" className="flex items-center gap-2 font-medium text-[var(--danger)]">
+                    <AlertCircle size={15} className="shrink-0" />
+                    {errorMsg}
+                  </p>
+                ) : successMsg ? (
+                  <p role="status" className="flex items-center gap-2 font-medium text-[var(--g1b)]">
+                    <CheckCircle2 size={15} className="shrink-0" />
+                    {successMsg}
+                  </p>
+                ) : dirty ? (
+                  <p className="font-medium text-[var(--ink)]">You have unsaved changes.</p>
+                ) : (
+                  <p className="text-[var(--mute)]">All changes saved.</p>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <PillButton
+                  type="button"
+                  variant="ghost"
+                  onClick={handleReset}
+                  disabled={saving || !dirty}
+                  icon={<RotateCcw size={13} />}
+                >
+                  Discard
+                </PillButton>
+                <PillButton type="submit" variant="primary" disabled={saving || !dirty} icon={<Save size={14} />}>
+                  {saving ? 'Saving…' : 'Save changes'}
+                </PillButton>
+              </div>
+            </div>
+          </form>
 
-      <AppearanceCard />
+          <AppearanceCard />
 
-      <section id="security" aria-labelledby="security-heading" className="scroll-mt-6 space-y-3">
-        <div>
-          <h2 id="security-heading" className="text-base font-bold text-[var(--ink)]">
-            Security
-          </h2>
-          <p className="text-xs text-[var(--mute)]">Your password and where you are signed in.</p>
+          <section id="security" aria-labelledby="security-heading" className="scroll-mt-20 space-y-3">
+            <div>
+              <h2 id="security-heading" className="text-base font-bold text-[var(--ink)]">
+                Security
+              </h2>
+              <p className="text-xs text-[var(--mute)]">Your password and where you are signed in.</p>
+            </div>
+            <ChangePasswordCard />
+            <SignOutEverywhere />
+          </section>
         </div>
-        <ChangePasswordCard />
-        <SignOutEverywhere />
-      </section>
+      </div>
     </div>
   )
 }
