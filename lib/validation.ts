@@ -69,6 +69,12 @@ const studentProfileFields = {
   batchStartDate: z.preprocess(blankToNull, z.union([batchStartDateSchema, z.null()]).optional()),
   /** Set by hand to override the course length; blank (null) returns it to automatic. */
   batchEndDate: z.preprocess(blankToNull, z.union([batchStartDateSchema, z.null()]).optional()),
+  /** The weekdays the student attends (1 = Monday … 7 = Sunday). Enrolment without it means Monday–Friday. */
+  classDays: z
+    .array(z.number().int().min(1).max(7))
+    .min(1, { message: 'Choose at least one class day.' })
+    .max(7)
+    .optional(),
   altPhone: z.preprocess(blankToNull, z.union([phoneSchema, z.null()]).optional()),
   maritalStatus: optionalText(50),
   email: z.preprocess(

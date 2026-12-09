@@ -990,6 +990,7 @@ export type Database = {
           batch_start_date: string | null
           batch_end_date: string | null
           batch_end_manual: boolean
+          class_days: number[]
           city: string | null
           comments: string | null
           country: string | null
@@ -1018,6 +1019,7 @@ export type Database = {
           batch_start_date?: string | null
           batch_end_date?: string | null
           batch_end_manual?: boolean
+          class_days?: number[]
           city?: string | null
           comments?: string | null
           country?: string | null
@@ -1046,6 +1048,7 @@ export type Database = {
           batch_start_date?: string | null
           batch_end_date?: string | null
           batch_end_manual?: boolean
+          class_days?: number[]
           city?: string | null
           comments?: string | null
           country?: string | null
@@ -1339,6 +1342,7 @@ export type Database = {
           batch_start_date: string | null
           batch_end_date: string | null
           batch_end_manual: boolean
+          class_days: number[]
           city: string | null
           comments: string | null
           country: string | null

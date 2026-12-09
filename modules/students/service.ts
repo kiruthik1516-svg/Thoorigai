@@ -98,6 +98,7 @@ const STUDENT_COLUMNS: Record<keyof Omit<StudentUpdateInput, 'total'>, string> =
   batch: 'batch',
   batchStartDate: 'batch_start_date',
   batchEndDate: 'batch_end_date',
+  classDays: 'class_days',
   gender: 'gender',
   dob: 'dob',
   altPhone: 'alt_phone',

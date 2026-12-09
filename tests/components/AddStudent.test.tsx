@@ -57,10 +57,12 @@ describe('AddStudent', () => {
     const start = screen.getByLabelText(/Batch Start Date/)
     fireEvent.change(start, { target: { value: '2026-12-21' } })
     const note = screen.getByTestId('estimated-batch-end')
-    // The first course in the list is selected: Internship, 3 months.
-    expect(note).toHaveTextContent('Estimated end date: 21 Mar 2027')
+    // The first course in the list is selected: Internship, 3 months. 21 Mar 2027 is a Sunday: Monday–Friday classes end on the Friday.
+    expect(note).toHaveTextContent('Estimated end date: 19 Mar 2027 (Fri)')
+    expect(note).toHaveTextContent('21 Mar 2027 is a Sun')
     await userEvent.setup().selectOptions(screen.getByLabelText(/^Course/), 'Professional Course')
-    expect(screen.getByTestId('estimated-batch-end')).toHaveTextContent('21 Jun 2027')
+    // 21 Jun 2027 is a Monday, so it stands.
+    expect(screen.getByTestId('estimated-batch-end')).toHaveTextContent('Estimated end date: 21 Jun 2027 (Mon)')
   })
 
   it('says the end date waits for the course length when it is not known', () => {
@@ -79,15 +81,16 @@ describe('AddStudent', () => {
     fireEvent.change(screen.getByLabelText(/Batch Start Date/), { target: { value: '2026-12-21' } })
     await user.click(screen.getByRole('button', { name: 'Custom end date' }))
     await user.type(screen.getByLabelText('Custom length'), '20')
-    expect(screen.getByTestId('custom-end-result')).toHaveTextContent('Ends 10 Jan 2027')
-    expect(screen.getByTestId('custom-end-result')).toHaveTextContent('the course would end 21 Mar 2027')
-    expect(screen.getByLabelText('Custom end date')).toHaveValue('2027-01-10')
+    // 20 days from Monday 21 Dec is Sunday 10 Jan: the last class day before it is Friday 8 Jan.
+    expect(screen.getByTestId('custom-end-result')).toHaveTextContent('Ends 8 Jan 2027')
+    expect(screen.getByTestId('custom-end-result')).toHaveTextContent('the course would end 19 Mar 2027')
+    expect(screen.getByLabelText('Custom end date')).toHaveValue('2027-01-08')
 
     await user.type(screen.getByLabelText(/Student Name/), 'Asha Kumar')
     await user.type(screen.getByLabelText(/^Mobile Number/i), '9876543210')
     await user.click(screen.getByRole('button', { name: 'Register Student' }))
     expect(onSave).toHaveBeenCalledWith(
-      expect.objectContaining({ batchStartDate: '2026-12-21', batchEndDate: '2027-01-10', total: 1500 }),
+      expect.objectContaining({ batchStartDate: '2026-12-21', batchEndDate: '2027-01-08', total: 1500 }),
     )
   })
 
@@ -126,5 +129,37 @@ describe('AddStudent', () => {
     // The date picker refuses a day before the start (the browser blocks the submit).
     expect(screen.getByLabelText('Custom end date')).toBeInvalid()
     expect(onSave).not.toHaveBeenCalled()
+  })
+
+  it('moves the end date with the class days, and sends them', async () => {
+    const user = userEvent.setup()
+    const onSave = vi.fn()
+    const courses = [{ id: 'i', name: 'Internship', fee: 1500, gstInclusive: true, duration: '3 Months' }] as Course[]
+    render(<AddStudent courses={courses} onClose={vi.fn()} onSave={onSave} />)
+    fireEvent.change(screen.getByLabelText(/Batch Start Date/), { target: { value: '2026-12-21' } })
+    // Monday–Friday by default.
+    expect(screen.getByRole('button', { name: 'Saturday' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByTestId('estimated-batch-end')).toHaveTextContent('Estimated end date: 19 Mar 2027 (Fri)')
+
+    await user.click(screen.getByRole('button', { name: 'Saturday' }))
+    expect(screen.getByRole('button', { name: 'Saturday' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByTestId('estimated-batch-end')).toHaveTextContent('Estimated end date: 20 Mar 2027 (Sat)')
+
+    await user.type(screen.getByLabelText(/Student Name/), 'Asha Kumar')
+    await user.type(screen.getByLabelText(/^Mobile Number/i), '9876543210')
+    await user.click(screen.getByRole('button', { name: 'Register Student' }))
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ classDays: [1, 2, 3, 4, 5, 6] }))
+  })
+
+  it('keeps at least one class day', async () => {
+    const user = userEvent.setup()
+    render(<AddStudent onClose={vi.fn()} onSave={vi.fn()} />)
+    for (const day of ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']) {
+      await user.click(screen.getByRole('button', { name: day }))
+    }
+    // Friday is the last one left, so it stays.
+    expect(screen.getByRole('button', { name: 'Friday' })).toHaveAttribute('aria-pressed', 'true')
+    await user.click(screen.getByRole('button', { name: 'Mon–Sat' }))
+    expect(screen.getByRole('button', { name: 'Saturday' })).toHaveAttribute('aria-pressed', 'true')
   })
 })

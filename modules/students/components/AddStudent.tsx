@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
-import { X, AlertCircle } from 'lucide-react'
-import type { Course, Student, Role } from '@/lib/types'
+import { useEffect, useState, type ReactNode } from 'react'
+import { AlertCircle, CalendarDays, Check } from 'lucide-react'
+import type { Course, Role } from '@/lib/types'
 import { money } from '@/lib/formatters'
 import { calculateGstForRupees, rupeesToPaise } from '@/lib/money'
 import { CategoryBadge } from '@/components/CategoryBadge'
@@ -10,7 +10,15 @@ import { indiaToday, formatIndiaDate } from '@/lib/dates'
 import { can } from '@/lib/auth/permissions'
 import { PAYMENT_METHODS } from '@/lib/payment-methods'
 import { allInCourseFee } from '@/lib/course-fee'
-import { batchEndDate, customBatchEnd, type CustomLengthUnit } from '@/lib/batch-schedule'
+import {
+  DEFAULT_CLASS_DAYS,
+  batchEndDate,
+  customBatchEnd,
+  formatClassDays,
+  weekdayName,
+  type CustomLengthUnit,
+} from '@/lib/batch-schedule'
+import { ClassDaysPicker } from './ClassDaysPicker'
 
 const DEFAULT_COURSE_OPTIONS = [
   'Professional Course',
@@ -35,6 +43,70 @@ const STUDENT_SOURCES = [
 ]
 
 const CITIES = ['Tuticorin', 'Tirunelveli', 'Madurai', 'Chennai', 'Coimbatore', 'Trichy', 'Salem', 'Nagercoil', 'Other']
+
+const CONTROL =
+  'w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-4 focus:ring-emerald-600/10'
+
+const LINK_BUTTON = 'cursor-pointer font-semibold text-emerald-700 hover:underline'
+
+/** One labelled field. `htmlFor` ties the label to its control. */
+function Field({
+  label,
+  htmlFor,
+  required,
+  hint,
+  className = '',
+  children,
+}: {
+  label: string
+  htmlFor: string
+  required?: boolean
+  hint?: ReactNode
+  className?: string
+  children: ReactNode
+}) {
+  return (
+    <div className={className}>
+      <label htmlFor={htmlFor} className="mb-1.5 block text-xs font-semibold text-slate-700">
+        {label}
+        {required && <span className="text-red-500"> *</span>}
+      </label>
+      {children}
+      {hint && <p className="mt-1 text-[11px] text-slate-500">{hint}</p>}
+    </div>
+  )
+}
+
+/** A numbered card of the registration form. */
+function Section({
+  step,
+  title,
+  description,
+  children,
+}: {
+  step: number
+  title: string
+  description: string
+  children: ReactNode
+}) {
+  return (
+    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+      <div className="mb-5 flex items-start gap-3">
+        <span
+          aria-hidden="true"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white"
+        >
+          {step}
+        </span>
+        <div>
+          <h2 className="text-base font-bold leading-tight text-slate-900">{title}</h2>
+          <p className="mt-0.5 text-xs text-slate-500">{description}</p>
+        </div>
+      </div>
+      {children}
+    </section>
+  )
+}
 
 export function AddStudent({
   courses,
@@ -63,6 +135,8 @@ export function AddStudent({
   const [phone, setPhone] = useState('')
   const [course, setCourse] = useState(initialCourse)
   const [batch, setBatch] = useState(indiaToday())
+  // The weekdays the student attends: the end date counts back to the last of them.
+  const [classDays, setClassDays] = useState<number[]>([...DEFAULT_CLASS_DAYS])
   // A batch of a different length from its course (same fee): a length from the start date, or an end date.
   const [customEndOn, setCustomEndOn] = useState(false)
   const [endBy, setEndBy] = useState<'length' | 'date'>('length')
@@ -72,14 +146,14 @@ export function AddStudent({
   const customEnd = !customEndOn
     ? null
     : endBy === 'length'
-      ? customBatchEnd(batch, Number(lengthAmount), lengthUnit)
+      ? customBatchEnd(batch, Number(lengthAmount), lengthUnit, classDays)
       : endDateInput || null
   const [total, setTotal] = useState(initialFee ? String(initialFee) : '')
   const [paid, setPaid] = useState('')
   const [paymentMethod, setPaymentMethod] = useState<(typeof PAYMENT_METHODS)[number]>('UPI')
   const [error, setError] = useState('')
 
-  // Student demographic and enrollment fields matching reference design
+  // Student demographic and enrollment fields
   const [gender, setGender] = useState<'Male' | 'Female' | 'Others'>('Male')
   const [dob, setDob] = useState('')
   const [altPhone, setAltPhone] = useState('')
@@ -164,6 +238,7 @@ export function AddStudent({
       }
     }
 
+    setError('')
     onSave({
       name: name.trim(),
       phone: phone.trim(),
@@ -171,6 +246,7 @@ export function AddStudent({
       batch,
       batchStartDate: batch,
       ...(customEnd ? { batchEndDate: customEnd } : {}),
+      classDays,
       total: totalNum,
       ...(paidNum > 0 ? { paymentMethod } : {}),
       paid: paidNum,
@@ -191,6 +267,11 @@ export function AddStudent({
 
   const selectedCourseObj = courses?.find((c) => c.name === course)
   const isGstInclusive = Boolean(selectedCourseObj?.gstInclusive)
+  const duration = selectedCourseObj?.duration
+  // The end date counts back to the last class day; `calendarEnd` is where the course length lands before that.
+  const standardEnd = batchEndDate(batch, duration, classDays)
+  const calendarEnd = batchEndDate(batch, duration)
+  const finalEnd = customEndOn ? customEnd : standardEnd
 
   const enteredTotal = Number(total) || 0
   // The entered fee already includes GST, so the summary takes GST out of it.
@@ -199,608 +280,552 @@ export function AddStudent({
   const gstAmount = feeBreakdown.gstAmount
   const grandTotal = feeBreakdown.totalAmount
 
+  const dateWithDay = (iso: string) => (
+    <>
+      <strong className="text-slate-800">{formatIndiaDate(iso)}</strong>{' '}
+      <span className="text-slate-500">({weekdayName(iso)})</span>
+    </>
+  )
+
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 overflow-y-auto">
-      <div className="bg-white rounded-xl shadow-2xl border border-gray-100 w-full max-w-3xl my-6 flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-        {/* Modal Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 shrink-0 bg-slate-50/50">
-          <div>
-            <h2 className="text-xl font-bold text-gray-900 tracking-tight">Register Student</h2>
-            <p className="text-xs text-gray-500 mt-0.5">
-              Fill in student profile, communication channels, location details, and tuition fees.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 p-1.5 rounded-lg transition-colors"
-            aria-label="Close"
-          >
-            <X size={20} />
-          </button>
+    <form onSubmit={handleSave} className="mx-auto w-full max-w-6xl">
+      {error && (
+        <div
+          role="alert"
+          className="mb-5 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+        >
+          <AlertCircle size={16} className="shrink-0" />
+          <span>{error}</span>
         </div>
+      )}
 
-        {error && (
-          <div className="mx-6 mt-4 p-3 rounded-md bg-red-50 border border-red-200 text-sm text-red-600 flex items-center gap-2 shrink-0">
-            <AlertCircle size={16} className="shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        {/* Scrollable Form Body */}
-        <form onSubmit={handleSave} className="p-6 space-y-5 overflow-y-auto max-h-[78vh]">
-          {/* Row 1: Student Name, Gender, DOB */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <label htmlFor="student-name" className="block text-xs font-semibold text-gray-700 mb-1">
-                Student Name <span className="text-red-500">*</span>
-              </label>
-              <input
-                id="student-name"
-                type="text"
-                required
-                placeholder="Enter Student Name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-2">
-                Gender <span className="text-red-500">*</span>
-              </label>
-              <div className="flex items-center gap-4 pt-1">
-                {(['Male', 'Female', 'Others'] as const).map((g) => (
-                  <label key={g} className="flex items-center gap-1.5 text-xs text-gray-700 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="gender"
-                      value={g}
-                      checked={gender === g}
-                      onChange={() => setGender(g)}
-                      className="text-blue-600 focus:ring-blue-500 h-3.5 w-3.5"
-                    />
-                    <span>{g}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="student-dob" className="block text-xs font-semibold text-gray-700 mb-1">
-                Date of Birth
-              </label>
-              <input
-                id="student-dob"
-                type="date"
-                value={dob}
-                onChange={(e) => setDob(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-              />
-            </div>
-          </div>
-
-          {/* Row 2: Mobile Number, Alternate Mobile, Marital Status */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <label htmlFor="student-mobile" className="block text-xs font-semibold text-gray-700 mb-1">
-                Mobile Number <span className="text-red-500">*</span>
-              </label>
-              <div className="flex">
-                <span className="inline-flex items-center px-2.5 py-2 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-xs font-medium">
-                  IN - +91
-                </span>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="space-y-6">
+          {/* 1. Student */}
+          <Section step={1} title="Student" description="Who is joining, and how to reach them.">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <Field label="Student Name" htmlFor="student-name" required>
                 <input
-                  id="student-mobile"
-                  type="tel"
+                  id="student-name"
+                  type="text"
                   required
-                  maxLength={10}
-                  placeholder="Enter Mobile Number"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-r-md text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                  placeholder="Enter Student Name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className={CONTROL}
                 />
+              </Field>
+
+              <div>
+                <span className="mb-1.5 block text-xs font-semibold text-slate-700">
+                  Gender <span className="text-red-500">*</span>
+                </span>
+                <div role="radiogroup" aria-label="Gender" className="flex gap-2">
+                  {(['Male', 'Female', 'Others'] as const).map((g) => (
+                    <label
+                      key={g}
+                      className="flex flex-1 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-600 shadow-sm transition hover:bg-slate-50 has-checked:border-emerald-600 has-checked:bg-emerald-50 has-checked:text-emerald-800 has-focus-visible:ring-4 has-focus-visible:ring-emerald-600/10"
+                    >
+                      <input
+                        type="radio"
+                        name="gender"
+                        value={g}
+                        checked={gender === g}
+                        onChange={() => setGender(g)}
+                        className="sr-only"
+                      />
+                      {g}
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <Field label="Mobile Number" htmlFor="student-mobile" required>
+                <div className="flex">
+                  <span className="inline-flex items-center rounded-l-xl border border-r-0 border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-500">
+                    +91
+                  </span>
+                  <input
+                    id="student-mobile"
+                    type="tel"
+                    required
+                    maxLength={10}
+                    placeholder="10-digit mobile number"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
+                    className={`${CONTROL} rounded-l-none`}
+                  />
+                </div>
+              </Field>
+
+              <Field label="Alternate Mobile Number" htmlFor="student-alt-mobile">
+                <input
+                  id="student-alt-mobile"
+                  type="tel"
+                  maxLength={10}
+                  placeholder="Optional"
+                  value={altPhone}
+                  onChange={(e) => setAltPhone(e.target.value.replace(/\D/g, ''))}
+                  className={CONTROL}
+                />
+              </Field>
+
+              <Field label="Email ID" htmlFor="student-email">
+                <input
+                  id="student-email"
+                  type="email"
+                  placeholder="name@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className={CONTROL}
+                />
+              </Field>
+
+              <div className="grid grid-cols-2 gap-4">
+                <Field label="Date of Birth" htmlFor="student-dob">
+                  <input
+                    id="student-dob"
+                    type="date"
+                    value={dob}
+                    onChange={(e) => setDob(e.target.value)}
+                    className={CONTROL}
+                  />
+                </Field>
+                <Field label="Marital Status" htmlFor="student-marital">
+                  <select
+                    id="student-marital"
+                    value={maritalStatus}
+                    onChange={(e) => setMaritalStatus(e.target.value)}
+                    className={CONTROL}
+                  >
+                    <option value="Single">Single</option>
+                    <option value="Married">Married</option>
+                    <option value="Unspecified">Unspecified</option>
+                  </select>
+                </Field>
               </div>
             </div>
+          </Section>
 
-            <div>
-              <label htmlFor="student-alt-mobile" className="block text-xs font-semibold text-gray-700 mb-1">
-                Alternate Mobile Number
-              </label>
-              <input
-                id="student-alt-mobile"
-                type="tel"
-                maxLength={10}
-                placeholder="Enter Alternate Mobile Number"
-                value={altPhone}
-                onChange={(e) => setAltPhone(e.target.value.replace(/\D/g, ''))}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="student-marital" className="block text-xs font-semibold text-gray-700 mb-1">
-                Marital Status
-              </label>
-              <select
-                id="student-marital"
-                value={maritalStatus}
-                onChange={(e) => setMaritalStatus(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-              >
-                <option value="Single">Single</option>
-                <option value="Married">Married</option>
-                <option value="Unspecified">Unspecified</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Row 3: Email, Country, State */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <label htmlFor="student-email" className="block text-xs font-semibold text-gray-700 mb-1">
-                Email ID
-              </label>
-              <input
-                id="student-email"
-                type="email"
-                placeholder="Enter E-Mail ID"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="student-country" className="block text-xs font-semibold text-gray-700 mb-1">
-                Country
-              </label>
-              <select
-                id="student-country"
-                value={country}
-                onChange={(e) => setCountry(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-              >
-                <option value="India">India</option>
-                <option value="Singapore">Singapore</option>
-                <option value="Malaysia">Malaysia</option>
-                <option value="UAE">UAE</option>
-                <option value="Other">Other</option>
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="student-state" className="block text-xs font-semibold text-gray-700 mb-1">
-                State
-              </label>
-              <select
-                id="student-state"
-                value={state}
-                onChange={(e) => setState(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-              >
-                <option value="Tamil Nadu">Tamil Nadu</option>
-                <option value="Kerala">Kerala</option>
-                <option value="Karnataka">Karnataka</option>
-                <option value="Andhra Pradesh">Andhra Pradesh</option>
-                <option value="Telangana">Telangana</option>
-                <option value="Maharashtra">Maharashtra</option>
-                <option value="Other">Other</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Row 4: City, Area / Street, Student Source */}
-          <div className={`grid grid-cols-1 ${!setsFees ? 'md:grid-cols-2' : 'md:grid-cols-3'} gap-4`}>
-            <div>
-              <label htmlFor="student-city" className="block text-xs font-semibold text-gray-700 mb-1">
-                City
-              </label>
-              <select
-                id="student-city"
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-              >
-                {CITIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="student-area" className="block text-xs font-semibold text-gray-700 mb-1">
-                Area / Street
-              </label>
-              <input
-                id="student-area"
-                type="text"
-                placeholder="Enter Area / Street"
-                value={area}
-                onChange={(e) => setArea(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-              />
-            </div>
-
-            {setsFees && (
-              <div>
-                <label htmlFor="student-source" className="block text-xs font-semibold text-gray-700 mb-1">
-                  Student Source <span className="text-red-500">*</span>
-                </label>
+          {/* 2. Location */}
+          <Section step={2} title="Location" description="Where the student lives and how they found the academy.">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <Field label="Country" htmlFor="student-country">
                 <select
-                  id="student-source"
-                  value={studentSource}
-                  onChange={(e) => setStudentSource(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                  id="student-country"
+                  value={country}
+                  onChange={(e) => setCountry(e.target.value)}
+                  className={CONTROL}
                 >
-                  {STUDENT_SOURCES.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
+                  <option value="India">India</option>
+                  <option value="Singapore">Singapore</option>
+                  <option value="Malaysia">Malaysia</option>
+                  <option value="UAE">UAE</option>
+                  <option value="Other">Other</option>
+                </select>
+              </Field>
+
+              <Field label="State" htmlFor="student-state">
+                <select id="student-state" value={state} onChange={(e) => setState(e.target.value)} className={CONTROL}>
+                  <option value="Tamil Nadu">Tamil Nadu</option>
+                  <option value="Kerala">Kerala</option>
+                  <option value="Karnataka">Karnataka</option>
+                  <option value="Andhra Pradesh">Andhra Pradesh</option>
+                  <option value="Telangana">Telangana</option>
+                  <option value="Maharashtra">Maharashtra</option>
+                  <option value="Other">Other</option>
+                </select>
+              </Field>
+
+              <Field label="City" htmlFor="student-city">
+                <select id="student-city" value={city} onChange={(e) => setCity(e.target.value)} className={CONTROL}>
+                  {CITIES.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
                     </option>
                   ))}
                 </select>
-              </div>
-            )}
-          </div>
+              </Field>
 
-          {/* Row 5: Counselor Comments / Remarks */}
-          <div>
-            <label htmlFor="student-comments" className="block text-xs font-semibold text-gray-700 mb-1">
-              Comments / Remarks
-            </label>
-            <textarea
-              id="student-comments"
-              rows={2}
-              placeholder="Enter counselor notes, special requirements, or student background..."
-              value={comments}
-              onChange={(e) => setComments(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors resize-none"
-            />
-          </div>
+              <Field label="Area / Street" htmlFor="student-area">
+                <input
+                  id="student-area"
+                  type="text"
+                  placeholder="Area or street"
+                  value={area}
+                  onChange={(e) => setArea(e.target.value)}
+                  className={CONTROL}
+                />
+              </Field>
 
-          {/* Row 6: Course & Batch */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-gray-100">
-            <div>
-              <label htmlFor="student-course" className="block text-xs font-semibold text-gray-700 mb-1">
-                Course <span className="text-red-500">*</span>
-              </label>
-              <select
-                id="student-course"
-                value={course}
-                onChange={(e) => handleCourseChange(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-              >
-                {courses && courses.some((c) => c.categoryName)
-                  ? Object.entries(
-                      courses.reduce<Record<string, Course[]>>((acc, c) => {
-                        const group = c.categoryName || 'Other Courses'
-                        if (!acc[group]) acc[group] = []
-                        acc[group].push(c)
-                        return acc
-                      }, {}),
-                    ).map(([groupName, groupCourses]) => (
-                      <optgroup key={groupName} label={groupName}>
-                        {groupCourses.map((c) => (
-                          <option key={c.id || c.name} value={c.name}>
-                            {c.name} {c.duration ? `(${c.duration})` : ''}
-                          </option>
-                        ))}
-                      </optgroup>
-                    ))
-                  : courseList.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
+              {setsFees && (
+                <Field label="Student Source" htmlFor="student-source" required>
+                  <select
+                    id="student-source"
+                    value={studentSource}
+                    onChange={(e) => setStudentSource(e.target.value)}
+                    className={CONTROL}
+                  >
+                    {STUDENT_SOURCES.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
                       </option>
                     ))}
-              </select>
-              {(() => {
-                const selectedObj = courses?.find((c) => c.name === course)
-                if (!selectedObj) return null
-                return (
-                  <div className="mt-2 p-2 bg-slate-50 border border-slate-200 rounded-md flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2">
-                      {selectedObj.categoryName && <CategoryBadge categoryName={selectedObj.categoryName} />}
-                      <span className="text-slate-600">
-                        Duration: <strong className="text-slate-800">{selectedObj.duration}</strong>
-                      </span>
-                    </div>
+                  </select>
+                </Field>
+              )}
+            </div>
+          </Section>
+
+          {/* 3. Course and schedule */}
+          <Section
+            step={3}
+            title="Course & schedule"
+            description="The course, when it starts, which days the student attends, and when it should end."
+          >
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <Field label="Course" htmlFor="student-course" required>
+                <select
+                  id="student-course"
+                  value={course}
+                  onChange={(e) => handleCourseChange(e.target.value)}
+                  className={CONTROL}
+                >
+                  {courses && courses.some((c) => c.categoryName)
+                    ? Object.entries(
+                        courses.reduce<Record<string, Course[]>>((acc, c) => {
+                          const group = c.categoryName || 'Other Courses'
+                          if (!acc[group]) acc[group] = []
+                          acc[group].push(c)
+                          return acc
+                        }, {}),
+                      ).map(([groupName, groupCourses]) => (
+                        <optgroup key={groupName} label={groupName}>
+                          {groupCourses.map((c) => (
+                            <option key={c.id || c.name} value={c.name}>
+                              {c.name} {c.duration ? `(${c.duration})` : ''}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ))
+                    : courseList.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                </select>
+                {selectedCourseObj && (
+                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
+                    {selectedCourseObj.categoryName && <CategoryBadge categoryName={selectedCourseObj.categoryName} />}
+                    <span>
+                      Duration: <strong className="text-slate-800">{selectedCourseObj.duration}</strong>
+                    </span>
                     {setsFees && (
-                      <div className="text-slate-600">
-                        Standard Fee: <strong className="text-slate-900">{money(selectedObj.fee)}</strong>
-                      </div>
-                    )}
-                  </div>
-                )
-              })()}
-            </div>
-
-            <div>
-              <label htmlFor="student-batch" className="block text-xs font-semibold text-gray-700 mb-1">
-                Batch Start Date <span className="text-red-500">*</span>
-              </label>
-              <input
-                id="student-batch"
-                type="date"
-                required
-                value={batch}
-                onChange={(e) => setBatch(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-              />
-              {(() => {
-                const duration = selectedCourseObj?.duration
-                const standardEnd = batchEndDate(batch, duration)
-                return (
-                  <div className="mt-2 space-y-2 text-xs" data-testid="batch-end-section">
-                    {!customEndOn ? (
-                      <p className="text-slate-600" data-testid="estimated-batch-end">
-                        {standardEnd ? (
-                          <>
-                            Estimated end date:{' '}
-                            <strong className="text-slate-800">{formatIndiaDate(standardEnd)}</strong>{' '}
-                            <span className="text-slate-500">({duration} from the start date)</span>
-                          </>
-                        ) : (
-                          <span className="text-slate-500">
-                            The end date is worked out from the start date once the course length is known.
-                          </span>
-                        )}{' '}
-                        <button
-                          type="button"
-                          onClick={() => setCustomEndOn(true)}
-                          className="font-semibold text-blue-700 hover:underline cursor-pointer"
-                        >
-                          Custom end date
-                        </button>
-                      </p>
-                    ) : (
-                      <div
-                        className="rounded-md border border-slate-200 bg-slate-50 p-3 space-y-2"
-                        data-testid="custom-batch-end"
-                      >
-                        <p className="font-semibold text-slate-700">Custom end date</p>
-                        <p className="text-slate-500">
-                          For a batch that runs shorter or longer than the course. The fee stays the course fee.
-                        </p>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <input
-                            type="number"
-                            min={1}
-                            max={1000}
-                            step={1}
-                            inputMode="numeric"
-                            aria-label="Custom length"
-                            placeholder="e.g. 20"
-                            value={lengthAmount}
-                            onChange={(e) => {
-                              setEndBy('length')
-                              setLengthAmount(e.target.value)
-                            }}
-                            className="w-20 px-2 py-1.5 border border-gray-300 rounded-md text-sm bg-white"
-                          />
-                          <select
-                            aria-label="Length unit"
-                            value={lengthUnit}
-                            onChange={(e) => {
-                              setEndBy('length')
-                              setLengthUnit(e.target.value as CustomLengthUnit)
-                            }}
-                            className="px-2 py-1.5 border border-gray-300 rounded-md text-sm bg-white"
-                          >
-                            <option value="days">days</option>
-                            <option value="weeks">weeks</option>
-                            <option value="months">months</option>
-                          </select>
-                          <span className="text-slate-500">or ends on</span>
-                          <input
-                            type="date"
-                            aria-label="Custom end date"
-                            min={batch}
-                            value={endBy === 'date' ? endDateInput : (customEnd ?? '')}
-                            onChange={(e) => {
-                              setEndBy('date')
-                              setEndDateInput(e.target.value)
-                            }}
-                            className="px-2 py-1.5 border border-gray-300 rounded-md text-sm bg-white"
-                          />
-                        </div>
-                        <p className="text-slate-600" data-testid="custom-end-result">
-                          {customEnd ? (
-                            <>
-                              Ends <strong className="text-slate-800">{formatIndiaDate(customEnd)}</strong>
-                              {standardEnd && customEnd !== standardEnd && (
-                                <span className="text-slate-500">
-                                  {' '}
-                                  (the course would end {formatIndiaDate(standardEnd)})
-                                </span>
-                              )}
-                            </>
-                          ) : (
-                            <span className="text-slate-500">Enter a length or pick a date.</span>
-                          )}{' '}
-                          <button
-                            type="button"
-                            onClick={() => setCustomEndOn(false)}
-                            className="font-semibold text-blue-700 hover:underline cursor-pointer"
-                          >
-                            Use the course length
-                          </button>
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                )
-              })()}
-            </div>
-          </div>
-
-          {/* Row 7: Student Knowledge Tags */}
-          <div>
-            <div className="mb-2">
-              <label className="block text-xs font-semibold text-gray-700">Knowledge / Skill Tags</label>
-            </div>
-
-            {/* Split neatly into 2 lines with even count per line */}
-            {(() => {
-              const half = Math.max(1, Math.ceil(availableSkills.length / 2))
-              const line1 = availableSkills.slice(0, half)
-              const line2 = availableSkills.slice(half)
-
-              const renderTag = (tag: string) => {
-                const active = selectedTags.includes(tag)
-                return (
-                  <button
-                    key={tag}
-                    type="button"
-                    onClick={() => toggleTag(tag)}
-                    className={`flex-1 min-w-[70px] text-xs px-2.5 py-1.5 rounded-lg transition-all border text-center flex items-center justify-center font-medium ${
-                      active
-                        ? 'bg-blue-600 text-white border-blue-600 shadow-2xs font-semibold'
-                        : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50 hover:border-gray-300'
-                    }`}
-                  >
-                    <span className="truncate">{tag}</span>
-                    {active && <span className="ml-1 text-white font-bold">✓</span>}
-                  </button>
-                )
-              }
-
-              return (
-                <div className="space-y-2">
-                  <div className="flex flex-wrap sm:flex-nowrap gap-2 items-center">{line1.map(renderTag)}</div>
-                  <div className="flex flex-wrap sm:flex-nowrap gap-2 items-center">{line2.map(renderTag)}</div>
-                </div>
-              )
-            })()}
-          </div>
-
-          {/* Row 8: Tuition Fee & Initial Payment (Admin Only) */}
-          {setsFees && (
-            <>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-gray-100">
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label htmlFor="student-total" className="block text-xs font-semibold text-gray-700">
-                      Tuition Fee (₹) <span className="text-red-500">*</span>
-                    </label>
-                    {selectedCourseObj && (
-                      <span
-                        className={`text-[11px] font-medium px-1.5 py-0.5 rounded ${
-                          isGstInclusive
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                            : 'bg-amber-50 text-amber-700 border border-amber-200'
-                        }`}
-                      >
-                        {isGstInclusive ? 'GST Inclusive' : 'GST Exclusive'}
+                      <span>
+                        Standard fee: <strong className="text-slate-800">{money(selectedCourseObj.fee)}</strong>
                       </span>
                     )}
                   </div>
-                  <input
-                    id="student-total"
-                    type="number"
-                    min="0"
-                    required
-                    placeholder="e.g. 42000"
-                    value={total}
-                    onChange={(e) => setTotal(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-                  />
-                  <span className="text-[11px] text-gray-400 mt-0.5 block">
-                    {isGstInclusive || !selectedCourseObj
-                      ? 'Total fee, GST included'
-                      : `Course fee ${money(selectedCourseObj.fee)} + ${gstRate}% GST`}
-                  </span>
-                </div>
+                )}
+              </Field>
 
-                <div>
-                  <label htmlFor="student-paid" className="block text-xs font-semibold text-gray-700 mb-1">
-                    Initial Payment (₹)
+              <Field label="Batch Start Date" htmlFor="student-batch" required>
+                <input
+                  id="student-batch"
+                  type="date"
+                  required
+                  value={batch}
+                  onChange={(e) => setBatch(e.target.value)}
+                  className={CONTROL}
+                />
+              </Field>
+            </div>
+
+            <div className="mt-5">
+              <span className="mb-1.5 block text-xs font-semibold text-slate-700">Class days</span>
+              <ClassDaysPicker value={classDays} onChange={setClassDays} />
+              <p className="mt-2 text-[11px] text-slate-500">
+                Courses run Monday to Friday. Choose Saturday as well for an internship that meets on Saturdays. The end
+                date counts back to the last class day.
+              </p>
+            </div>
+
+            <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm" data-testid="batch-end-section">
+              {!customEndOn ? (
+                <div className="flex items-start gap-3">
+                  <CalendarDays size={18} className="mt-0.5 shrink-0 text-emerald-700" aria-hidden="true" />
+                  <p className="text-slate-600" data-testid="estimated-batch-end">
+                    {standardEnd ? (
+                      <>
+                        Estimated end date: {dateWithDay(standardEnd)}{' '}
+                        <span className="text-slate-500">
+                          ({duration} from the start date
+                          {calendarEnd && calendarEnd !== standardEnd
+                            ? `; ${formatIndiaDate(calendarEnd)} is a ${weekdayName(calendarEnd)}, so it moves back to the last class day`
+                            : ''}
+                          )
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-slate-500">
+                        The end date is worked out from the start date once the course length is known.
+                      </span>
+                    )}{' '}
+                    <button type="button" onClick={() => setCustomEndOn(true)} className={LINK_BUTTON}>
+                      Custom end date
+                    </button>
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-3" data-testid="custom-batch-end">
+                  <div>
+                    <p className="font-semibold text-slate-800">Custom end date</p>
+                    <p className="text-xs text-slate-500">
+                      For a batch that runs shorter or longer than the course. The fee stays the course fee.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="number"
+                      min={1}
+                      max={1000}
+                      step={1}
+                      inputMode="numeric"
+                      aria-label="Custom length"
+                      placeholder="e.g. 20"
+                      value={lengthAmount}
+                      onChange={(e) => {
+                        setEndBy('length')
+                        setLengthAmount(e.target.value)
+                      }}
+                      className={`${CONTROL} w-24`}
+                    />
+                    <select
+                      aria-label="Length unit"
+                      value={lengthUnit}
+                      onChange={(e) => {
+                        setEndBy('length')
+                        setLengthUnit(e.target.value as CustomLengthUnit)
+                      }}
+                      className={`${CONTROL} w-28`}
+                    >
+                      <option value="days">days</option>
+                      <option value="weeks">weeks</option>
+                      <option value="months">months</option>
+                    </select>
+                    <span className="text-xs text-slate-500">or ends on</span>
+                    <input
+                      type="date"
+                      aria-label="Custom end date"
+                      min={batch}
+                      value={endBy === 'date' ? endDateInput : (customEnd ?? '')}
+                      onChange={(e) => {
+                        setEndBy('date')
+                        setEndDateInput(e.target.value)
+                      }}
+                      className={`${CONTROL} w-44`}
+                    />
+                  </div>
+                  <p className="text-slate-600" data-testid="custom-end-result">
+                    {customEnd ? (
+                      <>
+                        Ends <strong className="text-slate-800">{formatIndiaDate(customEnd)}</strong>{' '}
+                        <span className="text-slate-500">({weekdayName(customEnd)})</span>
+                        {standardEnd && customEnd !== standardEnd && (
+                          <span className="text-slate-500"> — the course would end {formatIndiaDate(standardEnd)}</span>
+                        )}
+                      </>
+                    ) : (
+                      <span className="text-slate-500">Enter a length or pick a date.</span>
+                    )}{' '}
+                    <button type="button" onClick={() => setCustomEndOn(false)} className={LINK_BUTTON}>
+                      Use the course length
+                    </button>
+                  </p>
+                </div>
+              )}
+            </div>
+          </Section>
+
+          {/* 4. Skills and notes */}
+          <Section step={4} title="Skills & notes" description="What the student already knows, and anything the team should remember.">
+            <div>
+              <span className="mb-2 block text-xs font-semibold text-slate-700">Knowledge / Skill Tags</span>
+              <div className="flex flex-wrap gap-2">
+                {availableSkills.map((tag) => {
+                  const active = selectedTags.includes(tag)
+                  return (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => toggleTag(tag)}
+                      aria-pressed={active}
+                      className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                        active
+                          ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm'
+                          : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50'
+                      }`}
+                    >
+                      {tag}
+                      {active && <Check size={12} aria-hidden="true" />}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            <Field label="Comments / Remarks" htmlFor="student-comments" className="mt-5">
+              <textarea
+                id="student-comments"
+                rows={3}
+                placeholder="Counsellor notes, special requirements or background…"
+                value={comments}
+                onChange={(e) => setComments(e.target.value)}
+                className={`${CONTROL} resize-none`}
+              />
+            </Field>
+          </Section>
+        </div>
+
+        {/* Summary, fees and the save buttons stay in view while the form scrolls */}
+        <aside className="space-y-4 lg:sticky lg:top-4">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h2 className="text-base font-bold text-slate-900">Enrolment</h2>
+            <dl className="mt-3 space-y-2 text-xs">
+              <div className="flex justify-between gap-3">
+                <dt className="text-slate-500">Course</dt>
+                <dd className="text-right font-semibold text-slate-800">{course}</dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-slate-500">Starts</dt>
+                <dd className="text-right font-semibold text-slate-800">{batch ? formatIndiaDate(batch) : '—'}</dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-slate-500">Classes</dt>
+                <dd className="text-right font-semibold text-slate-800">{formatClassDays(classDays)}</dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-slate-500">Ends</dt>
+                <dd className="text-right font-semibold text-slate-800">
+                  {finalEnd ? `${formatIndiaDate(finalEnd)} (${weekdayName(finalEnd)})` : 'Not known yet'}
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          {setsFees && (
+            <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <h2 className="text-base font-bold text-slate-900">Fees</h2>
+
+              <div>
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <label htmlFor="student-total" className="block text-xs font-semibold text-slate-700">
+                    Tuition Fee (₹) <span className="text-red-500">*</span>
                   </label>
-                  <input
-                    id="student-paid"
-                    type="number"
-                    min="0"
-                    placeholder="e.g. 20000"
-                    value={paid}
-                    onChange={(e) => setPaid(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-                  />
-                  <span className="text-[11px] text-gray-400 mt-0.5 block">Generates invoice immediately</span>
-                  {Number(paid) > 0 && (
-                    <label className="block mt-2 text-xs font-semibold text-gray-700">
-                      Paid by
-                      <select
-                        id="student-payment-method"
-                        value={paymentMethod}
-                        onChange={(e) => setPaymentMethod(e.target.value as (typeof PAYMENT_METHODS)[number])}
-                        className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                      >
-                        {PAYMENT_METHODS.map((m) => (
-                          <option key={m} value={m}>
-                            {m}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                  {selectedCourseObj && (
+                    <span
+                      className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${
+                        isGstInclusive
+                          ? 'border border-emerald-200 bg-emerald-50 text-emerald-700'
+                          : 'border border-amber-200 bg-amber-50 text-amber-700'
+                      }`}
+                    >
+                      {isGstInclusive ? 'GST Inclusive' : 'GST Exclusive'}
+                    </span>
                   )}
                 </div>
+                <input
+                  id="student-total"
+                  type="number"
+                  min="0"
+                  required
+                  placeholder="e.g. 42000"
+                  value={total}
+                  onChange={(e) => setTotal(e.target.value)}
+                  className={CONTROL}
+                />
+                <p className="mt-1 text-[11px] text-slate-500">
+                  {isGstInclusive || !selectedCourseObj
+                    ? 'Total fee, GST included'
+                    : `Course fee ${money(selectedCourseObj.fee)} + ${gstRate}% GST`}
+                </p>
               </div>
 
-              {/* Fee Breakdown Preview */}
+              <div>
+                <label htmlFor="student-paid" className="mb-1.5 block text-xs font-semibold text-slate-700">
+                  Initial Payment (₹)
+                </label>
+                <input
+                  id="student-paid"
+                  type="number"
+                  min="0"
+                  placeholder="e.g. 20000"
+                  value={paid}
+                  onChange={(e) => setPaid(e.target.value)}
+                  className={CONTROL}
+                />
+                <p className="mt-1 text-[11px] text-slate-500">Generates invoice immediately</p>
+                {Number(paid) > 0 && (
+                  <label className="mt-3 block text-xs font-semibold text-slate-700">
+                    Paid by
+                    <select
+                      id="student-payment-method"
+                      value={paymentMethod}
+                      onChange={(e) => setPaymentMethod(e.target.value as (typeof PAYMENT_METHODS)[number])}
+                      className={`${CONTROL} mt-1.5 font-normal`}
+                    >
+                      {PAYMENT_METHODS.map((m) => (
+                        <option key={m} value={m}>
+                          {m}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+              </div>
+
               {enteredTotal > 0 && (
-                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg text-xs space-y-1.5 text-gray-700">
-                  <div className="font-semibold text-gray-900 flex items-center justify-between">
+                <div className="space-y-1.5 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-700">
+                  <div className="flex items-center justify-between font-semibold text-slate-900">
                     <span className="flex items-center gap-1.5">
                       Fee Summary
-                      <span className="px-1.5 py-0.5 rounded text-[11px] font-medium bg-emerald-100 text-emerald-800">
+                      <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[11px] font-medium text-emerald-800">
                         GST included
                       </span>
                     </span>
-                    <span className="text-slate-500 font-normal">
-                      {gstRate > 0 ? `GST @ ${gstRate}% (${gstRate / 2}% CGST + ${gstRate / 2}% SGST)` : 'GST Disabled'}
-                    </span>
                   </div>
-                  <div className="flex justify-between text-gray-600">
+                  <p className="text-[11px] text-slate-500">
+                    {gstRate > 0 ? `GST @ ${gstRate}% (${gstRate / 2}% CGST + ${gstRate / 2}% SGST)` : 'GST Disabled'}
+                  </p>
+                  <div className="flex justify-between text-slate-600">
                     <span>Base Course Fee (Taxable):</span>
-                    <span className="font-medium text-gray-900">{money(baseFeeNum)}</span>
+                    <span className="font-medium text-slate-900">{money(baseFeeNum)}</span>
                   </div>
                   {gstRate > 0 && (
-                    <div className="flex justify-between text-gray-600">
+                    <div className="flex justify-between text-slate-600">
                       <span>{`Included GST (${gstRate}%):`}</span>
-                      <span className="font-medium text-gray-900">{money(gstAmount)}</span>
+                      <span className="font-medium text-slate-900">{money(gstAmount)}</span>
                     </div>
                   )}
-                  <div className="flex justify-between pt-1.5 border-t border-slate-200 text-sm font-bold text-gray-900">
+                  <div className="flex justify-between border-t border-slate-200 pt-1.5 text-sm font-bold text-slate-900">
                     <span>Total Payable:</span>
-                    <span className={isGstInclusive ? 'text-emerald-700 font-bold' : 'text-blue-600 font-bold'}>
-                      {money(grandTotal)}
-                    </span>
+                    <span className={isGstInclusive ? 'text-emerald-700' : 'text-slate-900'}>{money(grandTotal)}</span>
                   </div>
                 </div>
               )}
-            </>
+            </div>
           )}
 
-          {/* Action Buttons */}
-          <div className="flex justify-end gap-3 pt-4 border-t border-gray-100">
-            <button
-              type="button"
-              onClick={onClose}
-              className="bg-white text-gray-700 border border-gray-300 hover:bg-gray-50 px-5 py-2 rounded-md font-medium text-sm transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="bg-slate-900 text-white hover:bg-slate-800 px-6 py-2 rounded-md font-medium text-sm transition-colors shadow-sm"
-            >
+          <div className="flex flex-col gap-2">
+            <button type="submit" className="btn-primary w-full">
               Register Student
             </button>
+            <button type="button" onClick={onClose} className="btn-secondary w-full">
+              Cancel
+            </button>
           </div>
-        </form>
+        </aside>
       </div>
-    </div>
+    </form>
   )
 }

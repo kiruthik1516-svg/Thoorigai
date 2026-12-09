@@ -55,6 +55,8 @@ export type Student = {
   batchStartDate?: string
   /** When the batch ends: from the start date and course length, or set by hand. Absent when the length is unknown. */
   batchEndDate?: string
+  /** The weekdays the student attends, 1 = Monday … 7 = Sunday (Monday–Friday unless set at enrolment). */
+  classDays?: number[]
   /** Rupees at the API/UI boundary; the database stores integer paise. */
   total: number
   /** Rupees at the API/UI boundary; the database stores integer paise. */

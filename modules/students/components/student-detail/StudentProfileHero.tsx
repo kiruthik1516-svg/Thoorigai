@@ -6,7 +6,7 @@ import { knownPhone, money } from '@/lib/formatters'
 import { Status } from '@/components/Status'
 import { CategoryBadge } from '@/components/CategoryBadge'
 import { formatIndiaDate, indiaToday } from '@/lib/dates'
-import { batchSchedule } from '@/lib/batch-schedule'
+import { DEFAULT_CLASS_DAYS, batchSchedule, formatClassDays, normalizeClassDays } from '@/lib/batch-schedule'
 import { courseLabel } from '@/modules/students/course-label'
 
 export function StudentProfileHero({
@@ -25,7 +25,13 @@ export function StudentProfileHero({
   canRecordPayment: boolean
 }) {
   const { title, plan } = courseLabel(student, new Map([[student.course.trim().toLowerCase(), courseDuration]]))
-  const schedule = batchSchedule(student.batchStartDate, courseDuration, indiaToday(), student.batchEndDate)
+  const schedule = batchSchedule(
+    student.batchStartDate,
+    courseDuration,
+    indiaToday(),
+    student.batchEndDate,
+    student.classDays,
+  )
   const location = [student.area, student.city, student.state].filter(Boolean).join(', ')
   const gender = [student.gender, student.maritalStatus].filter(Boolean).join(' · ')
   const hasPhone = knownPhone(student.phone)
@@ -48,6 +54,10 @@ export function StudentProfileHero({
       ? `Batch started ${formatIndiaDate(student.batchStartDate)}${schedule ? ` · ${schedule.label}` : ''}${
           schedule?.endDate && schedule.state !== 'ended' ? ` · ends ${formatIndiaDate(schedule.endDate)}` : ''
         }`
+      : null,
+    // Monday–Friday is the norm; a different schedule (Saturday classes) is worth saying.
+    student.classDays && normalizeClassDays(student.classDays).join() !== DEFAULT_CLASS_DAYS.join()
+      ? `${formatClassDays(student.classDays)} classes`
       : null,
   ].filter(Boolean)
 
