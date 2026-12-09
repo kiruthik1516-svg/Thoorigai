@@ -12,7 +12,7 @@ import {
 } from '@/modules/attendance/components/AttendanceClientView'
 import Link from 'next/link'
 import { indiaToday } from '@/lib/dates'
-import { isBatchEnded } from '@/lib/batch-schedule'
+import { fullWeekdayName, isBatchEnded, isClassDay } from '@/lib/batch-schedule'
 
 function AttendanceStatusBadge({ status }: { status: string }) {
   switch (status) {
@@ -80,15 +80,16 @@ export default async function AttendancePage({ searchParams }: PageProps<'/atten
 
   // Students whose batch ended more than the grace period before the session are left out unless asked for.
   const showEnded = params.ended === '1'
-  let roster: { registerId: number; name: string; status: string | null; endedOn?: string }[] = []
+  let roster: { registerId: number; name: string; status: string | null; endedOn?: string; offDay?: boolean }[] = []
   let endedHidden = 0
+  let offDayHidden = 0
   if (courseId && date) {
     const selectedCourse = courses.find((course) => course.id === courseId)
     if (selectedCourse) {
       const [{ data: students, error: studentError }, { data: records, error: attendanceError }] = await Promise.all([
         supabase
           .from('students')
-          .select('id,register_id,name,batch_end_date')
+          .select('id,register_id,name,batch_end_date,class_days')
           // Same rule as the database (case-insensitive name match), and no silent 100-student cap.
           .ilike('course', likePattern(selectedCourse.name.trim()).slice(1, -1))
           .order('name')
@@ -115,10 +116,13 @@ export default async function AttendancePage({ searchParams }: PageProps<'/atten
         status: statusByRegister.get(Number(student.register_id)) ?? null,
         // Judged on the session date, so marking an earlier day still lists who was in the batch then.
         endedOn: isBatchEnded(student.batch_end_date, date) ? String(student.batch_end_date).slice(0, 10) : undefined,
+        // A student who does not attend on this weekday (Saturday for a Monday–Friday course) is not expected.
+        offDay: !isClassDay(date, Array.isArray(student.class_days) ? student.class_days.map(Number) : null),
       }))
       // Someone already marked that day stays on the list, so a record is never hidden.
-      const hidden = everyone.filter((student) => student.endedOn && !student.status)
-      endedHidden = hidden.length
+      const hidden = everyone.filter((student) => (student.endedOn || student.offDay) && !student.status)
+      endedHidden = hidden.filter((student) => student.endedOn).length
+      offDayHidden = hidden.filter((student) => !student.endedOn).length
       roster = showEnded ? everyone : everyone.filter((student) => !hidden.includes(student))
     }
   }
@@ -256,6 +260,8 @@ export default async function AttendancePage({ searchParams }: PageProps<'/atten
       selectedDate={date ?? indiaToday()}
       roster={roster}
       endedHidden={endedHidden}
+      offDayHidden={offDayHidden}
+      offDayName={fullWeekdayName(date ?? indiaToday())}
       showEnded={showEnded}
       courseReports={courseRows}
       studentReports={studentRows}

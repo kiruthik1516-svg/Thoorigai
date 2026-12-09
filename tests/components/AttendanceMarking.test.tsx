@@ -123,4 +123,70 @@ describe('AttendanceMarking', () => {
     )
     expect(screen.queryByTestId('toggle-ended-students')).not.toBeInTheDocument()
   })
+
+  it('offers the students who do not attend on a Saturday, and tags them once shown', async () => {
+    const onToggle = vi.fn()
+    const user = userEvent.setup()
+    const { rerender } = render(
+      <AttendanceMarking
+        courseId="CRS-01"
+        sessionDate="2026-12-12"
+        roster={[{ registerId: 42, name: 'Asha', status: null }]}
+        offDayHidden={2}
+        offDayName="Saturday"
+        onToggleEnded={onToggle}
+      />,
+    )
+    expect(screen.getByTestId('toggle-ended-students')).toHaveTextContent('Show 2 students not in class on Saturday')
+    await user.click(screen.getByTestId('toggle-ended-students'))
+    expect(onToggle).toHaveBeenCalledOnce()
+
+    rerender(
+      <AttendanceMarking
+        key="with-off-day"
+        courseId="CRS-01"
+        sessionDate="2026-12-12"
+        roster={[
+          { registerId: 42, name: 'Asha', status: null },
+          { registerId: 43, name: 'Bala', status: null, offDay: true },
+        ]}
+        offDayHidden={1}
+        offDayName="Saturday"
+        showEnded
+        onToggleEnded={onToggle}
+      />,
+    )
+    expect(screen.getByTestId('toggle-ended-students')).toHaveTextContent('Hide students not in class on Saturday')
+    expect(within(screen.getByRole('table')).getByText('No class on Saturday')).toBeInTheDocument()
+  })
+
+  it('says nobody has class when every student is off that day', () => {
+    render(
+      <AttendanceMarking
+        courseId="CRS-01"
+        sessionDate="2026-12-13"
+        roster={[]}
+        offDayHidden={4}
+        offDayName="Sunday"
+        onToggleEnded={vi.fn()}
+      />,
+    )
+    expect(screen.getByText('No students have class on Sunday')).toBeInTheDocument()
+    expect(screen.getByTestId('toggle-ended-students')).toHaveTextContent('Show 4 students not in class on Sunday')
+  })
+
+  it('combines ended and off-day students under one toggle', () => {
+    render(
+      <AttendanceMarking
+        courseId="CRS-01"
+        sessionDate="2026-12-12"
+        roster={[{ registerId: 42, name: 'Asha', status: null }]}
+        endedHidden={3}
+        offDayHidden={2}
+        offDayName="Saturday"
+        onToggleEnded={vi.fn()}
+      />,
+    )
+    expect(screen.getByTestId('toggle-ended-students')).toHaveTextContent('Show 5 hidden students')
+  })
 })

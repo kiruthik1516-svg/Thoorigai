@@ -21,7 +21,7 @@ import {
 import { formatIndiaDate } from '@/lib/dates'
 
 type Status = 'Present' | 'Absent' | 'Exempt'
-type Student = { registerId: number; name: string; status: string | null; endedOn?: string }
+type Student = { registerId: number; name: string; status: string | null; endedOn?: string; offDay?: boolean }
 const statuses: Status[] = ['Present', 'Absent', 'Exempt']
 
 interface AttendanceMarkingProps {
@@ -30,6 +30,10 @@ interface AttendanceMarkingProps {
   roster: Student[]
   /** Students left out because their batch has ended (the course's batches end after a 7 day grace period). */
   endedHidden?: number
+  /** Students left out because they do not attend on this session's weekday. */
+  offDayHidden?: number
+  /** The weekday of the session ("Saturday"). */
+  offDayName?: string
   showEnded?: boolean
   onToggleEnded?: () => void
   courseName?: string
@@ -64,6 +68,8 @@ export function AttendanceMarking({
   sessionDate,
   roster,
   endedHidden = 0,
+  offDayHidden = 0,
+  offDayName = 'this day',
   showEnded = false,
   onToggleEnded,
   courseName,
@@ -72,6 +78,23 @@ export function AttendanceMarking({
 }: AttendanceMarkingProps) {
   const router = useRouter()
   const [rows, setRows] = useState(roster)
+
+  // Ended batches and students who do not attend on this weekday are left out until asked for, under one toggle.
+  const hiddenCount = endedHidden + offDayHidden
+  const hasEnded = endedHidden > 0 || rows.some((row) => row.endedOn)
+  const hasOffDay = offDayHidden > 0 || rows.some((row) => !row.endedOn && row.offDay)
+  const plural = (n: number) => (n === 1 ? 'student' : 'students')
+  const toggleLabel = showEnded
+    ? hasOffDay && !hasEnded
+      ? `Hide students not in class on ${offDayName}`
+      : hasOffDay
+        ? 'Hide ended and off-day students'
+        : 'Hide ended students'
+    : endedHidden > 0 && offDayHidden > 0
+      ? `Show ${hiddenCount} hidden students`
+      : offDayHidden > 0
+        ? `Show ${offDayHidden} ${plural(offDayHidden)} not in class on ${offDayName}`
+        : `Show ${endedHidden} ended ${plural(endedHidden)}`
   const [saving, setSaving] = useState<number[]>([])
   const [message, setMessage] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
@@ -237,7 +260,7 @@ export function AttendanceMarking({
               <span className="font-medium text-slate-700">
                 {rows.length} {rows.length === 1 ? 'student enrolled' : 'students enrolled'}
               </span>
-              {onToggleEnded && (endedHidden > 0 || showEnded) && (
+              {onToggleEnded && (hiddenCount > 0 || showEnded) && (
                 <>
                   <span className="text-slate-300">•</span>
                   <button
@@ -246,9 +269,7 @@ export function AttendanceMarking({
                     className="font-semibold text-indigo-700 hover:underline cursor-pointer"
                     data-testid="toggle-ended-students"
                   >
-                    {showEnded
-                      ? 'Hide ended students'
-                      : `Show ${endedHidden} ended ${endedHidden === 1 ? 'student' : 'students'}`}
+                    {toggleLabel}
                   </button>
                 </>
               )}
@@ -461,12 +482,20 @@ export function AttendanceMarking({
         <div className="rounded-2xl border-2 border-dashed border-slate-200 p-12 text-center bg-slate-50/60 space-y-2">
           <GraduationCap size={36} className="mx-auto text-slate-400 mb-2" />
           <p className="text-base font-semibold text-slate-800">
-            {endedHidden > 0 ? 'No current students in this course' : 'No students enrolled in this course'}
+            {endedHidden > 0
+              ? 'No current students in this course'
+              : offDayHidden > 0
+                ? `No students have class on ${offDayName}`
+                : 'No students enrolled in this course'}
           </p>
           <p className="text-sm text-slate-500 max-w-sm mx-auto">
             {endedHidden > 0
-              ? `${endedHidden} ${endedHidden === 1 ? 'student has' : 'students have'} finished their batch. Show them to mark a catch-up session.`
-              : 'Please select another course or enroll students in this curriculum to view and mark attendance.'}
+              ? `${endedHidden} ${endedHidden === 1 ? 'student has' : 'students have'} finished their batch${
+                  offDayHidden > 0 ? ` and ${offDayHidden} do not attend on ${offDayName}` : ''
+                }. Show them to mark a catch-up session.`
+              : offDayHidden > 0
+                ? `${offDayHidden} ${offDayHidden === 1 ? 'student does' : 'students do'} not attend on ${offDayName}. Show them to mark a make-up session.`
+                : 'Please select another course or enroll students in this curriculum to view and mark attendance.'}
           </p>
         </div>
       ) : filteredRows.length === 0 ? (
@@ -616,6 +645,11 @@ export function AttendanceMarking({
                             {row.endedOn && (
                               <span className="text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200/70">
                                 Batch ended {formatIndiaDate(row.endedOn)}
+                              </span>
+                            )}
+                            {!row.endedOn && row.offDay && (
+                              <span className="text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200/70">
+                                No class on {offDayName}
                               </span>
                             )}
                           </div>

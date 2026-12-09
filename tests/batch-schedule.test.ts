@@ -6,7 +6,9 @@ import {
   customBatchEnd,
   endedBefore,
   formatClassDays,
+  fullWeekdayName,
   isBatchEnded,
+  isClassDay,
   lastClassDayOnOrBefore,
   normalizeClassDays,
   parseCourseDuration,
@@ -220,5 +222,17 @@ describe('class days', () => {
     expect(normalizeClassDays([5, 1, 1, 9, 0, 2.5])).toEqual([1, 5])
     expect(normalizeClassDays([])).toEqual([1, 2, 3, 4, 5])
     expect(normalizeClassDays(undefined)).toEqual([1, 2, 3, 4, 5])
+  })
+
+  it('says whether a student attends on a date', () => {
+    // 12 Dec 2026 is a Saturday.
+    expect(isClassDay('2026-12-12', [1, 2, 3, 4, 5])).toBe(false)
+    expect(isClassDay('2026-12-12', [1, 2, 3, 4, 5, 6])).toBe(true)
+    expect(isClassDay('2026-12-11', [1, 2, 3, 4, 5])).toBe(true)
+    // No schedule, or a date that is not a date, never hides anyone.
+    expect(isClassDay('2026-12-12', null)).toBe(true)
+    expect(isClassDay('not-a-date', [1])).toBe(true)
+    expect(fullWeekdayName('2026-12-12')).toBe('Saturday')
+    expect(fullWeekdayName('nope')).toBe('')
   })
 })

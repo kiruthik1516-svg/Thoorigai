@@ -50,6 +50,13 @@ export function formatClassDays(days: readonly number[] | null | undefined): str
   return list.map((d) => WEEKDAY_NAMES[d - 1]).join(', ')
 }
 
+const FULL_WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+
+/** "Saturday": the full weekday of a YYYY-MM-DD date; empty when the date is not valid. */
+export function fullWeekdayName(isoDate: string): string {
+  return isIsoDate(isoDate) ? FULL_WEEKDAY_NAMES[isoWeekday(isoDate) - 1] : ''
+}
+
 /** "Fri", "Sat": the weekday of a YYYY-MM-DD date. */
 export function weekdayName(isoDate: string): string {
   return WEEKDAY_NAMES[isoWeekday(isoDate) - 1]
@@ -58,6 +65,12 @@ export function weekdayName(isoDate: string): string {
 function isoWeekday(isoDate: string): number {
   const day = new Date(`${isoDate}T00:00:00.000Z`).getUTCDay()
   return day === 0 ? 7 : day
+}
+
+/** True when the student attends on that date's weekday; a missing schedule means every day. */
+export function isClassDay(isoDate: string, classDays: readonly number[] | null | undefined): boolean {
+  if (!classDays || classDays.length === 0 || !isIsoDate(isoDate)) return true
+  return classDays.includes(isoWeekday(isoDate))
 }
 
 /** Moves an end date back to the last class day on or before it, never earlier than the start. No class days means every day counts. */
