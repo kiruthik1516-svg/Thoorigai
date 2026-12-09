@@ -308,7 +308,7 @@ export function AddStudent({
         </div>
       )}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
         <div className="space-y-6">
           {/* 1. Student */}
           <Section step={1} title="Student" description="Who is joining, and how to reach them.">
@@ -333,7 +333,7 @@ export function AddStudent({
                   {(['Male', 'Female', 'Others'] as const).map((g) => (
                     <label
                       key={g}
-                      className="flex flex-1 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-600 shadow-sm transition hover:bg-slate-50 has-checked:border-[var(--g1)] has-checked:bg-[var(--g4)] has-checked:text-[var(--g1b)] has-focus-visible:ring-4 has-focus-visible:ring-[color-mix(in_srgb,var(--g1)_14%,transparent)]"
+                      className="flex min-w-0 flex-1 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white px-2 py-2.5 text-sm font-medium text-slate-600 shadow-sm transition hover:bg-slate-50 has-checked:border-[var(--g1)] has-checked:bg-[var(--g4)] has-checked:text-[var(--g1b)] has-focus-visible:ring-4 has-focus-visible:ring-[color-mix(in_srgb,var(--g1)_14%,transparent)]"
                     >
                       <input
                         type="radio"
@@ -379,7 +379,7 @@ export function AddStudent({
                 />
               </Field>
 
-              <Field label="Email ID" htmlFor="student-email">
+              <Field label="Email ID" htmlFor="student-email" className="md:col-span-2">
                 <input
                   id="student-email"
                   type="email"
@@ -390,29 +390,27 @@ export function AddStudent({
                 />
               </Field>
 
-              <div className="grid grid-cols-2 gap-4">
-                <Field label="Date of Birth" htmlFor="student-dob">
-                  <input
-                    id="student-dob"
-                    type="date"
-                    value={dob}
-                    onChange={(e) => setDob(e.target.value)}
-                    className={CONTROL}
-                  />
-                </Field>
-                <Field label="Marital Status" htmlFor="student-marital">
-                  <select
-                    id="student-marital"
-                    value={maritalStatus}
-                    onChange={(e) => setMaritalStatus(e.target.value)}
-                    className={CONTROL}
-                  >
-                    <option value="Single">Single</option>
-                    <option value="Married">Married</option>
-                    <option value="Unspecified">Unspecified</option>
-                  </select>
-                </Field>
-              </div>
+              <Field label="Date of Birth" htmlFor="student-dob">
+                <input
+                  id="student-dob"
+                  type="date"
+                  value={dob}
+                  onChange={(e) => setDob(e.target.value)}
+                  className={CONTROL}
+                />
+              </Field>
+              <Field label="Marital Status" htmlFor="student-marital">
+                <select
+                  id="student-marital"
+                  value={maritalStatus}
+                  onChange={(e) => setMaritalStatus(e.target.value)}
+                  className={CONTROL}
+                >
+                  <option value="Single">Single</option>
+                  <option value="Married">Married</option>
+                  <option value="Unspecified">Unspecified</option>
+                </select>
+              </Field>
             </div>
           </Section>
 
@@ -702,7 +700,7 @@ export function AddStudent({
         </div>
 
         {/* Summary, fees and the save buttons stay in view while the form scrolls */}
-        <aside className="space-y-4 lg:sticky lg:top-4">
+        <aside className="space-y-4 xl:sticky xl:top-4">
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <h2 className="text-base font-bold text-slate-900">Enrolment</h2>
             <dl className="mt-3 space-y-2 text-xs">
