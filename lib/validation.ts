@@ -136,7 +136,7 @@ export const courseCategorySchema = z.object({
 export const courseSchema = z.object({
   name: z.string().min(1, { message: 'Name is required' }),
   fee: z.number().nonnegative({ message: 'Fee must be a non-negative number' }),
-  duration: z.string().default('6 weeks'),
+  duration: z.string().default('1.5 Months'),
   description: z.string().default(''),
   gstInclusive: z.boolean().default(false),
   categoryId: z.union([z.guid(), z.string(), z.null()]).optional(),

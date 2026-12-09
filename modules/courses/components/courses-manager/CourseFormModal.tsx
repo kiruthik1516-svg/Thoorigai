@@ -183,7 +183,7 @@ export function CourseFormModal({
                 <option value="none">No Category (Custom Duration)</option>
               </select>
               <p className="text-[11px] text-[var(--mute)] mt-1">
-                Selecting a category auto-fills the duration below (e.g. Essential → 6 weeks, Elite → 12 weeks).
+                Selecting a category auto-fills the duration below (e.g. Essential → 1.5 Months, Elite → 3 Months).
               </p>
             </div>
 

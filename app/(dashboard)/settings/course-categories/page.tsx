@@ -14,7 +14,7 @@ export default async function CourseCategoriesSettingsPage() {
           <p className="text-xs font-semibold uppercase tracking-wider text-[var(--mute)] mb-1">SETTINGS</p>
           <h1 className="text-3xl font-extrabold tracking-tight text-[var(--text-heading)]">Course categories</h1>
           <p className="text-sm text-[var(--mute)] mt-1">
-            Category tiers and their standard durations, e.g. Essential 6 weeks, Elite 12 weeks.
+            Category tiers and their standard durations, e.g. Essential 1.5 Months, Elite 3 Months.
           </p>
         </div>
       </div>

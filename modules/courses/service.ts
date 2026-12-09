@@ -6,7 +6,7 @@ import { getSupabaseAdminClient } from '@/lib/supabase/admin'
 import { selectCourses } from '@/lib/supabase/courses'
 import { getCurrentProfile } from '@/lib/auth/current-profile'
 import { activeRoles, can } from '@/lib/auth/permissions'
-import { ForbiddenError } from '@/lib/http/errors'
+import { ConflictError, ForbiddenError } from '@/lib/http/errors'
 import type { Course, CourseCategory } from '@/lib/types'
 import type { TablesUpdate } from '@/lib/supabase/database.types'
 
@@ -52,20 +52,47 @@ export async function listCourseCategories(): Promise<CourseCategory[]> {
   }))
 }
 
+/** A category name already taken (ignoring case and stray spaces), or null. `exceptId` skips the category being edited. */
+async function categoryNameTaken(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  name: string,
+  exceptId?: string,
+): Promise<boolean> {
+  let query = supabase
+    .from('course_categories')
+    .select('id')
+    .ilike(
+      'name',
+      name.replace(/[\\%_]/g, (m) => `\\${m}`),
+    )
+  if (exceptId) query = query.neq('id', exceptId)
+  const { data, error } = await query.limit(1)
+  if (error) throw error
+  return (data ?? []).length > 0
+}
+
+function duplicateCategoryError(name: string) {
+  return new ConflictError(`A category named "${name}" already exists. Choose a different name.`)
+}
+
 export async function createCourseCategory(input: { name: string; duration: string }): Promise<CourseCategory> {
   const profile = await getCurrentProfile()
   if (!can(profile.role, 'catalog', 'update'))
     throw new ForbiddenError('Only admins and moderators can create categories.')
 
   const supabase = await createClient()
+  const name = input.name.trim()
+  if (await categoryNameTaken(supabase, name)) throw duplicateCategoryError(name)
   const { data, error } = await supabase
     .from('course_categories')
     .insert({
-      name: input.name.trim(),
+      name,
       duration: input.duration.trim(),
     })
     .select('id, name, duration, created_at, updated_at')
     .single()
+  // Two people saving the same name at once: the unique rule in the database catches the second.
+  if (error?.code === '23505') throw duplicateCategoryError(name)
   if (error) throw error
   revalidateTag('course-options', { expire: 0 })
   return {
@@ -90,6 +117,7 @@ export async function updateCourseCategory(
   const updates: TablesUpdate<'course_categories'> = { updated_at: new Date().toISOString() }
   if (input.name !== undefined) updates.name = input.name.trim()
   if (input.duration !== undefined) updates.duration = input.duration.trim()
+  if (updates.name && (await categoryNameTaken(supabase, updates.name, id))) throw duplicateCategoryError(updates.name)
 
   const { data, error } = await supabase
     .from('course_categories')
@@ -97,6 +125,7 @@ export async function updateCourseCategory(
     .eq('id', id)
     .select('id, name, duration, created_at, updated_at')
     .single()
+  if (error?.code === '23505' && updates.name) throw duplicateCategoryError(updates.name)
   if (error) throw error
   revalidateTag('course-options', { expire: 0 })
   return {

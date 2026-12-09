@@ -18,7 +18,7 @@ export type CourseListParams = {
   pageSize: number
 }
 
-const DEFAULT_DURATION = '6 weeks'
+const DEFAULT_DURATION = '1.5 Months'
 
 export function filterCourses(courses: Course[], query: string): Course[] {
   const q = query.toLowerCase()
