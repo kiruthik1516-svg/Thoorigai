@@ -8,6 +8,7 @@ import { Tag } from '@/components/ui/Tag'
 import { Card } from '@/components/ui/Card'
 import { PillButton } from '@/components/ui/PillButton'
 import { formatIndiaDateTime } from '@/lib/dates'
+import { formatAuditValue } from '@/modules/audit/format'
 
 /* ── Helpers ── */
 
@@ -70,23 +71,18 @@ function prettyFieldName(raw: string): string {
     .replace(/\b\w/g, (c) => c.toUpperCase())
 }
 
-function prettyValue(v: unknown): string {
-  if (v === null || v === undefined) return '—'
-  if (typeof v === 'boolean') return v ? 'Yes' : 'No'
-  if (typeof v === 'object') return JSON.stringify(v)
-  return String(v)
-}
-
 /** Fields that are noisy / internal and should be collapsed by default */
 const HIDDEN_FIELDS = new Set(['id', 'created_at', 'updated_at', 'changed_at', 'changed_by'])
 
 /* ── Inline diff component ── */
 
 function ChangeDiff({
+  table,
   action,
   oldValues,
   newValues,
 }: {
+  table: string
   action: AuditEntry['action']
   oldValues: Record<string, unknown> | null
   newValues: Record<string, unknown> | null
@@ -101,7 +97,7 @@ function ChangeDiff({
             <span className="text-[11px] font-semibold text-[var(--mute)] uppercase tracking-wider block mb-0.5">
               {prettyFieldName(key)}
             </span>
-            <span className="font-medium text-[var(--ink)] break-all">{prettyValue(val)}</span>
+            <span className="font-medium text-[var(--ink)] break-all">{formatAuditValue(table, key, val)}</span>
           </div>
         ))}
       </div>
@@ -118,7 +114,7 @@ function ChangeDiff({
             <span className="text-[11px] font-semibold text-[var(--mute)] uppercase tracking-wider block mb-0.5">
               {prettyFieldName(key)}
             </span>
-            <span className="font-medium text-[var(--ink)] line-through opacity-70 break-all">{prettyValue(val)}</span>
+            <span className="font-medium text-[var(--ink)] line-through opacity-70 break-all">{formatAuditValue(table, key, val)}</span>
           </div>
         ))}
       </div>
@@ -140,11 +136,11 @@ function ChangeDiff({
             <span className="font-semibold text-[var(--ink)] min-w-[140px]">{prettyFieldName(key)}</span>
             <div className="flex items-center gap-2 flex-1 break-all">
               <span className="px-2 py-0.5 rounded-lg bg-[var(--panel)] text-[var(--mute)] border border-[var(--border)] line-through font-mono text-[11px]">
-                {prettyValue(oldValues[key])}
+                {formatAuditValue(table, key, oldValues[key])}
               </span>
               <span className="text-[var(--mute)]">→</span>
               <span className="px-2 py-0.5 rounded-lg bg-[var(--g4)] text-[var(--g1)] border border-[var(--g5)] font-semibold font-mono text-[11px]">
-                {prettyValue(newValues[key])}
+                {formatAuditValue(table, key, newValues[key])}
               </span>
             </div>
           </div>
@@ -220,7 +216,7 @@ function AuditRow({ entry, expanded, onToggle }: { entry: AuditEntry; expanded: 
                   Record <span className="font-mono">{entry.recordId}</span> &middot; log entry #{entry.id}
                 </span>
               </div>
-              <ChangeDiff action={entry.action} oldValues={entry.oldValues} newValues={entry.newValues} />
+              <ChangeDiff table={entry.tableName} action={entry.action} oldValues={entry.oldValues} newValues={entry.newValues} />
             </div>
           </td>
         </tr>
