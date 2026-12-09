@@ -40,7 +40,7 @@ export function ClassDaysPicker({
       aria-pressed={sameDays(days, set)}
       className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
         sameDays(days, set)
-          ? 'border-emerald-600 bg-emerald-50 text-emerald-800'
+          ? 'border-[var(--g1)] bg-[var(--g4)] text-[var(--g1b)]'
           : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50'
       }`}
     >
@@ -63,7 +63,7 @@ export function ClassDaysPicker({
               title={day.full}
               className={`h-9 min-w-12 rounded-lg border px-2.5 text-xs font-semibold transition-colors ${
                 on
-                  ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm'
+                  ? 'border-[var(--g1)] bg-[var(--g1)] text-white shadow-sm'
                   : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50'
               }`}
             >
