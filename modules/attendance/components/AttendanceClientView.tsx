@@ -474,17 +474,17 @@ export function AttendanceClientView({
           <section className="panel p-5 sm:p-7 shadow-xs border border-slate-200/90 space-y-6">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-5 border-b border-slate-100">
               <div className="flex items-start gap-3.5">
-                <div className="w-11 h-11 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center shrink-0 shadow-2xs mt-0.5">
-                  <CalendarCheck size={22} className="text-indigo-600" />
+                <div className="w-11 h-11 rounded-2xl bg-[var(--g4)] border border-[var(--g4)] text-[var(--g1)] flex items-center justify-center shrink-0 shadow-2xs mt-0.5">
+                  <CalendarCheck size={22} className="text-[var(--g1)]" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2.5 flex-wrap">
                     <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Mark attendance</h2>
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/80">
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--g4)] text-[var(--g1b)] border border-[var(--g5)]">
                       Live Roster
                     </span>
                     {isTodaySelected && (
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--g4)] text-[var(--g1b)] border border-[var(--g5)]">
                         Today&apos;s Session
                       </span>
                     )}
@@ -511,8 +511,8 @@ export function AttendanceClientView({
                   onClick={handleSetToday}
                   className={`px-3 py-1.5 rounded-lg font-semibold shadow-2xs border transition-all cursor-pointer ${
                     isTodaySelected
-                      ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                      : 'bg-white text-indigo-700 border-slate-200/90 hover:bg-indigo-50/80'
+                      ? 'bg-[var(--g1)] text-white border-[var(--g1)] shadow-xs'
+                      : 'bg-white text-[var(--g1b)] border-slate-200/90 hover:bg-[var(--g4)]'
                   }`}
                   title="Jump to Today"
                 >
@@ -542,7 +542,7 @@ export function AttendanceClientView({
               <label className="grid gap-2 text-sm font-semibold text-slate-800">
                 <span className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-2">
-                    <GraduationCap size={16} className="text-indigo-600" />
+                    <GraduationCap size={16} className="text-[var(--g1)]" />
                     Course Curriculum
                   </span>
                   {courseInput && (
@@ -568,7 +568,7 @@ export function AttendanceClientView({
                       navigateWithParams(e.target.value, dateInput)
                     }
                   }}
-                  className="w-full min-h-12 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm font-medium shadow-2xs hover:border-slate-400 focus:outline-hidden focus:border-indigo-500 focus:ring-3 focus:ring-indigo-100 transition-all cursor-pointer"
+                  className="w-full min-h-12 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm font-medium shadow-2xs hover:border-slate-400 focus:outline-hidden focus:border-[var(--g1)] focus:ring-3 focus:ring-[var(--g4)] transition-all cursor-pointer"
                 >
                   <option value="">Choose a course batch...</option>
                   {categories.map((cat) => {
@@ -601,10 +601,10 @@ export function AttendanceClientView({
               <label className="grid gap-2 text-sm font-semibold text-slate-800">
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-2">
-                    <CalendarDays size={16} className="text-indigo-600" />
+                    <CalendarDays size={16} className="text-[var(--g1)]" />
                     Session Date
                   </span>
-                  <span className="text-xs font-medium text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-100">
+                  <span className="text-xs font-medium text-[var(--g1b)] bg-[var(--g4)] px-2 py-0.5 rounded-md border border-[var(--g4)]">
                     {formattedDateLabel}
                   </span>
                 </div>
@@ -619,7 +619,7 @@ export function AttendanceClientView({
                       navigateWithParams(courseInput, e.target.value)
                     }
                   }}
-                  className="w-full min-h-12 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm font-medium shadow-2xs hover:border-slate-400 focus:outline-hidden focus:border-indigo-500 focus:ring-3 focus:ring-indigo-100 transition-all cursor-pointer"
+                  className="w-full min-h-12 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm font-medium shadow-2xs hover:border-slate-400 focus:outline-hidden focus:border-[var(--g1)] focus:ring-3 focus:ring-[var(--g4)] transition-all cursor-pointer"
                 />
               </label>
 
@@ -660,7 +660,7 @@ export function AttendanceClientView({
               />
             ) : (
               <div className="rounded-2xl border-2 border-dashed border-slate-200/90 p-8 sm:p-12 text-center bg-slate-50/50 space-y-4">
-                <div className="w-14 h-14 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center mx-auto shadow-2xs">
+                <div className="w-14 h-14 rounded-2xl bg-[var(--g4)] border border-[var(--g4)] text-[var(--g1)] flex items-center justify-center mx-auto shadow-2xs">
                   <Users size={28} />
                 </div>
                 <div className="max-w-md mx-auto space-y-1">
@@ -674,7 +674,7 @@ export function AttendanceClientView({
 
                 <div className="pt-6 border-t border-slate-200/70 text-left max-w-3xl mx-auto">
                   <p className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-1.5">
-                    <Sparkles size={14} className="text-indigo-600" />
+                    <Sparkles size={14} className="text-[var(--g1)]" />
                     Your courses
                   </p>
                   {pinError && (
@@ -687,7 +687,7 @@ export function AttendanceClientView({
                       {quickCourses.map((c) => (
                         <div
                           key={c.id}
-                          className="relative rounded-xl border border-slate-200 bg-white hover:border-indigo-300 hover:bg-indigo-50/30 hover:shadow-xs transition-all"
+                          className="relative rounded-xl border border-slate-200 bg-white hover:border-[var(--g5)] hover:bg-[var(--g4)] hover:shadow-xs transition-all"
                         >
                           <button
                             type="button"
@@ -698,10 +698,10 @@ export function AttendanceClientView({
                             className="group flex w-full flex-col justify-between gap-2 p-3.5 text-left cursor-pointer"
                           >
                             <div className="pr-8">
-                              <span className="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md inline-block mb-1.5">
+                              <span className="text-xs font-semibold text-[var(--g1b)] bg-[var(--g4)] px-2 py-0.5 rounded-md inline-block mb-1.5">
                                 {c.categoryName || 'Course'}
                               </span>
-                              <h4 className="text-sm font-bold text-slate-900 group-hover:text-indigo-600 line-clamp-1">
+                              <h4 className="text-sm font-bold text-slate-900 group-hover:text-[var(--g1)] line-clamp-1">
                                 {c.name}
                               </h4>
                             </div>
@@ -710,7 +710,7 @@ export function AttendanceClientView({
                                 {c.pinned ? 'Pinned' : 'Assigned'}
                                 {c.duration && c.duration !== 'null' ? ` · ${c.duration}` : ''}
                               </span>
-                              <span className="font-semibold text-indigo-600 group-hover:translate-x-0.5 transition-transform inline-flex items-center gap-0.5">
+                              <span className="font-semibold text-[var(--g1)] group-hover:translate-x-0.5 transition-transform inline-flex items-center gap-0.5">
                                 Select &rarr;
                               </span>
                             </div>
@@ -721,7 +721,7 @@ export function AttendanceClientView({
                             onClick={() => void setPinned(c.id, !c.pinned)}
                             aria-label={c.pinned ? `Unpin ${c.name}` : `Pin ${c.name}`}
                             aria-pressed={c.pinned}
-                            className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-indigo-700 disabled:opacity-60 cursor-pointer"
+                            className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-[var(--g1b)] disabled:opacity-60 cursor-pointer"
                           >
                             {c.pinned ? <PinOff size={14} aria-hidden="true" /> : <Pin size={14} aria-hidden="true" />}
                           </button>
@@ -831,7 +831,7 @@ export function AttendanceClientView({
                               setCourseInput(row.course_id)
                               navigateWithParams(row.course_id, dateInput)
                             }}
-                            className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline cursor-pointer"
+                            className="text-xs font-semibold text-[var(--g1)] hover:text-[var(--g1b)] hover:underline cursor-pointer"
                           >
                             Inspect Roster
                           </button>
@@ -898,7 +898,7 @@ export function AttendanceClientView({
                           <td className="py-3 px-4 font-semibold text-slate-900">
                             <Link
                               href={`/students/${row.register_id}`}
-                              className="inline-flex min-h-6 items-center text-indigo-600 hover:text-indigo-800 hover:underline"
+                              className="inline-flex min-h-6 items-center text-[var(--g1)] hover:text-[var(--g1b)] hover:underline"
                             >
                               {row.student_name}
                             </Link>
@@ -934,7 +934,7 @@ export function AttendanceClientView({
                           <td className="py-3 px-4 text-right">
                             <Link
                               href={`/students/${row.register_id}`}
-                              className="inline-flex min-h-6 items-center text-xs font-semibold text-slate-600 hover:text-indigo-600 hover:underline"
+                              className="inline-flex min-h-6 items-center text-xs font-semibold text-slate-600 hover:text-[var(--g1)] hover:underline"
                             >
                               View &rarr;
                             </Link>

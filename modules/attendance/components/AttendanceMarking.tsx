@@ -218,8 +218,8 @@ export function AttendanceMarking({
 
   const savingBadge = (row: Student) =>
     saving.includes(row.registerId) && (
-      <span className="inline-flex items-center gap-1 text-[11px] text-indigo-600 font-medium">
-        <span className="w-2.5 h-2.5 rounded-full border-2 border-indigo-600 border-t-transparent animate-spin" />
+      <span className="inline-flex items-center gap-1 text-[11px] text-[var(--g1)] font-medium">
+        <span className="w-2.5 h-2.5 rounded-full border-2 border-[var(--g1)] border-t-transparent animate-spin" />
         Saving…
       </span>
     )
@@ -227,16 +227,16 @@ export function AttendanceMarking({
   return (
     <div className="mt-6 pt-6 border-t border-slate-200/80 space-y-6">
       {/* 1. Active Session Header & Progress Overview */}
-      <div className="p-5 rounded-2xl bg-gradient-to-br from-white via-indigo-50/20 to-slate-50 border border-slate-200/90 shadow-2xs">
+      <div className="p-5 rounded-2xl bg-gradient-to-br from-white via-[var(--g4)] to-slate-50 border border-slate-200/90 shadow-2xs">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-600 text-white shadow-2xs">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-[var(--g1)] text-white shadow-2xs">
                 <GraduationCap size={13} />
                 Active Session
               </span>
               {categoryName && (
-                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/80">
+                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--g4)] text-[var(--g1b)] border border-[var(--g5)]">
                   {categoryName}
                 </span>
               )}
@@ -253,7 +253,7 @@ export function AttendanceMarking({
 
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs sm:text-sm text-slate-600">
               <span className="inline-flex items-center gap-1.5 whitespace-nowrap font-medium">
-                <CalendarDays size={15} className="text-indigo-600" />
+                <CalendarDays size={15} className="text-[var(--g1)]" />
                 {formatSessionDate(sessionDate)}
               </span>
               <span className="hidden text-slate-300 sm:inline">•</span>
@@ -266,7 +266,7 @@ export function AttendanceMarking({
                   <button
                     type="button"
                     onClick={onToggleEnded}
-                    className="basis-full text-left font-semibold text-indigo-700 hover:underline cursor-pointer sm:basis-auto"
+                    className="basis-full text-left font-semibold text-[var(--g1b)] hover:underline cursor-pointer sm:basis-auto"
                     data-testid="toggle-ended-students"
                   >
                     {toggleLabel}
@@ -336,7 +336,7 @@ export function AttendanceMarking({
             </span>
           )}
           {unmarkedCount > 0 && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-purple-50 text-purple-800 font-semibold border border-purple-200 shadow-2xs animate-pulse">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[var(--g4)] text-[var(--g1b)] font-semibold border border-[var(--g5)] shadow-2xs animate-pulse">
               Unmarked: <strong>{unmarkedCount}</strong>
             </span>
           )}
@@ -357,7 +357,7 @@ export function AttendanceMarking({
               placeholder="Search student or ID..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full min-h-10 pl-9 pr-8 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 bg-white shadow-2xs focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all"
+              className="w-full min-h-10 pl-9 pr-8 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 bg-white shadow-2xs focus:border-[var(--g1)] focus:ring-2 focus:ring-[var(--g4)] transition-all"
               aria-label="Filter roster students"
             />
             {searchTerm && (
@@ -390,9 +390,9 @@ export function AttendanceMarking({
               onClick={() => setStatusFilter('unmarked')}
               className={`px-2.5 py-1 rounded-lg font-medium transition-all cursor-pointer ${
                 statusFilter === 'unmarked'
-                  ? 'bg-purple-600 text-white font-semibold shadow-2xs'
+                  ? 'bg-[var(--g1)] text-white font-semibold shadow-2xs'
                   : unmarkedCount > 0
-                    ? 'text-purple-700 bg-purple-100/70 hover:bg-purple-100 font-semibold'
+                    ? 'text-[var(--g1b)] bg-[var(--g4)] hover:bg-[var(--g5)] font-semibold'
                     : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -469,7 +469,7 @@ export function AttendanceMarking({
             message.includes('Could not') || message.includes('offline')
               ? 'text-rose-600 flex items-center gap-1.5'
               : message.includes('Saving')
-                ? 'text-indigo-600 flex items-center gap-1.5'
+                ? 'text-[var(--g1)] flex items-center gap-1.5'
                 : 'text-slate-600'
           }`}
         >
@@ -509,7 +509,7 @@ export function AttendanceMarking({
               <button
                 type="button"
                 onClick={() => setSearchTerm('')}
-                className="px-3 py-1.5 text-xs font-semibold text-indigo-600 bg-indigo-50 rounded-lg hover:bg-indigo-100 transition-all cursor-pointer"
+                className="px-3 py-1.5 text-xs font-semibold text-[var(--g1)] bg-[var(--g4)] rounded-lg hover:bg-[var(--g4)] transition-all cursor-pointer"
               >
                 Clear search query
               </button>
@@ -536,13 +536,13 @@ export function AttendanceMarking({
                 className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-2xs"
               >
                 <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500/10 to-indigo-600/20 text-indigo-700 font-bold text-xs flex items-center justify-center shrink-0 border border-indigo-200/60 shadow-2xs">
+                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--g1)] to-[var(--g1)] text-[var(--g1b)] font-bold text-xs flex items-center justify-center shrink-0 border border-[var(--g5)] shadow-2xs">
                     {getInitials(row.name)}
                   </div>
                   <div className="min-w-0 flex-1">
                     <Link
                       href={`/students/${row.registerId}`}
-                      className="block font-semibold text-slate-900 text-base leading-snug break-words hover:text-indigo-600"
+                      className="block font-semibold text-slate-900 text-base leading-snug break-words hover:text-[var(--g1)]"
                     >
                       {row.name}
                     </Link>
@@ -625,7 +625,7 @@ export function AttendanceMarking({
                     <th scope="row" className="p-4 font-normal">
                       <div className="flex items-center gap-3">
                         {/* Avatar Initials Badge */}
-                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500/10 to-indigo-600/20 text-indigo-700 font-bold text-xs flex items-center justify-center shrink-0 border border-indigo-200/60 shadow-2xs">
+                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--g1)] to-[var(--g1)] text-[var(--g1b)] font-bold text-xs flex items-center justify-center shrink-0 border border-[var(--g5)] shadow-2xs">
                           {getInitials(row.name)}
                         </div>
 
@@ -633,7 +633,7 @@ export function AttendanceMarking({
                           <div className="flex items-center gap-2 flex-wrap">
                             <Link
                               href={`/students/${row.registerId}`}
-                              className="inline-block max-w-full min-h-6 leading-6 font-semibold text-slate-900 hover:text-indigo-600 text-sm sm:text-base hover:underline truncate"
+                              className="inline-block max-w-full min-h-6 leading-6 font-semibold text-slate-900 hover:text-[var(--g1)] text-sm sm:text-base hover:underline truncate"
                               title={`View profile for ${row.name}`}
                             >
                               {row.name}

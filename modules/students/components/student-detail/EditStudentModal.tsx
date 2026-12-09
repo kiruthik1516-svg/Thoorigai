@@ -48,6 +48,12 @@ const TEXT_FIELDS: { key: FieldKey; label: string; type?: string; required?: boo
   { key: 'studentSource', label: 'How they found us' },
 ]
 
+const SECTION_HEADING = 'mb-3 border-b border-gray-100 pb-2 text-[11px] font-bold uppercase tracking-wider text-gray-500'
+const FIELD_LABEL = 'block text-xs font-semibold text-gray-700'
+const FIELD_CONTROL =
+  'mt-1.5 w-full rounded-md border border-gray-200 px-3 py-2 text-sm font-normal focus:border-[var(--g1)] focus:outline-none focus:ring-2 focus:ring-[var(--g5)]'
+const FIELD_HINT = 'mt-1 block text-[11px] font-normal text-gray-500'
+
 function initialValues(student: Student): Record<FieldKey, string> {
   return {
     name: student.name ?? '',
@@ -174,6 +180,28 @@ export function EditStudentModal({
     }
   }
 
+  const textField = (key: FieldKey, extra = '') => {
+    const field = TEXT_FIELDS.find((f) => f.key === key)
+    if (!field) return null
+    const isEnd = key === 'batchEndDate'
+    return (
+      <label key={key} className={`${FIELD_LABEL} ${extra}`}>
+        {field.label}
+        {field.required && <span className="text-red-500"> *</span>}
+        <input
+          type={field.type ?? 'text'}
+          required={field.required}
+          value={isEnd ? shownEnd : values[key]}
+          onChange={(e) => {
+            if (isEnd) setEndTouched(true)
+            set(key, e.target.value)
+          }}
+          className={FIELD_CONTROL}
+        />
+      </label>
+    )
+  }
+
   return (
     <div
       ref={dialogRef}
@@ -195,108 +223,124 @@ export function EditStudentModal({
           </button>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 px-6 py-5 md:grid-cols-2">
-          {TEXT_FIELDS.map((field) => {
-            const isEnd = field.key === 'batchEndDate'
-            return (
-              <label key={field.key} className="block text-xs font-semibold text-gray-700">
-                {field.label}
-                {field.required && <span className="text-red-500"> *</span>}
-                <input
-                  type={field.type ?? 'text'}
-                  required={field.required}
-                  value={isEnd ? shownEnd : values[field.key]}
-                  onChange={(e) => {
-                    if (isEnd) setEndTouched(true)
-                    set(field.key, e.target.value)
-                  }}
-                  className="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-sm font-normal"
-                />
-                {isEnd && (
-                  <span className="mt-1 block text-[11px] font-normal text-gray-500">
-                    {estimatedEnd
-                      ? `Follows the course length (${courseDuration}). Change it to extend or shorten this batch; clear it to go back to automatic.`
-                      : 'The course length is not known, so enter the end date if you want one.'}
+        <div className="space-y-6 px-6 py-5">
+          <section>
+            <h3 className={SECTION_HEADING}>
+              Personal
+            </h3>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {textField('name')}
+              <label className={FIELD_LABEL}>
+                Gender
+                <select
+                  value={values.gender}
+                  onChange={(e) => set('gender', e.target.value)}
+                  className={FIELD_CONTROL}
+                >
+                  <option value="">Not recorded</option>
+                  <option value="Female">Female</option>
+                  <option value="Male">Male</option>
+                  <option value="Others">Others</option>
+                </select>
+              </label>
+              {textField('phone')}
+              {textField('altPhone')}
+              {textField('email', 'md:col-span-2')}
+              {textField('dob')}
+              {textField('maritalStatus')}
+            </div>
+          </section>
+
+          <section>
+            <h3 className={SECTION_HEADING}>
+              Course &amp; batch
+            </h3>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <label className={FIELD_LABEL}>
+                Course <span className="text-red-500">*</span>
+                <select
+                  required
+                  value={values.course}
+                  onChange={(e) => changeCourse(e.target.value)}
+                  className={FIELD_CONTROL}
+                >
+                  {!courses.some((c) => c.name === values.course) && (
+                    <option value={values.course}>{values.course}</option>
+                  )}
+                  {courses.map((course) => (
+                    <option key={course.id} value={course.name}>
+                      {course.name}
+                    </option>
+                  ))}
+                </select>
+                {courseChanged && (
+                  <span className={FIELD_HINT}>
+                    {canEditFee
+                      ? "Fee set to the new course's fee, GST included. Change it if this student pays a different fee."
+                      : !student.moneyHidden && newCourseFee > 0
+                        ? `The fee becomes ${money(newCourseFee)}, the new course's fee with GST included.`
+                        : "The fee changes to the new course's fee."}
                   </span>
                 )}
               </label>
-            )
-          })}
 
-          <label className="block text-xs font-semibold text-gray-700">
-            Gender
-            <select
-              value={values.gender}
-              onChange={(e) => set('gender', e.target.value)}
-              className="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-sm font-normal"
-            >
-              <option value="">Not recorded</option>
-              <option value="Female">Female</option>
-              <option value="Male">Male</option>
-              <option value="Others">Others</option>
-            </select>
-          </label>
+              {canEditFee && (
+                <label className={FIELD_LABEL}>
+                  Tuition fee (₹) <span className="text-red-500">*</span>
+                  <input
+                    type="number"
+                    min={1}
+                    step={1}
+                    value={fee}
+                    onChange={(e) => setFee(e.target.value)}
+                    className={FIELD_CONTROL}
+                  />
+                  <span className={FIELD_HINT}>
+                    Cannot be lower than the ₹{student.paid.toLocaleString('en-IN')} already paid.
+                  </span>
+                </label>
+              )}
 
-          <label className="block text-xs font-semibold text-gray-700">
-            Course <span className="text-red-500">*</span>
-            <select
-              required
-              value={values.course}
-              onChange={(e) => changeCourse(e.target.value)}
-              className="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-sm font-normal"
-            >
-              {!courses.some((c) => c.name === values.course) && <option value={values.course}>{values.course}</option>}
-              {courses.map((course) => (
-                <option key={course.id} value={course.name}>
-                  {course.name}
-                </option>
-              ))}
-            </select>
-            {courseChanged && (
-              <span className="mt-1 block text-[11px] font-normal text-gray-500">
-                {canEditFee
-                  ? "Fee set to the new course's fee, GST included. Change it if this student pays a different fee."
-                  : !student.moneyHidden && newCourseFee > 0
-                    ? `The fee becomes ${money(newCourseFee)}, the new course's fee with GST included.`
-                    : "The fee changes to the new course's fee."}
-              </span>
-            )}
-          </label>
+              {textField('batch')}
+              {textField('batchStartDate')}
+              {textField('batchEndDate')}
+              <p className={`self-end pb-2 text-[11px] text-gray-500 ${canEditFee ? '' : 'md:col-span-2'}`}>
+                {estimatedEnd
+                  ? `The end date follows the course length (${courseDuration}) and the class days. Change it to extend or shorten this batch; clear it to go back to automatic.`
+                  : 'The course length is not known, so enter the end date if you want one.'}
+              </p>
 
-          {canEditFee && (
-            <label className="block text-xs font-semibold text-gray-700">
-              Tuition fee (₹) <span className="text-red-500">*</span>
-              <input
-                type="number"
-                min={1}
-                step={1}
-                value={fee}
-                onChange={(e) => setFee(e.target.value)}
-                className="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-sm font-normal"
-              />
-              <span className="mt-1 block text-[11px] font-normal text-gray-500">
-                Cannot be lower than the ₹{student.paid.toLocaleString('en-IN')} already paid.
-              </span>
-            </label>
-          )}
+              <div className="md:col-span-2">
+                <span className="mb-1.5 block text-xs font-semibold text-gray-700">Class days</span>
+                <ClassDaysPicker value={classDays} onChange={setClassDays} />
+                <span className="mt-1.5 block text-[11px] font-normal text-gray-500">
+                  The automatic end date counts back to the last class day. A date typed in above is kept as it is.
+                </span>
+              </div>
+            </div>
+          </section>
 
-          <div className="md:col-span-2">
-            <span className="mb-1 block text-xs font-semibold text-gray-700">Class days</span>
-            <ClassDaysPicker value={classDays} onChange={setClassDays} />
-            <span className="mt-1.5 block text-[11px] font-normal text-gray-500">
-              The automatic end date counts back to the last class day. A date typed in above is kept as it is.
-            </span>
-          </div>
-
-          <label className="block text-xs font-semibold text-gray-700 md:col-span-2">
-            Comments
-            <textarea
-              rows={3}
-              value={values.comments}
-              onChange={(e) => set('comments', e.target.value)}
-              className="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-sm font-normal"
-            />
-          </label>
+          <section>
+            <h3 className={SECTION_HEADING}>
+              Location &amp; notes
+            </h3>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {textField('country')}
+              {textField('state')}
+              {textField('city')}
+              {textField('area')}
+              {textField('studentSource', 'md:col-span-2')}
+              <label className={`${FIELD_LABEL} md:col-span-2`}>
+                Comments
+                <textarea
+                  rows={3}
+                  value={values.comments}
+                  onChange={(e) => set('comments', e.target.value)}
+                  className={FIELD_CONTROL}
+                />
+              </label>
+            </div>
+          </section>
         </div>
 
         {error && (
