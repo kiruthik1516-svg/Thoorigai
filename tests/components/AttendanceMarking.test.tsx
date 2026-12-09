@@ -175,6 +175,22 @@ describe('AttendanceMarking', () => {
     expect(screen.getByTestId('toggle-ended-students')).toHaveTextContent('Show 4 students not in class on Sunday')
   })
 
+  it('heads the empty roster by the weekday when some hidden students have also ended', () => {
+    render(
+      <AttendanceMarking
+        courseId="CRS-01"
+        sessionDate="2026-12-12"
+        roster={[]}
+        endedHidden={6}
+        offDayHidden={19}
+        offDayName="Saturday"
+        onToggleEnded={vi.fn()}
+      />,
+    )
+    expect(screen.getByText('No students have class on Saturday')).toBeInTheDocument()
+    expect(screen.getByText(/6 students have finished their batch and 19 do not attend on Saturday/)).toBeInTheDocument()
+  })
+
   it('combines ended and off-day students under one toggle', () => {
     render(
       <AttendanceMarking
