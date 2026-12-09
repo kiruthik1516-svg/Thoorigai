@@ -127,7 +127,10 @@ export function paymentFromRow(row: Record<string, unknown>): Payment {
 }
 
 export type StudentPaymentFilter = 'paid' | 'due'
-/** 'current' is running plus upcoming: everyone whose batch has not ended. */
+/**
+ * 'current' is everyone whose batch has not ended (a batch stays current for the 7 day grace period after its end date).
+ * 'upcoming' (yet to start), 'running' (ongoing) and 'ended' (finished) go by the exact dates, with no grace period.
+ */
 export type StudentBatchFilter = 'current' | 'running' | 'upcoming' | 'ended' | 'all'
 export type StudentCertificateFilter = 'eligible' | 'certified' | 'not-eligible'
 const NO_STUDENT_ID = '00000000-0000-0000-0000-000000000000'
@@ -146,7 +149,7 @@ export async function listStudents(
     payment?: StudentPaymentFilter
     /** Certificate state: paid in full with none issued, holding one, or not yet eligible. Managers only. */
     certificate?: StudentCertificateFilter
-    /** Which batches to list: not yet ended (running and upcoming), only running, only upcoming, only ended, or all. */
+    /** Which batches to list: current (not ended), yet to start, ongoing, finished, or all. */
     batchStatus?: StudentBatchFilter
     /** Today in India (YYYY-MM-DD), for the batch status; defaults to now. */
     today?: string
@@ -227,17 +230,23 @@ export async function listStudents(
   const batchStatus = options.batchStatus ?? 'all'
   let query = filtered('exact')
   if (batchStatus === 'ended') {
-    query = query.lt('batch_end_date', cutoff)
-  } else if (batchStatus !== 'all') {
+    // Finished: the end date is behind us.
+    query = query.lt('batch_end_date', today)
+  } else if (batchStatus === 'upcoming') {
+    // Yet to start.
+    query = query.gt('batch_start_date', today)
+  } else if (batchStatus === 'running') {
+    // Ongoing: started, and not past its end date (no end date known counts as ongoing).
+    query = query.lte('batch_start_date', today).or(`batch_end_date.is.null,batch_end_date.gte.${today}`)
+  } else if (batchStatus === 'current') {
     // Not ended: no end date known, or the end date plus the grace period is still ahead.
     query = query.or(`batch_end_date.is.null,batch_end_date.gte.${cutoff}`)
-    if (batchStatus === 'running') query = query.lte('batch_start_date', today)
-    if (batchStatus === 'upcoming') query = query.gt('batch_start_date', today)
   }
 
   // How many ended students the current view leaves out, so the page can offer them.
   const endedHidden = async () => {
-    if (batchStatus === 'ended' || batchStatus === 'all') return 0
+    // Only the current list leaves ended batches out and offers them; the other views already say what they hold.
+    if (batchStatus !== 'current') return 0
     const { count, error } = await filtered('exact').lt('batch_end_date', cutoff).range(0, 0)
     if (error) throw error
     return count ?? 0

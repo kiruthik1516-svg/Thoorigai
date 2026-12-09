@@ -155,29 +155,26 @@ describe('server data mapping and pagination', () => {
     expect(ended.lt).toHaveBeenCalledWith('batch_end_date', '2026-12-02')
   })
 
-  it('lists only running, upcoming or ended batches when asked', async () => {
-    const running = clientWith({
-      students: [
-        { data: [], count: 0 },
-        { data: [], count: 0 },
-      ],
-    })
-    await listStudents(running.client, { batchStatus: 'running', today: '2026-12-09' })
+  it('lists only ongoing, yet to start or finished batches, by the exact dates', async () => {
+    // Ongoing: started, and not past its end date (no grace period here).
+    const running = clientWith({ students: [{ data: [], count: 0 }] })
+    const ongoing = await listStudents(running.client, { batchStatus: 'running', today: '2026-12-09' })
+    expect(running.queries).toHaveLength(1)
     expect(running.queries[0].lte).toHaveBeenCalledWith('batch_start_date', '2026-12-09')
+    expect(running.queries[0].or).toHaveBeenCalledWith('batch_end_date.is.null,batch_end_date.gte.2026-12-09')
+    expect(ongoing.endedHidden).toBe(0)
 
-    const upcoming = clientWith({
-      students: [
-        { data: [], count: 0 },
-        { data: [], count: 0 },
-      ],
-    })
+    // Yet to start: the start date is ahead.
+    const upcoming = clientWith({ students: [{ data: [], count: 0 }] })
     await listStudents(upcoming.client, { batchStatus: 'upcoming', today: '2026-12-09' })
     expect(upcoming.queries[0].gt).toHaveBeenCalledWith('batch_start_date', '2026-12-09')
+    expect(upcoming.queries[0].lt).not.toHaveBeenCalled()
 
+    // Finished: the end date is before today, so a batch that ended last week is here too.
     const ended = clientWith({ students: [{ data: [], count: 3 }] })
     const result = await listStudents(ended.client, { batchStatus: 'ended', today: '2026-12-09' })
     expect(ended.queries).toHaveLength(1)
-    expect(ended.queries[0].lt).toHaveBeenCalledWith('batch_end_date', '2026-12-02')
+    expect(ended.queries[0].lt).toHaveBeenCalledWith('batch_end_date', '2026-12-09')
     expect(result.endedHidden).toBe(0)
   })
 

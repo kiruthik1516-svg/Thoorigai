@@ -40,7 +40,7 @@ export function StudentsView({
   selectedPayment?: string
   /** 'eligible', 'certified' or 'not-eligible'; managers only. */
   selectedCertificate?: string
-  /** 'current' (running and upcoming), 'running', 'upcoming', 'ended' or 'all'. */
+  /** 'current' (not ended), 'upcoming' (yet to start), 'running' (ongoing), 'ended' (finished) or 'all'. */
   selectedBatch?: string
   /** Ended students the current view leaves out. */
   endedHidden?: number
@@ -301,9 +301,9 @@ export function StudentsView({
               }}
             >
               <option value="current">Current</option>
-              <option value="running">Running now</option>
-              <option value="upcoming">Starting soon</option>
-              <option value="ended">Ended</option>
+              <option value="upcoming">Yet to start</option>
+              <option value="running">Ongoing</option>
+              <option value="ended">Finished</option>
               <option value="all">All students</option>
             </FilterSelect>
 
@@ -355,7 +355,7 @@ export function StudentsView({
 
           {endedHidden > 0 && batchFilter !== 'ended' && batchFilter !== 'all' && (
             <p className="text-xs text-[var(--mute)]" data-testid="ended-hidden-note">
-              {endedHidden} {endedHidden === 1 ? 'student whose batch has' : 'students whose batches have'} ended{' '}
+              {endedHidden} {endedHidden === 1 ? 'student whose batch has' : 'students whose batches have'} finished{' '}
               {endedHidden === 1 ? 'is' : 'are'} hidden.{' '}
               <button
                 type="button"
@@ -365,7 +365,7 @@ export function StudentsView({
                 }}
                 className="font-semibold text-[var(--text)] underline underline-offset-2 cursor-pointer"
               >
-                Show ended batches
+                Show finished batches
               </button>
             </p>
           )}
