@@ -5,8 +5,14 @@ import {
   batchSchedule,
   customBatchEnd,
   endedBefore,
+  formatClassDays,
+  fullWeekdayName,
   isBatchEnded,
+  isClassDay,
+  lastClassDayOnOrBefore,
+  normalizeClassDays,
   parseCourseDuration,
+  weekdayName,
 } from '@/lib/batch-schedule'
 
 describe('parseCourseDuration', () => {
@@ -164,5 +170,69 @@ describe('customBatchEnd', () => {
     expect(customBatchEnd('2026-12-21', 0, 'days')).toBeNull()
     expect(customBatchEnd('2026-12-21', 1.5, 'days')).toBeNull()
     expect(customBatchEnd('2026-12-21', Number.NaN, 'days')).toBeNull()
+  })
+})
+
+describe('class days', () => {
+  const monToFri = [1, 2, 3, 4, 5]
+  const monToSat = [1, 2, 3, 4, 5, 6]
+
+  it('moves a weekend end back to the last class day', () => {
+    // 21 Mar 2027 is a Sunday.
+    expect(batchEndDate('2026-12-21', '3 Months', monToFri)).toBe('2027-03-19')
+    expect(batchEndDate('2026-12-21', '3 Months', monToSat)).toBe('2027-03-20')
+    expect(batchEndDate('2026-12-21', '3 Months', [1, 2, 3, 4, 5, 6, 7])).toBe('2027-03-21')
+  })
+
+  it('leaves a class-day end and a missing schedule alone', () => {
+    expect(batchEndDate('2026-12-21', '6 Months', monToFri)).toBe('2027-06-21')
+    expect(batchEndDate('2026-12-21', '3 Months')).toBe('2027-03-21')
+    expect(batchEndDate('2026-12-21', '3 Months', [])).toBe('2027-03-21')
+  })
+
+  it('works for weeks and for a custom length', () => {
+    // 12 weeks from Saturday 19 Dec is Saturday 13 Mar.
+    expect(batchEndDate('2026-12-19', '12 weeks', monToFri)).toBe('2027-03-12')
+    expect(customBatchEnd('2026-12-21', 20, 'days', monToFri)).toBe('2027-01-08')
+    expect(customBatchEnd('2026-12-21', 20, 'days', monToSat)).toBe('2027-01-09')
+  })
+
+  it('never goes before the start date', () => {
+    // A one-day batch that starts on a Saturday, for Monday–Friday classes.
+    expect(lastClassDayOnOrBefore('2026-12-19', '2026-12-19', monToFri)).toBe('2026-12-19')
+    expect(lastClassDayOnOrBefore('2026-12-20', '2026-12-19', monToFri)).toBe('2026-12-19')
+  })
+
+  it('shapes the schedule from the class days', () => {
+    expect(batchSchedule('2026-12-21', '3 Months', '2027-01-10', null, monToFri)?.endDate).toBe('2027-03-19')
+    // A saved end date still wins.
+    expect(batchSchedule('2026-12-21', '3 Months', '2027-01-10', '2027-03-21', monToFri)?.endDate).toBe('2027-03-21')
+  })
+
+  it('names the weekday and the schedule', () => {
+    expect(weekdayName('2027-03-21')).toBe('Sun')
+    expect(weekdayName('2027-03-19')).toBe('Fri')
+    expect(formatClassDays([1, 2, 3, 4, 5])).toBe('Mon–Fri')
+    expect(formatClassDays([1, 2, 3, 4, 5, 6])).toBe('Mon–Sat')
+    expect(formatClassDays([1, 3, 5])).toBe('Mon, Wed, Fri')
+    expect(formatClassDays([1, 2, 3, 4, 5, 6, 7])).toBe('Every day')
+  })
+
+  it('cleans a class-day list', () => {
+    expect(normalizeClassDays([5, 1, 1, 9, 0, 2.5])).toEqual([1, 5])
+    expect(normalizeClassDays([])).toEqual([1, 2, 3, 4, 5])
+    expect(normalizeClassDays(undefined)).toEqual([1, 2, 3, 4, 5])
+  })
+
+  it('says whether a student attends on a date', () => {
+    // 12 Dec 2026 is a Saturday.
+    expect(isClassDay('2026-12-12', [1, 2, 3, 4, 5])).toBe(false)
+    expect(isClassDay('2026-12-12', [1, 2, 3, 4, 5, 6])).toBe(true)
+    expect(isClassDay('2026-12-11', [1, 2, 3, 4, 5])).toBe(true)
+    // No schedule, or a date that is not a date, never hides anyone.
+    expect(isClassDay('2026-12-12', null)).toBe(true)
+    expect(isClassDay('not-a-date', [1])).toBe(true)
+    expect(fullWeekdayName('2026-12-12')).toBe('Saturday')
+    expect(fullWeekdayName('nope')).toBe('')
   })
 })

@@ -16,8 +16,8 @@ insert into public.courses (id, name, fee, duration) values ('be-a', 'BE Course 
 insert into public.students (name, phone, course, batch, batch_start_date, total, paid, status)
 values ('BE Student', '9000000701', 'BE Course A', 'B1', '2026-12-21', 100000, 0, 'Pending');
 
-select is((select batch_end_date from public.students where name = 'BE Student'), date '2027-03-21',
-  'a new student gets an end date from the course length');
+select is((select batch_end_date from public.students where name = 'BE Student'), date '2027-03-19',
+  'a new student gets an end date from the course length, on a Monday-to-Friday class day');
 
 update public.students set batch_start_date = '2027-01-05' where name = 'BE Student';
 select is((select batch_end_date from public.students where name = 'BE Student'), date '2027-04-05',

@@ -20,6 +20,7 @@ export function studentFromRow(row: Record<string, unknown>): Student {
     batch: String(row.batch),
     batchStartDate: row.batch_start_date ? String(row.batch_start_date).slice(0, 10) : undefined,
     batchEndDate: row.batch_end_date ? String(row.batch_end_date).slice(0, 10) : undefined,
+    classDays: Array.isArray(row.class_days) ? row.class_days.map(Number) : undefined,
     total,
     paid,
     phone: String(row.phone ?? ''),

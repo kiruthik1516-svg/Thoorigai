@@ -24,6 +24,69 @@ function daysBetween(fromIso: string, toIso: string): number {
   return Math.round((Date.parse(`${toIso}T00:00:00Z`) - Date.parse(`${fromIso}T00:00:00Z`)) / 86_400_000)
 }
 
+/** Weekdays as the database stores them (ISO: 1 = Monday … 7 = Sunday). */
+export type ClassDays = number[]
+
+/** Courses meet Monday to Friday unless the student is set up otherwise. */
+export const DEFAULT_CLASS_DAYS: ClassDays = [1, 2, 3, 4, 5]
+
+/** Monday to Saturday: the usual schedule for internships that also meet on Saturdays. */
+export const SIX_DAY_CLASS_DAYS: ClassDays = [1, 2, 3, 4, 5, 6]
+
+const WEEKDAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+
+/** A clean class-day list: unique weekday numbers 1–7 in order; the default when nothing valid is given. */
+export function normalizeClassDays(days: readonly number[] | null | undefined): ClassDays {
+  const clean = [...new Set((days ?? []).filter((d) => Number.isInteger(d) && d >= 1 && d <= 7))].sort((a, b) => a - b)
+  return clean.length > 0 ? clean : [...DEFAULT_CLASS_DAYS]
+}
+
+/** "Mon–Fri", "Mon–Sat", "Mon, Wed, Fri": how a schedule reads to people. */
+export function formatClassDays(days: readonly number[] | null | undefined): string {
+  const list = normalizeClassDays(days)
+  if (list.length === 7) return 'Every day'
+  const consecutive = list.length > 2 && list.every((d, i) => i === 0 || d === list[i - 1] + 1)
+  if (consecutive) return `${WEEKDAY_NAMES[list[0] - 1]}–${WEEKDAY_NAMES[list[list.length - 1] - 1]}`
+  return list.map((d) => WEEKDAY_NAMES[d - 1]).join(', ')
+}
+
+const FULL_WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+
+/** "Saturday": the full weekday of a YYYY-MM-DD date; empty when the date is not valid. */
+export function fullWeekdayName(isoDate: string): string {
+  return isIsoDate(isoDate) ? FULL_WEEKDAY_NAMES[isoWeekday(isoDate) - 1] : ''
+}
+
+/** "Fri", "Sat": the weekday of a YYYY-MM-DD date. */
+export function weekdayName(isoDate: string): string {
+  return WEEKDAY_NAMES[isoWeekday(isoDate) - 1]
+}
+
+function isoWeekday(isoDate: string): number {
+  const day = new Date(`${isoDate}T00:00:00.000Z`).getUTCDay()
+  return day === 0 ? 7 : day
+}
+
+/** True when the student attends on that date's weekday; a missing schedule means every day. */
+export function isClassDay(isoDate: string, classDays: readonly number[] | null | undefined): boolean {
+  if (!classDays || classDays.length === 0 || !isIsoDate(isoDate)) return true
+  return classDays.includes(isoWeekday(isoDate))
+}
+
+/** Moves an end date back to the last class day on or before it, never earlier than the start. No class days means every day counts. */
+export function lastClassDayOnOrBefore(
+  endDate: string,
+  startDate: string,
+  classDays: readonly number[] | null | undefined,
+): string {
+  if (!classDays || classDays.length === 0) return endDate
+  let day = endDate
+  for (let step = 0; step < 7 && day > startDate && !classDays.includes(isoWeekday(day)); step += 1) {
+    day = addDaysIso(day, -1)
+  }
+  return day
+}
+
 /** Days after its end date that a batch still counts as current (late joiners, last-week catch-ups, certificate work). */
 export const BATCH_GRACE_DAYS = 7
 
@@ -44,17 +107,29 @@ export function customBatchEnd(
   startDate: string | null | undefined,
   amount: number,
   unit: CustomLengthUnit,
+  classDays?: readonly number[] | null,
 ): string | null {
   if (!startDate || !isIsoDate(startDate) || !Number.isInteger(amount) || amount < 1 || amount > 1000) return null
-  if (unit === 'days') return addDaysIso(startDate, amount)
-  if (unit === 'weeks') return addDaysIso(startDate, amount * 7)
-  return addMonthsIso(startDate, amount)
+  const calendarEnd =
+    unit === 'days'
+      ? addDaysIso(startDate, amount)
+      : unit === 'weeks'
+        ? addDaysIso(startDate, amount * 7)
+        : addMonthsIso(startDate, amount)
+  return lastClassDayOnOrBefore(calendarEnd, startDate, classDays)
 }
 
-/** The day a batch ends when it starts on `startDate` and the course runs for `duration`; null when either is unknown. */
-export function batchEndDate(startDate: string | null | undefined, duration: string | null | undefined): string | null {
+/**
+ * The day a batch ends when it starts on `startDate` and the course runs for `duration`; null when either is unknown.
+ * With `classDays` the calendar end moves back to the last class day (a Sunday end becomes Friday on a Monday–Friday course).
+ */
+export function batchEndDate(
+  startDate: string | null | undefined,
+  duration: string | null | undefined,
+  classDays?: readonly number[] | null,
+): string | null {
   if (!startDate || !isIsoDate(startDate)) return null
-  return endOf(startDate, parseCourseDuration(duration))
+  return endOf(startDate, parseCourseDuration(duration), classDays)
 }
 
 export type BatchSchedule = {
@@ -80,10 +155,11 @@ export function batchSchedule(
   duration: string | null | undefined,
   today: string,
   storedEnd?: string | null,
+  classDays?: readonly number[] | null,
 ): BatchSchedule | null {
   if (!startDate || !isIsoDate(startDate) || !isIsoDate(today)) return null
   const parsed = parseCourseDuration(duration)
-  const computedEnd = endOf(startDate, parsed)
+  const computedEnd = endOf(startDate, parsed, classDays)
   const knownEnd = storedEnd && isIsoDate(storedEnd) && storedEnd >= startDate ? storedEnd : computedEnd
 
   if (today < startDate) {
@@ -129,10 +205,19 @@ export function batchSchedule(
   return { startDate, endDate, state: 'running', percent, daysLeft, label }
 }
 
-function endOf(startDate: string, parsed: ReturnType<typeof parseCourseDuration>): string | null {
+function endOf(
+  startDate: string,
+  parsed: ReturnType<typeof parseCourseDuration>,
+  classDays?: readonly number[] | null,
+): string | null {
   if (!parsed) return null
-  if (parsed.unit === 'weeks') return addDaysIso(startDate, Math.round(parsed.amount * 7))
-  const wholeMonths = Math.trunc(parsed.amount)
-  const partDays = Math.round((parsed.amount - wholeMonths) * 30)
-  return addDaysIso(addMonthsIso(startDate, wholeMonths), partDays)
+  let calendarEnd: string
+  if (parsed.unit === 'weeks') {
+    calendarEnd = addDaysIso(startDate, Math.round(parsed.amount * 7))
+  } else {
+    const wholeMonths = Math.trunc(parsed.amount)
+    const partDays = Math.round((parsed.amount - wholeMonths) * 30)
+    calendarEnd = addDaysIso(addMonthsIso(startDate, wholeMonths), partDays)
+  }
+  return lastClassDayOnOrBefore(calendarEnd, startDate, classDays)
 }

@@ -121,4 +121,21 @@ describe('EditStudentModal', () => {
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
     expect(sentBody(second)).toEqual({ batchEndDate: null })
   })
+
+  it('edits the class days and sends them only when changed', async () => {
+    const user = userEvent.setup()
+    const fetchMock = stubFetch()
+    render(
+      <EditStudentModal
+        student={{ ...student, classDays: [1, 2, 3, 4, 5] }}
+        courses={courses}
+        canEditFee={false}
+        onClose={vi.fn()}
+      />,
+    )
+    expect(screen.getByRole('button', { name: 'Saturday' })).toHaveAttribute('aria-pressed', 'false')
+    await user.click(screen.getByRole('button', { name: 'Saturday' }))
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect(sentBody(fetchMock)).toEqual({ classDays: [1, 2, 3, 4, 5, 6] })
+  })
 })

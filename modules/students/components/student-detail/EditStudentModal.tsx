@@ -8,7 +8,8 @@ import { useDialog } from '@/lib/hooks/useDialog'
 import { apiErrorMessage } from '@/lib/api/error-message'
 import type { Course, Student } from '@/lib/types'
 import { allInCourseFee } from '@/lib/course-fee'
-import { batchEndDate } from '@/lib/batch-schedule'
+import { batchEndDate, normalizeClassDays } from '@/lib/batch-schedule'
+import { ClassDaysPicker } from '../ClassDaysPicker'
 import { money } from '@/lib/formatters'
 
 type FieldKey =
@@ -92,6 +93,9 @@ export function EditStudentModal({
   useDialog(true, onClose, dialogRef)
   const [values, setValues] = useState(() => initialValues(student))
   const [fee, setFee] = useState(String(student.total || ''))
+  const originalClassDays = normalizeClassDays(student.classDays)
+  const [classDays, setClassDays] = useState<number[]>(originalClassDays)
+  const classDaysChanged = classDays.join() !== originalClassDays.join()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -106,8 +110,14 @@ export function EditStudentModal({
   const newCourseFee = newCourse ? allInCourseFee(newCourse, gstRate) : 0
 
   const courseDuration = courses.find((c) => sameCourse(c.name, values.course))?.duration
-  const estimatedEnd = batchEndDate(values.batchStartDate, courseDuration)
-  const scheduleMoved = values.batchStartDate !== (student.batchStartDate ?? '') || courseChanged
+  const estimatedEnd = batchEndDate(values.batchStartDate, courseDuration, classDays)
+  // New class days move the end date only when it is still the automatic one (the database leaves a hand-set date alone).
+  const originalDuration = courses.find((c) => sameCourse(c.name, student.course ?? ''))?.duration
+  const endWasAutomatic =
+    Boolean(student.batchEndDate) &&
+    student.batchEndDate === batchEndDate(student.batchStartDate, originalDuration, originalClassDays)
+  const scheduleMoved =
+    values.batchStartDate !== (student.batchStartDate ?? '') || courseChanged || (classDaysChanged && endWasAutomatic)
   const shownEnd = endTouched ? values.batchEndDate : scheduleMoved ? (estimatedEnd ?? '') : values.batchEndDate
 
   const changeCourse = (name: string) => {
@@ -133,6 +143,7 @@ export function EditStudentModal({
     }
     // Sent only when typed in; otherwise the database works it out from the start date and course.
     if (endTouched) changes.batchEndDate = values.batchEndDate.trim() === '' ? null : values.batchEndDate.trim()
+    if (classDaysChanged) changes.classDays = classDays
     if (canEditFee && Number(fee) !== student.total) {
       const nextFee = Number(fee)
       if (!Number.isInteger(nextFee) || nextFee <= 0) {
@@ -268,6 +279,14 @@ export function EditStudentModal({
               </span>
             </label>
           )}
+
+          <div className="md:col-span-2">
+            <span className="mb-1 block text-xs font-semibold text-gray-700">Class days</span>
+            <ClassDaysPicker value={classDays} onChange={setClassDays} />
+            <span className="mt-1.5 block text-[11px] font-normal text-gray-500">
+              The automatic end date counts back to the last class day. A date typed in above is kept as it is.
+            </span>
+          </div>
 
           <label className="block text-xs font-semibold text-gray-700 md:col-span-2">
             Comments

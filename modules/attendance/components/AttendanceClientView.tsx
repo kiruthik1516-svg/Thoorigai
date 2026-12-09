@@ -69,10 +69,14 @@ interface AttendanceClientViewProps {
   categories: CourseCategory[]
   selectedCourseId?: string
   selectedDate: string
-  roster: { registerId: number; name: string; status: string | null; endedOn?: string }[]
+  roster: { registerId: number; name: string; status: string | null; endedOn?: string; offDay?: boolean }[]
   /** Students left out because their batch has ended. */
   endedHidden?: number
-  /** Whether ended students are listed. */
+  /** Students left out because they do not attend on the session's weekday. */
+  offDayHidden?: number
+  /** The session's weekday ("Saturday"), for the wording about students who do not attend on it. */
+  offDayName?: string
+  /** Whether the hidden students (ended or not in class that day) are listed. */
   showEnded?: boolean
   courseReports: CourseSummaryRow[]
   studentReports: StudentSummaryRow[]
@@ -93,6 +97,8 @@ export function AttendanceClientView({
   selectedDate,
   roster,
   endedHidden = 0,
+  offDayHidden = 0,
+  offDayName,
   showEnded = false,
   courseReports,
   studentReports,
@@ -641,6 +647,8 @@ export function AttendanceClientView({
               <AttendanceMarking
                 key={`${selectedCourseId}|${selectedDate}|${showEnded}`}
                 endedHidden={endedHidden}
+                offDayHidden={offDayHidden}
+                offDayName={offDayName}
                 showEnded={showEnded}
                 onToggleEnded={toggleEnded}
                 courseId={selectedCourseId}

@@ -32,7 +32,7 @@ export function BatchStartCell({
   durationByCourse,
   today,
 }: {
-  student: Pick<Student, 'course' | 'batchStartDate' | 'batchEndDate'>
+  student: Pick<Student, 'course' | 'batchStartDate' | 'batchEndDate' | 'classDays'>
   durationByCourse: ReadonlyMap<string, string | undefined>
   today: string
 }) {
@@ -42,6 +42,7 @@ export function BatchStartCell({
     durationByCourse.get(student.course.trim().toLowerCase()),
     today,
     student.batchEndDate,
+    student.classDays,
   )
   const style = schedule ? STATE_STYLE[schedule.state] : null
   return (
