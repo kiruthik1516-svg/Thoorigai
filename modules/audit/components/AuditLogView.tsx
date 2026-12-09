@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import { Search, X, ChevronLeft, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react'
+import { Search, X, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, ChevronsDownUp, ChevronsUpDown } from 'lucide-react'
 import type { AuditEntry } from '@/modules/audit/service'
 import { Tag } from '@/components/ui/Tag'
 import { Card } from '@/components/ui/Card'
@@ -158,8 +158,7 @@ function ChangeDiff({
 
 /* ── Row with expandable detail ── */
 
-function AuditRow({ entry }: { entry: AuditEntry }) {
-  const [expanded, setExpanded] = useState(false)
+function AuditRow({ entry, expanded, onToggle }: { entry: AuditEntry; expanded: boolean; onToggle: () => void }) {
   const hasDetail = Boolean(entry.oldValues || entry.newValues)
 
   const actionTagVariant = entry.action === 'insert' ? 'success' : entry.action === 'delete' ? 'danger' : 'accent'
@@ -170,7 +169,7 @@ function AuditRow({ entry }: { entry: AuditEntry }) {
         className={`transition-colors border-b border-[var(--border)] ${
           hasDetail ? 'cursor-pointer hover:bg-[var(--panel)]' : ''
         }`}
-        onClick={() => hasDetail && setExpanded((prev) => !prev)}
+        onClick={() => hasDetail && onToggle()}
       >
         <td className="py-3.5 px-5 text-xs text-[var(--mute)] tabular-nums">{formatDateTime(entry.changedAt)}</td>
         <td className="py-3.5 px-5 text-xs font-semibold text-[var(--ink)]">{tableLabel(entry.tableName)}</td>
@@ -203,7 +202,7 @@ function AuditRow({ entry }: { entry: AuditEntry }) {
               aria-expanded={expanded}
               onClick={(e) => {
                 e.stopPropagation()
-                setExpanded((prev) => !prev)
+                onToggle()
               }}
             >
               {expanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
@@ -262,6 +261,14 @@ export function AuditLogView({
   const [tableFilter, setTableFilter] = useState(initialTableName)
   const [actionFilter, setActionFilter] = useState(initialAction)
   const [userFilter, setUserFilter] = useState(initialUserName)
+  // Which rows are open, kept here so they can all be closed (or opened) at once.
+  const [openIds, setOpenIds] = useState<Set<number>>(new Set())
+  const toggleRow = (id: number) =>
+    setOpenIds((prev) => {
+      const next = new Set(prev)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
 
   // Autocomplete state
   const [userSuggestions, setUserSuggestions] = useState<{ id: string; full_name: string }[]>([])
@@ -517,6 +524,34 @@ export function AuditLogView({
 
       {/* Main Table */}
       <div className="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden shadow-xs">
+        {entries.some((entry) => entry.oldValues || entry.newValues) && (
+          <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-2.5 border-b border-[var(--border)] text-xs text-[var(--mute)]">
+            <span aria-live="polite">
+              {openIds.size > 0
+                ? `${openIds.size} ${openIds.size === 1 ? 'entry' : 'entries'} open`
+                : `${entries.length} ${entries.length === 1 ? 'entry' : 'entries'} on this page`}
+            </span>
+            <div className="flex items-center gap-2">
+              <PillButton
+                variant="secondary"
+                size="sm"
+                icon={<ChevronsUpDown size={13} />}
+                onClick={() => setOpenIds(new Set(entries.map((entry) => entry.id)))}
+              >
+                Expand all
+              </PillButton>
+              <PillButton
+                variant="secondary"
+                size="sm"
+                icon={<ChevronsDownUp size={13} />}
+                onClick={() => setOpenIds(new Set())}
+                disabled={openIds.size === 0}
+              >
+                Collapse all
+              </PillButton>
+            </div>
+          </div>
+        )}
         <div role="region" aria-label="Audit log table" tabIndex={0} className="stack-table overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-[var(--panel)] border-b border-[var(--border)] text-[var(--mute)] font-semibold uppercase tracking-wider text-[11px]">
@@ -533,7 +568,7 @@ export function AuditLogView({
             </thead>
             <tbody>
               {entries.map((entry) => (
-                <AuditRow key={entry.id} entry={entry} />
+                <AuditRow key={entry.id} entry={entry} expanded={openIds.has(entry.id)} onToggle={() => toggleRow(entry.id)} />
               ))}
               {entries.length === 0 && (
                 <tr>
