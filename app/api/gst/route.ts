@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { gstSchema } from '@/lib/validation'
 import { unexpectedApiError } from '@/lib/api-response'
 import { withApi } from '@/lib/http/handler'
+import { NotFoundError } from '@/lib/http/errors'
 import { rolesFor } from '@/lib/auth/permissions'
 import { revalidateTag } from 'next/cache'
 
@@ -22,18 +23,21 @@ export const GET = withApi({ roles: rolesFor('gst', 'read') }, async ({ supabase
 
 export const POST = withApi({ roles: rolesFor('gst', 'update'), body: gstSchema }, async ({ body, supabase }) => {
   try {
+    // The settings are one row (id 'default'). Signed-in users may update it but not insert, so this is an
+    // update: an upsert would be refused by the database even though the row exists.
     const { data, error } = await supabase!
       .from('gst_settings')
-      .upsert({
-        id: 'default',
+      .update({
         rate: body.rate,
         gstin: body.gstin?.trim() || null,
         enabled: body.enabled,
         updated_at: new Date().toISOString(),
       })
+      .eq('id', 'default')
       .select()
-      .single()
-    if (error || !data) throw error ?? new Error('No GST settings row was returned after save.')
+      .maybeSingle()
+    if (error) throw error
+    if (!data) throw new NotFoundError('The GST settings row is missing. Ask an administrator to restore it.')
     revalidateTag('gst-settings', { expire: 0 })
     return NextResponse.json({ data: gstResponse(data), message: 'GST settings updated' })
   } catch (error) {

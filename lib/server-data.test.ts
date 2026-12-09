@@ -8,12 +8,14 @@ import { listCertificates, listPayments, listStudents, paymentFromRow, studentFr
 type QueryResult = { data?: any; error?: any; count?: number | null }
 function clientWith(results: Record<string, QueryResult[]>) {
   const inserted: unknown[] = []
+  const queries: Record<string, any>[] = []
   const client = {
     from(table: string) {
       const result = (results[table] ?? []).shift() ?? { data: [], error: null, count: 0 }
       const query: any = {}
-      for (const method of ['select', 'eq', 'gte', 'lte', 'or', 'in', 'order', 'range', 'limit'])
+      for (const method of ['select', 'eq', 'gt', 'gte', 'lt', 'lte', 'not', 'or', 'in', 'order', 'range', 'limit'])
         query[method] = vi.fn(() => query)
+      queries.push(query)
       query.insert = vi.fn((row) => {
         inserted.push(row)
         return query
@@ -24,7 +26,7 @@ function clientWith(results: Record<string, QueryResult[]>) {
       return query
     },
   }
-  return { client: client as any, inserted }
+  return { client: client as any, inserted, queries }
 }
 
 describe('server data mapping and pagination', () => {
@@ -135,6 +137,64 @@ describe('server data mapping and pagination', () => {
     await expect(listStudents(fixture.client, { page: 0 })).rejects.toThrow('Page must be a positive integer.')
     const errorClient = clientWith({ students: [{ error: new Error('students unavailable') }] })
     await expect(listStudents(errorClient.client)).rejects.toThrow('students unavailable')
+  })
+
+  it('leaves ended batches out of the current list and counts them', async () => {
+    const fixture = clientWith({
+      students: [
+        { data: [{ register_id: 1, name: 'Asha', course: 'Web', batch: '2026', total: 1, paid: 0 }], count: 1 },
+        { data: [], count: 12 },
+      ],
+    })
+    const result = await listStudents(fixture.client, { batchStatus: 'current', today: '2026-12-09' })
+    expect(result).toMatchObject({ totalCount: 1, endedHidden: 12 })
+    const [list, ended] = fixture.queries
+    // Not ended: no end date, or one on or after today minus the 7 day grace period.
+    expect(list.or).toHaveBeenCalledWith('batch_end_date.is.null,batch_end_date.gte.2026-12-02')
+    expect(list.lt).not.toHaveBeenCalled()
+    expect(ended.lt).toHaveBeenCalledWith('batch_end_date', '2026-12-02')
+  })
+
+  it('lists only running, upcoming or ended batches when asked', async () => {
+    const running = clientWith({
+      students: [
+        { data: [], count: 0 },
+        { data: [], count: 0 },
+      ],
+    })
+    await listStudents(running.client, { batchStatus: 'running', today: '2026-12-09' })
+    expect(running.queries[0].lte).toHaveBeenCalledWith('batch_start_date', '2026-12-09')
+
+    const upcoming = clientWith({
+      students: [
+        { data: [], count: 0 },
+        { data: [], count: 0 },
+      ],
+    })
+    await listStudents(upcoming.client, { batchStatus: 'upcoming', today: '2026-12-09' })
+    expect(upcoming.queries[0].gt).toHaveBeenCalledWith('batch_start_date', '2026-12-09')
+
+    const ended = clientWith({ students: [{ data: [], count: 3 }] })
+    const result = await listStudents(ended.client, { batchStatus: 'ended', today: '2026-12-09' })
+    expect(ended.queries).toHaveLength(1)
+    expect(ended.queries[0].lt).toHaveBeenCalledWith('batch_end_date', '2026-12-02')
+    expect(result.endedHidden).toBe(0)
+  })
+
+  it('lists everyone, ended or not, without a batch status', async () => {
+    const fixture = clientWith({ students: [{ data: [], count: 5 }] })
+    const result = await listStudents(fixture.client)
+    expect(fixture.queries).toHaveLength(1)
+    expect(fixture.queries[0].lt).not.toHaveBeenCalled()
+    expect(fixture.queries[0].or).not.toHaveBeenCalled()
+    expect(result).toMatchObject({ totalCount: 5, endedHidden: 0 })
+  })
+
+  it('maps the batch end date', () => {
+    expect(
+      studentFromRow({ register_id: 9, name: 'Ravi', course: 'AI', batch: 'B', batch_end_date: '2027-03-21' }),
+    ).toMatchObject({ batchEndDate: '2027-03-21' })
+    expect(studentFromRow({ register_id: 9, name: 'Ravi', course: 'AI', batch: 'B' }).batchEndDate).toBeUndefined()
   })
 
   it('lists payments, applies filters, resolves invoice verification and propagates query errors', async () => {

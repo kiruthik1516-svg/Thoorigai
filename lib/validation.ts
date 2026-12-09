@@ -67,6 +67,8 @@ const studentProfileFields = {
   dob: z.preprocess(blankToNull, z.union([pastOrTodaySchema, z.null()]).optional()),
   /** When the batch begins; with the course's duration it gives the end date. Blank on enrolment means today. */
   batchStartDate: z.preprocess(blankToNull, z.union([batchStartDateSchema, z.null()]).optional()),
+  /** Set by hand to override the course length; blank (null) returns it to automatic. */
+  batchEndDate: z.preprocess(blankToNull, z.union([batchStartDateSchema, z.null()]).optional()),
   altPhone: z.preprocess(blankToNull, z.union([phoneSchema, z.null()]).optional()),
   maritalStatus: optionalText(50),
   email: z.preprocess(
@@ -134,7 +136,7 @@ export const courseCategorySchema = z.object({
 export const courseSchema = z.object({
   name: z.string().min(1, { message: 'Name is required' }),
   fee: z.number().nonnegative({ message: 'Fee must be a non-negative number' }),
-  duration: z.string().default('6 weeks'),
+  duration: z.string().default('1.5 Months'),
   description: z.string().default(''),
   gstInclusive: z.boolean().default(false),
   categoryId: z.union([z.guid(), z.string(), z.null()]).optional(),

@@ -8,6 +8,7 @@ import { useDialog } from '@/lib/hooks/useDialog'
 import { apiErrorMessage } from '@/lib/api/error-message'
 import type { Course, Student } from '@/lib/types'
 import { allInCourseFee } from '@/lib/course-fee'
+import { batchEndDate } from '@/lib/batch-schedule'
 import { money } from '@/lib/formatters'
 
 type FieldKey =
@@ -21,6 +22,7 @@ type FieldKey =
   | 'course'
   | 'batch'
   | 'batchStartDate'
+  | 'batchEndDate'
   | 'country'
   | 'state'
   | 'city'
@@ -37,6 +39,7 @@ const TEXT_FIELDS: { key: FieldKey; label: string; type?: string; required?: boo
   { key: 'maritalStatus', label: 'Marital status' },
   { key: 'batch', label: 'Batch / track name', required: true },
   { key: 'batchStartDate', label: 'Batch start date', type: 'date' },
+  { key: 'batchEndDate', label: 'Batch end date', type: 'date' },
   { key: 'country', label: 'Country' },
   { key: 'state', label: 'State' },
   { key: 'city', label: 'City' },
@@ -56,6 +59,7 @@ function initialValues(student: Student): Record<FieldKey, string> {
     course: student.course ?? '',
     batch: student.batch ?? '',
     batchStartDate: student.batchStartDate ?? '',
+    batchEndDate: student.batchEndDate ?? '',
     country: student.country ?? '',
     state: student.state ?? '',
     city: student.city ?? '',
@@ -91,12 +95,20 @@ export function EditStudentModal({
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  // The end date follows the start date and the course until someone types one in (then it is theirs until cleared).
+  const [endTouched, setEndTouched] = useState(false)
+
   const set = (key: FieldKey, value: string) => setValues((current) => ({ ...current, [key]: value }))
 
   const sameCourse = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
   const courseChanged = !sameCourse(values.course, student.course ?? '')
   const newCourse = courseChanged ? courses.find((c) => c.name === values.course) : undefined
   const newCourseFee = newCourse ? allInCourseFee(newCourse, gstRate) : 0
+
+  const courseDuration = courses.find((c) => sameCourse(c.name, values.course))?.duration
+  const estimatedEnd = batchEndDate(values.batchStartDate, courseDuration)
+  const scheduleMoved = values.batchStartDate !== (student.batchStartDate ?? '') || courseChanged
+  const shownEnd = endTouched ? values.batchEndDate : scheduleMoved ? (estimatedEnd ?? '') : values.batchEndDate
 
   const changeCourse = (name: string) => {
     set('course', name)
@@ -116,8 +128,11 @@ export function EditStudentModal({
     const original = initialValues(student)
     const changes: Record<string, unknown> = {}
     for (const key of Object.keys(values) as FieldKey[]) {
+      if (key === 'batchEndDate') continue
       if (values[key] !== original[key]) changes[key] = values[key].trim() === '' ? null : values[key].trim()
     }
+    // Sent only when typed in; otherwise the database works it out from the start date and course.
+    if (endTouched) changes.batchEndDate = values.batchEndDate.trim() === '' ? null : values.batchEndDate.trim()
     if (canEditFee && Number(fee) !== student.total) {
       const nextFee = Number(fee)
       if (!Number.isInteger(nextFee) || nextFee <= 0) {
@@ -170,19 +185,32 @@ export function EditStudentModal({
         </div>
 
         <div className="grid grid-cols-1 gap-4 px-6 py-5 md:grid-cols-2">
-          {TEXT_FIELDS.map((field) => (
-            <label key={field.key} className="block text-xs font-semibold text-gray-700">
-              {field.label}
-              {field.required && <span className="text-red-500"> *</span>}
-              <input
-                type={field.type ?? 'text'}
-                required={field.required}
-                value={values[field.key]}
-                onChange={(e) => set(field.key, e.target.value)}
-                className="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-sm font-normal"
-              />
-            </label>
-          ))}
+          {TEXT_FIELDS.map((field) => {
+            const isEnd = field.key === 'batchEndDate'
+            return (
+              <label key={field.key} className="block text-xs font-semibold text-gray-700">
+                {field.label}
+                {field.required && <span className="text-red-500"> *</span>}
+                <input
+                  type={field.type ?? 'text'}
+                  required={field.required}
+                  value={isEnd ? shownEnd : values[field.key]}
+                  onChange={(e) => {
+                    if (isEnd) setEndTouched(true)
+                    set(field.key, e.target.value)
+                  }}
+                  className="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-sm font-normal"
+                />
+                {isEnd && (
+                  <span className="mt-1 block text-[11px] font-normal text-gray-500">
+                    {estimatedEnd
+                      ? `Follows the course length (${courseDuration}). Change it to extend or shorten this batch; clear it to go back to automatic.`
+                      : 'The course length is not known, so enter the end date if you want one.'}
+                  </span>
+                )}
+              </label>
+            )
+          })}
 
           <label className="block text-xs font-semibold text-gray-700">
             Gender

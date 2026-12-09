@@ -46,7 +46,7 @@ describe('course form', () => {
   it('starts a new course in the selected tab, or the first category', () => {
     expect(newCourseForm(categories, 'eli')).toMatchObject({ categoryId: 'eli', duration: '12 weeks' })
     expect(newCourseForm(categories, 'uncategorized')).toMatchObject({ categoryId: 'ess', duration: '6 weeks' })
-    expect(newCourseForm([], undefined)).toMatchObject({ categoryId: '', duration: '6 weeks' })
+    expect(newCourseForm([], undefined)).toMatchObject({ categoryId: '', duration: '1.5 Months' })
   })
 
   it('validates and builds the save payload', () => {
@@ -60,7 +60,7 @@ describe('course form', () => {
         id: 'CRS-1',
         name: 'Full Stack',
         fee: 42000,
-        duration: '6 weeks',
+        duration: '1.5 Months',
         description: 'x',
         gstInclusive: true,
         categoryId: null,

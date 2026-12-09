@@ -6,10 +6,11 @@ import { calculateGstForRupees, rupeesToPaise } from '@/lib/money'
 import { CategoryBadge } from '@/components/CategoryBadge'
 import { DEFAULT_SKILL_TAGS } from '@/modules/skills/types'
 import type { StudentFormValues } from '@/lib/validation'
-import { indiaToday } from '@/lib/dates'
+import { indiaToday, formatIndiaDate } from '@/lib/dates'
 import { can } from '@/lib/auth/permissions'
 import { PAYMENT_METHODS } from '@/lib/payment-methods'
 import { allInCourseFee } from '@/lib/course-fee'
+import { batchEndDate, customBatchEnd, type CustomLengthUnit } from '@/lib/batch-schedule'
 
 const DEFAULT_COURSE_OPTIONS = [
   'Professional Course',
@@ -62,6 +63,17 @@ export function AddStudent({
   const [phone, setPhone] = useState('')
   const [course, setCourse] = useState(initialCourse)
   const [batch, setBatch] = useState(indiaToday())
+  // A batch of a different length from its course (same fee): a length from the start date, or an end date.
+  const [customEndOn, setCustomEndOn] = useState(false)
+  const [endBy, setEndBy] = useState<'length' | 'date'>('length')
+  const [lengthAmount, setLengthAmount] = useState('')
+  const [lengthUnit, setLengthUnit] = useState<CustomLengthUnit>('days')
+  const [endDateInput, setEndDateInput] = useState('')
+  const customEnd = !customEndOn
+    ? null
+    : endBy === 'length'
+      ? customBatchEnd(batch, Number(lengthAmount), lengthUnit)
+      : endDateInput || null
   const [total, setTotal] = useState(initialFee ? String(initialFee) : '')
   const [paid, setPaid] = useState('')
   const [paymentMethod, setPaymentMethod] = useState<(typeof PAYMENT_METHODS)[number]>('UPI')
@@ -120,6 +132,16 @@ export function AddStudent({
       setError('Please enter a real mobile number, not all zeros.')
       return
     }
+    if (customEndOn) {
+      if (!customEnd) {
+        setError('Enter how long this batch runs, or pick its end date.')
+        return
+      }
+      if (customEnd < batch) {
+        setError('The end date cannot be before the batch start date.')
+        return
+      }
+    }
     const isStaff = !setsFees
     // Staff do not see or set fees: the database enrols at the course fee.
     const totalNum = isStaff ? 0 : Number(total)
@@ -148,6 +170,7 @@ export function AddStudent({
       course,
       batch,
       batchStartDate: batch,
+      ...(customEnd ? { batchEndDate: customEnd } : {}),
       total: totalNum,
       ...(paidNum > 0 ? { paymentMethod } : {}),
       paid: paidNum,
@@ -506,6 +529,110 @@ export function AddStudent({
                 onChange={(e) => setBatch(e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
               />
+              {(() => {
+                const duration = selectedCourseObj?.duration
+                const standardEnd = batchEndDate(batch, duration)
+                return (
+                  <div className="mt-2 space-y-2 text-xs" data-testid="batch-end-section">
+                    {!customEndOn ? (
+                      <p className="text-slate-600" data-testid="estimated-batch-end">
+                        {standardEnd ? (
+                          <>
+                            Estimated end date:{' '}
+                            <strong className="text-slate-800">{formatIndiaDate(standardEnd)}</strong>{' '}
+                            <span className="text-slate-500">({duration} from the start date)</span>
+                          </>
+                        ) : (
+                          <span className="text-slate-500">
+                            The end date is worked out from the start date once the course length is known.
+                          </span>
+                        )}{' '}
+                        <button
+                          type="button"
+                          onClick={() => setCustomEndOn(true)}
+                          className="font-semibold text-blue-700 hover:underline cursor-pointer"
+                        >
+                          Custom end date
+                        </button>
+                      </p>
+                    ) : (
+                      <div
+                        className="rounded-md border border-slate-200 bg-slate-50 p-3 space-y-2"
+                        data-testid="custom-batch-end"
+                      >
+                        <p className="font-semibold text-slate-700">Custom end date</p>
+                        <p className="text-slate-500">
+                          For a batch that runs shorter or longer than the course. The fee stays the course fee.
+                        </p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <input
+                            type="number"
+                            min={1}
+                            max={1000}
+                            step={1}
+                            inputMode="numeric"
+                            aria-label="Custom length"
+                            placeholder="e.g. 20"
+                            value={lengthAmount}
+                            onChange={(e) => {
+                              setEndBy('length')
+                              setLengthAmount(e.target.value)
+                            }}
+                            className="w-20 px-2 py-1.5 border border-gray-300 rounded-md text-sm bg-white"
+                          />
+                          <select
+                            aria-label="Length unit"
+                            value={lengthUnit}
+                            onChange={(e) => {
+                              setEndBy('length')
+                              setLengthUnit(e.target.value as CustomLengthUnit)
+                            }}
+                            className="px-2 py-1.5 border border-gray-300 rounded-md text-sm bg-white"
+                          >
+                            <option value="days">days</option>
+                            <option value="weeks">weeks</option>
+                            <option value="months">months</option>
+                          </select>
+                          <span className="text-slate-500">or ends on</span>
+                          <input
+                            type="date"
+                            aria-label="Custom end date"
+                            min={batch}
+                            value={endBy === 'date' ? endDateInput : (customEnd ?? '')}
+                            onChange={(e) => {
+                              setEndBy('date')
+                              setEndDateInput(e.target.value)
+                            }}
+                            className="px-2 py-1.5 border border-gray-300 rounded-md text-sm bg-white"
+                          />
+                        </div>
+                        <p className="text-slate-600" data-testid="custom-end-result">
+                          {customEnd ? (
+                            <>
+                              Ends <strong className="text-slate-800">{formatIndiaDate(customEnd)}</strong>
+                              {standardEnd && customEnd !== standardEnd && (
+                                <span className="text-slate-500">
+                                  {' '}
+                                  (the course would end {formatIndiaDate(standardEnd)})
+                                </span>
+                              )}
+                            </>
+                          ) : (
+                            <span className="text-slate-500">Enter a length or pick a date.</span>
+                          )}{' '}
+                          <button
+                            type="button"
+                            onClick={() => setCustomEndOn(false)}
+                            className="font-semibold text-blue-700 hover:underline cursor-pointer"
+                          >
+                            Use the course length
+                          </button>
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )
+              })()}
             </div>
           </div>
 

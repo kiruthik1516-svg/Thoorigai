@@ -71,8 +71,8 @@ export function CertificatePrint({
       return {
         studentName: certificateRecord.studentName,
         courseName: certificateRecord.courseName,
-        startDate: certificateRecord.startDate ?? parseBatchToISO(student.batch),
-        endDate: certificateRecord.endDate ?? todayISO(),
+        startDate: certificateRecord.startDate ?? student.batchStartDate ?? parseBatchToISO(student.batch),
+        endDate: certificateRecord.endDate ?? student.batchEndDate ?? todayISO(),
         issueDate: certificateRecord.issueDate ?? todayISO(),
         certId:
           certificateRecord.certificateId ??
@@ -87,8 +87,8 @@ export function CertificatePrint({
     return {
       studentName: student.name,
       courseName: student.course,
-      startDate: parseBatchToISO(student.batch),
-      endDate: todayISO(),
+      startDate: student.batchStartDate ?? parseBatchToISO(student.batch),
+      endDate: student.batchEndDate ?? todayISO(),
       issueDate: todayISO(),
       certId: `TAI-${new Date().getFullYear()}-${String(student.registerId).padStart(4, '0')}`,
       skills: DEFAULT_SKILLS.join('\n'),

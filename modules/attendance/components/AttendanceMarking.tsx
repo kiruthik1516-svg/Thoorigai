@@ -21,13 +21,17 @@ import {
 import { formatIndiaDate } from '@/lib/dates'
 
 type Status = 'Present' | 'Absent' | 'Exempt'
-type Student = { registerId: number; name: string; status: string | null }
+type Student = { registerId: number; name: string; status: string | null; endedOn?: string }
 const statuses: Status[] = ['Present', 'Absent', 'Exempt']
 
 interface AttendanceMarkingProps {
   courseId: string
   sessionDate: string
   roster: Student[]
+  /** Students left out because their batch has ended (the course's batches end after a 7 day grace period). */
+  endedHidden?: number
+  showEnded?: boolean
+  onToggleEnded?: () => void
   courseName?: string
   categoryName?: string | null
   duration?: string | null
@@ -59,6 +63,9 @@ export function AttendanceMarking({
   courseId,
   sessionDate,
   roster,
+  endedHidden = 0,
+  showEnded = false,
+  onToggleEnded,
   courseName,
   categoryName,
   duration,
@@ -230,6 +237,21 @@ export function AttendanceMarking({
               <span className="font-medium text-slate-700">
                 {rows.length} {rows.length === 1 ? 'student enrolled' : 'students enrolled'}
               </span>
+              {onToggleEnded && (endedHidden > 0 || showEnded) && (
+                <>
+                  <span className="text-slate-300">•</span>
+                  <button
+                    type="button"
+                    onClick={onToggleEnded}
+                    className="font-semibold text-indigo-700 hover:underline cursor-pointer"
+                    data-testid="toggle-ended-students"
+                  >
+                    {showEnded
+                      ? 'Hide ended students'
+                      : `Show ${endedHidden} ended ${endedHidden === 1 ? 'student' : 'students'}`}
+                  </button>
+                </>
+              )}
             </div>
           </div>
 
@@ -438,9 +460,13 @@ export function AttendanceMarking({
       {rows.length === 0 ? (
         <div className="rounded-2xl border-2 border-dashed border-slate-200 p-12 text-center bg-slate-50/60 space-y-2">
           <GraduationCap size={36} className="mx-auto text-slate-400 mb-2" />
-          <p className="text-base font-semibold text-slate-800">No students enrolled in this course</p>
+          <p className="text-base font-semibold text-slate-800">
+            {endedHidden > 0 ? 'No current students in this course' : 'No students enrolled in this course'}
+          </p>
           <p className="text-sm text-slate-500 max-w-sm mx-auto">
-            Please select another course or enroll students in this curriculum to view and mark attendance.
+            {endedHidden > 0
+              ? `${endedHidden} ${endedHidden === 1 ? 'student has' : 'students have'} finished their batch. Show them to mark a catch-up session.`
+              : 'Please select another course or enroll students in this curriculum to view and mark attendance.'}
           </p>
         </div>
       ) : filteredRows.length === 0 ? (
@@ -587,6 +613,11 @@ export function AttendanceMarking({
                               #{row.registerId}
                             </span>
                             {savingBadge(row)}
+                            {row.endedOn && (
+                              <span className="text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200/70">
+                                Batch ended {formatIndiaDate(row.endedOn)}
+                              </span>
+                            )}
                           </div>
 
                           {/* Status hint pill for immediate row scanning */}

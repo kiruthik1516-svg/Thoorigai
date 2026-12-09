@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import '@testing-library/jest-dom/vitest'
 import { AddStudent } from '@/modules/students/components/AddStudent'
@@ -46,5 +46,85 @@ describe('AddStudent', () => {
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({ course: 'Elite Course', total: 25000, paid: 5000, paymentMethod: 'Cash' }),
     )
+  })
+
+  it('shows the estimated end date from the batch start date and the course length', async () => {
+    const courses = [
+      { id: 'intern', name: 'Internship', fee: 10000, gstInclusive: true, duration: '3 Months' },
+      { id: 'pro', name: 'Professional Course', fee: 42000, gstInclusive: true, duration: '6 Months' },
+    ] as Course[]
+    render(<AddStudent courses={courses} onClose={vi.fn()} onSave={vi.fn()} />)
+    const start = screen.getByLabelText(/Batch Start Date/)
+    fireEvent.change(start, { target: { value: '2026-12-21' } })
+    const note = screen.getByTestId('estimated-batch-end')
+    // The first course in the list is selected: Internship, 3 months.
+    expect(note).toHaveTextContent('Estimated end date: 21 Mar 2027')
+    await userEvent.setup().selectOptions(screen.getByLabelText(/^Course/), 'Professional Course')
+    expect(screen.getByTestId('estimated-batch-end')).toHaveTextContent('21 Jun 2027')
+  })
+
+  it('says the end date waits for the course length when it is not known', () => {
+    const courses = [{ id: 'x', name: 'Flexible', fee: 1000, gstInclusive: true, duration: 'Flexible' }] as Course[]
+    render(<AddStudent courses={courses} onClose={vi.fn()} onSave={vi.fn()} />)
+    expect(screen.getByTestId('estimated-batch-end')).toHaveTextContent('once the course length is known')
+  })
+
+  it('sends a custom end date from a length in days, at the same fee', async () => {
+    const user = userEvent.setup()
+    const onSave = vi.fn()
+    const courses = [
+      { id: 'intern', name: 'Internship', fee: 1500, gstInclusive: true, duration: '3 Months' },
+    ] as Course[]
+    render(<AddStudent courses={courses} onClose={vi.fn()} onSave={onSave} />)
+    fireEvent.change(screen.getByLabelText(/Batch Start Date/), { target: { value: '2026-12-21' } })
+    await user.click(screen.getByRole('button', { name: 'Custom end date' }))
+    await user.type(screen.getByLabelText('Custom length'), '20')
+    expect(screen.getByTestId('custom-end-result')).toHaveTextContent('Ends 10 Jan 2027')
+    expect(screen.getByTestId('custom-end-result')).toHaveTextContent('the course would end 21 Mar 2027')
+    expect(screen.getByLabelText('Custom end date')).toHaveValue('2027-01-10')
+
+    await user.type(screen.getByLabelText(/Student Name/), 'Asha Kumar')
+    await user.type(screen.getByLabelText(/^Mobile Number/i), '9876543210')
+    await user.click(screen.getByRole('button', { name: 'Register Student' }))
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ batchStartDate: '2026-12-21', batchEndDate: '2027-01-10', total: 1500 }),
+    )
+  })
+
+  it('sends a picked custom end date, and nothing when the course length is used', async () => {
+    const user = userEvent.setup()
+    const onSave = vi.fn()
+    const courses = [{ id: 'i', name: 'Internship', fee: 1500, gstInclusive: true, duration: '3 Months' }] as Course[]
+    render(<AddStudent courses={courses} onClose={vi.fn()} onSave={onSave} />)
+    fireEvent.change(screen.getByLabelText(/Batch Start Date/), { target: { value: '2026-12-21' } })
+    await user.click(screen.getByRole('button', { name: 'Custom end date' }))
+    fireEvent.change(screen.getByLabelText('Custom end date'), { target: { value: '2027-02-01' } })
+    await user.type(screen.getByLabelText(/Student Name/), 'Asha Kumar')
+    await user.type(screen.getByLabelText(/^Mobile Number/i), '9876543210')
+    await user.click(screen.getByRole('button', { name: 'Register Student' }))
+    expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ batchEndDate: '2027-02-01' }))
+
+    await user.click(screen.getByRole('button', { name: 'Use the course length' }))
+    await user.click(screen.getByRole('button', { name: 'Register Student' }))
+    expect(onSave.mock.calls.at(-1)?.[0]).not.toHaveProperty('batchEndDate')
+  })
+
+  it('asks for a length or date, and blocks an end before the start', async () => {
+    const user = userEvent.setup()
+    const onSave = vi.fn()
+    render(<AddStudent onClose={vi.fn()} onSave={onSave} />)
+    await user.type(screen.getByLabelText(/Student Name/), 'Asha Kumar')
+    await user.type(screen.getByLabelText(/^Mobile Number/i), '9876543210')
+    await user.type(screen.getByLabelText(/Tuition Fee/), '1500')
+    await user.click(screen.getByRole('button', { name: 'Custom end date' }))
+    await user.click(screen.getByRole('button', { name: 'Register Student' }))
+    expect(screen.getByText('Enter how long this batch runs, or pick its end date.')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText(/Batch Start Date/), { target: { value: '2026-12-21' } })
+    fireEvent.change(screen.getByLabelText('Custom end date'), { target: { value: '2026-12-01' } })
+    await user.click(screen.getByRole('button', { name: 'Register Student' }))
+    // The date picker refuses a day before the start (the browser blocks the submit).
+    expect(screen.getByLabelText('Custom end date')).toBeInvalid()
+    expect(onSave).not.toHaveBeenCalled()
   })
 })

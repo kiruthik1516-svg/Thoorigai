@@ -12,6 +12,7 @@ import {
 } from '@/modules/attendance/components/AttendanceClientView'
 import Link from 'next/link'
 import { indiaToday } from '@/lib/dates'
+import { isBatchEnded } from '@/lib/batch-schedule'
 
 function AttendanceStatusBadge({ status }: { status: string }) {
   switch (status) {
@@ -77,14 +78,17 @@ export default async function AttendancePage({ searchParams }: PageProps<'/atten
   const assignedCourseIds = (assignedRows ?? []).map((row) => String(row.course_id))
   const pinnedCourseIds = (pinRows ?? []).map((row) => String(row.course_id))
 
-  let roster: { registerId: number; name: string; status: string | null }[] = []
+  // Students whose batch ended more than the grace period before the session are left out unless asked for.
+  const showEnded = params.ended === '1'
+  let roster: { registerId: number; name: string; status: string | null; endedOn?: string }[] = []
+  let endedHidden = 0
   if (courseId && date) {
     const selectedCourse = courses.find((course) => course.id === courseId)
     if (selectedCourse) {
       const [{ data: students, error: studentError }, { data: records, error: attendanceError }] = await Promise.all([
         supabase
           .from('students')
-          .select('id,register_id,name')
+          .select('id,register_id,name,batch_end_date')
           // Same rule as the database (case-insensitive name match), and no silent 100-student cap.
           .ilike('course', likePattern(selectedCourse.name.trim()).slice(1, -1))
           .order('name')
@@ -105,11 +109,17 @@ export default async function AttendancePage({ searchParams }: PageProps<'/atten
           String(record.status),
         ]),
       )
-      roster = (students ?? []).map((student) => ({
+      const everyone = (students ?? []).map((student) => ({
         registerId: Number(student.register_id),
         name: String(student.name),
         status: statusByRegister.get(Number(student.register_id)) ?? null,
+        // Judged on the session date, so marking an earlier day still lists who was in the batch then.
+        endedOn: isBatchEnded(student.batch_end_date, date) ? String(student.batch_end_date).slice(0, 10) : undefined,
       }))
+      // Someone already marked that day stays on the list, so a record is never hidden.
+      const hidden = everyone.filter((student) => student.endedOn && !student.status)
+      endedHidden = hidden.length
+      roster = showEnded ? everyone : everyone.filter((student) => !hidden.includes(student))
     }
   }
 
@@ -245,6 +255,8 @@ export default async function AttendancePage({ searchParams }: PageProps<'/atten
       selectedCourseId={courseId}
       selectedDate={date ?? indiaToday()}
       roster={roster}
+      endedHidden={endedHidden}
+      showEnded={showEnded}
       courseReports={courseRows}
       studentReports={studentRows}
       courseCategoryMap={courseCategoryMap}

@@ -35,7 +35,7 @@ import { listAssessmentPage } from '@/modules/assessments/service'
 import { listAuditPage } from '@/modules/audit/service'
 import { listCertificatePage } from '@/modules/certificates/service'
 import { listCourseMaterials } from '@/modules/materials/service'
-import { ForbiddenError, NotFoundError } from '@/lib/http/errors'
+import { ConflictError, ForbiddenError, NotFoundError } from '@/lib/http/errors'
 import { encodeCursor } from '@/lib/pagination'
 
 function setResults(table: string, ...results: Result[]) {
@@ -55,6 +55,7 @@ function makeClient() {
       for (const method of [
         'select',
         'eq',
+        'neq',
         'ilike',
         'or',
         'order',
@@ -212,22 +213,44 @@ describe('read-only domain services', () => {
     expect(categories[0].name).toBe('Tech')
     expect(categories[0].courseCount).toBe(2)
 
-    setResults('course_categories', {
-      data: { id: 'cat-2', name: 'Design', duration: '6m', created_at: 'now', updated_at: 'now' },
-      error: null,
-    })
+    // The first read is the name check (nobody has "Design"), the second is the insert.
+    setResults(
+      'course_categories',
+      { data: [], error: null },
+      { data: { id: 'cat-2', name: 'Design', duration: '6m', created_at: 'now', updated_at: 'now' }, error: null },
+    )
     const created = await createCourseCategory({ name: 'Design', duration: '6m' })
     expect(created.name).toBe('Design')
 
     mocks.getCurrentProfile.mockResolvedValueOnce({ role: 'staff' })
     await expect(createCourseCategory({ name: 'X', duration: '1m' })).rejects.toBeInstanceOf(ForbiddenError)
 
-    setResults('course_categories', {
-      data: { id: 'cat-2', name: 'Design Updated', duration: '8m', created_at: 'now', updated_at: 'now' },
-      error: null,
-    })
+    setResults(
+      'course_categories',
+      { data: [], error: null },
+      {
+        data: { id: 'cat-2', name: 'Design Updated', duration: '8m', created_at: 'now', updated_at: 'now' },
+        error: null,
+      },
+    )
     const updated = await updateCourseCategory('cat-2', { name: 'Design Updated' })
     expect(updated.name).toBe('Design Updated')
+
+    // A name that is taken (any capitals) is refused with a message people can read, on create and on rename.
+    setResults('course_categories', { data: [{ id: 'cat-1' }], error: null })
+    await expect(createCourseCategory({ name: ' tech ', duration: '3 Months' })).rejects.toMatchObject({
+      status: 409,
+      message: 'A category named "tech" already exists. Choose a different name.',
+    })
+    setResults('course_categories', { data: [{ id: 'cat-1' }], error: null })
+    await expect(updateCourseCategory('cat-2', { name: 'Tech' })).rejects.toBeInstanceOf(ConflictError)
+    // Two people saving the same name together: the database's unique rule catches the second one.
+    setResults(
+      'course_categories',
+      { data: [], error: null },
+      { data: null, error: { code: '23505', message: 'duplicate key value' } as unknown as Error },
+    )
+    await expect(createCourseCategory({ name: 'Race', duration: '3 Months' })).rejects.toBeInstanceOf(ConflictError)
 
     mocks.getCurrentProfile.mockResolvedValueOnce({ role: 'staff' })
     await expect(updateCourseCategory('cat-2', {})).rejects.toBeInstanceOf(ForbiddenError)

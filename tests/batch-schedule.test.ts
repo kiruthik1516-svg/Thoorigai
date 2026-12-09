@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { batchSchedule, parseCourseDuration } from '@/lib/batch-schedule'
+import {
+  BATCH_GRACE_DAYS,
+  batchEndDate,
+  batchSchedule,
+  customBatchEnd,
+  endedBefore,
+  isBatchEnded,
+  parseCourseDuration,
+} from '@/lib/batch-schedule'
 
 describe('parseCourseDuration', () => {
   it('reads months and weeks, with decimals and any case', () => {
@@ -78,5 +86,83 @@ describe('batchSchedule', () => {
   it('returns null without a valid start date', () => {
     expect(batchSchedule(undefined, '6 Months', '2026-12-08')).toBeNull()
     expect(batchSchedule('Full Stack - Python', '6 Months', '2026-12-08')).toBeNull()
+  })
+})
+
+describe('batchEndDate', () => {
+  it('adds the course length to the start date', () => {
+    expect(batchEndDate('2026-12-21', '3 Months')).toBe('2027-03-21')
+    expect(batchEndDate('2026-11-30', '3 Months')).toBe('2027-02-28')
+    expect(batchEndDate('2026-12-01', '12 weeks')).toBe('2027-02-23')
+    expect(batchEndDate('2026-12-01', '1.5 Months')).toBe('2027-01-16')
+  })
+
+  it('is null when the start date or the length is unknown', () => {
+    expect(batchEndDate(null, '3 Months')).toBeNull()
+    expect(batchEndDate('2026-12-21', 'Flexible')).toBeNull()
+    expect(batchEndDate('not-a-date', '3 Months')).toBeNull()
+  })
+})
+
+describe('the grace period', () => {
+  it('is a week', () => {
+    expect(BATCH_GRACE_DAYS).toBe(7)
+    expect(endedBefore('2026-12-09')).toBe('2026-12-02')
+  })
+
+  it('keeps a batch current until a week after its end date', () => {
+    expect(isBatchEnded('2026-12-02', '2026-12-09')).toBe(false)
+    expect(isBatchEnded('2026-12-01', '2026-12-09')).toBe(true)
+    expect(isBatchEnded('2027-01-01', '2026-12-09')).toBe(false)
+  })
+
+  it('never ends a batch with no end date', () => {
+    expect(isBatchEnded(null, '2026-12-09')).toBe(false)
+    expect(isBatchEnded(undefined, '2026-12-09')).toBe(false)
+  })
+})
+
+describe('batchSchedule with a saved end date', () => {
+  it('uses the saved end date over the course length', () => {
+    const s = batchSchedule('2026-07-01', '3 Months', '2026-10-15', '2026-12-01')
+    expect(s).toMatchObject({ endDate: '2026-12-01', state: 'running' })
+    expect(s?.label).toMatch(/^Week \d+ of \d+$/)
+  })
+
+  it('keeps the month label when the saved date is the course length', () => {
+    expect(batchSchedule('2026-07-01', '6 Months', '2026-11-20', '2027-01-01')?.label).toBe('Month 5 of 6')
+  })
+
+  it('ignores a saved end date before the start', () => {
+    expect(batchSchedule('2026-07-01', '3 Months', '2026-07-10', '2026-06-01')?.endDate).toBe('2026-10-01')
+  })
+
+  it('runs with no end when the length is unknown and none is saved', () => {
+    expect(batchSchedule('2026-07-01', 'Flexible', '2026-07-10', null)).toMatchObject({
+      endDate: null,
+      label: 'Running',
+    })
+  })
+
+  it('knows the end of a batch whose length is unknown but whose end date was set', () => {
+    expect(batchSchedule('2026-07-01', 'Flexible', '2026-07-10', '2026-09-01')).toMatchObject({
+      endDate: '2026-09-01',
+      state: 'running',
+    })
+  })
+})
+
+describe('customBatchEnd', () => {
+  it('adds days, weeks or whole months to the start', () => {
+    expect(customBatchEnd('2026-12-21', 20, 'days')).toBe('2027-01-10')
+    expect(customBatchEnd('2026-12-21', 3, 'weeks')).toBe('2027-01-11')
+    expect(customBatchEnd('2026-11-30', 3, 'months')).toBe('2027-02-28')
+  })
+
+  it('is null for a missing start or a length that is not a whole number of at least 1', () => {
+    expect(customBatchEnd(null, 20, 'days')).toBeNull()
+    expect(customBatchEnd('2026-12-21', 0, 'days')).toBeNull()
+    expect(customBatchEnd('2026-12-21', 1.5, 'days')).toBeNull()
+    expect(customBatchEnd('2026-12-21', Number.NaN, 'days')).toBeNull()
   })
 })

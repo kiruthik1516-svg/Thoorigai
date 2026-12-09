@@ -70,7 +70,7 @@ export function StudentPrintDossier({
 
   const duration = courseDuration && courseDuration !== 'null' ? courseDuration : undefined
   const { title: courseTitle, plan } = courseLabel(student, new Map([[student.course.trim().toLowerCase(), duration]]))
-  const schedule = batchSchedule(student.batchStartDate, duration, today)
+  const schedule = batchSchedule(student.batchStartDate, duration, today, student.batchEndDate)
   const address = [student.area, student.city, student.state, student.country].filter(Boolean).join(', ')
   const gender = [student.gender, student.maritalStatus].filter(Boolean).join(' · ')
   const phone = knownPhone(student.phone)

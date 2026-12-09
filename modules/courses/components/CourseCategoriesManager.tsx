@@ -25,7 +25,8 @@ import { Tag } from '@/components/ui/Tag'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { apiErrorMessage, errorMessage } from '@/lib/api/error-message'
 
-const PRESET_DURATIONS = ['4 weeks', '6 weeks', '8 weeks', '12 weeks', '16 weeks', '1.5 Months', '3 Months', '6 Months']
+// Course lengths are kept in months everywhere (the batch end date reads them), so weeks are not offered.
+const PRESET_DURATIONS = ['1 Month', '1.5 Months', '2 Months', '3 Months', '4 Months', '6 Months']
 
 export function CourseCategoriesManager({
   initialCategories,
@@ -51,7 +52,7 @@ export function CourseCategoriesManager({
   const openAddModal = () => {
     setEditingCategory(null)
     setName('')
-    setDuration('6 weeks')
+    setDuration('3 Months')
     setFormError('')
     setModalOpen(true)
   }
@@ -100,7 +101,7 @@ export function CourseCategoriesManager({
           const body = await res.json().catch(() => ({}))
           throw new Error(apiErrorMessage(body, 'Failed to update category.'))
         }
-        const updated = await res.json()
+        const updated = (await res.json()).data as CourseCategory
         setCategories((prev) =>
           prev.map((c) => (c.id === editingCategory.id ? { ...c, name: updated.name, duration: updated.duration } : c)),
         )
@@ -117,7 +118,7 @@ export function CourseCategoriesManager({
           const body = await res.json().catch(() => ({}))
           throw new Error(apiErrorMessage(body, 'Failed to create category.'))
         }
-        const created = await res.json()
+        const created = (await res.json()).data as CourseCategory
         setCategories((prev) => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)))
       }
       closeModal()
@@ -248,7 +249,7 @@ export function CourseCategoriesManager({
         <EmptyState
           icon={<Layers size={28} />}
           title="No course categories found"
-          description="Create categories such as Essential (6 weeks) and Elite (12 weeks) to organize your courses and quick-sort them in the course catalog."
+          description="Create categories such as Essential (1.5 Months) and Elite (3 Months) to organize your courses and quick-sort them in the course catalog."
           actionLabel={canManage ? 'Add Category' : undefined}
           onAction={canManage ? openAddModal : undefined}
           actionIcon={<Plus size={15} />}
@@ -312,7 +313,7 @@ export function CourseCategoriesManager({
                 <input
                   type="text"
                   required
-                  placeholder="e.g. 6 weeks or 12 weeks"
+                  placeholder="e.g. 3 Months"
                   value={duration}
                   onChange={(e) => setDuration(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-full text-xs text-[var(--ink)] bg-[var(--panel)] border border-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--g1)] transition-colors"
