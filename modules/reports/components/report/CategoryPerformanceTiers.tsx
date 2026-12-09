@@ -1,5 +1,6 @@
 import type { CategoryStat } from './metrics'
 import { money } from '@/lib/formatters'
+import { EVEN_GRID_CLASS, evenGridStyle } from '@/lib/even-grid'
 
 export function CategoryPerformanceTiers({ categoryStats }: { categoryStats: CategoryStat[] }) {
   if (categoryStats.length === 0) return null
@@ -14,7 +15,7 @@ export function CategoryPerformanceTiers({ categoryStats }: { categoryStats: Cat
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      <div className={`${EVEN_GRID_CLASS} gap-5`} style={evenGridStyle(categoryStats.length)}>
         {categoryStats.map((cat) => {
           const isInternship = cat.name.toLowerCase().includes('internship')
           const isElite = cat.name.toLowerCase().includes('elite')
