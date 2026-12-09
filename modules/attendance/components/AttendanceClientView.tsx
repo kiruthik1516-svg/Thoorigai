@@ -3,39 +3,24 @@
 import { useState, useTransition, useMemo } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import {
-  Calendar,
-  CheckCircle2,
-  XCircle,
-  Clock,
-  Shield,
-  Search,
-  Download,
-  Filter,
-  BarChart3,
-  CalendarDays,
-  FileText,
-  AlertTriangle,
-  GraduationCap,
-  Users,
-  ChevronLeft,
-  ChevronRight,
-  TrendingUp,
-  UserCheck,
-  Building,
-  CalendarCheck,
-  Sparkles,
-  Pin,
-  PinOff,
-} from 'lucide-react'
+import { Download, BarChart3, FileText, UserCheck, ChevronLeft, ChevronRight, Pin, PinOff, Users } from 'lucide-react'
 import { CategoryBadge } from '@/components/CategoryBadge'
 import { AttendanceMarking } from './AttendanceMarking'
-import { KpiCard } from '@/components/ui/KpiCard'
+import { AttendanceToday } from './AttendanceToday'
+import { AtRiskPanel, SessionStrip, TrendBadge } from './AttendanceInsights'
+import { AttendanceRegister } from './AttendanceRegister'
 import type { CourseCategory } from '@/lib/types'
 import { csvCell } from '@/lib/csv'
-import { indiaToday } from '@/lib/dates'
+import { indiaToday, formatIndiaDate } from '@/lib/dates'
+import { LOW_ATTENDANCE_PERCENT, shiftClassDay, weekdayOf } from '@/lib/attendance'
 import { apiErrorMessage } from '@/lib/api/error-message'
-import { formatIndiaDate } from '@/lib/dates'
+import type { CourseProgress } from '@/modules/attendance/service'
+import {
+  insightKey,
+  type AtRiskStudent,
+  type MonthlyRegister,
+  type StudentInsight,
+} from '@/modules/attendance/insights'
 
 export interface CourseOption {
   id: string
@@ -80,6 +65,16 @@ interface AttendanceClientViewProps {
   recordsSection: React.ReactNode
   /** Whose records the Records tab lists; null when the person cannot switch (they see their own). */
   recordsScope?: 'mine' | 'all' | null
+  /** How far each of the person's classes is on the chosen day, by course id. */
+  progress?: Record<string, CourseProgress>
+  /** Students below the attendance line or on an absence streak, across every course. */
+  atRisk?: AtRiskStudent[]
+  /** Recent pattern per student of the selected course, by `courseId:registerId`. */
+  insights?: Record<string, StudentInsight>
+  /** The selected course's register for the chosen month; null until a course is chosen. */
+  register?: MonthlyRegister | null
+  /** False while the Analytics data has not arrived yet (it is only fetched when that tab is open). */
+  insightsLoaded?: boolean
 }
 
 export function AttendanceClientView({
@@ -95,6 +90,11 @@ export function AttendanceClientView({
   pinnedCourseIds = [],
   recordsSection,
   recordsScope = null,
+  progress = {},
+  atRisk = [],
+  insights = {},
+  register = null,
+  insightsLoaded = true,
 }: AttendanceClientViewProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -197,29 +197,27 @@ export function AttendanceClientView({
     return (dateInput || selectedDate) === today
   }, [dateInput, selectedDate])
 
-  // Quick date change handlers (timezone-safe)
-  const handleDateShift = (deltaDays: number) => {
-    try {
-      const parts = (dateInput || indiaToday()).split('-').map(Number)
-      const current = new Date(parts[0], parts[1] - 1, parts[2] + deltaDays)
-      const y = current.getFullYear()
-      const m = String(current.getMonth() + 1).padStart(2, '0')
-      const d = String(current.getDate()).padStart(2, '0')
-      const nextDate = `${y}-${m}-${d}`
-      setDateInput(nextDate)
-      navigateWithParams(courseInput, nextDate)
-    } catch {
-      // Fallback
-    }
+  // Quick date change handlers: Prev and Next step over Sundays, and nothing past today can be marked.
+  const today = indiaToday()
+  const activeDate = dateInput || selectedDate
+  const nextClassDay = shiftClassDay(activeDate, 1)
+  const canGoNext = nextClassDay <= today
+  const isFutureDate = activeDate > today
+  const isSunday = weekdayOf(activeDate) === 0
+
+  const handleDateShift = (direction: 1 | -1) => {
+    const nextDate = shiftClassDay(activeDate, direction)
+    if (nextDate > today) return
+    setDateInput(nextDate)
+    navigateWithParams(courseInput, nextDate)
   }
 
   const handleSetToday = () => {
-    const today = indiaToday()
     setDateInput(today)
     navigateWithParams(courseInput, today)
   }
 
-  const navigateWithParams = (cId: string, d: string) => {
+  const navigateWithParams = (cId: string, d: string, extra: Record<string, string> = {}) => {
     const params = new URLSearchParams(searchParams.toString())
     if (cId) params.set('courseId', cId)
     else params.delete('courseId')
@@ -228,6 +226,7 @@ export function AttendanceClientView({
     else params.delete('date')
 
     params.set('tab', activeTab)
+    for (const [key, value] of Object.entries(extra)) params.set(key, value)
 
     startTransition(() => {
       router.push(`/attendance?${params.toString()}`)
@@ -312,217 +311,160 @@ export function AttendanceClientView({
     document.body.removeChild(link)
   }
 
+  const tabs = [
+    {
+      id: 'marking',
+      short: 'Marking',
+      long: 'Daily marking',
+      icon: <UserCheck size={14} className="hidden sm:block" aria-hidden="true" />,
+    },
+    {
+      id: 'analytics',
+      short: 'Analytics',
+      long: 'Analytics',
+      icon: <BarChart3 size={14} className="hidden sm:block" aria-hidden="true" />,
+    },
+    {
+      id: 'records',
+      short: 'Records',
+      long: 'Records',
+      icon: <FileText size={14} className="hidden sm:block" aria-hidden="true" />,
+    },
+  ] as const
+
   return (
     <div className="flex flex-col gap-6">
-      {/* 1. Header & KPI Statistics Tiles */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-2">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--mute)] mb-1">
-            CLASSROOM SESSIONS & ROSTER
+      {/* Header: the title, and the headline numbers on one quiet line */}
+      <div>
+        <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[var(--text-heading)]">Attendance</h1>
+        <p className="text-sm text-[var(--mute)] mt-1">Mark each class, then see who needs a follow-up.</p>
+        {courseReports.length > 0 && (
+          <p className="mt-2 text-xs text-[var(--mute)]">
+            <button
+              type="button"
+              onClick={() => handleTabChange('analytics')}
+              className="cursor-pointer hover:text-[var(--text)] hover:underline underline-offset-2"
+            >
+              <span className="font-semibold text-[var(--text)]">{kpiData.overallPct}%</span> overall ·{' '}
+              {kpiData.activeCoursesCount} {kpiData.activeCoursesCount === 1 ? 'batch' : 'batches'} ·{' '}
+              {kpiData.totalSessions} sessions counted
+              {kpiData.atRiskCount > 0 && (
+                <>
+                  {' '}
+                  ·{' '}
+                  <span className="font-semibold text-rose-700">
+                    {kpiData.atRiskCount} below {LOW_ATTENDANCE_PERCENT}%
+                  </span>
+                </>
+              )}
+            </button>
           </p>
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[var(--text-heading)]">
-            Attendance Hub
-          </h1>
-          <p className="text-sm text-[var(--mute)] mt-1">
-            Record student daily sessions, inspect curriculum attendance rates, and audit presence logs.
-          </p>
-        </div>
+        )}
       </div>
 
-      {/* On phones the summary sits below the marking panel so the roster is reachable without scrolling past it. */}
-      <div className="order-last md:order-none grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <KpiCard
-          title="Overall Rate"
-          value={`${kpiData.overallPct}%`}
-          subtitle="Across all batches and recorded sessions"
-          icon={<TrendingUp size={18} />}
-          badge={{
-            text: kpiData.overallPct >= 85 ? 'Healthy' : kpiData.overallPct >= 75 ? 'Fair' : 'At Risk',
-            variant: kpiData.overallPct >= 85 ? 'success' : kpiData.overallPct >= 75 ? 'warning' : 'danger',
-          }}
-        />
-        <KpiCard
-          title="Batches Tracked"
-          value={kpiData.activeCoursesCount}
-          subtitle="Active course programs in session"
-          icon={<GraduationCap size={18} />}
-        />
-        <KpiCard
-          title="Total Sessions"
-          value={kpiData.totalSessions}
-          subtitle="Cumulative classroom hours marked"
-          icon={<CalendarDays size={18} />}
-        />
-        <KpiCard
-          title="At-Risk Batches"
-          value={kpiData.atRiskCount}
-          subtitle="Programs needing faculty attention"
-          icon={<AlertTriangle size={18} />}
-          badge={{
-            text: kpiData.atRiskCount > 0 ? '<75% Attendance' : 'Optimal',
-            variant: kpiData.atRiskCount > 0 ? 'danger' : 'success',
-          }}
-        />
-      </div>
-
-      {/* 2. Accessible Segmented Tabs */}
+      {/* Tabs */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-2 rounded-[22px] bg-[var(--card)] border border-[var(--border)] shadow-[var(--shadow-card)]">
         <div
           role="tablist"
           aria-label="Attendance views"
           className="flex flex-wrap max-w-full items-center p-1 rounded-[22px] sm:rounded-full bg-[var(--panel)]"
         >
-          <button
-            type="button"
-            role="tab"
-            id="tab-marking"
-            aria-selected={activeTab === 'marking'}
-            aria-controls="panel-marking"
-            onClick={() => handleTabChange('marking')}
-            className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 sm:gap-2 px-2 sm:px-4 py-2 min-h-11 rounded-full text-xs font-bold transition-all cursor-pointer ${
-              activeTab === 'marking' ? 'text-white shadow-md' : 'text-[var(--mute)] hover:text-[var(--text)]'
-            }`}
-            style={{
-              background: activeTab === 'marking' ? 'linear-gradient(135deg, var(--g1), var(--g1b))' : 'transparent',
-            }}
-          >
-            <UserCheck size={14} className="hidden sm:block" aria-hidden="true" />
-            <span className="sm:hidden">Marking</span>
-            <span className="hidden sm:inline">Daily Marking</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            id="tab-analytics"
-            aria-selected={activeTab === 'analytics'}
-            aria-controls="panel-analytics"
-            onClick={() => handleTabChange('analytics')}
-            className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 sm:gap-2 px-2 sm:px-4 py-2 min-h-11 rounded-full text-xs font-bold transition-all cursor-pointer ${
-              activeTab === 'analytics' ? 'text-white shadow-md' : 'text-[var(--mute)] hover:text-[var(--text)]'
-            }`}
-            style={{
-              background: activeTab === 'analytics' ? 'linear-gradient(135deg, var(--g1), var(--g1b))' : 'transparent',
-            }}
-          >
-            <BarChart3 size={14} className="hidden sm:block" aria-hidden="true" />
-            {/* Phones get short names and no icons, so all three tabs fit without a hidden scroll. */}
-            <span className="sm:hidden">Analytics</span>
-            <span className="hidden sm:inline">Course & Student Analytics</span>
-            {kpiData.atRiskCount > 0 && (
-              <span
-                className="ml-1 px-2 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap"
-                style={{
-                  background: activeTab === 'analytics' ? 'rgba(255,255,255,0.25)' : 'var(--danger-bg)',
-                  color: activeTab === 'analytics' ? '#fff' : '#b53c37',
-                }}
+          {tabs.map((tab) => {
+            const selected = activeTab === tab.id
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                id={`tab-${tab.id}`}
+                aria-selected={selected}
+                aria-controls={`panel-${tab.id}`}
+                onClick={() => handleTabChange(tab.id)}
+                className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 min-h-11 rounded-full text-xs font-bold transition-all cursor-pointer ${selected ? 'text-white shadow-md' : 'text-[var(--mute)] hover:text-[var(--text)]'}`}
+                style={{ background: selected ? 'linear-gradient(135deg, var(--g1), var(--g1b))' : 'transparent' }}
               >
-                {kpiData.atRiskCount}
-                <span className="sr-only sm:not-sr-only"> at risk</span>
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            id="tab-records"
-            aria-selected={activeTab === 'records'}
-            aria-controls="panel-records"
-            onClick={() => handleTabChange('records')}
-            className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 sm:gap-2 px-2 sm:px-4 py-2 min-h-11 rounded-full text-xs font-bold transition-all cursor-pointer ${
-              activeTab === 'records' ? 'text-white shadow-md' : 'text-[var(--mute)] hover:text-[var(--text)]'
-            }`}
-            style={{
-              background: activeTab === 'records' ? 'linear-gradient(135deg, var(--g1), var(--g1b))' : 'transparent',
-            }}
-          >
-            <FileText size={14} className="hidden sm:block" aria-hidden="true" />
-            <span className="sm:hidden">Records</span>
-            <span className="hidden sm:inline">Records & Audit Log</span>
-          </button>
+                {tab.icon}
+                <span className="sm:hidden">{tab.short}</span>
+                <span className="hidden sm:inline">{tab.long}</span>
+                {tab.id === 'analytics' && atRisk.length > 0 && (
+                  <span
+                    className="ml-1 px-2 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap"
+                    style={{
+                      background: selected ? 'rgba(255,255,255,0.25)' : 'var(--danger-bg)',
+                      color: selected ? '#fff' : '#b53c37',
+                    }}
+                  >
+                    {atRisk.length}
+                    <span className="sr-only"> students to follow up</span>
+                  </span>
+                )}
+              </button>
+            )
+          })}
         </div>
       </div>
 
-      {/* 3. Tab Panels */}
-
-      {/* Panel 1: Daily Marking View */}
+      {/* Daily marking */}
       {activeTab === 'marking' && (
         <div id="panel-marking" role="tabpanel" aria-labelledby="tab-marking" className="space-y-6">
           <section className="panel p-5 sm:p-7 shadow-xs border border-slate-200/90 space-y-6">
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-5 border-b border-slate-100">
-              <div className="flex items-start gap-3.5">
-                <div className="w-11 h-11 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center shrink-0 shadow-2xs mt-0.5">
-                  <CalendarCheck size={22} className="text-indigo-600" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2.5 flex-wrap">
-                    <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Mark attendance</h2>
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/80">
-                      Live Roster
-                    </span>
-                    {isTodaySelected && (
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
-                        Today&apos;s Session
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-sm text-slate-500 mt-1">
-                    Choose a course curriculum batch and session date to load the live student roster.
-                  </p>
-                </div>
+            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+              <div>
+                <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Mark attendance</h2>
+                <p className="text-sm text-slate-500 mt-1">
+                  {formattedDateLabel}
+                  {isTodaySelected ? ' · today' : ''}
+                </p>
               </div>
 
-              {/* Quick Date Switcher Controls */}
-              <div className="flex items-center gap-1.5 bg-slate-50/90 p-1.5 rounded-xl border border-slate-200/80 text-xs shadow-2xs shrink-0 self-start md:self-auto">
+              <div className="flex items-center gap-1 rounded-xl border border-slate-200/80 bg-slate-50/90 p-1 text-xs shrink-0 self-start md:self-auto">
                 <button
                   type="button"
                   onClick={() => handleDateShift(-1)}
-                  className="px-2.5 py-1.5 rounded-lg text-slate-700 hover:bg-white hover:text-slate-900 hover:shadow-2xs transition-all flex items-center gap-1 cursor-pointer font-medium"
-                  title="Previous Day"
+                  className="px-2.5 py-2 min-h-10 rounded-lg text-slate-700 hover:bg-white hover:shadow-2xs flex items-center gap-1 cursor-pointer font-medium"
+                  title="Previous class day"
                 >
-                  <ChevronLeft size={15} />
+                  <ChevronLeft size={15} aria-hidden="true" />
                   <span>Prev</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleSetToday}
-                  className={`px-3 py-1.5 rounded-lg font-semibold shadow-2xs border transition-all cursor-pointer ${
+                  aria-pressed={isTodaySelected}
+                  className={`px-3 py-2 min-h-10 rounded-lg font-semibold border cursor-pointer ${
                     isTodaySelected
-                      ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                      : 'bg-white text-indigo-700 border-slate-200/90 hover:bg-indigo-50/80'
+                      ? 'bg-slate-900 text-white border-slate-900'
+                      : 'bg-white text-slate-800 border-slate-200/90 hover:bg-slate-50'
                   }`}
-                  title="Jump to Today"
+                  title="Jump to today"
                 >
                   Today
                 </button>
                 <button
                   type="button"
                   onClick={() => handleDateShift(1)}
-                  className="px-2.5 py-1.5 rounded-lg text-slate-700 hover:bg-white hover:text-slate-900 hover:shadow-2xs transition-all flex items-center gap-1 cursor-pointer font-medium"
-                  title="Next Day"
+                  disabled={!canGoNext}
+                  className="px-2.5 py-2 min-h-10 rounded-lg text-slate-700 hover:bg-white hover:shadow-2xs flex items-center gap-1 cursor-pointer font-medium disabled:opacity-40 disabled:cursor-not-allowed"
+                  title={canGoNext ? 'Next class day' : 'Attendance cannot be marked for a future day'}
                 >
                   <span>Next</span>
-                  <ChevronRight size={15} />
+                  <ChevronRight size={15} aria-hidden="true" />
                 </button>
               </div>
             </div>
 
-            {/* Selection Form */}
+            {/* Selection form */}
             <form
               action="/attendance"
               onSubmit={(e) => {
                 e.preventDefault()
                 navigateWithParams(courseInput, dateInput)
               }}
-              className="p-5 rounded-2xl bg-gradient-to-b from-slate-50/80 via-slate-50/50 to-white border border-slate-200/80 shadow-2xs grid grid-cols-1 md:grid-cols-[1.6fr_1.2fr_auto] gap-4 items-end"
+              className="p-4 sm:p-5 rounded-2xl bg-slate-50/70 border border-slate-200/80 grid grid-cols-1 md:grid-cols-[1.6fr_1.2fr_auto] gap-4 items-end"
             >
               <label className="grid gap-2 text-sm font-semibold text-slate-800">
                 <span className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-2">
-                    <GraduationCap size={16} className="text-indigo-600" />
-                    Course Curriculum
-                  </span>
+                  <span>Course</span>
                   {courseInput && (
                     <button
                       type="button"
@@ -546,7 +488,7 @@ export function AttendanceClientView({
                       navigateWithParams(e.target.value, dateInput)
                     }
                   }}
-                  className="w-full min-h-12 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm font-medium shadow-2xs hover:border-slate-400 focus:outline-hidden focus:border-indigo-500 focus:ring-3 focus:ring-indigo-100 transition-all cursor-pointer"
+                  className="w-full min-h-12 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm font-medium shadow-2xs cursor-pointer"
                 >
                   <option value="">Choose a course batch...</option>
                   {categories.map((cat) => {
@@ -577,19 +519,12 @@ export function AttendanceClientView({
               </label>
 
               <label className="grid gap-2 text-sm font-semibold text-slate-800">
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-2">
-                    <CalendarDays size={16} className="text-indigo-600" />
-                    Session Date
-                  </span>
-                  <span className="text-xs font-medium text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-100">
-                    {formattedDateLabel}
-                  </span>
-                </div>
+                <span>Session date</span>
                 <input
                   name="date"
                   type="date"
                   required
+                  max={today}
                   value={dateInput}
                   onChange={(e) => {
                     setDateInput(e.target.value)
@@ -597,14 +532,14 @@ export function AttendanceClientView({
                       navigateWithParams(courseInput, e.target.value)
                     }
                   }}
-                  className="w-full min-h-12 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm font-medium shadow-2xs hover:border-slate-400 focus:outline-hidden focus:border-indigo-500 focus:ring-3 focus:ring-indigo-100 transition-all cursor-pointer"
+                  className="w-full min-h-12 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm font-medium shadow-2xs cursor-pointer"
                 />
               </label>
 
               <button
                 type="submit"
-                disabled={isPending}
-                className="btn-primary min-h-12 px-6 rounded-xl text-sm font-semibold shadow-sm hover:shadow transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
+                disabled={isPending || isFutureDate}
+                className="btn-primary min-h-12 px-6 rounded-xl text-sm font-semibold shadow-sm inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 {isPending ? (
                   <>
@@ -613,16 +548,26 @@ export function AttendanceClientView({
                   </>
                 ) : (
                   <>
-                    <Users size={16} />
+                    <Users size={16} aria-hidden="true" />
                     <span>Load roster</span>
                   </>
                 )}
               </button>
             </form>
 
-            {/* Attendance Marking Table */}
+            {isFutureDate && (
+              <p role="alert" className="text-sm font-semibold text-rose-700">
+                {formatIndiaDate(activeDate, { weekday: true })} has not happened yet. Attendance can only be marked for
+                today or an earlier day.
+              </p>
+            )}
+            {!isFutureDate && isSunday && (
+              <p className="text-sm text-slate-600">This is a Sunday. Mark it only if there was a class.</p>
+            )}
+
             {selectedCourseId && selectedDate ? (
               <AttendanceMarking
+                key={`${selectedCourseId}:${selectedDate}`}
                 courseId={selectedCourseId}
                 sessionDate={selectedDate}
                 roster={roster}
@@ -631,97 +576,44 @@ export function AttendanceClientView({
                 duration={selectedCourseObj?.duration}
               />
             ) : (
-              <div className="rounded-2xl border-2 border-dashed border-slate-200/90 p-8 sm:p-12 text-center bg-slate-50/50 space-y-4">
-                <div className="w-14 h-14 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center mx-auto shadow-2xs">
-                  <Users size={28} />
-                </div>
-                <div className="max-w-md mx-auto space-y-1">
-                  <h3 className="text-base sm:text-lg font-bold text-slate-800">
-                    Select a course to view and mark attendance
-                  </h3>
-                  <p className="text-sm text-slate-500">
-                    Pick a course batch from the dropdown above or quick-select an active curriculum below.
-                  </p>
-                </div>
-
-                <div className="pt-6 border-t border-slate-200/70 text-left max-w-3xl mx-auto">
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-1.5">
-                    <Sparkles size={14} className="text-indigo-600" />
-                    Your courses
-                  </p>
-                  {pinError && (
-                    <p role="alert" className="mb-3 text-xs font-semibold text-rose-700">
-                      {pinError}
-                    </p>
-                  )}
-                  {quickCourses.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                      {quickCourses.map((c) => (
-                        <div
-                          key={c.id}
-                          className="relative rounded-xl border border-slate-200 bg-white hover:border-indigo-300 hover:bg-indigo-50/30 hover:shadow-xs transition-all"
-                        >
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setCourseInput(c.id)
-                              navigateWithParams(c.id, dateInput)
-                            }}
-                            className="group flex w-full flex-col justify-between gap-2 p-3.5 text-left cursor-pointer"
-                          >
-                            <div className="pr-8">
-                              <span className="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md inline-block mb-1.5">
-                                {c.categoryName || 'Course'}
-                              </span>
-                              <h4 className="text-sm font-bold text-slate-900 group-hover:text-indigo-600 line-clamp-1">
-                                {c.name}
-                              </h4>
-                            </div>
-                            <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-100 w-full">
-                              <span>
-                                {c.pinned ? 'Pinned' : 'Assigned'}
-                                {c.duration && c.duration !== 'null' ? ` · ${c.duration}` : ''}
-                              </span>
-                              <span className="font-semibold text-indigo-600 group-hover:translate-x-0.5 transition-transform inline-flex items-center gap-0.5">
-                                Select &rarr;
-                              </span>
-                            </div>
-                          </button>
-                          <button
-                            type="button"
-                            disabled={pinBusy}
-                            onClick={() => void setPinned(c.id, !c.pinned)}
-                            aria-label={c.pinned ? `Unpin ${c.name}` : `Pin ${c.name}`}
-                            aria-pressed={c.pinned}
-                            className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-indigo-700 disabled:opacity-60 cursor-pointer"
-                          >
-                            {c.pinned ? <PinOff size={14} aria-hidden="true" /> : <Pin size={14} aria-hidden="true" />}
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-sm text-slate-500">
-                      You have no assigned or pinned courses yet. Choose a course above, then pin it to keep it here.
-                    </p>
-                  )}
-                </div>
+              <div className="pt-2">
+                <AttendanceToday
+                  courses={quickCourses}
+                  progress={progress}
+                  date={activeDate}
+                  isToday={isTodaySelected}
+                  pinBusy={pinBusy}
+                  pinError={pinError}
+                  onOpen={(id) => {
+                    setCourseInput(id)
+                    navigateWithParams(id, dateInput)
+                  }}
+                  onTogglePin={(id, pin) => void setPinned(id, pin)}
+                />
               </div>
             )}
           </section>
         </div>
       )}
 
-      {/* Panel 2: Course & Student Analytics */}
+      {/* Analytics */}
       {activeTab === 'analytics' && (
         <div id="panel-analytics" role="tabpanel" aria-labelledby="tab-analytics" className="space-y-6">
-          {/* Course Summary Table */}
+          {insightsLoaded ? (
+            <AtRiskPanel students={atRisk} />
+          ) : (
+            <p role="status" className="panel p-6 text-sm text-slate-500">
+              Loading who needs a follow-up…
+            </p>
+          )}
+
           <section className="panel shadow-xs border border-slate-200/90 overflow-hidden">
             <div className="p-4 sm:p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-slate-50/50">
               <div>
-                <h2 className="text-base font-bold text-slate-900">Attendance by Course</h2>
+                <h2 className="text-base font-bold text-slate-900">Attendance by course</h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Percentage of attended sessions across active curricula, with risk alerts for rates below 75%.
+                  Share of counted sessions attended. Exempt days are left out. Below {LOW_ATTENDANCE_PERCENT}% is
+                  flagged.
                 </p>
               </div>
               <button
@@ -731,22 +623,24 @@ export function AttendanceClientView({
                 className="btn-secondary py-1.5 px-3 text-xs inline-flex items-center gap-1.5 cursor-pointer shadow-2xs self-start sm:self-auto"
                 title="Export course summary to CSV"
               >
-                <Download size={13} />
+                <Download size={13} aria-hidden="true" />
                 <span>Export CSV</span>
               </button>
             </div>
 
-            <div className="data-wrap stack-table" role="region" aria-label="Attendance table" tabIndex={0}>
+            <div className="data-wrap stack-table" role="region" aria-label="Attendance by course" tabIndex={0}>
               <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="bg-slate-50/80 border-b border-slate-200 text-xs font-bold uppercase text-slate-900 tracking-wider">
-                    <th className="py-3 px-4">Course Curriculum</th>
+                    <th className="py-3 px-4">Course</th>
                     <th className="py-3 px-4">Category</th>
                     <th className="py-3 px-4 text-center">Students</th>
-                    <th className="py-3 px-4 text-center">Sessions Held</th>
-                    <th className="py-3 px-4 text-center">Present</th>
-                    <th className="py-3 px-4 min-w-[180px]">Attendance Rate</th>
-                    <th className="py-3 px-4 text-right">Actions</th>
+                    <th className="py-3 px-4 text-center">Sessions</th>
+                    <th className="py-3 px-4 text-center">Attended</th>
+                    <th className="py-3 px-4 min-w-[180px]">Rate</th>
+                    <th className="py-3 px-4 text-right">
+                      <span className="sr-only">Actions</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 bg-white">
@@ -754,11 +648,15 @@ export function AttendanceClientView({
                     const categoryName = courseCategoryMap[row.course_id]
                     const pct = Number(row.attendance_percent || 0)
                     const isHealthy = pct >= 85
-                    const isFair = pct >= 75 && pct < 85
-                    const isAtRisk = pct < 75
+                    const isFair = pct >= LOW_ATTENDANCE_PERCENT && pct < 85
+                    const isAtRisk = pct < LOW_ATTENDANCE_PERCENT
+                    const isSelected = row.course_id === selectedCourseId
 
                     return (
-                      <tr key={row.course_id} className="hover:bg-slate-50/80 transition-colors">
+                      <tr
+                        key={row.course_id}
+                        className={`hover:bg-slate-50/80 transition-colors ${isSelected ? 'bg-slate-50' : ''}`}
+                      >
                         <td className="py-3.5 px-4 font-semibold text-slate-900">{row.course_name}</td>
                         <td className="py-3.5 px-4">
                           {categoryName ? (
@@ -769,7 +667,7 @@ export function AttendanceClientView({
                         </td>
                         <td className="py-3.5 px-4 text-center font-medium text-slate-700">{row.students}</td>
                         <td className="py-3.5 px-4 text-center text-slate-600">{row.sessions}</td>
-                        <td className="py-3.5 px-4 text-center font-medium text-emerald-700">{row.present_sessions}</td>
+                        <td className="py-3.5 px-4 text-center font-medium text-slate-700">{row.present_sessions}</td>
                         <td className="py-3.5 px-4">
                           <div className="space-y-1">
                             <div className="flex items-center justify-between text-xs">
@@ -780,16 +678,12 @@ export function AttendanceClientView({
                               >
                                 {pct.toFixed(1)}%
                               </span>
-                              {isAtRisk && (
-                                <span className="text-[11px] font-bold text-rose-700 bg-rose-50 px-1.5 py-0.2 rounded-full border border-rose-200">
-                                  At Risk
-                                </span>
-                              )}
+                              {isAtRisk && <span className="text-[11px] font-bold text-rose-700">Low</span>}
                             </div>
                             <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
                               <div
-                                className={`h-full rounded-full transition-all duration-500 ${
-                                  isHealthy ? 'bg-emerald-500' : isFair ? 'bg-amber-500' : 'bg-rose-500'
+                                className={`h-full rounded-full ${
+                                  isHealthy ? 'bg-emerald-600' : isFair ? 'bg-amber-500' : 'bg-rose-600'
                                 }`}
                                 style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
                               />
@@ -803,9 +697,10 @@ export function AttendanceClientView({
                               setCourseInput(row.course_id)
                               navigateWithParams(row.course_id, dateInput)
                             }}
-                            className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline cursor-pointer"
+                            className="min-h-10 text-xs font-semibold text-slate-900 hover:underline cursor-pointer"
                           >
-                            Inspect Roster
+                            {isSelected ? 'Viewing' : 'View students'}
+                            <span className="sr-only"> of {row.course_name}</span>
                           </button>
                         </td>
                       </tr>
@@ -814,7 +709,7 @@ export function AttendanceClientView({
                   {courseReports?.length === 0 && (
                     <tr>
                       <td colSpan={7} className="py-8 text-center text-slate-500">
-                        No course attendance records have been registered yet.
+                        No attendance has been marked yet.
                       </td>
                     </tr>
                   )}
@@ -823,14 +718,23 @@ export function AttendanceClientView({
             </div>
           </section>
 
-          {/* Student Breakdown Section */}
+          {!selectedCourseId && courseReports.length > 0 && (
+            <p className="text-sm text-slate-500">
+              Choose &ldquo;View students&rdquo; on a course to see each student&rsquo;s recent pattern and its monthly
+              register.
+            </p>
+          )}
+
           {selectedCourseId && (
             <section className="panel shadow-xs border border-slate-200/90 overflow-hidden">
               <div className="p-4 sm:p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-slate-50/50">
                 <div>
-                  <h2 className="text-base font-bold text-slate-900">Student Attendance Breakdown</h2>
+                  <h2 className="text-base font-bold text-slate-900">
+                    Students{selectedCourseObj ? ` · ${selectedCourseObj.name}` : ''}
+                  </h2>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Individual attendance logs for students enrolled in the selected course.
+                    Attendance so far, the last 14 sessions (green attended, red absent), and the change on the month
+                    before.
                   </p>
                 </div>
                 <button
@@ -840,46 +744,47 @@ export function AttendanceClientView({
                   className="btn-secondary py-1.5 px-3 text-xs inline-flex items-center gap-1.5 cursor-pointer shadow-2xs self-start sm:self-auto"
                   title="Export student breakdown to CSV"
                 >
-                  <Download size={13} />
+                  <Download size={13} aria-hidden="true" />
                   <span>Export CSV</span>
                 </button>
               </div>
 
-              <div className="data-wrap stack-table" role="region" aria-label="Attendance table" tabIndex={0}>
+              <div className="data-wrap stack-table" role="region" aria-label="Student attendance" tabIndex={0}>
                 <table className="w-full text-left text-sm">
                   <thead>
                     <tr className="bg-slate-50/80 border-b border-slate-200 text-xs font-bold uppercase text-slate-900 tracking-wider">
-                      <th className="py-3 px-4">Register ID</th>
-                      <th className="py-3 px-4">Student Name</th>
-                      <th className="py-3 px-4 text-center">Sessions Held</th>
-                      <th className="py-3 px-4 text-center">Present</th>
-                      <th className="py-3 px-4 min-w-[160px]">Attendance Rate</th>
-                      <th className="py-3 px-4 text-right">Profile</th>
+                      <th className="py-3 px-4">Student</th>
+                      <th className="py-3 px-4 text-center">Sessions</th>
+                      <th className="py-3 px-4 text-center">Attended</th>
+                      <th className="py-3 px-4 min-w-[150px]">Rate</th>
+                      <th className="py-3 px-4">Last 14 sessions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 bg-white">
                     {(studentReports ?? []).map((row) => {
                       const pct = Number(row.attendance_percent || 0)
                       const isHealthy = pct >= 85
-                      const isFair = pct >= 75 && pct < 85
-                      const isAtRisk = pct < 75
+                      const isFair = pct >= LOW_ATTENDANCE_PERCENT && pct < 85
+                      const insight = insights[insightKey(row.course_id, row.register_id)]
 
                       return (
                         <tr key={row.register_id} className="hover:bg-slate-50/80 transition-colors">
-                          <td className="py-3 px-4 font-mono font-medium text-slate-700">#{row.register_id}</td>
                           <td className="py-3 px-4 font-semibold text-slate-900">
                             <Link
                               href={`/students/${row.register_id}`}
-                              className="inline-flex min-h-6 items-center text-indigo-600 hover:text-indigo-800 hover:underline"
+                              className="inline-flex min-h-6 items-center hover:underline"
                             >
                               {row.student_name}
                             </Link>
+                            <span className="ml-2 font-mono text-xs font-normal text-slate-500">
+                              #{row.register_id}
+                            </span>
                           </td>
                           <td className="py-3 px-4 text-center text-slate-600">{row.sessions}</td>
-                          <td className="py-3 px-4 text-center font-medium text-emerald-700">{row.present_sessions}</td>
+                          <td className="py-3 px-4 text-center font-medium text-slate-700">{row.present_sessions}</td>
                           <td className="py-3 px-4">
                             <div className="space-y-1">
-                              <div className="flex items-center justify-between text-xs">
+                              <div className="flex items-center gap-2 text-xs">
                                 <span
                                   className={`font-bold ${
                                     isHealthy ? 'text-emerald-700' : isFair ? 'text-amber-700' : 'text-rose-700'
@@ -887,37 +792,28 @@ export function AttendanceClientView({
                                 >
                                   {pct.toFixed(1)}%
                                 </span>
-                                {isAtRisk && (
-                                  <span className="text-[11px] font-bold text-rose-700 bg-rose-50 px-1.5 py-0.2 rounded-full border border-rose-200">
-                                    Low
-                                  </span>
-                                )}
+                                <TrendBadge trend={insight?.trend ?? null} />
                               </div>
                               <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
                                 <div
                                   className={`h-full rounded-full ${
-                                    isHealthy ? 'bg-emerald-500' : isFair ? 'bg-amber-500' : 'bg-rose-500'
+                                    isHealthy ? 'bg-emerald-600' : isFair ? 'bg-amber-500' : 'bg-rose-600'
                                   }`}
                                   style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
                                 />
                               </div>
                             </div>
                           </td>
-                          <td className="py-3 px-4 text-right">
-                            <Link
-                              href={`/students/${row.register_id}`}
-                              className="inline-flex min-h-6 items-center text-xs font-semibold text-slate-600 hover:text-indigo-600 hover:underline"
-                            >
-                              View &rarr;
-                            </Link>
+                          <td className="py-3 px-4">
+                            <SessionStrip days={insight?.strip ?? []} />
                           </td>
                         </tr>
                       )
                     })}
                     {studentReports?.length === 0 && (
                       <tr>
-                        <td colSpan={6} className="py-6 text-center text-slate-500 text-xs">
-                          No student records found for this selected course.
+                        <td colSpan={5} className="py-6 text-center text-slate-500 text-xs">
+                          No attendance has been marked for this course yet.
                         </td>
                       </tr>
                     )}
@@ -926,10 +822,18 @@ export function AttendanceClientView({
               </div>
             </section>
           )}
+
+          {insightsLoaded && selectedCourseId && register && selectedCourseObj && (
+            <AttendanceRegister
+              courseName={selectedCourseObj.name}
+              register={register}
+              onMonthChange={(month) => navigateWithParams(selectedCourseId, dateInput, { month })}
+            />
+          )}
         </div>
       )}
 
-      {/* Panel 3: Full Records & Audit Log */}
+      {/* Records */}
       {activeTab === 'records' && (
         <div id="panel-records" role="tabpanel" aria-labelledby="tab-records">
           {recordsScope && (

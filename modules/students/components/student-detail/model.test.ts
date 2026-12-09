@@ -29,7 +29,7 @@ describe('date helpers', () => {
 })
 
 describe('attendanceSummary', () => {
-  it('excludes exempt and excused sessions from the rate', () => {
+  it('excludes exempt and excused sessions from the rate and counts Late as attended', () => {
     const summary = attendanceSummary([
       record('2026-11-16', 'Present'),
       record('2026-11-17', 'Absent'),
@@ -39,10 +39,10 @@ describe('attendanceSummary', () => {
     ])
     expect(summary).toEqual({
       totalSessions: 5,
-      presentSessions: 1,
+      presentSessions: 2,
       absentSessions: 1,
       exemptSessions: 2,
-      attendanceRate: 33,
+      attendanceRate: 67,
     })
   })
 

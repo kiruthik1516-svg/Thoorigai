@@ -1,27 +1,16 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { apiErrorMessage } from '@/lib/api/error-message'
-import {
-  Check,
-  X,
-  Clock,
-  Shield,
-  Search,
-  UserCheck,
-  UserX,
-  Sparkles,
-  AlertCircle,
-  CalendarDays,
-  GraduationCap,
-  Filter,
-} from 'lucide-react'
+import { attendancePercent, isExemptStatus, tallyAttendance } from '@/lib/attendance'
+import { Check, X, Search, UserCheck, UserX, CalendarDays, GraduationCap, Undo2, ArrowLeft } from 'lucide-react'
 import { formatIndiaDate } from '@/lib/dates'
 
 type Status = 'Present' | 'Absent' | 'Exempt'
 type Student = { registerId: number; name: string; status: string | null }
+type Mark = { registerId: number; status: Status | null }
 const statuses: Status[] = ['Present', 'Absent', 'Exempt']
 
 interface AttendanceMarkingProps {
@@ -41,19 +30,19 @@ function getInitials(name: string) {
   return (name.slice(0, 2) || 'ST').toUpperCase()
 }
 
-function formatSessionDate(dateStr: string) {
-  try {
-    const parts = dateStr.split('-').map(Number)
-    if (parts.length === 3 && parts[0] && parts[1] && parts[2]) {
-      return formatIndiaDate(`${parts[0]}-${String(parts[1]).padStart(2, '0')}-${String(parts[2]).padStart(2, '0')}`, {
-        weekday: true,
-      })
+/** Runs the jobs a few at a time so a whole class saves quickly without flooding the server. */
+async function runPool<T>(items: T[], size: number, job: (item: T) => Promise<void>) {
+  let next = 0
+  const workers = Array.from({ length: Math.min(size, items.length) }, async () => {
+    while (next < items.length) {
+      const item = items[next++]
+      await job(item)
     }
-  } catch {
-    // Fallback
-  }
-  return dateStr
+  })
+  await Promise.all(workers)
 }
+
+const UNDO_WINDOW_MS = 15000
 
 export function AttendanceMarking({
   courseId,
@@ -69,20 +58,29 @@ export function AttendanceMarking({
   const [message, setMessage] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState<'all' | 'unmarked' | 'Present' | 'Absent' | 'Exempt'>('all')
+  // After a bulk change: what each student had before, so one tap puts it back.
+  const [undo, setUndo] = useState<{ marks: Mark[] } | null>(null)
+  // Marks a bulk change could not save, so they can be retried.
+  const [failed, setFailed] = useState<Mark[]>([])
+  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const rowsRef = useRef(rows)
+  rowsRef.current = rows
 
-  // Compute real-time session statistics
   const presentCount = rows.filter((r) => r.status === 'Present').length
   const absentCount = rows.filter((r) => r.status === 'Absent').length
-  const exemptCount = rows.filter((r) => r.status === 'Exempt' || r.status === 'Excused').length
+  const exemptCount = rows.filter((r) => isExemptStatus(r.status)).length
   const unmarkedCount = rows.filter((r) => !r.status).length
   const markedCount = rows.length - unmarkedCount
   const completionPct = rows.length > 0 ? Math.round((markedCount / rows.length) * 100) : 0
-  const presentPct = rows.length > 0 ? Math.round((presentCount / rows.length) * 100) : 0
+  // The same rule as everywhere else: exempt students are left out of the rate.
+  const rate = attendancePercent(tallyAttendance(rows.map((r) => r.status).filter(Boolean)))
 
   const filteredRows = useMemo(() => {
     let list = rows
     if (statusFilter === 'unmarked') {
       list = list.filter((r) => !r.status)
+    } else if (statusFilter === 'Exempt') {
+      list = list.filter((r) => isExemptStatus(r.status))
     } else if (statusFilter !== 'all') {
       list = list.filter((r) => r.status === statusFilter)
     }
@@ -92,30 +90,66 @@ export function AttendanceMarking({
     return list.filter((r) => r.name.toLowerCase().includes(term) || String(r.registerId).includes(term))
   }, [rows, statusFilter, searchTerm])
 
-  /** Marks a status; choosing the status a student already has clears the mark. */
-  async function setStatus(registerId: number, status: Status, { toggle = false } = {}) {
-    const previous = rows.find((row) => row.registerId === registerId)?.status ?? null
-    const clearing = toggle && previous === status
-    const next = clearing ? null : status
-    setRows((current) => current.map((row) => (row.registerId === registerId ? { ...row, status: next } : row)))
-    setSaving((current) => [...current, registerId])
-    setMessage(clearing ? 'Clearing attendance…' : 'Saving attendance…')
-    try {
-      const response = clearing
-        ? await fetch(
-            `/api/attendance?studentId=${registerId}&courseId=${encodeURIComponent(courseId)}&sessionDate=${sessionDate}`,
-            { method: 'DELETE' },
-          )
-        : await fetch('/api/attendance', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ studentId: registerId, courseId, sessionDate, status }),
-          })
+  // Leaving with a save in flight, or a failed one, would silently lose marks.
+  const unsaved = saving.length > 0 || failed.length > 0
+  useEffect(() => {
+    if (!unsaved) return
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [unsaved])
+  useEffect(
+    () => () => {
+      if (undoTimer.current) clearTimeout(undoTimer.current)
+    },
+    [],
+  )
+
+  /** Saves one mark, or clears it when `status` is null. Throws with the server's message when it fails. */
+  const saveMark = useCallback(
+    async (registerId: number, status: Status | null) => {
+      const response =
+        status === null
+          ? await fetch(
+              `/api/attendance?studentId=${registerId}&courseId=${encodeURIComponent(courseId)}&sessionDate=${sessionDate}`,
+              { method: 'DELETE' },
+            )
+          : await fetch('/api/attendance', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ studentId: registerId, courseId, sessionDate, status }),
+            })
       if (!response.ok) {
         throw new Error(
           apiErrorMessage(await response.json().catch(() => null), 'Could not save attendance. Please retry.'),
         )
       }
+    },
+    [courseId, sessionDate],
+  )
+
+  const showStatus = (next: Mark[], previous: Mark[], text: string) => {
+    if (undoTimer.current) clearTimeout(undoTimer.current)
+    setMessage(text)
+    if (next.length > 0) {
+      setUndo({ marks: previous })
+      undoTimer.current = setTimeout(() => setUndo(null), UNDO_WINDOW_MS)
+    }
+  }
+
+  /** Marks a status; choosing the status a student already has clears the mark. */
+  async function setStatus(registerId: number, status: Status, { toggle = false } = {}) {
+    const previous = rows.find((row) => row.registerId === registerId)?.status ?? null
+    const clearing = toggle && previous === status
+    const next = clearing ? null : status
+    setUndo(null)
+    setRows((current) => current.map((row) => (row.registerId === registerId ? { ...row, status: next } : row)))
+    setSaving((current) => [...current, registerId])
+    setMessage(clearing ? 'Clearing attendance…' : 'Saving attendance…')
+    try {
+      await saveMark(registerId, next)
       const name = rows.find((row) => row.registerId === registerId)?.name ?? 'student'
       setMessage(clearing ? `Attendance cleared for ${name}.` : `Attendance saved for ${name}.`)
       router.refresh()
@@ -127,28 +161,95 @@ export function AttendanceMarking({
     }
   }
 
-  const markAllPresent = () => {
-    for (const row of rows) {
-      void setStatus(row.registerId, 'Present')
+  /**
+   * Saves many marks at once. Students already at the target are skipped, the screen updates straight away,
+   * the ones that fail are put back and kept for a retry, and what changed can be undone.
+   */
+  async function bulkMark(marks: Mark[], doneText: (count: number) => string, { isUndo = false } = {}) {
+    const current = new Map(rowsRef.current.map((row) => [row.registerId, (row.status as Status | null) ?? null]))
+    const changes = marks.filter((mark) => (current.get(mark.registerId) ?? null) !== mark.status)
+    if (changes.length === 0) {
+      setMessage('Nothing to change.')
+      return
     }
+    const previous = changes.map((mark) => ({
+      registerId: mark.registerId,
+      status: current.get(mark.registerId) ?? null,
+    }))
+    const target = new Map(changes.map((mark) => [mark.registerId, mark.status]))
+    setUndo(null)
+    setFailed([])
+    setRows((list) =>
+      list.map((row) => (target.has(row.registerId) ? { ...row, status: target.get(row.registerId)! } : row)),
+    )
+    setSaving((list) => [...list, ...changes.map((mark) => mark.registerId)])
+    setMessage(`Saving ${changes.length} ${changes.length === 1 ? 'student' : 'students'}…`)
+    const failures: Mark[] = []
+    let lastError = ''
+    await runPool(changes, 4, async (mark) => {
+      try {
+        await saveMark(mark.registerId, mark.status)
+      } catch (error) {
+        failures.push(mark)
+        lastError = error instanceof Error ? error.message : 'Could not save attendance.'
+      }
+    })
+    const failedIds = new Set(failures.map((mark) => mark.registerId))
+    const savedCount = changes.length - failures.length
+    if (failures.length > 0) {
+      // Put the unsaved students back to what the server still has.
+      const before = new Map(previous.map((mark) => [mark.registerId, mark.status]))
+      setRows((list) =>
+        list.map((row) =>
+          failedIds.has(row.registerId) ? { ...row, status: before.get(row.registerId) ?? null } : row,
+        ),
+      )
+      setFailed(failures)
+    }
+    setSaving((list) => list.filter((id) => !target.has(id)))
+    const savedPrevious = previous.filter((mark) => !failedIds.has(mark.registerId))
+    if (failures.length > 0) {
+      showStatus([], [], `Could not save ${failures.length} of ${changes.length}. ${lastError}`.trim())
+      if (savedCount > 0) {
+        setUndo({ marks: savedPrevious })
+        undoTimer.current = setTimeout(() => setUndo(null), UNDO_WINDOW_MS)
+      }
+    } else {
+      showStatus(isUndo ? [] : savedPrevious, savedPrevious, doneText(savedCount))
+    }
+    router.refresh()
   }
 
-  const markRemainingAbsent = () => {
-    const unmarked = rows.filter((r) => !r.status)
-    for (const row of unmarked) {
-      void setStatus(row.registerId, 'Absent')
-    }
+  const markAllPresent = () =>
+    void bulkMark(
+      rows.map((row) => ({ registerId: row.registerId, status: 'Present' as const })),
+      (count) => `Marked ${count} present.`,
+    )
+
+  const markRemaining = (status: 'Present' | 'Absent') =>
+    void bulkMark(
+      rows.filter((row) => !row.status).map((row) => ({ registerId: row.registerId, status })),
+      (count) => `Marked ${count} ${status.toLowerCase()}.`,
+    )
+
+  const undoLast = () => {
+    if (!undo) return
+    const marks = undo.marks
+    setUndo(null)
+    void bulkMark(marks, () => 'Undone.', { isUndo: true })
   }
+
+  const retryFailed = () => void bulkMark(failed, (count) => `Saved ${count}.`)
 
   const getStatusButtonClass = (status: Status, isSelected: boolean) => {
     if (isSelected) {
       switch (status) {
         case 'Present':
-          return 'bg-[#1b7a4b] text-white border-[#1b7a4b] shadow-sm font-bold ring-2 ring-emerald-500/30'
+          return 'bg-[#1b7a4b] text-white border-[#1b7a4b] shadow-sm font-bold'
         case 'Absent':
-          return 'bg-[#b53c37] text-white border-[#b53c37] shadow-sm font-bold ring-2 ring-rose-500/30'
+          return 'bg-[#b53c37] text-white border-[#b53c37] shadow-sm font-bold'
         case 'Exempt':
-          return 'bg-[#0284c7] text-white border-[#0284c7] shadow-sm font-bold ring-2 ring-sky-500/30'
+          return 'bg-slate-600 text-white border-slate-600 shadow-sm font-bold'
       }
     }
     switch (status) {
@@ -157,153 +258,160 @@ export function AttendanceMarking({
       case 'Absent':
         return 'bg-[var(--card)] text-[var(--text)] border-[var(--border)] hover:border-[#b53c37] hover:bg-[var(--danger-bg)] hover:text-[#b53c37] font-medium'
       case 'Exempt':
-        return 'bg-[var(--card)] text-[var(--text)] border-[var(--border)] hover:border-[#0284c7] hover:bg-sky-50 hover:text-[#0284c7] font-medium'
+        return 'bg-[var(--card)] text-[var(--text)] border-[var(--border)] hover:border-slate-500 hover:bg-slate-100 hover:text-slate-700 font-medium'
     }
   }
 
-  const statusPill = (row: Student) =>
-    row.status ? (
-      <span
-        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-medium text-[11px] ${
-          row.status === 'Present'
-            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/80'
-            : row.status === 'Absent'
-              ? 'bg-rose-50 text-rose-700 border border-rose-200/80'
-              : 'bg-sky-50 text-sky-700 border border-sky-200/80'
-        }`}
-      >
-        <span
-          className={`w-1.5 h-1.5 rounded-full ${
-            row.status === 'Present' ? 'bg-emerald-500' : row.status === 'Absent' ? 'bg-rose-500' : 'bg-sky-500'
-          }`}
-        />
-        {row.status === 'Excused' ? 'Exempt' : row.status}
-      </span>
-    ) : (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-medium text-[11px] bg-slate-100 text-slate-500 border border-slate-200">
-        <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
-        Not marked yet
+  const statusPill = (row: Student) => {
+    const label = row.status ? (isExemptStatus(row.status) ? 'Exempt' : row.status) : 'Not marked yet'
+    const dot = !row.status
+      ? 'bg-slate-300'
+      : row.status === 'Present'
+        ? 'bg-emerald-600'
+        : row.status === 'Absent'
+          ? 'bg-rose-600'
+          : 'bg-slate-500'
+    return (
+      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600">
+        <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />
+        {label}
       </span>
     )
+  }
 
   const savingBadge = (row: Student) =>
     saving.includes(row.registerId) && (
-      <span className="inline-flex items-center gap-1 text-[11px] text-indigo-600 font-medium">
-        <span className="w-2.5 h-2.5 rounded-full border-2 border-indigo-600 border-t-transparent animate-spin" />
+      <span className="inline-flex items-center gap-1 text-[11px] text-slate-500 font-medium">
+        <span className="w-2.5 h-2.5 rounded-full border-2 border-slate-500 border-t-transparent animate-spin" />
         Saving…
       </span>
     )
 
+  const messageIsError = message.includes('Could not') || message.includes('offline')
+
   return (
-    <div className="mt-6 pt-6 border-t border-slate-200/80 space-y-6">
-      {/* 1. Active Session Header & Progress Overview */}
-      <div className="p-5 rounded-2xl bg-gradient-to-br from-white via-indigo-50/20 to-slate-50 border border-slate-200/90 shadow-2xs">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-600 text-white shadow-2xs">
-                <GraduationCap size={13} />
-                Active Session
-              </span>
-              {categoryName && (
-                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/80">
-                  {categoryName}
+    <div className="mt-6 pt-6 border-t border-slate-200/80 space-y-5">
+      {/* Session header: which class, which day, how far along */}
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="min-w-0">
+          <h3 className="text-lg sm:text-xl font-bold text-slate-900">{courseName || 'Course session'}</h3>
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-sm text-slate-600">
+            <span className="inline-flex items-center gap-1.5 font-medium">
+              <CalendarDays size={15} className="text-slate-500" aria-hidden="true" />
+              {formatIndiaDate(sessionDate, { weekday: true })}
+            </span>
+            <span className="text-slate-300" aria-hidden="true">
+              ·
+            </span>
+            <span>
+              {rows.length} {rows.length === 1 ? 'student' : 'students'}
+            </span>
+            {categoryName && (
+              <>
+                <span className="text-slate-300" aria-hidden="true">
+                  ·
                 </span>
-              )}
-              {duration && (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium text-slate-500 bg-white border border-slate-200">
-                  {duration}
+                <span>{categoryName}</span>
+              </>
+            )}
+            {duration && duration !== 'null' && (
+              <>
+                <span className="text-slate-300" aria-hidden="true">
+                  ·
                 </span>
-              )}
-            </div>
-
-            <h3 className="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
-              <span>{courseName || 'Course Session'}</span>
-            </h3>
-
-            <div className="flex items-center gap-3 text-xs sm:text-sm text-slate-600">
-              <span className="inline-flex items-center gap-1.5 font-medium">
-                <CalendarDays size={15} className="text-indigo-600" />
-                {formatSessionDate(sessionDate)}
-              </span>
-              <span className="text-slate-300">•</span>
-              <span className="font-medium text-slate-700">
-                {rows.length} {rows.length === 1 ? 'student enrolled' : 'students enrolled'}
-              </span>
-            </div>
-          </div>
-
-          {/* Progress Indicator */}
-          <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-2xs w-full lg:w-auto lg:min-w-[260px] lg:max-w-xs space-y-2">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-700">Marking Progress</span>
-              <span className="font-bold text-slate-900">
-                {markedCount} of {rows.length} ({completionPct}%)
-              </span>
-            </div>
-
-            {/* Segmented Progress Bar */}
-            <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden flex shadow-inner">
-              {rows.length > 0 && (
-                <>
-                  <div
-                    style={{ width: `${(presentCount / rows.length) * 100}%` }}
-                    className="bg-emerald-500 h-full transition-all duration-300"
-                    title={`Present: ${presentCount}`}
-                  />
-                  <div
-                    style={{ width: `${(absentCount / rows.length) * 100}%` }}
-                    className="bg-rose-500 h-full transition-all duration-300"
-                    title={`Absent: ${absentCount}`}
-                  />
-                  <div
-                    style={{ width: `${(exemptCount / rows.length) * 100}%` }}
-                    className="bg-sky-500 h-full transition-all duration-300"
-                    title={`Exempt: ${exemptCount}`}
-                  />
-                </>
-              )}
-            </div>
-
-            <div className="flex items-center justify-between text-[11px] text-slate-500 pt-0.5">
-              <span>{unmarkedCount === 0 ? '✓ All marked' : `${unmarkedCount} remaining`}</span>
-              <span className="font-medium text-emerald-700">{presentPct}% attendance rate</span>
-            </div>
-          </div>
+                <span>{duration}</span>
+              </>
+            )}
+          </p>
         </div>
 
-        {/* Live Session Counter Badges */}
-        <div className="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center gap-2 text-xs">
-          <span className="font-semibold text-slate-700 mr-1">Roster Stats:</span>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white text-slate-800 font-semibold border border-slate-200/90 shadow-2xs">
-            Total: <strong>{rows.length}</strong>
-          </span>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-50 text-emerald-800 font-semibold border border-emerald-200 shadow-2xs">
-            Present:{' '}
-            <strong>
-              {presentCount} ({presentPct}%)
-            </strong>
-          </span>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-rose-50 text-rose-800 font-semibold border border-rose-200 shadow-2xs">
-            Absent: <strong>{absentCount}</strong>
-          </span>
-          {exemptCount > 0 && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-sky-50 text-sky-800 font-semibold border border-sky-200 shadow-2xs">
-              Exempt: <strong>{exemptCount}</strong>
+        <div className="w-full lg:w-auto lg:min-w-[280px] lg:max-w-xs space-y-2">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-semibold text-slate-700">Marked</span>
+            <span className="font-bold text-slate-900">
+              {markedCount} of {rows.length} ({completionPct}%)
             </span>
-          )}
-          {unmarkedCount > 0 && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-purple-50 text-purple-800 font-semibold border border-purple-200 shadow-2xs animate-pulse">
-              Unmarked: <strong>{unmarkedCount}</strong>
-            </span>
-          )}
+          </div>
+          <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden flex">
+            {rows.length > 0 && (
+              <>
+                <div
+                  style={{ width: `${(presentCount / rows.length) * 100}%` }}
+                  className="bg-emerald-600 h-full transition-all duration-300"
+                  title={`Present: ${presentCount}`}
+                />
+                <div
+                  style={{ width: `${(absentCount / rows.length) * 100}%` }}
+                  className="bg-rose-600 h-full transition-all duration-300"
+                  title={`Absent: ${absentCount}`}
+                />
+                <div
+                  style={{ width: `${(exemptCount / rows.length) * 100}%` }}
+                  className="bg-slate-400 h-full transition-all duration-300"
+                  title={`Exempt: ${exemptCount}`}
+                />
+              </>
+            )}
+          </div>
+          <p className="text-[11px] text-slate-500">
+            Present {presentCount} · Absent {absentCount}
+            {exemptCount > 0 ? ` · Exempt ${exemptCount}` : ''}
+            {rate !== null ? ` · ${rate}% attended` : ''}
+          </p>
         </div>
       </div>
 
-      {/* 2. Roster Controls: Search, Quick Filters & Bulk Actions */}
+      {/* What is left to do */}
+      {rows.length > 0 &&
+        (unmarkedCount > 0 ? (
+          <div
+            role="group"
+            aria-label="Students not marked"
+            className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3"
+          >
+            <p className="text-sm text-slate-800">
+              <strong className="font-bold">
+                {unmarkedCount} {unmarkedCount === 1 ? 'student is' : 'students are'} not marked yet.
+              </strong>{' '}
+              <span className="text-slate-600">They stay out of this day&rsquo;s attendance until you mark them.</span>
+            </p>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                className="min-h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-2 border border-emerald-300 text-emerald-800 bg-white hover:bg-emerald-50 cursor-pointer"
+                onClick={() => markRemaining('Present')}
+              >
+                <UserCheck size={16} aria-hidden="true" />
+                Mark remaining present
+              </button>
+              <button
+                type="button"
+                className="min-h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-2 border border-rose-300 text-rose-800 bg-white hover:bg-rose-50 cursor-pointer"
+                onClick={() => markRemaining('Absent')}
+              >
+                <UserX size={16} aria-hidden="true" />
+                Mark remaining absent
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3">
+            <p className="text-sm font-semibold text-emerald-900">
+              All {rows.length} students are marked for this day.
+            </p>
+            <Link
+              href={`/attendance?tab=marking&date=${sessionDate}`}
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-900 hover:underline"
+            >
+              <ArrowLeft size={14} aria-hidden="true" />
+              Back to your classes
+            </Link>
+          </div>
+        ))}
+
+      {/* Roster controls */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5">
         <div className="flex flex-col sm:flex-row sm:items-center gap-3 flex-1">
-          {/* Search Input */}
           <div className="relative w-full sm:w-72">
             <Search
               size={15}
@@ -314,7 +422,7 @@ export function AttendanceMarking({
               placeholder="Search student or ID..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full min-h-10 pl-9 pr-8 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 bg-white shadow-2xs focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all"
+              className="w-full min-h-10 pl-9 pr-8 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 bg-white shadow-2xs"
               aria-label="Filter roster students"
             />
             {searchTerm && (
@@ -329,112 +437,75 @@ export function AttendanceMarking({
             )}
           </div>
 
-          {/* Status Quick Filter Chips */}
-          <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-slate-100/90 border border-slate-200/80 text-xs">
-            <button
-              type="button"
-              onClick={() => setStatusFilter('all')}
-              className={`px-2.5 py-1 rounded-lg font-medium transition-all cursor-pointer ${
-                statusFilter === 'all'
-                  ? 'bg-white text-slate-900 font-semibold shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              All ({rows.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setStatusFilter('unmarked')}
-              className={`px-2.5 py-1 rounded-lg font-medium transition-all cursor-pointer ${
-                statusFilter === 'unmarked'
-                  ? 'bg-purple-600 text-white font-semibold shadow-2xs'
-                  : unmarkedCount > 0
-                    ? 'text-purple-700 bg-purple-100/70 hover:bg-purple-100 font-semibold'
-                    : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Unmarked ({unmarkedCount})
-            </button>
-            <button
-              type="button"
-              onClick={() => setStatusFilter('Present')}
-              className={`px-2.5 py-1 rounded-lg font-medium transition-all cursor-pointer ${
-                statusFilter === 'Present'
-                  ? 'bg-emerald-700 text-white font-semibold shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Present ({presentCount})
-            </button>
-            <button
-              type="button"
-              onClick={() => setStatusFilter('Absent')}
-              className={`px-2.5 py-1 rounded-lg font-medium transition-all cursor-pointer ${
-                statusFilter === 'Absent'
-                  ? 'bg-rose-600 text-white font-semibold shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Absent ({absentCount})
-            </button>
-            <button
-              type="button"
-              onClick={() => setStatusFilter('Exempt')}
-              className={`px-2.5 py-1 rounded-lg font-medium transition-all cursor-pointer ${
-                statusFilter === 'Exempt'
-                  ? 'bg-sky-600 text-white font-semibold shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Exempt ({exemptCount})
-            </button>
+          <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100/90 border border-slate-200/80 text-xs">
+            {(
+              [
+                ['all', `All (${rows.length})`],
+                ['unmarked', `Unmarked (${unmarkedCount})`],
+                ['Present', `Present (${presentCount})`],
+                ['Absent', `Absent (${absentCount})`],
+                ['Exempt', `Exempt (${exemptCount})`],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setStatusFilter(value)}
+                aria-pressed={statusFilter === value}
+                className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                  statusFilter === value
+                    ? 'bg-white text-slate-900 font-semibold shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900 font-medium'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
         </div>
 
-        {/* Bulk Actions */}
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            className="min-h-10 py-1.5 px-4 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-2 border border-emerald-300 text-emerald-800 bg-emerald-50/80 hover:bg-emerald-100 shadow-2xs transition-all cursor-pointer"
-            disabled={rows.length === 0}
-            onClick={markAllPresent}
-          >
-            <UserCheck size={16} className="text-emerald-700" />
-            <span>Mark all present</span>
-          </button>
-
-          {unmarkedCount > 0 && (
-            <button
-              type="button"
-              className="min-h-10 py-1.5 px-4 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-2 border border-rose-300 text-rose-800 bg-rose-50/80 hover:bg-rose-100 shadow-2xs transition-all cursor-pointer"
-              disabled={rows.length === 0}
-              onClick={markRemainingAbsent}
-            >
-              <UserX size={16} className="text-rose-700" />
-              <span>Mark remaining as absent</span>
-            </button>
-          )}
-        </div>
+        <button
+          type="button"
+          className="min-h-10 py-1.5 px-4 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-2 border border-emerald-300 text-emerald-800 bg-emerald-50/80 hover:bg-emerald-100 cursor-pointer disabled:opacity-50"
+          disabled={rows.length === 0}
+          onClick={markAllPresent}
+        >
+          <UserCheck size={16} className="text-emerald-700" aria-hidden="true" />
+          <span>Mark all present</span>
+        </button>
       </div>
 
-      {/* 3. Feedback Status Message Banner */}
-      <div className="min-h-6 flex items-center">
+      {/* Save feedback, with undo and retry */}
+      <div className="min-h-6 flex flex-wrap items-center gap-x-3 gap-y-1">
         <p
           role="status"
           aria-live="polite"
-          className={`text-xs sm:text-sm font-medium transition-all ${
-            message.includes('Could not') || message.includes('offline')
-              ? 'text-rose-600 flex items-center gap-1.5'
-              : message.includes('Saving')
-                ? 'text-indigo-600 flex items-center gap-1.5'
-                : 'text-slate-600'
-          }`}
+          className={`text-xs sm:text-sm font-medium ${messageIsError ? 'text-rose-600' : 'text-slate-600'}`}
         >
           {message}
         </p>
+        {undo && (
+          <button
+            type="button"
+            onClick={undoLast}
+            className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-slate-900 underline-offset-2 hover:underline cursor-pointer"
+          >
+            <Undo2 size={14} aria-hidden="true" />
+            Undo
+          </button>
+        )}
+        {failed.length > 0 && (
+          <button
+            type="button"
+            onClick={retryFailed}
+            className="inline-flex items-center text-xs sm:text-sm font-semibold text-rose-700 underline-offset-2 hover:underline cursor-pointer"
+          >
+            Retry {failed.length} unsaved
+          </button>
+        )}
       </div>
 
-      {/* 4. Student Roster Table */}
+      {/* Roster */}
       {rows.length === 0 ? (
         <div className="rounded-2xl border-2 border-dashed border-slate-200 p-12 text-center bg-slate-50/60 space-y-2">
           <GraduationCap size={36} className="mx-auto text-slate-400 mb-2" />
@@ -446,24 +517,30 @@ export function AttendanceMarking({
       ) : filteredRows.length === 0 ? (
         <div className="rounded-2xl border border-slate-200 p-8 text-center bg-slate-50 space-y-3">
           <p className="text-sm text-slate-700 font-medium">
-            No students found matching <span className="font-semibold text-slate-900">&ldquo;{searchTerm}&rdquo;</span>{' '}
-            {statusFilter !== 'all' && `with status ${statusFilter}`}
+            No students found
+            {searchTerm ? (
+              <>
+                {' '}
+                matching <span className="font-semibold text-slate-900">&ldquo;{searchTerm}&rdquo;</span>
+              </>
+            ) : null}
+            {statusFilter !== 'all' && ` with status ${statusFilter}`}
           </p>
           <div className="flex items-center justify-center gap-2">
             {searchTerm && (
               <button
                 type="button"
                 onClick={() => setSearchTerm('')}
-                className="px-3 py-1.5 text-xs font-semibold text-indigo-600 bg-indigo-50 rounded-lg hover:bg-indigo-100 transition-all cursor-pointer"
+                className="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 cursor-pointer"
               >
-                Clear search query
+                Clear search
               </button>
             )}
             {statusFilter !== 'all' && (
               <button
                 type="button"
                 onClick={() => setStatusFilter('all')}
-                className="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 transition-all cursor-pointer"
+                className="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 cursor-pointer"
               >
                 Reset status filter
               </button>
@@ -481,13 +558,13 @@ export function AttendanceMarking({
                 className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-2xs"
               >
                 <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500/10 to-indigo-600/20 text-indigo-700 font-bold text-xs flex items-center justify-center shrink-0 border border-indigo-200/60 shadow-2xs">
+                  <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0 border border-slate-200">
                     {getInitials(row.name)}
                   </div>
                   <div className="min-w-0 flex-1">
                     <Link
                       href={`/students/${row.registerId}`}
-                      className="block font-semibold text-slate-900 text-base leading-snug break-words hover:text-indigo-600"
+                      className="block font-semibold text-slate-900 text-base leading-snug break-words hover:underline"
                     >
                       {row.name}
                     </Link>
@@ -500,7 +577,7 @@ export function AttendanceMarking({
                 </div>
                 <div className="mt-3 grid grid-cols-3 gap-2" role="group" aria-label={`Attendance for ${row.name}`}>
                   {statuses.map((status) => {
-                    const isSelected = row.status === status
+                    const isSelected = row.status === status || (status === 'Exempt' && isExemptStatus(row.status))
                     return (
                       <button
                         key={status}
@@ -536,7 +613,7 @@ export function AttendanceMarking({
               disabled={rows.length === 0}
               onClick={markAllPresent}
             >
-              <UserCheck size={16} className="text-emerald-700" />
+              <UserCheck size={16} className="text-emerald-700" aria-hidden="true" />
               <span>All present</span>
             </button>
           </div>
@@ -551,7 +628,7 @@ export function AttendanceMarking({
               <thead className="bg-slate-50/90 border-b border-slate-200">
                 <tr>
                   <th scope="col" className="p-4 font-bold text-slate-700 text-xs uppercase tracking-wider w-[42%]">
-                    Student Information
+                    Student
                   </th>
                   {statuses.map((status) => (
                     <th
@@ -569,8 +646,7 @@ export function AttendanceMarking({
                   <tr key={row.registerId} data-roster-student className="hover:bg-slate-50/80 transition-colors">
                     <th scope="row" className="p-4 font-normal">
                       <div className="flex items-center gap-3">
-                        {/* Avatar Initials Badge */}
-                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500/10 to-indigo-600/20 text-indigo-700 font-bold text-xs flex items-center justify-center shrink-0 border border-indigo-200/60 shadow-2xs">
+                        <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0 border border-slate-200">
                           {getInitials(row.name)}
                         </div>
 
@@ -578,25 +654,21 @@ export function AttendanceMarking({
                           <div className="flex items-center gap-2 flex-wrap">
                             <Link
                               href={`/students/${row.registerId}`}
-                              className="inline-block max-w-full min-h-6 leading-6 font-semibold text-slate-900 hover:text-indigo-600 text-sm sm:text-base hover:underline truncate"
+                              className="inline-block max-w-full min-h-6 leading-6 font-semibold text-slate-900 text-sm sm:text-base hover:underline truncate"
                               title={`View profile for ${row.name}`}
                             >
                               {row.name}
                             </Link>
-                            <span className="font-mono text-xs text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200/70">
-                              #{row.registerId}
-                            </span>
+                            <span className="font-mono text-xs text-slate-500">#{row.registerId}</span>
                             {savingBadge(row)}
                           </div>
-
-                          {/* Status hint pill for immediate row scanning */}
-                          <div className="mt-1 flex items-center gap-2">{statusPill(row)}</div>
+                          <div className="mt-0.5">{statusPill(row)}</div>
                         </div>
                       </div>
                     </th>
 
                     {statuses.map((status, statusIndex) => {
-                      const isSelected = row.status === status
+                      const isSelected = row.status === status || (status === 'Exempt' && isExemptStatus(row.status))
                       return (
                         <td key={status} className="p-3 text-center">
                           <button
@@ -666,24 +738,19 @@ export function AttendanceMarking({
         </>
       )}
 
-      {/* 5. Keyboard Navigation Hint Footer */}
-      <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-slate-500">
-        <span className="keyboard-only-hint flex flex-wrap items-center gap-1.5">
-          <span className="font-semibold text-slate-700">💡 Fast Marking:</span>
-          <span>Use Arrow keys to navigate rows. Press</span>
-          <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono font-bold text-slate-700 shadow-2xs">
-            P
-          </kbd>
-          <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono font-bold text-slate-700 shadow-2xs">
-            A
-          </kbd>
-          <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono font-bold text-slate-700 shadow-2xs">
-            E
-          </kbd>
-          <span>for instant status (Present, Absent, Exempt).</span>
-        </span>
-        <span className="text-[11px] text-slate-500">All changes save automatically</span>
-      </div>
+      <p className="keyboard-only-hint text-xs text-slate-500 flex flex-wrap items-center gap-1.5">
+        <span>Arrow keys move between students. Press</span>
+        <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono font-bold text-slate-700">
+          P
+        </kbd>
+        <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono font-bold text-slate-700">
+          A
+        </kbd>
+        <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono font-bold text-slate-700">
+          E
+        </kbd>
+        <span>for present, absent or exempt. Every change saves automatically.</span>
+      </p>
     </div>
   )
 }

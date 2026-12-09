@@ -1,5 +1,6 @@
 import { isPassingScore } from '@/lib/grading'
 import { formatIndiaDate } from '@/lib/dates'
+import { attendancePercent, isAttendedStatus, tallyAttendance } from '@/lib/attendance'
 
 export type AttendanceStatus = 'Present' | 'Absent' | 'Exempt' | 'Late' | 'Excused'
 export type AttendanceRecord = { id: string; sessionDate: string; status: AttendanceStatus }
@@ -49,15 +50,14 @@ export function studentInitials(name: string) {
     .toUpperCase()
 }
 
-/** Exempt and excused sessions do not count against the attendance rate. */
+/** The shared attendance rule (lib/attendance.ts): Late counts as attended; exempt and excused sessions are left out. */
 export function attendanceSummary(attendance: AttendanceRecord[]) {
   const totalSessions = attendance.length
-  const presentSessions = attendance.filter((a) => a.status === 'Present').length
+  const presentSessions = attendance.filter((a) => isAttendedStatus(a.status)).length
   const absentSessions = attendance.filter((a) => a.status === 'Absent').length
   const exemptSessions = attendance.filter((a) => isExempt(a.status)).length
-  const countableSessions = totalSessions - exemptSessions
-  const attendanceRate =
-    countableSessions > 0 ? Math.round((presentSessions / countableSessions) * 100) : totalSessions > 0 ? 100 : 0
+  const percent = attendancePercent(tallyAttendance(attendance.map((a) => a.status)))
+  const attendanceRate = percent ?? (totalSessions > 0 ? 100 : 0)
   return { totalSessions, presentSessions, absentSessions, exemptSessions, attendanceRate }
 }
 
@@ -91,7 +91,7 @@ export function attendanceWeek(attendance: AttendanceRecord[], weekOffset: numbe
     isCurrentWeek: weekOffset === 0,
     weekSummary: {
       total: logged.length,
-      present: logged.filter((r) => r.status === 'Present').length,
+      present: logged.filter((r) => isAttendedStatus(r.status)).length,
       absent: logged.filter((r) => r.status === 'Absent').length,
       exempt: logged.filter((r) => isExempt(r.status)).length,
     },
