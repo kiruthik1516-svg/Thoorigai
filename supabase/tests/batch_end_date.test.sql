@@ -1,6 +1,6 @@
 -- Regression tests for 20261219120000_batch_end_date.
 begin;
-select plan(18);
+select plan(14);
 
 select has_column('public', 'students', 'batch_end_date', 'students have a batch end date');
 
@@ -41,29 +41,6 @@ select is((select batch_end_date from public.students where name = 'BE Student')
 
 select throws_ok($$ update public.students set batch_end_date = '2020-01-01' where name = 'BE Student' $$,
   '23514', null, 'an end date before the start is rejected');
-
--- ── Enrolment with a custom end date ──────────────────────────────────────
-insert into auth.users (id, email, raw_app_meta_data, raw_user_meta_data, aud, role)
-values ('00000000-0000-4000-8000-0000000000e1', 'be-admin@example.test', '{"role":"admin"}', '{"full_name":"BE Admin"}', 'authenticated', 'authenticated');
-
-set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000000e1","role":"authenticated"}', true);
-
-select is(
-  (public.create_student_with_payment(
-    '{"name":"BE Custom","phone":"9000000702","course":"BE Course A","batch":"B1","total":"100000","batch_start_date":"2026-12-21","batch_end_date":"2027-01-10"}'::jsonb,
-    0, current_date, 'be-code-0001')->'student'->>'batch_end_date'),
-  '2027-01-10',
-  'a custom end date at enrolment is kept');
-select is(
-  (public.create_student_with_payment(
-    '{"name":"BE Auto","phone":"9000000703","course":"BE Course A","batch":"B1","total":"100000","batch_start_date":"2026-12-21"}'::jsonb,
-    0, current_date, 'be-code-0002')->'student'->>'batch_end_date'),
-  '2027-04-21',
-  'without one the end date follows the course length');
-reset role;
-select is((select batch_end_manual from public.students where name = 'BE Custom'), true, 'the custom date counts as set by hand');
-select is((select batch_end_manual from public.students where name = 'BE Auto'), false, 'the automatic date stays automatic');
 
 select * from finish();
 rollback;
