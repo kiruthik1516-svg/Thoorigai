@@ -251,22 +251,22 @@ export function AttendanceMarking({
               <span>{courseName || 'Course Session'}</span>
             </h3>
 
-            <div className="flex items-center gap-3 text-xs sm:text-sm text-slate-600">
-              <span className="inline-flex items-center gap-1.5 font-medium">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs sm:text-sm text-slate-600">
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap font-medium">
                 <CalendarDays size={15} className="text-indigo-600" />
                 {formatSessionDate(sessionDate)}
               </span>
-              <span className="text-slate-300">•</span>
-              <span className="font-medium text-slate-700">
+              <span className="hidden text-slate-300 sm:inline">•</span>
+              <span className="whitespace-nowrap font-medium text-slate-700">
                 {rows.length} {rows.length === 1 ? 'student enrolled' : 'students enrolled'}
               </span>
               {onToggleEnded && (hiddenCount > 0 || showEnded) && (
                 <>
-                  <span className="text-slate-300">•</span>
+                  <span className="hidden text-slate-300 sm:inline">•</span>
                   <button
                     type="button"
                     onClick={onToggleEnded}
-                    className="font-semibold text-indigo-700 hover:underline cursor-pointer"
+                    className="basis-full text-left font-semibold text-indigo-700 hover:underline cursor-pointer sm:basis-auto"
                     data-testid="toggle-ended-students"
                   >
                     {toggleLabel}
