@@ -267,7 +267,7 @@ export function StudentsView({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:flex lg:flex-wrap items-center gap-2.5">
+          <div className="grid grid-cols-2 gap-2 [&>:last-child:nth-child(odd)]:col-span-2 lg:flex lg:flex-wrap items-center lg:gap-2.5">
             <FilterSelect
               id="category-filter"
               label="Course category"
@@ -300,10 +300,10 @@ export function StudentsView({
                 applyFilters({ batch: v, page: 1 })
               }}
             >
-              <option value="current">Current students</option>
+              <option value="current">Current</option>
               <option value="running">Running now</option>
               <option value="upcoming">Starting soon</option>
-              <option value="ended">Ended batches</option>
+              <option value="ended">Ended</option>
               <option value="all">All students</option>
             </FilterSelect>
 
@@ -319,7 +319,7 @@ export function StudentsView({
                     applyFilters({ payment: v, page: 1 })
                   }}
                 >
-                  <option value="">Any payment status</option>
+                  <option value="">All payments</option>
                   <option value="paid">Fully paid</option>
                   <option value="due">Balance due</option>
                 </FilterSelect>
@@ -332,7 +332,7 @@ export function StudentsView({
                     applyFilters({ certificate: v, page: 1 })
                   }}
                 >
-                  <option value="">Any certificate status</option>
+                  <option value="">All certificates</option>
                   <option value="eligible">Eligible, not issued</option>
                   <option value="certified">Certificate issued</option>
                   <option value="not-eligible">Not eligible yet</option>
@@ -521,11 +521,11 @@ export function StudentsView({
                 <div
                   key={s.registerId}
                   onClick={() => router.push(`/students/${s.registerId}`)}
-                  className="bg-[var(--card)] border border-[var(--border)] rounded-[22px] p-5 shadow-[var(--shadow-card)] hover:border-[var(--g1)] transition-all cursor-pointer group flex flex-col justify-between"
+                  className="bg-[var(--card)] border border-[var(--border)] rounded-[22px] p-4 sm:p-5 shadow-[var(--shadow-card)] hover:border-[var(--g1)] transition-all cursor-pointer group flex flex-col justify-between"
                   title={`View student ${s.name}`}
                 >
                   <div>
-                    <div className="flex items-start justify-between gap-2 mb-3">
+                    <div className="flex items-start justify-between gap-2 mb-2.5">
                       <div className="flex items-center gap-3 min-w-0">
                         <Avatar name={s.name} size="md" />
                         <div className="min-w-0">
@@ -538,25 +538,29 @@ export function StudentsView({
                       {!isStaff && <Status status={s.status} />}
                     </div>
 
-                    <div className="mb-3 pt-3 border-t border-[var(--border)] space-y-2 text-xs">
+                    <div className="mb-2.5 pt-2.5 border-t border-[var(--border)] space-y-1.5 text-xs">
                       <CourseCell student={s} durationByCourse={durationByCourse} />
                       <BatchStartCell student={s} durationByCourse={durationByCourse} today={today} />
                     </div>
 
                     {!isStaff ? (
-                      <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-100 mb-3 space-y-1 text-xs">
-                        <div className="flex justify-between items-center text-slate-600">
-                          <span>Total fees</span>
-                          <strong className="text-slate-900">{money(s.total)}</strong>
-                        </div>
-                        <div className="flex justify-between items-center">
-                          <span className="text-slate-600">Balance</span>
-                          <strong className={balance > 0 ? 'text-amber-700 font-bold' : 'text-slate-500 font-semibold'}>
-                            {balance === 0 ? 'Nil' : money(balance)}
-                          </strong>
+                      <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-100 mb-2.5 text-xs">
+                        <div className="grid grid-cols-2 gap-3">
+                          <div>
+                            <span className="block text-[11px] text-slate-500">Total fees</span>
+                            <strong className="text-slate-900">{money(s.total)}</strong>
+                          </div>
+                          <div className="text-right">
+                            <span className="block text-[11px] text-slate-500">Balance</span>
+                            <strong
+                              className={balance > 0 ? 'text-amber-700 font-bold' : 'text-slate-500 font-semibold'}
+                            >
+                              {balance === 0 ? 'Nil' : money(balance)}
+                            </strong>
+                          </div>
                         </div>
                         {s.studentSource && (
-                          <div className="flex justify-between items-center text-[11px] text-slate-500 pt-1 border-t border-slate-200/60">
+                          <div className="flex justify-between items-center text-[11px] text-slate-500 mt-1.5 pt-1.5 border-t border-slate-200/60">
                             <span>Source</span>
                             <span className="font-medium text-slate-700">{s.studentSource}</span>
                           </div>
@@ -588,7 +592,7 @@ export function StudentsView({
                     )}
                   </div>
 
-                  <div className="pt-3 border-t border-[var(--border)] flex items-center justify-between text-xs">
+                  <div className="pt-2.5 border-t border-[var(--border)] flex items-center justify-between text-xs">
                     <span className="text-slate-600 text-[11px]">{phone ?? ''}</span>
                     <span className="inline-flex items-center gap-1 font-semibold text-[var(--g1)] group-hover:underline">
                       Profile <ChevronRight size={13} />
@@ -662,7 +666,7 @@ function FilterSelect({
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full px-3.5 py-2 border border-[var(--border)] rounded-full text-xs text-[var(--text)] bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-[var(--g1)] transition-colors cursor-pointer truncate"
+        className="w-full px-3 sm:px-3.5 py-2 border border-[var(--border)] rounded-full text-xs text-[var(--text)] bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-[var(--g1)] transition-colors cursor-pointer truncate"
       >
         {children}
       </select>
