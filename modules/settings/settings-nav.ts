@@ -1,4 +1,4 @@
-import { Building2, Layers, Settings, Tags, UserCog, Users, type LucideIcon } from 'lucide-react'
+import { Building2, Layers, Plug, Settings, Tags, UserCog, Users, type LucideIcon } from 'lucide-react'
 import { can } from '@/lib/auth/permissions'
 import type { Role } from '@/lib/types'
 
@@ -17,6 +17,7 @@ export function settingsGroups(role: Role): SettingsGroup[] {
       links: [
         can(role, 'brand', 'update') && { label: 'Brand information', href: '/settings/brand', Icon: Building2 },
         can(role, 'gst', 'read') && { label: 'GST settings', href: '/settings/gst', Icon: Settings },
+        can(role, 'integrations', 'manage') && { label: 'Google account', href: '/settings/integrations', Icon: Plug },
       ],
     },
     {

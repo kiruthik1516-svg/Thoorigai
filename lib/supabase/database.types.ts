@@ -676,6 +676,56 @@ export type Database = {
         }
         Relationships: []
       }
+      google_connection: {
+        Row: {
+          account_email: string
+          connected_at: string
+          connected_by: string | null
+          id: string
+          last_checked_at: string | null
+          last_error: string | null
+          scopes: string[]
+          singleton: boolean
+          status: string
+          token_secret_id: string
+          updated_at: string
+        }
+        Insert: {
+          account_email: string
+          connected_at?: string
+          connected_by?: string | null
+          id?: string
+          last_checked_at?: string | null
+          last_error?: string | null
+          scopes?: string[]
+          singleton?: boolean
+          status?: string
+          token_secret_id: string
+          updated_at?: string
+        }
+        Update: {
+          account_email?: string
+          connected_at?: string
+          connected_by?: string | null
+          id?: string
+          last_checked_at?: string | null
+          last_error?: string | null
+          scopes?: string[]
+          singleton?: boolean
+          status?: string
+          token_secret_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'google_connection_connected_by_fkey'
+            columns: ['connected_by']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       invite_codes: {
         Row: {
           code: string
@@ -1286,6 +1336,22 @@ export type Database = {
       get_dashboard_summary_for_period: {
         Args: { p_end_date: string; p_start_date: string }
         Returns: Json
+      }
+      google_disconnect: {
+        Args: never
+        Returns: undefined
+      }
+      google_mark_status: {
+        Args: { p_error?: string; p_status: string }
+        Returns: undefined
+      }
+      google_refresh_token: {
+        Args: never
+        Returns: string
+      }
+      google_save_connection: {
+        Args: { p_account_email: string; p_connected_by: string; p_refresh_token: string; p_scopes: string[] }
+        Returns: string
       }
       idempotency_begin: {
         Args: { p_actor: string; p_hash: string; p_key: string }

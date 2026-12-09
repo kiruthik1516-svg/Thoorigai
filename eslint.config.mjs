@@ -66,6 +66,8 @@ const serviceRoleAllowed = [
   'modules/notifications/service.ts',
   // Counts requests in the database (consume_rate_limit is service-role only); keys are hashed.
   'lib/security/rate-limit.ts',
+  // The Google refresh token lives in Vault; only service-role functions can read or write it.
+  'modules/integrations/google/service.ts',
 ]
 
 export default [

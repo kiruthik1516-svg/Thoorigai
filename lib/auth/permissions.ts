@@ -30,6 +30,8 @@ export const resources = [
   // Daily updates (the team work log). Everyone reads and writes their own; managers read all and
   // acknowledge (`manage`). The database decides whose rows (supabase/migrations/20261207120000_daily_updates.sql).
   'updates',
+  // The connected Google account (Drive and Forms). Admins only.
+  'integrations',
 ] as const
 
 export type Resource = (typeof resources)[number]

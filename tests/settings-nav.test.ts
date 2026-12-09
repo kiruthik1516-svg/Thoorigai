@@ -16,6 +16,7 @@ describe('settingsGroups', () => {
       '/settings/user',
       '/settings/brand',
       '/settings/gst',
+      '/settings/integrations',
       '/settings/users',
       '/settings/trainers',
       '/settings/course-categories',
@@ -24,6 +25,9 @@ describe('settingsGroups', () => {
     expect(hrefs('admin').sort()).toEqual(all.sort())
     expect(hrefs('staff')).not.toContain('/settings/users')
     expect(hrefs('staff')).not.toContain('/settings/brand')
+    // The Google account is for admins only.
+    expect(hrefs('moderator')).not.toContain('/settings/integrations')
+    expect(hrefs('staff')).not.toContain('/settings/integrations')
   })
 
   it('leaves out groups with no pages', () => {

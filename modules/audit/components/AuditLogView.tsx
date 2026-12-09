@@ -37,6 +37,7 @@ const TABLES: Array<{ value: string; label: string }> = [
   { value: 'course_materials', label: 'Course materials' },
   { value: 'course_trainers', label: 'Instructor assignments' },
   { value: 'courses', label: 'Courses' },
+  { value: 'google_connection', label: 'Google account' },
   { value: 'invite_codes', label: 'Invite codes' },
   { value: 'notifications', label: 'Notifications' },
   { value: 'payments', label: 'Payments' },
