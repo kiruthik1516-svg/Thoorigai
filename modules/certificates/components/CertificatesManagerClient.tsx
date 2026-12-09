@@ -116,7 +116,7 @@ export function CertificatesManagerClient({
           </p>
         </div>
 
-        <Link href="/students?certificate=eligible">
+        <Link href="/students?certificate=eligible&batch=all">
           <PillButton variant="secondary" icon={<GraduationCap size={15} />}>
             Eligible students
           </PillButton>

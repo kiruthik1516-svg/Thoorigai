@@ -1,3 +1,4 @@
+import { cookies } from 'next/headers'
 import { requirePermission } from '@/lib/auth/current-profile'
 import { listStudentPage } from '@/modules/students/service'
 import { listCourseCategories, listCourseOptions } from '@/modules/courses/service'
@@ -6,6 +7,7 @@ import { StudentsView } from '@/modules/students/components/StudentsView'
 import { can } from '@/lib/auth/permissions'
 import { indiaToday } from '@/lib/dates'
 import type { StudentBatchFilter } from '@/lib/server-data'
+import { DEFAULT_BATCH_FILTER, STUDENTS_VIEW_COOKIE, parseStudentsView } from '@/modules/students/preferences'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,9 +27,10 @@ export default async function StudentsPage({ searchParams }: PageProps<'/student
       ? sp.certificate
       : undefined
 
-  // Ended batches are left out unless asked for; a search looks at everyone so an old student can still be found.
+  // The list opens on running batches; a search looks at everyone so an old student can still be found.
   const asked = BATCH_FILTERS.find((value) => value === sp.batch)
-  const batch = asked ?? (query.search ? 'all' : 'current')
+  const batch = asked ?? (query.search ? 'all' : DEFAULT_BATCH_FILTER)
+  const initialView = parseStudentsView((await cookies()).get(STUDENTS_VIEW_COOKIE)?.value)
   const today = indiaToday()
 
   const [profile, result, categories, courses] = await Promise.all([
@@ -58,6 +61,7 @@ export default async function StudentsPage({ searchParams }: PageProps<'/student
       selectedPayment={payment}
       selectedCertificate={certificate}
       selectedBatch={batch}
+      initialView={initialView}
       endedHidden={result.endedHidden}
       today={today}
       totalCount={result.totalCount}
