@@ -1,0 +1,52 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import '@testing-library/jest-dom/vitest'
+import { StudentsView } from '@/modules/students/components/StudentsView'
+
+const push = vi.fn()
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }))
+
+beforeEach(() => {
+  vi.stubGlobal('matchMedia', () => ({
+    matches: false,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+  }))
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  cleanup()
+  push.mockClear()
+  document.cookie = 'students-view=; max-age=0; path=/'
+})
+
+const base = { students: [], totalCount: 0, page: 1, pageSize: 15, today: '2026-12-09' }
+
+describe('StudentsView preferences', () => {
+  it('opens on the remembered view and the running filter', () => {
+    render(<StudentsView {...base} initialView="grid" />)
+    expect(screen.getByRole('button', { name: 'Card view' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByLabelText('Batch status')).toHaveValue('running')
+  })
+
+  it('remembers a new choice in a cookie', async () => {
+    const user = userEvent.setup()
+    render(<StudentsView {...base} />)
+    await user.click(screen.getByRole('button', { name: 'Card view' }))
+    expect(document.cookie).toContain('students-view=grid')
+    await user.click(screen.getByRole('button', { name: 'Table view' }))
+    expect(document.cookie).toContain('students-view=table')
+  })
+
+  it('leaves the default batch out of the link', async () => {
+    const user = userEvent.setup()
+    render(<StudentsView {...base} selectedBatch="ended" />)
+    await user.selectOptions(screen.getByLabelText('Batch status'), 'running')
+    expect(push.mock.calls[0][0]).not.toContain('batch=')
+  })
+})
