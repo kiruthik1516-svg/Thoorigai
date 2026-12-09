@@ -188,14 +188,14 @@ export default async function AttendancePage({ searchParams }: PageProps<'/atten
         {result.data.map((row) => (
           <tr key={row.id} className="hover:bg-slate-50/80 transition-colors">
             <td className="font-mono font-medium text-slate-700">
-              <Link href={`/students/${row.studentId}`} className="text-indigo-600 hover:underline">
+              <Link href={`/students/${row.studentId}`} className="text-[var(--g1)] hover:underline">
                 #{row.studentId}
               </Link>
             </td>
             <td>
               <Link
                 href={`/students/${row.studentId}`}
-                className="font-medium text-slate-900 hover:text-indigo-600 hover:underline"
+                className="font-medium text-slate-900 hover:text-[var(--g1)] hover:underline"
               >
                 {row.studentName}
               </Link>
