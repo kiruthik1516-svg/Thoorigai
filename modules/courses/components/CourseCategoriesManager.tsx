@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { EVEN_GRID_CLASS, evenGridStyle } from '@/lib/even-grid'
 import { useDialog } from '@/lib/hooks/useDialog'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -173,7 +174,7 @@ export function CourseCategoriesManager({
       </div>
 
       {/* Category cards grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      <div className={`${EVEN_GRID_CLASS} gap-5`} style={evenGridStyle(categories.length)}>
         {categories.map((cat) => {
           const isInternship = cat.name.toLowerCase().includes('internship')
           const isElite = cat.name.toLowerCase().includes('elite')
