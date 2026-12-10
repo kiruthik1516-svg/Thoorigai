@@ -268,6 +268,7 @@ export type Database = {
           custom_note: string | null
           director_name: string | null
           end_date: string | null
+          enrolment_id: string | null
           id: string
           issue_date: string
           issued_at: string
@@ -287,6 +288,7 @@ export type Database = {
           custom_note?: string | null
           director_name?: string | null
           end_date?: string | null
+          enrolment_id?: string | null
           id?: string
           issue_date?: string
           issued_at?: string
@@ -306,6 +308,7 @@ export type Database = {
           custom_note?: string | null
           director_name?: string | null
           end_date?: string | null
+          enrolment_id?: string | null
           id?: string
           issue_date?: string
           issued_at?: string
@@ -320,6 +323,13 @@ export type Database = {
           trainer_name?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "certificates_enrolment_fkey"
+            columns: ["enrolment_id", "student_id"]
+            isOneToOne: false
+            referencedRelation: "enrolments"
+            referencedColumns: ["id", "student_id"]
+          },
           {
             foreignKeyName: "certificates_revoked_by_fkey"
             columns: ["revoked_by"]
@@ -625,6 +635,73 @@ export type Database = {
           },
         ]
       }
+      enrolments: {
+        Row: {
+          batch: string
+          batch_end_date: string | null
+          batch_end_manual: boolean
+          batch_start_date: string | null
+          class_days: number[]
+          course_id: string
+          created_at: string
+          id: string
+          paid: number
+          student_id: string
+          total: number
+          updated_at: string
+        }
+        Insert: {
+          batch: string
+          batch_end_date?: string | null
+          batch_end_manual?: boolean
+          batch_start_date?: string | null
+          class_days: number[]
+          course_id: string
+          created_at?: string
+          id?: string
+          paid?: number
+          student_id: string
+          total: number
+          updated_at?: string
+        }
+        Update: {
+          batch?: string
+          batch_end_date?: string | null
+          batch_end_manual?: boolean
+          batch_start_date?: string | null
+          class_days?: number[]
+          course_id?: string
+          created_at?: string
+          id?: string
+          paid?: number
+          student_id?: string
+          total?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "enrolments_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "enrolments_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: true
+            referencedRelation: "student_ledger_mismatches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "enrolments_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: true
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       gst_settings: {
         Row: {
           enabled: boolean
@@ -807,6 +884,7 @@ export type Database = {
           cgst: number
           created_at: string
           custom_note: string | null
+          enrolment_id: string | null
           grand_total: number | null
           gst_inclusive: boolean
           gst_rate: number
@@ -831,6 +909,7 @@ export type Database = {
           cgst?: number
           created_at?: string
           custom_note?: string | null
+          enrolment_id?: string | null
           grand_total?: number | null
           gst_inclusive?: boolean
           gst_rate?: number
@@ -855,6 +934,7 @@ export type Database = {
           cgst?: number
           created_at?: string
           custom_note?: string | null
+          enrolment_id?: string | null
           grand_total?: number | null
           gst_inclusive?: boolean
           gst_rate?: number
@@ -878,6 +958,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_enrolment_fkey"
+            columns: ["enrolment_id", "student_id"]
+            isOneToOne: false
+            referencedRelation: "enrolments"
+            referencedColumns: ["id", "student_id"]
           },
           {
             foreignKeyName: "payments_student_id_fkey"
