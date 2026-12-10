@@ -284,7 +284,8 @@ export function AddStudent({
   const skillRowCount = Math.max(1, Math.ceil(availableSkills.length / 5))
   const skillRows: string[][] = []
   for (let i = 0, start = 0; i < skillRowCount; i += 1) {
-    const size = Math.floor(availableSkills.length / skillRowCount) + (i < availableSkills.length % skillRowCount ? 1 : 0)
+    const size =
+      Math.floor(availableSkills.length / skillRowCount) + (i < availableSkills.length % skillRowCount ? 1 : 0)
     skillRows.push(availableSkills.slice(start, start + size))
     start += size
   }
@@ -557,7 +558,10 @@ export function AddStudent({
               </p>
             </div>
 
-            <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm" data-testid="batch-end-section">
+            <div
+              className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm"
+              data-testid="batch-end-section"
+            >
               {!customEndOn ? (
                 <div className="flex items-start gap-3">
                   <CalendarDays size={18} className="mt-0.5 shrink-0 text-[var(--g1)]" aria-hidden="true" />
@@ -655,7 +659,11 @@ export function AddStudent({
           </Section>
 
           {/* 4. Skills and notes */}
-          <Section step={4} title="Skills & notes" description="What the student already knows, and anything the team should remember.">
+          <Section
+            step={4}
+            title="Skills & notes"
+            description="What the student already knows, and anything the team should remember."
+          >
             <div>
               <span className="mb-2 block text-xs font-semibold text-slate-700">Knowledge / Skill Tags</span>
               {/* Balanced rows (13 tags show as 5 + 4 + 4, not 5 + 5 + 3) with every chip stretching to fill its row. */}
