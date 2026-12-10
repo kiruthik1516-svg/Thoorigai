@@ -7,8 +7,11 @@ import { forgetCachedCredentials } from '@/lib/verification/invalidate'
 export const GET = withApi({ roles: activeRoles }, async () => apiResult(await getBrandSettings()))
 
 /** Credential pages name the issuer from these settings, so cached lookups are dropped after a change. */
-export const POST = withApi({ roles: rolesFor('brand', 'update'), body: brandSchema }, async ({ body }) => {
-  const settings = await updateBrandSettings(body)
-  forgetCachedCredentials()
-  return apiResult(settings)
-})
+export const POST = withApi(
+  { roles: rolesFor('brand', 'update'), body: brandSchema, recentMfa: true },
+  async ({ body }) => {
+    const settings = await updateBrandSettings(body)
+    forgetCachedCredentials()
+    return apiResult(settings)
+  },
+)

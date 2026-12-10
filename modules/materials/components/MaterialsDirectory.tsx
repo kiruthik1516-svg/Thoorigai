@@ -126,6 +126,9 @@ export function MaterialsDirectory({
         </div>
       </div>
 
+      {/* For screen readers: the section level between the page title and each course card's heading. */}
+      <h2 className="sr-only">Course list</h2>
+
       {view === 'table' && filteredCourses.length > 0 && (
         <div
           role="region"

@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react'
 import { useDialog } from '@/lib/hooks/useDialog'
 import { apiErrorMessage } from '@/lib/api/error-message'
+import { redirectIfMfaAsked } from '@/lib/auth/mfa-redirect'
 import { Check, Copy, KeyRound, Link2, Mail, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { UserProfile } from './model'
@@ -30,7 +31,10 @@ export function ResetPasswordModal({ user, onClose }: { user: UserProfile; onClo
         body: JSON.stringify({ userId: user.id, mode }),
       })
       const result = await res.json().catch(() => null)
-      if (!res.ok) throw new Error(apiErrorMessage(result, 'Could not reset the password.'))
+      if (!res.ok) {
+        redirectIfMfaAsked(result)
+        throw new Error(apiErrorMessage(result, 'Could not reset the password.'))
+      }
       setOutcome(result.data as Outcome)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not reset the password.')

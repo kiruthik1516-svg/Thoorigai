@@ -3,11 +3,12 @@ import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { validateMutationRequest } from '@/lib/security/csrf'
-import { rateLimit } from '@/lib/security/rate-limit'
+import { rateLimit, RateLimitUnavailableError } from '@/lib/security/rate-limit'
 import { withApi } from '@/lib/http/handler'
 import { logger, logProductEvent } from '@/lib/logger'
 import { getSupabaseAdminClient } from '@/lib/supabase/admin'
 import { activeRoles } from '@/lib/auth/permissions'
+import { mfaEnforced, needsMfa } from '@/lib/auth/mfa'
 import type { Role } from '@/lib/types'
 
 // F-31: callers get fixed messages; logs carry the request id and error code, never the email.
@@ -34,8 +35,8 @@ async function postLogin(request: Request, requestId: string) {
     // limit is looser and only stops bulk guessing. The email is hashed, never stored as a key.
     const account = createHash('sha256').update(parsed.data.email.trim().toLowerCase()).digest('hex').slice(0, 32)
     const limits = await Promise.all([
-      rateLimit(`login:${ip}:${account}`, 5, '15 m'),
-      rateLimit(`login:${ip}`, 40, '15 m'),
+      rateLimit(`login:${ip}:${account}`, 5, '15 m', { failClosed: true }),
+      rateLimit(`login:${ip}`, 40, '15 m', { failClosed: true }),
     ])
     const blocked = limits.find((limit) => !limit.success)
     if (blocked) {
@@ -60,6 +61,7 @@ async function postLogin(request: Request, requestId: string) {
         },
       )
     }
+    let mfaRequired = false
     if (authData?.user) {
       // Query profiles table via adminClient to avoid RLS limitations and stale JWT claims
       const adminClient = getSupabaseAdminClient(requestId, authData.user.id)
@@ -83,6 +85,8 @@ async function postLogin(request: Request, requestId: string) {
         )
       }
 
+      mfaRequired = mfaEnforced() && needsMfa(currentRole as Role, authData.user.factors)
+
       // If user is active in profiles (admin, moderator or staff), ensure app_metadata is synchronized
       const metaRole = (authData.user.app_metadata?.role as string | undefined)?.toLowerCase()
       if (profile?.role && profile.role !== metaRole && activeRoles.includes(profile.role as Role)) {
@@ -94,13 +98,16 @@ async function postLogin(request: Request, requestId: string) {
       }
     }
 
-    return NextResponse.json({ data: { signedIn: true } }, { headers: { 'x-request-id': requestId } })
+    return NextResponse.json(
+      { data: { signedIn: true, ...(mfaRequired ? { mfaRequired } : {}) } },
+      { headers: { 'x-request-id': requestId } },
+    )
   } catch (err) {
     logger.error({ event: 'login_error', requestId, err }, 'Sign-in request failed')
     return NextResponse.json(
       { error: GENERIC_FAILURE },
       {
-        status: 500,
+        status: err instanceof RateLimitUnavailableError ? 503 : 500,
         headers: { 'x-request-id': requestId },
       },
     )

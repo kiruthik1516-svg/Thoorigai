@@ -1,13 +1,18 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { validateMutationRequest } from '@/lib/security/csrf'
-import { rateLimit } from '@/lib/security/rate-limit'
+import { rateLimit, RateLimitUnavailableError } from '@/lib/security/rate-limit'
 import { withApi } from '@/lib/http/handler'
 import { getSupabaseAdminClient } from '@/lib/supabase/admin'
 import { logger } from '@/lib/logger'
 import { passwordSchema } from '@/lib/validation'
 import { createNotification } from '@/modules/notifications/service'
 import { checkInviteCode, inviteErrorMessages, normalizeInviteCode, redeemInviteForUser } from '@/lib/auth/invite-codes'
+
+// One answer for every account-creation failure, so signup cannot be used to find out who has an
+// account. The real reason goes to the server log only.
+const SIGNUP_FAILED =
+  'Registration could not be completed. Sign in with an existing account or contact your academy administrator.'
 
 const signupSchema = z.object({
   fullName: z.string().trim().min(2, 'Name must be at least 2 characters').max(100),
@@ -24,7 +29,7 @@ async function postSignup(request: Request, requestId: string) {
 
   try {
     const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
-    const limit = await rateLimit(`signup:${ip}`, 5, '15 m')
+    const limit = await rateLimit(`signup:${ip}`, 5, '15 m', { failClosed: true })
     if (!limit.success) {
       return NextResponse.json(
         { error: 'Too many signup attempts. Please try again later.' },
@@ -65,24 +70,10 @@ async function postSignup(request: Request, requestId: string) {
     })
 
     if (authError || !authData?.user) {
-      const msg = authError?.message.toLowerCase() ?? ''
-      if (msg.includes('already') || msg.includes('exists') || msg.includes('unique')) {
-        // Never modify an existing account from the public signup endpoint. Existing users
-        // prove ownership by signing in through the redeem flow instead.
-        return NextResponse.json(
-          {
-            error: inviteCode
-              ? 'An account with this email already exists. Sign in, then use "Activate Instantly" on the pending approval page with your invite code.'
-              : 'An account with this email address already exists. Please sign in instead.',
-          },
-          { status: 400, headers },
-        )
-      }
-      logger.warn({ requestId, errorType: authError?.name }, 'Signup createUser failed')
-      return NextResponse.json(
-        { error: 'Unable to complete registration. Please try again.' },
-        { status: 400, headers },
-      )
+      // Never modify an existing account from the public signup endpoint. Existing users prove
+      // ownership by signing in through the redeem flow instead.
+      logger.warn({ requestId, errorType: authError?.name, code: authError?.code }, 'Signup createUser failed')
+      return NextResponse.json({ error: SIGNUP_FAILED }, { status: 400, headers })
     }
 
     const userId = authData.user.id
@@ -141,7 +132,8 @@ async function postSignup(request: Request, requestId: string) {
     )
   } catch (err: unknown) {
     logger.error({ requestId, errorType: err instanceof Error ? err.name : typeof err }, 'Signup failed')
-    return NextResponse.json({ error: 'Unable to complete registration. Please try again.' }, { status: 500, headers })
+    const status = err instanceof RateLimitUnavailableError ? 503 : 500
+    return NextResponse.json({ error: 'Unable to complete registration. Please try again.' }, { status, headers })
   }
 }
 

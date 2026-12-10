@@ -72,7 +72,13 @@ export const GET = withApi({ roles: rolesFor('users', 'create') }, async ({ supa
 })
 
 export const POST = withApi(
-  { roles: rolesFor('users', 'create'), body: createInviteSchema, userRateLimit: { limit: 10, window: '1 m' } },
+  {
+    roles: rolesFor('users', 'create'),
+    body: createInviteSchema,
+    // An unused admin or moderator code is as good as the role itself.
+    recentMfa: (body) => (body as { role: string }).role !== 'staff',
+    userRateLimit: { limit: 10, window: '1 m' },
+  },
   async ({ supabase, user, body, role }) => {
     if (!assignableRoles(role).includes(body.role)) {
       throw new ForbiddenError('Only admins can create admin and moderator invite codes.')

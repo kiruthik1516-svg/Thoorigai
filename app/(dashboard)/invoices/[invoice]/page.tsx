@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { requirePermission } from '@/lib/auth/current-profile'
 import { can } from '@/lib/auth/permissions'
@@ -5,6 +6,8 @@ import { getPaymentByInvoice } from '@/modules/payments/service'
 import { getGstSettings } from '@/modules/gst/service'
 import { InvoicePrintDynamic } from '@/modules/payments/components/InvoicePrintDynamic'
 import { getCachedCourseOptions } from '@/modules/courses/service'
+
+export const metadata: Metadata = { title: 'Invoice' }
 
 export default async function InvoicePage({ params }: PageProps<'/invoices/[invoice]'>) {
   const profile = await requirePermission('payments', 'read')

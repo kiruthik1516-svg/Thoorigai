@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { supabaseBrowser } from '@/lib/supabase/browser'
 import { AuthShell } from '@/components/auth/AuthShell'
+import { redirectIfMfaAsked } from '@/lib/auth/mfa-redirect'
 import { AlertCircle, Eye, EyeOff, Lock } from 'lucide-react'
 
 const LINK_PROBLEM = 'This reset link is invalid, expired, or already used. Request a new one.'
@@ -37,6 +38,14 @@ export default function ResetPasswordPage() {
     const invalid = () => {
       setError(LINK_PROBLEM)
       setStage('invalid')
+    }
+    // Back from entering the sign-in code: the link was already used, and its session is still here.
+    if (query.get('verified') === '1') {
+      void supabaseBrowser.auth
+        .getSession()
+        .then(({ data }) => (data.session ? setStage('ready') : invalid()))
+        .catch(invalid)
+      return
     }
     if (tokenHash && query.get('type') === 'recovery') {
       void supabaseBrowser.auth
@@ -71,6 +80,8 @@ export default function ResetPasswordPage() {
       })
       const body = await response.json().catch(() => null)
       if (!response.ok) {
+        // An account with an authenticator app confirms its code before the password can change.
+        if (redirectIfMfaAsked(body, '/reset-password?verified=1')) return
         const issue = body?.error?.details?.[0]?.message
         throw new Error(issue || body?.error?.message || 'Unable to reset the password. Try again.')
       }

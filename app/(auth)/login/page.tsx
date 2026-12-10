@@ -86,7 +86,9 @@ export default function LoginPage() {
         throw new Error(message || 'Unable to sign in. Please verify your credentials.')
       }
 
-      router.push(safeNextPath(new URLSearchParams(window.location.search).get('next')))
+      const next = safeNextPath(new URLSearchParams(window.location.search).get('next'))
+      const body = await response.json().catch(() => null)
+      router.push(body?.data?.mfaRequired ? `/mfa?next=${encodeURIComponent(next)}` : next)
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Unable to sign in. Please try again.')
     } finally {

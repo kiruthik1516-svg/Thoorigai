@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { getCurrentProfile } from '@/lib/auth/current-profile'
 import { createClient } from '@/lib/supabase/server'
 import { jsonObject } from '@/lib/supabase/relations'
@@ -5,6 +6,8 @@ import { UserSettingsView } from '@/modules/settings/components/UserSettingsView
 import type { Role, UserContactDetails, UserMetadata } from '@/lib/types'
 
 export const dynamic = 'force-dynamic'
+
+export const metadata: Metadata = { title: 'Preferences' }
 
 export default async function UserSettingsPage() {
   const current = await getCurrentProfile()

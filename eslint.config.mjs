@@ -55,6 +55,10 @@ const serviceRoleAllowed = [
   'app/api/admin/users/reset-password/route.ts',
   // Renames the auth user of a removed account so its email can be used again (admin only).
   'app/api/admin/users/remove/route.ts',
+  // Removes a lost authenticator through the Auth admin API (admin only, recent MFA, audited).
+  'app/api/admin/users/mfa/route.ts',
+  // Writes the audit row for an authenticator being set up or reset; users cannot write the audit log.
+  'lib/auth/mfa-audit.ts',
   'app/api/auth/login/route.ts',
   'app/api/auth/signup/route.ts',
   'app/api/auth/verify-invite/route.ts',

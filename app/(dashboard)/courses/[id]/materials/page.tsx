@@ -1,9 +1,12 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { requirePermission } from '@/lib/auth/current-profile'
 import { pagePagination } from '@/lib/pagination'
 import { listCourseMaterials } from '@/modules/materials/service'
 import { CourseMaterials } from '@/modules/materials/components/CourseMaterials'
 import { can } from '@/lib/auth/permissions'
+
+export const metadata: Metadata = { title: 'Course materials' }
 
 export default async function CourseMaterialsPage({ params, searchParams }: PageProps<'/courses/[id]/materials'>) {
   const profile = await requirePermission('materials', 'read')

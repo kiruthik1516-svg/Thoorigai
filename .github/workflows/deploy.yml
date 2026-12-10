@@ -27,8 +27,29 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  preview:
+  # Previews are optional: without a Vercel token the preview job shows as skipped, never as passed.
+  preview-config:
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: preview
+    outputs:
+      configured: ${{ steps.check.outputs.configured }}
+    steps:
+      - id: check
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ -n "$VERCEL_TOKEN" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::VERCEL_TOKEN is not configured, so no preview is deployed."
+          fi
+
+  preview:
+    needs: preview-config
+    if: needs.preview-config.outputs.configured == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: preview
@@ -50,29 +71,21 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
-        run: |
-          if [ -z "$VERCEL_TOKEN" ]; then
-            echo "::warning::VERCEL_TOKEN not configured in secrets; skipping preview deployment."
-            exit 0
-          fi
-          pnpm exec vercel pull --yes --environment=preview --token="$VERCEL_TOKEN" && pnpm exec vercel build --token="$VERCEL_TOKEN"
+        run: pnpm exec vercel pull --yes --environment=preview --token="$VERCEL_TOKEN" && pnpm exec vercel build --token="$VERCEL_TOKEN"
       - name: Deploy preview
         id: deploy
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
-          if [ -z "$VERCEL_TOKEN" ]; then
-            exit 0
-          fi
+          set -euo pipefail
           URL="$(pnpm exec vercel deploy --prebuilt --token="$VERCEL_TOKEN")"
+          test -n "$URL"
           echo "url=$URL" >> "$GITHUB_OUTPUT"
       - name: Smoke-test preview deployment
-        if: steps.deploy.outputs.url != ''
         env:
           SMOKE_BASE_URL: ${{ steps.deploy.outputs.url }}
         run: pnpm exec playwright install --with-deps chromium && pnpm exec playwright test --config=playwright.smoke.config.ts
       - name: Comment preview URL
-        if: steps.deploy.outputs.url != ''
         env:
           GH_TOKEN: ${{ github.token }}
           PREVIEW_URL: ${{ steps.deploy.outputs.url }}
@@ -86,6 +99,24 @@ jobs:
     timeout-minutes: 35
     environment: staging
     steps:
+      - name: Require a complete staging configuration
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          VERCEL_STAGING_DOMAIN: ${{ vars.VERCEL_STAGING_DOMAIN }}
+        run: |
+          missing=()
+          for name in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD SUPABASE_PROJECT_REF VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID VERCEL_STAGING_DOMAIN; do
+            [ -n "${!name}" ] || missing+=("$name")
+          done
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::Nothing was deployed. Missing in the staging environment: ${missing[*]}"
+            exit 1
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
@@ -102,12 +133,7 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
-        run: |
-          if [ -z "$SUPABASE_ACCESS_TOKEN" ] || [ -z "$SUPABASE_PROJECT_REF" ]; then
-            echo "::warning::Staging Supabase credentials not configured in repository secrets; skipping staging deployment."
-            exit 0
-          fi
-          pnpm exec supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD" && pnpm exec supabase db push --linked --yes
+        run: pnpm exec supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD" && pnpm exec supabase db push --linked --yes
       - name: Build and deploy staging
         id: deploy
         env:
@@ -123,21 +149,30 @@ jobs:
           APP_ENV: staging
           NEXT_PUBLIC_APP_ENV: staging
         run: |
-          if [ -z "$VERCEL_TOKEN" ]; then
-            echo "::warning::VERCEL_TOKEN not configured in repository secrets; skipping staging deployment."
-            exit 0
-          fi
+          set -euo pipefail
           pnpm exec vercel pull --yes --environment=preview --token="$VERCEL_TOKEN"
           pnpm exec vercel build --token="$VERCEL_TOKEN"
           URL="$(pnpm exec vercel deploy --prebuilt --token="$VERCEL_TOKEN")"
+          test -n "$URL"
           pnpm exec vercel alias set "$URL" "$STAGING_DOMAIN" --token="$VERCEL_TOKEN"
           echo "url=https://$STAGING_DOMAIN" >> "$GITHUB_OUTPUT"
       - name: Smoke-test staging and run browser smoke tests
-        if: steps.deploy.outputs.url != ''
         env:
           SMOKE_BASE_URL: ${{ steps.deploy.outputs.url }}
           CHECK_READINESS: '1'
         run: pnpm exec playwright install --with-deps chromium && pnpm exec playwright test --config=playwright.smoke.config.ts
+      - name: Record what was deployed
+        env:
+          DEPLOYED_URL: ${{ steps.deploy.outputs.url }}
+          EXPECTED_COMMIT: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"
+          {
+            echo "### Staging deployment"
+            echo "- Commit: $EXPECTED_COMMIT"
+            echo "- URL: $DEPLOYED_URL"
+            echo "- Migrations applied; readiness and browser smoke tests passed"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   production:
     if: github.event_name == 'workflow_dispatch' && inputs.target == 'production' && github.ref == 'refs/heads/main'
@@ -145,6 +180,24 @@ jobs:
     timeout-minutes: 40
     environment: production
     steps:
+      # Checked before the migrations, so a missing Vercel value cannot leave the schema ahead of the app.
+      - name: Require a complete production configuration
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        run: |
+          missing=()
+          for name in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD SUPABASE_PROJECT_REF VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID; do
+            [ -n "${!name}" ] || missing+=("$name")
+          done
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::Nothing was deployed. Missing in the production environment: ${missing[*]}"
+            exit 1
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.0
         with:
@@ -186,9 +239,11 @@ jobs:
           APP_ENV: production
           NEXT_PUBLIC_APP_ENV: production
         run: |
+          set -euo pipefail
           pnpm exec vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
           pnpm exec vercel build --prod --token="$VERCEL_TOKEN"
           URL="$(pnpm exec vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")"
+          test -n "$URL"
           echo "url=$URL" >> "$GITHUB_OUTPUT"
       - name: Smoke-test production deployment
         id: smoke
@@ -197,7 +252,8 @@ jobs:
           CHECK_READINESS: '1'
         run: pnpm exec playwright install --with-deps chromium && pnpm exec playwright test --config=playwright.smoke.config.ts
       - name: Roll back Vercel deployment if smoke checks fail
-        if: steps.smoke.outcome == 'failure'
+        # Without failure() GitHub skips every step after a failed one, so the rollback never ran.
+        if: failure() && steps.smoke.outcome == 'failure'
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: pnpm exec vercel rollback --yes --token="$VERCEL_TOKEN"

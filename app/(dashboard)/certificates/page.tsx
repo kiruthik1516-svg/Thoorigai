@@ -1,9 +1,12 @@
+import type { Metadata } from 'next'
 import { requirePermission } from '@/lib/auth/current-profile'
 import { can } from '@/lib/auth/permissions'
 import { listCertificatePage } from '@/modules/certificates/service'
 import { parseListQuery } from '@/modules/shared/list-query'
 import { getCachedCourseOptions, listCourseCategories } from '@/modules/courses/service'
 import { CertificatesManagerClient } from '@/modules/certificates/components/CertificatesManagerClient'
+
+export const metadata: Metadata = { title: 'Certificates' }
 
 export default async function CertificatesPage({ searchParams }: PageProps<'/certificates'>) {
   const profile = await requirePermission('certificates', 'read')

@@ -145,7 +145,7 @@ export function PaymentClearanceChart({
                 <CheckCircle2 size={16} />
               </div>
               <div>
-                <h4 className="text-xs font-bold text-[var(--ink)]">Fully Cleared</h4>
+                <h3 className="text-xs font-bold text-[var(--ink)]">Fully Cleared</h3>
                 <p className="text-[11px] text-[var(--mute)]">Ready for certificate</p>
               </div>
             </div>
@@ -215,7 +215,7 @@ export function PaymentClearanceChart({
                 <Clock size={16} />
               </div>
               <div>
-                <h4 className="text-xs font-bold text-[var(--ink)]">Pending Dues</h4>
+                <h3 className="text-xs font-bold text-[var(--ink)]">Pending Dues</h3>
                 <p className="text-[11px] text-[var(--mute)]">{money(outstanding)} due</p>
               </div>
             </div>

@@ -15,7 +15,12 @@ const bodySchema = z.object({
 
 /** Admin (or, for staff accounts, moderator) action: give a user who cannot sign in a way to choose a new password. */
 export const POST = withApi(
-  { roles: rolesFor('users', 'update'), body: bodySchema, userRateLimit: { limit: 10, window: '1 m' } },
+  {
+    roles: rolesFor('users', 'update'),
+    body: bodySchema,
+    recentMfa: true,
+    userRateLimit: { limit: 10, window: '1 m' },
+  },
   async ({ body, user, requestId, role }) => {
     const adminClient = getSupabaseAdminClient(requestId, user?.id)
     const { data: profile } = await adminClient

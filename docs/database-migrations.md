@@ -39,6 +39,10 @@ The latest migration push transcript supplied by the project owner reported a su
 
 The older migration files include corrections made before the reported push. Do not edit any migration already recorded in the shared project's migration history; add a new migration instead. Never use `migration repair` to hide a schema mismatch without a reviewed recovery plan.
 
+## Multi-factor enforcement
+
+`20261223120000_mfa_enforcement.sql` adds a `require_mfa` policy to every table and a Data API request check. Any later table in `public` needs the same policy; the database tests fail without it.
+
 ## Local development and CI
 
 1. Use Node.js 22, pnpm 12.3.4, and Docker Desktop's Linux engine.

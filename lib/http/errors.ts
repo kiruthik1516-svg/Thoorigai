@@ -1,5 +1,13 @@
 export type AppErrorCode =
-  'VALIDATION_ERROR' | 'UNAUTHORIZED' | 'FORBIDDEN' | 'NOT_FOUND' | 'CONFLICT' | 'RATE_LIMITED' | 'INTERNAL_ERROR'
+  | 'VALIDATION_ERROR'
+  | 'UNAUTHORIZED'
+  | 'FORBIDDEN'
+  | 'NOT_FOUND'
+  | 'CONFLICT'
+  | 'RATE_LIMITED'
+  | 'INTERNAL_ERROR'
+  | 'MFA_REQUIRED'
+  | 'MFA_REAUTH_REQUIRED'
 
 export class AppError extends Error {
   constructor(
@@ -28,6 +36,20 @@ export class UnauthorizedError extends AppError {
 export class ForbiddenError extends AppError {
   constructor(message = 'You are not allowed to perform this action.') {
     super(message, 403, 'FORBIDDEN')
+  }
+}
+
+/** The session has not entered an authenticator code. */
+export class MfaRequiredError extends AppError {
+  constructor(message = 'Enter the code from your authenticator app to continue.') {
+    super(message, 403, 'MFA_REQUIRED')
+  }
+}
+
+/** A high-risk change, and the last code was entered too long ago. */
+export class MfaReauthRequiredError extends AppError {
+  constructor(message = 'For this change, confirm your authenticator code again.') {
+    super(message, 403, 'MFA_REAUTH_REQUIRED')
   }
 }
 

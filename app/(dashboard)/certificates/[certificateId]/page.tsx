@@ -1,8 +1,11 @@
+import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 import { requirePermission } from '@/lib/auth/current-profile'
 import { getCertificateDetail } from '@/modules/certificates/service'
 import { getStudentDetail } from '@/modules/students/service'
 import { CertificatePrintDynamic } from '@/modules/certificates/components/CertificatePrintDynamic'
+
+export const metadata: Metadata = { title: 'Certificate' }
 
 export default async function CertificateDetailPage({ params }: { params: Promise<{ certificateId: string }> }) {
   await requirePermission('certificates', 'read')

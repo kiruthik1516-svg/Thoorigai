@@ -17,6 +17,7 @@ import {
   UserCheck,
   UserCog,
   UserMinus,
+  Smartphone,
 } from 'lucide-react'
 import type { Role } from '@/lib/types'
 import { assignableRoles, can, canManageAccount, roleLabels } from '@/lib/auth/permissions'
@@ -45,6 +46,7 @@ export function UsersTable({
   onQuickApprove,
   onResetPassword,
   onRemove,
+  onResetMfa,
 }: {
   /** Users after the tab and search filters. */
   users: UserProfile[]
@@ -69,6 +71,7 @@ export function UsersTable({
   onQuickApprove: (userId: string, role: Role) => void
   onResetPassword: (user: UserProfile) => void
   onRemove: (user: UserProfile) => void
+  onResetMfa?: (user: UserProfile) => void
 }) {
   const changedCount = Object.keys(pendingChanges).length
   const hasChanges = changedCount > 0
@@ -335,6 +338,24 @@ export function UsersTable({
                         Reset password
                       </Button>
                     )}
+                    {onResetMfa &&
+                      !user.disabled_at &&
+                      !isSelf &&
+                      canRemove &&
+                      ['admin', 'moderator'].includes(savedRoles[user.id] ?? user.role) && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={saving}
+                          onClick={() => onResetMfa(user)}
+                          className="text-xs text-[var(--ink)] border-[var(--border)] hover:bg-[var(--hover-bg)] px-2.5 py-1"
+                          title="For a lost or new phone: they set up a new sign-in code next time"
+                        >
+                          <Smartphone size={13} className="mr-1 text-[var(--mute)]" />
+                          Reset sign-in code
+                        </Button>
+                      )}
                     {user.disabled_at && !isSelf && canRemove && (
                       <Button
                         type="button"

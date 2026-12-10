@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { validateMutationRequest } from '@/lib/security/csrf'
-import { rateLimit } from '@/lib/security/rate-limit'
+import { rateLimit, RateLimitUnavailableError } from '@/lib/security/rate-limit'
 import { withApi } from '@/lib/http/handler'
 import { logger } from '@/lib/logger'
 import { sendPasswordResetEmail } from '@/lib/auth/password-reset'
@@ -30,8 +30,8 @@ async function postForgotPassword(request: Request, requestId: string) {
     // Emails cost money and can be used to pester someone, so the per-account limit is tight.
     const account = createHash('sha256').update(email).digest('hex').slice(0, 32)
     const limits = await Promise.all([
-      rateLimit(`forgot:${ip}:${account}`, 3, '15 m'),
-      rateLimit(`forgot:${ip}`, 20, '15 m'),
+      rateLimit(`forgot:${ip}:${account}`, 3, '15 m', { failClosed: true }),
+      rateLimit(`forgot:${ip}`, 20, '15 m', { failClosed: true }),
     ])
     const blocked = limits.find((limit) => !limit.success)
     if (blocked) {
@@ -49,7 +49,8 @@ async function postForgotPassword(request: Request, requestId: string) {
     return NextResponse.json(GENERIC_SUCCESS, { headers })
   } catch (err: unknown) {
     logger.error({ requestId, errorType: err instanceof Error ? err.name : typeof err }, 'Forgot password failed')
-    return NextResponse.json({ error: 'Unable to process the request. Please try again.' }, { status: 500, headers })
+    const status = err instanceof RateLimitUnavailableError ? 503 : 500
+    return NextResponse.json({ error: 'Unable to process the request. Please try again.' }, { status, headers })
   }
 }
 

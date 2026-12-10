@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { cookies } from 'next/headers'
 import { requirePermission } from '@/lib/auth/current-profile'
@@ -5,6 +6,8 @@ import { createClient } from '@/lib/supabase/server'
 import { listCourseCategories } from '@/modules/courses/service'
 import { MaterialsDirectory } from '@/modules/materials/components/MaterialsDirectory'
 import { MATERIALS_VIEW_COOKIE, parseViewMode } from '@/lib/view-mode'
+
+export const metadata: Metadata = { title: 'Course materials' }
 
 export default async function MaterialsPage() {
   await requirePermission('materials', 'read')

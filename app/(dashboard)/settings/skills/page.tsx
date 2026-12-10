@@ -1,6 +1,9 @@
+import type { Metadata } from 'next'
 import { requirePermission } from '@/lib/auth/current-profile'
 import { listSkillTags } from '@/modules/skills/service'
 import { SkillTagsManager } from '@/modules/skills/components/SkillTagsManager'
+
+export const metadata: Metadata = { title: 'Skills' }
 
 export default async function SkillsSettingsPage() {
   await requirePermission('catalog', 'update')

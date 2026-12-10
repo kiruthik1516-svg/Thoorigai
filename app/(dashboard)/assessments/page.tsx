@@ -1,9 +1,12 @@
+import type { Metadata } from 'next'
 import { requirePermission } from '@/lib/auth/current-profile'
 import { createClient } from '@/lib/supabase/server'
 import { listAssessmentPage } from '@/modules/assessments/service'
 import { Assessments } from '@/modules/assessments/components/Assessments'
 import { parseListQuery } from '@/modules/shared/list-query'
 import { listCourseCategories } from '@/modules/courses/service'
+
+export const metadata: Metadata = { title: 'Assessments' }
 
 export default async function AssessmentsPage({ searchParams }: PageProps<'/assessments'>) {
   await requirePermission('assessments', 'read')

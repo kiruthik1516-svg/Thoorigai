@@ -1,9 +1,12 @@
+import type { Metadata } from 'next'
 import { requirePermission } from '@/lib/auth/current-profile'
 import { indiaMonthToDate } from '@/lib/dates'
 import { getAllStudents, getAllPayments, getStaffAcademicReportData } from '@/modules/reports/service'
 import { StaffReportsClient } from '@/modules/reports/components/StaffReportsView'
 import { AdminReportsClient } from '@/modules/reports/components/AdminReportsClient'
 import { getCachedCourseOptions, listCourseCategories } from '@/modules/courses/service'
+
+export const metadata: Metadata = { title: 'Reports' }
 
 export default async function ReportsPage() {
   const profile = await requirePermission('reports', 'read')
