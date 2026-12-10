@@ -19,6 +19,7 @@ export function StudentDetailClient({
   attendance = [],
   assessments = [],
   certificateVerificationCode = null,
+  hasCertificate = false,
 }: {
   student: Student
   payments: Payment[]
@@ -38,6 +39,8 @@ export function StudentDetailClient({
   }[]
   /** Active verification code of the student's latest certificate (admin only). */
   certificateVerificationCode?: string | null
+  /** The student holds a certificate that has not been revoked. */
+  hasCertificate?: boolean
 }) {
   const router = useRouter()
   const recordPayment = useRecordPaymentMutation(student.registerId)
@@ -53,6 +56,7 @@ export function StudentDetailClient({
       attendance={attendance}
       assessments={assessments}
       certificateVerificationCode={certificateVerificationCode}
+      hasCertificate={hasCertificate}
       onBack={() => router.back()}
       onCertificate={() => router.push(`/students/${student.registerId}/certificate`)}
       onPayment={async (amount, method, paymentType): Promise<Receipt | string> => {

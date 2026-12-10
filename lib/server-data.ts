@@ -57,6 +57,11 @@ export function likePattern(value: string): string {
 }
 
 /** Course name from an embedded `students(course)` join, which PostgREST returns as an object or a one-item array. */
+/** The search text as a register number, or null: a phone number is too big for that column. */
+function asRegisterNumber(text: string): number | null {
+  return /^\d{1,9}$/.test(text) ? Number(text) : null
+}
+
 function joinedStudentCourse(students: unknown): string | undefined {
   const joined = Array.isArray(students) ? students[0] : students
   if (!joined || typeof joined !== 'object') return undefined
@@ -203,7 +208,8 @@ export async function listStudents(
   const filtered = (count?: 'exact') => {
     let query = selectStudents(supabaseClient, { withFees: options.withFees ?? false, count })
     if (safeSearch) {
-      const registerId = /^\d+$/.test(safeSearch) ? `,register_id.eq.${Number(safeSearch)}` : ''
+      const number = asRegisterNumber(safeSearch)
+      const registerId = number === null ? '' : `,register_id.eq.${number}`
       query = query.or(`name.ilike.%${safeSearch}%,phone.ilike.%${safeSearch}%${registerId}`)
     }
     if (courseNames) query = query.in('course', courseNames)
@@ -320,7 +326,8 @@ export async function listPayments(
     if (/^\d{4}-\d{2}-\d{2}$/.test(safeSearch)) query = query.eq('payment_date', safeSearch)
     else {
       const matchingStudentIds: number[] = []
-      if (/^\d+$/.test(safeSearch)) matchingStudentIds.push(Number(safeSearch))
+      const number = asRegisterNumber(safeSearch)
+      if (number !== null) matchingStudentIds.push(number)
       const { data: students, error: studentSearchError } = await supabaseClient
         .from('students')
         .select('register_id')
@@ -428,7 +435,7 @@ export async function listCertificates(
       .slice(0, 100)
       .replace(/[\\%_,()]/g, ' ')
     query = query.or(
-      `certificate_id.ilike.%${safeSearch}%,student_name.ilike.%${safeSearch}%,course_name.ilike.%${safeSearch}%,student_register_id.eq.${/^\d+$/.test(safeSearch) ? Number(safeSearch) : -1}`,
+      `certificate_id.ilike.%${safeSearch}%,student_name.ilike.%${safeSearch}%,course_name.ilike.%${safeSearch}%,student_register_id.eq.${asRegisterNumber(safeSearch) ?? -1}`,
     )
   }
 

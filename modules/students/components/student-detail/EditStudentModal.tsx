@@ -11,6 +11,7 @@ import { allInCourseFee } from '@/lib/course-fee'
 import { batchEndDate, normalizeClassDays } from '@/lib/batch-schedule'
 import { ClassDaysPicker } from '../ClassDaysPicker'
 import { money } from '@/lib/formatters'
+import { latestBatchStartDate } from '@/lib/validation'
 
 type FieldKey =
   | 'name'
@@ -87,12 +88,15 @@ export function EditStudentModal({
   courses,
   canEditFee,
   gstRate = 18,
+  hasCertificate = false,
   onClose,
 }: {
   student: Student
   courses: Course[]
   canEditFee: boolean
   gstRate?: number
+  /** The student holds a certificate that has not been revoked. */
+  hasCertificate?: boolean
   onClose: () => void
 }) {
   const router = useRouter()
@@ -110,6 +114,7 @@ export function EditStudentModal({
   const [endTouched, setEndTouched] = useState(false)
 
   const set = (key: FieldKey, value: string) => setValues((current) => ({ ...current, [key]: value }))
+  const nameChanged = values.name.trim() !== (student.name ?? '').trim()
 
   const sameCourse = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
   const courseChanged = !sameCourse(values.course, student.course ?? '')
@@ -192,6 +197,7 @@ export function EditStudentModal({
         <input
           type={field.type ?? 'text'}
           required={field.required}
+          max={key === 'batchStartDate' ? latestBatchStartDate() : undefined}
           value={isEnd ? shownEnd : values[key]}
           onChange={(e) => {
             if (isEnd) setEndTouched(true)
@@ -244,6 +250,15 @@ export function EditStudentModal({
               {textField('dob')}
               {textField('maritalStatus')}
             </div>
+            {hasCertificate && nameChanged && (
+              <p
+                data-testid="certificate-name-warning"
+                className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800"
+              >
+                This student&apos;s certificate still shows &ldquo;{student.name}&rdquo;. After saving, an admin needs
+                to revoke it and issue a new one.
+              </p>
+            )}
           </section>
 
           <section>

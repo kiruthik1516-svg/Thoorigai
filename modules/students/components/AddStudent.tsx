@@ -5,7 +5,7 @@ import { money } from '@/lib/formatters'
 import { calculateGstForRupees, rupeesToPaise } from '@/lib/money'
 import { CategoryBadge } from '@/components/CategoryBadge'
 import { DEFAULT_SKILL_TAGS } from '@/modules/skills/types'
-import type { StudentFormValues } from '@/lib/validation'
+import { latestBatchStartDate, type StudentFormValues } from '@/lib/validation'
 import { indiaToday, formatIndiaDate } from '@/lib/dates'
 import { can } from '@/lib/auth/permissions'
 import { PAYMENT_METHODS } from '@/lib/payment-methods'
@@ -204,6 +204,10 @@ export function AddStudent({
     }
     if (/^0+$/.test(phone.trim())) {
       setError('Please enter a real mobile number, not all zeros.')
+      return
+    }
+    if (batch > latestBatchStartDate()) {
+      setError('The batch start date is more than a year ahead. Check the year.')
       return
     }
     if (customEndOn) {
@@ -543,6 +547,7 @@ export function AddStudent({
                   type="date"
                   required
                   value={batch}
+                  max={latestBatchStartDate()}
                   onChange={(e) => setBatch(e.target.value)}
                   className={CONTROL}
                 />

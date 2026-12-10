@@ -86,8 +86,10 @@ describe('dashboard service', () => {
         if (table === 'attendance_summary') {
           return resolve({
             data: [
-              { student_id: '1', sessions: 4, present_sessions: 4 },
-              { student_id: '2', sessions: 4, present_sessions: 1 },
+              { student_id: '1', course_name: 'Dev', sessions: 4, present_sessions: 4 },
+              { student_id: '2', course_name: 'Dev', sessions: 4, present_sessions: 1 },
+              // A course student 1 has left: it must not pull their attendance down.
+              { student_id: '1', course_name: 'Old Course', sessions: 20, present_sessions: 0 },
             ],
             error: null,
           })

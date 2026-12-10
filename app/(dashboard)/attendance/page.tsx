@@ -11,12 +11,14 @@ import {
   type CourseSummaryRow,
   type StudentSummaryRow,
 } from '@/modules/attendance/components/AttendanceClientView'
+import type { RosterStudent } from '@/modules/attendance/components/AttendanceMarking'
 import Link from 'next/link'
 import { cookies } from 'next/headers'
 import { getMyCourses } from '@/modules/courses/my-courses'
 import { COURSE_VIEW_COOKIE, parseCourseView, resolveCourseView } from '@/lib/course-view'
 import { formatIndiaDate, indiaToday } from '@/lib/dates'
 import { fullWeekdayName, isBatchEnded, isClassDay } from '@/lib/batch-schedule'
+import { lookupProfileNames } from '@/lib/supabase/profile-names'
 
 function AttendanceStatusBadge({ status }: { status: string }) {
   switch (status) {
@@ -95,7 +97,8 @@ export default async function AttendancePage({ searchParams }: PageProps<'/atten
 
   // Students whose batch ended more than the grace period before the session are left out unless asked for.
   const showEnded = params.ended === '1'
-  let roster: { registerId: number; name: string; status: string | null; endedOn?: string; offDay?: boolean }[] = []
+  let roster: RosterStudent[] = []
+  let notStarted: { registerId: number; name: string; startsOn: string }[] = []
   let endedHidden = 0
   let offDayHidden = 0
   if (courseId && date) {
@@ -104,7 +107,7 @@ export default async function AttendancePage({ searchParams }: PageProps<'/atten
       const [{ data: students, error: studentError }, { data: records, error: attendanceError }] = await Promise.all([
         supabase
           .from('students')
-          .select('id,register_id,name,batch_end_date,class_days')
+          .select('id,register_id,name,batch_start_date,batch_end_date,class_days')
           // Same rule as the database (case-insensitive name match), and no silent 100-student cap.
           .ilike('course', likePattern(selectedCourse.name.trim()).slice(1, -1))
           .order('name')
@@ -112,33 +115,49 @@ export default async function AttendancePage({ searchParams }: PageProps<'/atten
           .limit(1000),
         supabase
           .from('attendance')
-          .select('student_id,status,students!attendance_student_id_fkey(register_id)')
+          .select('student_id,status,marked_by,students!attendance_student_id_fkey(register_id)')
           .eq('course_id', courseId)
           .eq('session_date', date)
           .limit(1000),
       ])
       if (studentError) throw studentError
       if (attendanceError) throw attendanceError
-      const statusByRegister = new Map(
+      const recordByRegister = new Map(
         (records ?? []).map((record) => [
           Number((Array.isArray(record.students) ? record.students[0] : record.students)?.register_id),
-          String(record.status),
+          record,
         ]),
       )
-      const everyone = (students ?? []).map((student) => ({
-        registerId: Number(student.register_id),
-        name: String(student.name),
-        status: statusByRegister.get(Number(student.register_id)) ?? null,
-        // Judged on the session date, so marking an earlier day still lists who was in the batch then.
-        endedOn: isBatchEnded(student.batch_end_date, date) ? String(student.batch_end_date).slice(0, 10) : undefined,
-        // A student who does not attend on this weekday (Saturday for a Monday–Friday course) is not expected.
-        offDay: !isClassDay(date, Array.isArray(student.class_days) ? student.class_days.map(Number) : null),
-      }))
+      // Marks made by other people are labelled, and changing one asks first.
+      const otherMarkers = (records ?? []).map((record) => record.marked_by).filter((id) => id !== profile.id)
+      const markerNames = await lookupProfileNames(supabase, otherMarkers)
+      const everyone = (students ?? []).map((student) => {
+        const record = recordByRegister.get(Number(student.register_id))
+        const startsOn = student.batch_start_date ? String(student.batch_start_date).slice(0, 10) : null
+        return {
+          registerId: Number(student.register_id),
+          name: String(student.name),
+          status: record ? String(record.status) : null,
+          markedBy:
+            record?.marked_by && record.marked_by !== profile.id
+              ? markerNames.get(String(record.marked_by))?.fullName || 'Someone else'
+              : undefined,
+          startsOn: startsOn && date < startsOn ? startsOn : undefined,
+          // Judged on the session date, so marking an earlier day still lists who was in the batch then.
+          endedOn: isBatchEnded(student.batch_end_date, date) ? String(student.batch_end_date).slice(0, 10) : undefined,
+          // A student who does not attend on this weekday (Saturday for a Monday–Friday course) is not expected.
+          offDay: !isClassDay(date, Array.isArray(student.class_days) ? student.class_days.map(Number) : null),
+        }
+      })
       // Someone already marked that day stays on the list, so a record is never hidden.
-      const hidden = everyone.filter((student) => (student.endedOn || student.offDay) && !student.status)
+      notStarted = everyone.flatMap(({ registerId, name, startsOn, status }) =>
+        startsOn && !status ? [{ registerId, name, startsOn }] : [],
+      )
+      const joined = everyone.filter((student) => !student.startsOn || student.status)
+      const hidden = joined.filter((student) => (student.endedOn || student.offDay) && !student.status)
       endedHidden = hidden.filter((student) => student.endedOn).length
       offDayHidden = hidden.filter((student) => !student.endedOn).length
-      roster = showEnded ? everyone : everyone.filter((student) => !hidden.includes(student))
+      roster = showEnded ? joined : joined.filter((student) => !hidden.includes(student))
     }
   }
 
@@ -281,6 +300,7 @@ export default async function AttendancePage({ searchParams }: PageProps<'/atten
       selectedCourseId={courseId}
       selectedDate={date ?? indiaToday()}
       roster={roster}
+      notStarted={notStarted}
       endedHidden={endedHidden}
       offDayHidden={offDayHidden}
       offDayName={fullWeekdayName(date ?? indiaToday())}

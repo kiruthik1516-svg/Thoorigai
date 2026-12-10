@@ -32,7 +32,7 @@ import { CategoryBadge } from '@/components/CategoryBadge'
 import { CourseViewToggle } from '@/components/shared/CourseViewToggle'
 import { PinCoursesHint } from '@/components/shared/PinCoursesHint'
 import type { CourseView } from '@/lib/course-view'
-import { AttendanceMarking } from './AttendanceMarking'
+import { AttendanceMarking, type NotStartedStudent, type RosterStudent } from './AttendanceMarking'
 import { KpiCard } from '@/components/ui/KpiCard'
 import type { CourseCategory } from '@/lib/types'
 import { csvCell } from '@/lib/csv'
@@ -72,7 +72,9 @@ interface AttendanceClientViewProps {
   categories: CourseCategory[]
   selectedCourseId?: string
   selectedDate: string
-  roster: { registerId: number; name: string; status: string | null; endedOn?: string; offDay?: boolean }[]
+  roster: RosterStudent[]
+  /** Students whose batch starts after the session date. */
+  notStarted?: NotStartedStudent[]
   /** Students left out because their batch has ended. */
   endedHidden?: number
   /** Students left out because they do not attend on the session's weekday. */
@@ -103,6 +105,7 @@ export function AttendanceClientView({
   selectedCourseId,
   selectedDate,
   roster,
+  notStarted,
   endedHidden = 0,
   offDayHidden = 0,
   offDayName,
@@ -693,6 +696,7 @@ export function AttendanceClientView({
                 courseId={selectedCourseId}
                 sessionDate={selectedDate}
                 roster={roster}
+                notStarted={notStarted}
                 courseName={selectedCourseObj?.name}
                 categoryName={selectedCourseObj?.categoryName || courseCategoryMap[selectedCourseId]}
                 duration={selectedCourseObj?.duration}

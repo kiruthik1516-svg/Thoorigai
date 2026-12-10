@@ -14,7 +14,12 @@ import {
   ArrowRight,
   RefreshCw,
 } from 'lucide-react'
-import { parseGoogleFormResponses, type ParsedScoreRow, type StudentOption } from '../utils/google-form-parser'
+import {
+  parseGoogleFormResponses,
+  supersededRows,
+  type ParsedScoreRow,
+  type StudentOption,
+} from '../utils/google-form-parser'
 import { apiErrorMessage } from '@/lib/api/error-message'
 
 interface GoogleFormsImportModalProps {
@@ -106,11 +111,14 @@ export function GoogleFormsImportModal({
     )
   }
 
-  const isImportable = (r: ParsedScoreRow) => r.matched && r.studentId !== null && !r.outOfRange
+  // A student who answered twice is saved once, with the later reply.
+  const superseded = supersededRows(parsedRows)
+  const isImportable = (r: ParsedScoreRow, index: number) =>
+    r.matched && r.studentId !== null && !r.outOfRange && !superseded.has(index)
   const matchedValidCount = parsedRows.filter(isImportable).length
   const outOfRangeCount = parsedRows.filter((r) => r.outOfRange).length
   const unmatchedCount = parsedRows.filter((r) => !r.matched || r.studentId === null).length
-  const updateExistingCount = parsedRows.filter((r) => r.matched && r.existingScore !== null).length
+  const updateExistingCount = parsedRows.filter((r, i) => isImportable(r, i) && r.existingScore !== null).length
 
   const handleCommitImport = async () => {
     const validRows = parsedRows.filter(isImportable)
@@ -289,6 +297,11 @@ export function GoogleFormsImportModal({
                       {updateExistingCount} will update existing
                     </span>
                   )}
+                  {superseded.size > 0 && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700 font-semibold">
+                      {superseded.size} older {superseded.size === 1 ? 'reply' : 'replies'} (skipped)
+                    </span>
+                  )}
                   {outOfRangeCount > 0 && (
                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 font-semibold">
                       <AlertCircle size={12} /> {outOfRangeCount} out of range (skipped)
@@ -349,7 +362,11 @@ export function GoogleFormsImportModal({
                           )}
                         </td>
                         <td className="p-2.5 text-center">
-                          {row.outOfRange ? (
+                          {superseded.has(index) ? (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                              Older reply
+                            </span>
+                          ) : row.outOfRange ? (
                             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
                               Out of range
                             </span>

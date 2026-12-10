@@ -8,7 +8,7 @@ import { decodeCursor, encodeCursor, pagePaginationFromSearchParams } from '@/li
 import { withApi } from '@/lib/http/handler'
 import { rolesFor } from '@/lib/auth/permissions'
 import { sameCourse } from '@/lib/courses/match'
-import { isIsoDate } from '@/lib/dates'
+import { formatIndiaDate, isIsoDate } from '@/lib/dates'
 import { lookupProfileNames } from '@/lib/supabase/profile-names'
 
 // F-21: studentId is either a register number (what the UI shows) or the student row UUID.
@@ -134,6 +134,40 @@ async function getAttendance(request: Request, supabase: SupabaseClient) {
   }
 }
 
+type AttendanceKey = { studentRowId: string; courseId: string; sessionDate: string }
+
+/** The mark another person already made for this student and session, or null. */
+async function markByAnother(supabase: SupabaseClient, key: AttendanceKey, userId: string) {
+  const { data, error } = await supabase
+    .from('attendance')
+    .select('status, marked_by')
+    .eq('student_id', key.studentRowId)
+    .eq('course_id', key.courseId)
+    .eq('session_date', key.sessionDate)
+    .maybeSingle()
+  if (error) throw error
+  if (!data?.marked_by || data.marked_by === userId) return null
+  const names = await lookupProfileNames(supabase, [String(data.marked_by)])
+  return {
+    status: data.status === 'Excused' ? 'Exempt' : String(data.status),
+    markedBy: names.get(String(data.marked_by))?.fullName || 'Someone else',
+  }
+}
+
+/** 409 asking the person to confirm before they change someone else's mark. */
+function markedByAnotherResponse(mark: { status: string; markedBy: string }, studentName: string) {
+  return NextResponse.json(
+    {
+      error: {
+        code: 'ATTENDANCE_MARKED_BY_OTHER',
+        message: `${mark.markedBy} already marked ${studentName} as ${mark.status}.`,
+      },
+      existing: mark,
+    },
+    { status: 409 },
+  )
+}
+
 async function postAttendance(
   body: z.infer<typeof attendanceSchema>,
   supabase: SupabaseClient,
@@ -141,11 +175,11 @@ async function postAttendance(
   role: string | undefined,
 ) {
   try {
-    const { studentId, courseId, sessionDate, status } = body
+    const { studentId, courseId, sessionDate, status, overwrite } = body
 
     const { data: studentData, error: studentError } = await supabase
       .from('students')
-      .select('id, register_id, name, course')
+      .select('id, register_id, name, course, batch_start_date')
       .eq('register_id', studentId)
       .maybeSingle()
     if (studentError) return unexpectedApiError(studentError, 'Unable to load attendance student')
@@ -160,6 +194,21 @@ async function postAttendance(
     if (!courseData) return NextResponse.json({ error: { message: 'Course not found' } }, { status: 404 })
     if (!sameCourse(studentData.course, courseData)) {
       return NextResponse.json({ error: { message: 'Student is not enrolled in this course.' } }, { status: 400 })
+    }
+    const startsOn = studentData.batch_start_date ? String(studentData.batch_start_date).slice(0, 10) : null
+    if (startsOn && sessionDate < startsOn) {
+      return NextResponse.json(
+        {
+          error: {
+            message: `${studentData.name}'s batch starts on ${formatIndiaDate(startsOn)}. Attendance cannot be marked before that date.`,
+          },
+        },
+        { status: 400 },
+      )
+    }
+    if (!overwrite) {
+      const other = await markByAnother(supabase, { studentRowId: studentData.id, courseId, sessionDate }, user.id)
+      if (other && other.status !== status) return markedByAnotherResponse(other, studentData.name)
     }
 
     const { data: attendanceRecord, error: attendanceError } = await supabase
@@ -222,19 +271,25 @@ const deleteAttendanceQuery = z.object({
   studentId: z.coerce.number().int().positive(),
   courseId: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
   sessionDate: z.string().refine(isIsoDate, 'sessionDate must be a valid date (YYYY-MM-DD).'),
+  overwrite: z.literal('1').optional(),
 })
 
 /** Clears one attendance mark (whoever may mark the course may clear it; RLS enforces that). */
 export const DELETE = withApi(
   { roles: rolesFor('attendance', 'update'), query: deleteAttendanceQuery },
-  async ({ query, supabase }) => {
+  async ({ query, supabase, user }) => {
     const { data: student, error: studentError } = await supabase!
       .from('students')
-      .select('id')
+      .select('id, name')
       .eq('register_id', query.studentId)
       .maybeSingle()
     if (studentError) throw studentError
     if (!student) return NextResponse.json({ error: { message: 'Student not found' } }, { status: 404 })
+    if (!query.overwrite) {
+      const key = { studentRowId: student.id, courseId: query.courseId, sessionDate: query.sessionDate }
+      const other = await markByAnother(supabase!, key, user!.id)
+      if (other) return markedByAnotherResponse(other, student.name)
+    }
     const { data, error } = await supabase!
       .from('attendance')
       .delete()

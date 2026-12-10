@@ -83,12 +83,13 @@ export function coursePayload(
   if (!form.name.trim()) return { error: 'Please provide a course name.' }
   const fee = Number(form.fee)
   if (isNaN(fee) || fee <= 0) return { error: 'Please enter a valid course fee greater than zero.' }
+  if (!form.duration.trim()) return { error: 'Please choose how long the course runs.' }
   return {
     course: {
       id: courseId,
       name: form.name.trim(),
       fee,
-      duration: form.duration.trim() || DEFAULT_DURATION,
+      duration: form.duration.trim(),
       description: form.description.trim(),
       gstInclusive: form.gstInclusive,
       categoryId: form.categoryId && form.categoryId !== 'none' ? form.categoryId : null,

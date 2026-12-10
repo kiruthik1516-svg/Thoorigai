@@ -140,7 +140,12 @@ export async function getStaffDashboardData(onlyCourses?: { id: string; name: st
   const today = indiaToday()
 
   type StudentRow = { id: string; register_id: number; name: string; course: string; phone: string | null }
-  type SummaryRow = { student_id: string | null; sessions: number | null; present_sessions: number | null }
+  type SummaryRow = {
+    student_id: string | null
+    course_name: string | null
+    sessions: number | null
+    present_sessions: number | null
+  }
   const check = <T extends { error: unknown }>(result: T): T => {
     if (result.error) throw result.error
     return result
@@ -167,7 +172,7 @@ export async function getStaffDashboardData(onlyCourses?: { id: string; name: st
       fetchAllRows<SummaryRow>((from, to) =>
         supabase
           .from('attendance_summary')
-          .select('student_id, sessions, present_sessions')
+          .select('student_id, course_name, sessions, present_sessions')
           .order('student_id')
           .order('course_id')
           .range(from, to),
@@ -198,9 +203,16 @@ export async function getStaffDashboardData(onlyCourses?: { id: string; name: st
   )
   const studentCount = students.length
 
+  // Attendance from a course a student has left says nothing about the one they are on now.
+  const courseKey = (name: unknown) =>
+    String(name ?? '')
+      .trim()
+      .toLowerCase()
+  const currentCourse = new Map(students.map((s) => [String(s.id), courseKey(s.course)]))
   const studentAttendanceMap = new Map<string, { total: number; present: number }>()
   for (const row of summaryRows) {
     const sId = String(row.student_id)
+    if (currentCourse.get(sId) !== courseKey(row.course_name)) continue
     const current = studentAttendanceMap.get(sId) || { total: 0, present: 0 }
     current.total += Number(row.sessions)
     current.present += Number(row.present_sessions)

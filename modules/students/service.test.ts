@@ -20,6 +20,7 @@ vi.mock('@/lib/supabase/server', () => {
     const query = {
       select: () => query,
       eq: () => query,
+      is: () => query,
       order: () => query,
       limit: () => query,
       update: (values: unknown) => {
@@ -184,6 +185,7 @@ describe('student service', () => {
       student: { registerId: 8, name: 'Asha', paid: 0 },
       payments: [{ id: 'p1' }],
       certificateVerificationCode: null,
+      hasCertificate: false,
     })
 
     // Admins get the latest certificate's active verification code for the dossier QR.
@@ -191,6 +193,8 @@ describe('student service', () => {
     mocks.rows.verifiable_documents = { verification_code: 'VERIFY-1' }
     mocks.listPayments.mockResolvedValueOnce({ data: [] })
     await expect(getStudentDetail(8)).resolves.toMatchObject({ certificateVerificationCode: 'VERIFY-1' })
+    mocks.rows.certificates = [{ id: 'cert-1' }]
+    await expect(getStudentDetail(8)).resolves.toMatchObject({ hasCertificate: true })
   })
 
   it('omits payment history and fee figures for staff', async () => {
@@ -200,6 +204,7 @@ describe('student service', () => {
       student: { registerId: 8, name: 'Asha', paid: 0, total: 0, status: 'Pending', moneyHidden: true },
       payments: [],
       certificateVerificationCode: null,
+      hasCertificate: false,
     })
     expect(mocks.listPayments).not.toHaveBeenCalled()
   })
