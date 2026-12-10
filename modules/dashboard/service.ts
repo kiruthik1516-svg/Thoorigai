@@ -134,7 +134,8 @@ export type StaffDashboardData = {
   categoryMix: CategoryMixRow[]
 }
 
-export async function getStaffDashboardData(): Promise<StaffDashboardData> {
+/** The academic figures for every course the caller can see, or only for `onlyCourses` (a staff member's own). */
+export async function getStaffDashboardData(onlyCourses?: { id: string; name: string }[]): Promise<StaffDashboardData> {
   const supabase = await createClient()
   const today = indiaToday()
 
@@ -145,9 +146,20 @@ export async function getStaffDashboardData(): Promise<StaffDashboardData> {
     return result
   }
 
+  const courseIds = onlyCourses?.map((course) => course.id)
+  const courseNames = onlyCourses && new Set(onlyCourses.map((course) => course.name.trim().toLowerCase()))
+  let assessmentQuery = supabase
+    .from('assessments')
+    .select('id, title, course_id, max_score, assessment_date, courses(name)', { count: 'exact' })
+  let materialsQuery = supabase.from('course_materials').select('*', { count: 'exact', head: true })
+  if (courseIds) {
+    assessmentQuery = assessmentQuery.in('course_id', courseIds)
+    materialsQuery = materialsQuery.in('course_id', courseIds)
+  }
+
   // Unpaged selects stop at the API row cap (1000), so students and attendance totals are read in
   // pages; attendance comes pre-aggregated from attendance_summary (one row per student and course).
-  const [students, summaryRows, todayResult, assessmentResult, materialsResult, categoriesResult, coursesResult] =
+  const [allStudents, summaryRows, todayResult, assessmentResult, materialsResult, categoriesResult, coursesResult] =
     await Promise.all([
       fetchAllRows<StudentRow>((from, to) =>
         supabase.from('students').select('id, register_id, name, course, phone').order('register_id').range(from, to),
@@ -161,23 +173,29 @@ export async function getStaffDashboardData(): Promise<StaffDashboardData> {
           .range(from, to),
       ),
       supabase.from('attendance').select('id, status, course_id, student_id').eq('session_date', today).then(check),
-      supabase
-        .from('assessments')
-        .select('id, title, course_id, max_score, assessment_date, courses(name)', { count: 'exact' })
+      assessmentQuery
         .order('assessment_date', { ascending: false })
         .order('id', { ascending: false })
         .limit(6)
         .then(check),
-      supabase.from('course_materials').select('*', { count: 'exact', head: true }).then(check),
+      materialsQuery.then(check),
       supabase.from('course_categories').select('id, name, duration').order('name').then(check),
       supabase.from('courses').select('id, name, duration, category_id').then(check),
     ])
-  const todayAttendance = todayResult.data ?? []
+  const students = courseNames
+    ? allStudents.filter((s) => courseNames.has(String(s.course).trim().toLowerCase()))
+    : allStudents
+  const todayAttendance = (todayResult.data ?? []).filter(
+    (row) => !courseIds || courseIds.includes(String(row.course_id)),
+  )
   const assessments = assessmentResult.data ?? []
   const assessmentCount = assessmentResult.count
   const materialsCount = materialsResult.count
-  const categoriesData = categoriesResult.data
-  const coursesData = coursesResult.data
+  const coursesData = (coursesResult.data ?? []).filter((c) => !courseIds || courseIds.includes(String(c.id)))
+  // With a limit, categories that hold none of those courses would only add empty rows.
+  const categoriesData = (categoriesResult.data ?? []).filter(
+    (category) => !courseIds || coursesData.some((c) => String(c.category_id) === String(category.id)),
+  )
   const studentCount = students.length
 
   const studentAttendanceMap = new Map<string, { total: number; present: number }>()
@@ -225,8 +243,8 @@ export async function getStaffDashboardData(): Promise<StaffDashboardData> {
   }))
 
   const categoryMix = buildCategoryMix({
-    categories: (categoriesData ?? []).map((c) => ({ id: String(c.id), name: String(c.name), duration: c.duration })),
-    courses: (coursesData ?? []).map((c) => ({
+    categories: categoriesData.map((c) => ({ id: String(c.id), name: String(c.name), duration: c.duration })),
+    courses: coursesData.map((c) => ({
       name: String(c.name),
       categoryId: c.category_id ? String(c.category_id) : null,
     })),

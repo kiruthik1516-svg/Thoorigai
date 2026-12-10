@@ -6,6 +6,9 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Plus, Search, ChevronLeft, ChevronRight, X, Filter } from 'lucide-react'
 import { ViewModeToggle } from '@/components/shared/ViewModeToggle'
+import { CourseViewToggle } from '@/components/shared/CourseViewToggle'
+import { PinCoursesHint } from '@/components/shared/PinCoursesHint'
+import type { CourseView } from '@/lib/course-view'
 import { Button } from '@/components/ui/button'
 import type { Student, Course, CourseCategory, Role } from '@/lib/types'
 import { knownPhone, money } from '@/lib/formatters'
@@ -33,6 +36,7 @@ export function StudentsView({
   search: initialSearch = '',
   canCreate = true,
   role = 'admin',
+  courseSwitch = null,
 }: {
   students: Student[]
   categories?: CourseCategory[]
@@ -57,6 +61,8 @@ export function StudentsView({
   search?: string
   canCreate?: boolean
   role?: Role
+  /** Staff only: which students are listed, and whether the link asked for it. */
+  courseSwitch?: { view: CourseView; asked: CourseView | null; hasCourses: boolean } | null
 }) {
   const router = useRouter()
   const [searchTerm, setSearchTerm] = useState(initialSearch)
@@ -97,6 +103,8 @@ export function StudentsView({
     payment?: string
     certificate?: string
     batch?: string
+    /** My students or all; null drops it from the link, so the page decides again. */
+    courses?: CourseView | null
     page?: number
   }) => {
     const params = new URLSearchParams()
@@ -114,6 +122,8 @@ export function StudentsView({
     if (cert) params.set('certificate', cert)
     // The default batch status is left out of the link; a search without a choice looks at everyone, so keep the choice then.
     if (batch && (batch !== DEFAULT_BATCH_FILTER || s)) params.set('batch', batch)
+    const view = filters.courses !== undefined ? filters.courses : courseSwitch?.asked
+    if (view) params.set('courses', view)
     params.set('page', String(filters.page ?? 1))
     params.set('pageSize', String(pageSize))
     router.push(`/students?${params.toString()}`)
@@ -124,12 +134,12 @@ export function StudentsView({
     // A search looks at every batch so an old student can still be found; the batch filter shows it.
     const batch = searchTerm.trim() && batchFilter === DEFAULT_BATCH_FILTER ? 'all' : batchFilter
     setBatchFilter(batch)
-    applyFilters({ search: searchTerm, batch, page: 1 })
+    applyFilters({ search: searchTerm, batch, courses: null, page: 1 })
   }
 
   const handleClearSearch = () => {
     setSearchTerm('')
-    applyFilters({ search: '', page: 1 })
+    applyFilters({ search: '', courses: null, page: 1 })
   }
 
   const handleCategoryChange = (newCatId: string) => {
@@ -142,7 +152,7 @@ export function StudentsView({
         setCourseFilter('')
       }
     }
-    applyFilters({ categoryId: newCatId, course: newCourse, page: 1 })
+    applyFilters({ categoryId: newCatId, course: newCourse, courses: null, page: 1 })
   }
 
   const handleCourseChange = (newCourse: string) => {
@@ -155,7 +165,7 @@ export function StudentsView({
         setCategoryFilter(newCat)
       }
     }
-    applyFilters({ categoryId: newCat, course: newCourse, page: 1 })
+    applyFilters({ categoryId: newCat, course: newCourse, courses: null, page: 1 })
   }
 
   const handleClearAllFilters = () => {
@@ -182,6 +192,10 @@ export function StudentsView({
   )
 
   const location = (s: Student) => [s.area, s.city, s.state].filter(Boolean).join(', ')
+  const emptyList =
+    courseSwitch?.view === 'mine'
+      ? 'No running students in your courses. Switch to All students to see everyone.'
+      : 'No students registered yet.'
 
   return (
     <>
@@ -204,6 +218,20 @@ export function StudentsView({
           </Link>
         )}
       </div>
+
+      {courseSwitch &&
+        (courseSwitch.hasCourses ? (
+          <div className="mb-4">
+            <CourseViewToggle
+              value={courseSwitch.view}
+              mineLabel="My students"
+              allLabel="All students"
+              onChange={(view) => applyFilters({ courses: view, page: 1 })}
+            />
+          </div>
+        ) : (
+          <PinCoursesHint />
+        ))}
 
       <section className="rounded-[26px] bg-[var(--panel)] border border-[var(--border)] p-4 sm:p-6 mb-8">
         {/* Search, count and view toggle on one row; filters on the row below. */}
@@ -472,7 +500,7 @@ export function StudentsView({
                     <td colSpan={7} className="text-center py-10 text-muted-foreground text-sm">
                       {hasActiveFilters
                         ? 'No students found matching your search or category/course filter criteria.'
-                        : 'No students registered yet.'}
+                        : emptyList}
                     </td>
                   </tr>
                 )}
@@ -485,7 +513,7 @@ export function StudentsView({
             <p className="text-xs text-slate-500 mt-1">
               {hasActiveFilters
                 ? 'No students match your search or filter criteria. Try resetting filters.'
-                : 'No students registered yet.'}
+                : emptyList}
             </p>
           </div>
         ) : (

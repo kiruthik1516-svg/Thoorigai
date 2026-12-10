@@ -72,7 +72,7 @@ describe('dashboard service', () => {
   it('aggregates staff academic dashboard metrics including attendance and assessments', async () => {
     mocks.from.mockImplementation((table: string) => {
       const query: any = {}
-      for (const m of ['select', 'order', 'limit', 'eq']) {
+      for (const m of ['select', 'order', 'limit', 'eq', 'in']) {
         query[m] = vi.fn(() => query)
       }
       // Paged reads: anything after the first page is empty.
@@ -152,6 +152,17 @@ describe('dashboard service', () => {
     // Bob attended 1 of 4 counted sessions (25%), below the 75% watchlist line.
     expect(staffData.lowAttendanceStudents.map((s) => s.name)).toEqual(['Bob'])
     expect(staffData.lowAttendanceStudents[0].rate).toBe(25)
+
+    // Limited to a course with nobody in it: the same rows drop out of every figure.
+    const other = await getStaffDashboardData([{ id: 'c9', name: 'Design' }])
+    expect(other.totalStudents).toBe(0)
+    expect(other.todayAttendance.totalMarked).toBe(0)
+    expect(other.lowAttendanceStudents).toEqual([])
+    expect(other.categoryMix.map((row) => row.studentCount).reduce((a, b) => a + b, 0)).toBe(0)
+
+    const own = await getStaffDashboardData([{ id: 'c1', name: 'dev ' }])
+    expect(own.totalStudents).toBe(2)
+    expect(own.todayAttendance.totalMarked).toBe(2)
   })
 
   describe('getAttentionInputs', () => {

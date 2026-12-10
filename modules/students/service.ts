@@ -39,6 +39,7 @@ export async function listStudentPage(options: {
   direction: 'asc' | 'desc'
   categoryId?: string
   course?: string
+  onlyCourses?: string[]
   payment?: StudentPaymentFilter
   certificate?: StudentCertificateFilter
   batchStatus?: StudentBatchFilter

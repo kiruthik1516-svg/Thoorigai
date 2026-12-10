@@ -13,6 +13,9 @@ import { TodayAttendanceSummary } from './TodayAttendanceSummary'
 import { AttendanceWatchlistCard } from './AttendanceWatchlistCard'
 import { CourseMixPanel } from './CourseMixPanel'
 import { QuickLinks } from './QuickLinks'
+import { CourseViewToggle } from '@/components/shared/CourseViewToggle'
+import { PinCoursesHint } from '@/components/shared/PinCoursesHint'
+import type { CourseView } from '@/lib/course-view'
 import { formatIndiaDate } from '@/lib/dates'
 
 export function StaffDashboardView({
@@ -20,6 +23,7 @@ export function StaffDashboardView({
   canCreateStudent = true,
   updatePrompt = null,
   userName = null,
+  courseSwitch = null,
 }: {
   data: StaffDashboardData
   canCreateStudent?: boolean
@@ -27,6 +31,8 @@ export function StaffDashboardView({
   updatePrompt?: UpdatePrompt | null
   /** First name of the signed-in person, for the greeting. */
   userName?: string | null
+  /** Which courses the figures cover; null when there is nothing to switch between. */
+  courseSwitch?: { view: CourseView; hasCourses: boolean } | null
 }) {
   const router = useRouter()
   const [greetingData, setGreetingData] = useState(() => getTimeBasedGreeting())
@@ -45,6 +51,7 @@ export function StaffDashboardView({
     categoryMix = [],
   } = data
   const marked = todayAttendance.totalMarked > 0
+  const mine = courseSwitch?.view === 'mine'
 
   return (
     <div className="space-y-8">
@@ -68,11 +75,18 @@ export function StaffDashboardView({
 
       <DailyUpdatePrompt prompt={updatePrompt} />
 
+      {courseSwitch &&
+        (courseSwitch.hasCourses ? (
+          <CourseViewToggle value={courseSwitch.view} onChange={(view) => router.push(`/?courses=${view}`)} />
+        ) : (
+          <PinCoursesHint />
+        ))}
+
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <KpiCard
           title="Enrolled students"
           value={totalStudents}
-          subtitle="On the register"
+          subtitle={mine ? 'In your courses' : 'On the register'}
           icon={<Users size={18} />}
         />
         <KpiCard

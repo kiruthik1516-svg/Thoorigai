@@ -49,4 +49,33 @@ describe('StudentsView preferences', () => {
     await user.selectOptions(screen.getByLabelText('Batch status'), 'running')
     expect(push.mock.calls[0][0]).not.toContain('batch=')
   })
+
+  it('switches staff between their students and everyone, and remembers it', async () => {
+    const user = userEvent.setup()
+    render(<StudentsView {...base} role="staff" courseSwitch={{ view: 'mine', asked: null, hasCourses: true }} />)
+    expect(screen.getByRole('button', { name: 'My students' })).toHaveAttribute('aria-pressed', 'true')
+    await user.click(screen.getByRole('button', { name: 'All students' }))
+    expect(push.mock.calls[0][0]).toContain('courses=all')
+    expect(document.cookie).toContain('course-view=all')
+    document.cookie = 'course-view=; max-age=0; path=/'
+  })
+
+  it('searches everyone, whichever students are showing', async () => {
+    const user = userEvent.setup()
+    render(<StudentsView {...base} role="staff" courseSwitch={{ view: 'mine', asked: 'mine', hasCourses: true }} />)
+    await user.type(screen.getByLabelText('Search name, phone, or register ID'), 'asha{Enter}')
+    expect(push.mock.calls[0][0]).toContain('search=asha')
+    expect(push.mock.calls[0][0]).not.toContain('courses=')
+  })
+
+  it('asks staff with no courses to pin some, and shows no switch to managers', () => {
+    const { unmount } = render(
+      <StudentsView {...base} role="staff" courseSwitch={{ view: 'all', asked: null, hasCourses: false }} />,
+    )
+    expect(screen.getByRole('link', { name: 'Attendance' })).toHaveAttribute('href', '/attendance')
+    expect(screen.queryByRole('button', { name: 'My students' })).not.toBeInTheDocument()
+    unmount()
+    render(<StudentsView {...base} />)
+    expect(screen.queryByRole('group', { name: 'Which courses to show' })).not.toBeInTheDocument()
+  })
 })

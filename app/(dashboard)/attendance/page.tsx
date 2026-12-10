@@ -12,6 +12,9 @@ import {
   type StudentSummaryRow,
 } from '@/modules/attendance/components/AttendanceClientView'
 import Link from 'next/link'
+import { cookies } from 'next/headers'
+import { getMyCourses } from '@/modules/courses/my-courses'
+import { COURSE_VIEW_COOKIE, parseCourseView, resolveCourseView } from '@/lib/course-view'
 import { formatIndiaDate, indiaToday } from '@/lib/dates'
 import { fullWeekdayName, isBatchEnded, isClassDay } from '@/lib/batch-schedule'
 
@@ -80,6 +83,15 @@ export default async function AttendancePage({ searchParams }: PageProps<'/atten
   if (pinError) throw pinError
   const assignedCourseIds = (assignedRows ?? []).map((row) => String(row.course_id))
   const pinnedCourseIds = (pinRows ?? []).map((row) => String(row.course_id))
+
+  // Staff open on the summary of their own courses, and find them first in the course list.
+  const myCourses = await getMyCourses()
+  const myCourseIds = (myCourses ?? []).map((course) => course.id)
+  const courseView = resolveCourseView({
+    hasCourses: myCourseIds.length > 0,
+    asked: parseCourseView(params.courses),
+    saved: parseCourseView((await cookies()).get(COURSE_VIEW_COOKIE)?.value),
+  })
 
   // Students whose batch ended more than the grace period before the session are left out unless asked for.
   const showEnded = params.ended === '1'
@@ -233,7 +245,7 @@ export default async function AttendancePage({ searchParams }: PageProps<'/atten
 
   // Views report every column as nullable; rows without a course or student are not reportable.
   const courseRows: CourseSummaryRow[] = (courseReports ?? []).flatMap((row) =>
-    row.course_id
+    row.course_id && (courseView === 'all' || myCourseIds.includes(row.course_id))
       ? [
           {
             course_id: row.course_id,
@@ -278,6 +290,8 @@ export default async function AttendancePage({ searchParams }: PageProps<'/atten
       courseCategoryMap={courseCategoryMap}
       assignedCourseIds={assignedCourseIds}
       pinnedCourseIds={pinnedCourseIds}
+      myCourseIds={myCourseIds}
+      courseSwitch={myCourses && { view: courseView, hasCourses: myCourseIds.length > 0 }}
       recordsSection={recordsSection}
       recordsScope={canSeeEveryone ? scope : null}
     />

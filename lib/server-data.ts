@@ -142,6 +142,8 @@ export async function listStudents(
     direction?: 'asc' | 'desc'
     categoryId?: string
     course?: string
+    /** Limit to students of these courses (a staff member's own), on top of any other filter. */
+    onlyCourses?: string[]
     /** Fee status: everything paid ('paid') or a balance still due ('due'). Managers only. */
     payment?: StudentPaymentFilter
     /** Certificate state: paid in full with none issued, holding one, or not yet eligible. Managers only. */
@@ -205,6 +207,7 @@ export async function listStudents(
       query = query.or(`name.ilike.%${safeSearch}%,phone.ilike.%${safeSearch}%${registerId}`)
     }
     if (courseNames) query = query.in('course', courseNames)
+    if (options.onlyCourses) query = query.in('course', options.onlyCourses)
     if (options.withFees) {
       if (options.payment === 'paid') query = query.eq('status', 'Fully Paid')
       if (options.payment === 'due') query = query.eq('status', 'Pending')
