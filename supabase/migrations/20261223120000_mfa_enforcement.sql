@@ -13,6 +13,11 @@
 -- A new table in `public` needs the same `require_mfa` policy; supabase/tests/mfa_enforcement.test.sql
 -- fails until it has one.
 
+-- The server key writes profiles and the audit log (MFA set-up and reset are recorded there).
+-- Production already allows this; a freshly built database does not until it is granted.
+grant select, insert, update on public.profiles to service_role;
+grant insert on public.audit_log to service_role;
+
 create schema if not exists guard;
 revoke all on schema guard from public;
 grant usage on schema guard to anon, authenticated, service_role;

@@ -114,7 +114,14 @@ jobs:
           exit $status
       - run: pnpm db:check-rls
       - name: Regenerate database types and reject drift
-        run: pnpm db:types && git diff --exit-code -- lib/supabase/database.types.ts
+        run: |
+          pnpm db:types
+          if ! git diff --exit-code -- lib/supabase/database.types.ts > "$RUNNER_TEMP/types.diff"; then
+            cat "$RUNNER_TEMP/types.diff"
+            msg=$(head -80 "$RUNNER_TEMP/types.diff" | sed 's/%/%25/g' | awk 'BEGIN{ORS="%0A"}1')
+            echo "::error title=Database types are out of date::$msg"
+            exit 1
+          fi
       - if: always()
         run: pnpm exec supabase stop > "$RUNNER_TEMP/supabase-stop.log" 2>&1 || true
 

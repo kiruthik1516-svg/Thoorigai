@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { formatIndiaDate } from '../lib/dates'
 
 test('staff can load a roster and mark a student present', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 })
@@ -32,7 +33,13 @@ test('staff can load a roster and mark a student present', async ({ page }) => {
       new URL(response.url()).pathname === '/attendance'
     )
   })
-  await student.getByRole('button', { name: /^Present for / }).click()
+  const present = student.getByRole('button', { name: /^Present for / })
+  // A retried run finds the mark from the earlier attempt, and clicking it again would clear it.
+  if ((await present.getAttribute('aria-pressed')) === 'true') {
+    await present.click()
+    await expect(page.locator('p[role="status"]:visible')).toContainText('Attendance cleared')
+  }
+  await present.click()
   await expect(page.locator('p[role="status"]:visible')).toContainText('Attendance saved')
   const refreshedRoster = await refresh
   expect(refreshedRoster.ok()).toBe(true)
@@ -42,7 +49,7 @@ test('staff can load a roster and mark a student present', async ({ page }) => {
     page
       .getByRole('heading', { name: 'Attendance records' })
       .locator('xpath=following::tbody[1]')
-      .getByText(new Date().toISOString().slice(0, 10))
+      .getByText(formatIndiaDate(new Date().toISOString().slice(0, 10)))
       .first(),
   ).toBeVisible()
 })
