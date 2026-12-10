@@ -1,6 +1,9 @@
+import type { Metadata } from 'next'
 import { requirePermission } from '@/lib/auth/current-profile'
 import { createClient } from '@/lib/supabase/server'
 import { TrainerAssignments } from '@/modules/courses/components/TrainerAssignments'
+
+export const metadata: Metadata = { title: 'Trainers' }
 
 export default async function TrainerSettingsPage() {
   await requirePermission('catalog', 'update')

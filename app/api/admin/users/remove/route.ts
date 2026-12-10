@@ -31,7 +31,12 @@ function removalError(error: { code?: string; message: string }) {
  * Safe to repeat if the second step failed the first time.
  */
 export const POST = withApi(
-  { roles: rolesFor('users', 'delete'), body: bodySchema, userRateLimit: { limit: 5, window: '1 m' } },
+  {
+    roles: rolesFor('users', 'delete'),
+    body: bodySchema,
+    recentMfa: true,
+    userRateLimit: { limit: 5, window: '1 m' },
+  },
   async ({ body, user, requestId, supabase }) => {
     // Database first: it checks every rule (admin, not yourself, already disabled) before anything
     // irreversible happens to the sign-in.

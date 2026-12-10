@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { requirePermission } from '@/lib/auth/current-profile'
 import { listAttendancePage } from '@/modules/attendance/service'
 import { parseCursorListQuery } from '@/modules/shared/list-query'
@@ -49,6 +50,8 @@ function AttendanceStatusBadge({ status }: { status: string }) {
       return <span className="text-xs text-slate-600 font-medium">{status}</span>
   }
 }
+
+export const metadata: Metadata = { title: 'Attendance' }
 
 export default async function AttendancePage({ searchParams }: PageProps<'/attendance'>) {
   const profile = await requirePermission('attendance', 'read')

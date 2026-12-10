@@ -18,13 +18,7 @@ const sameDays = (a: readonly number[], b: readonly number[]) => a.length === b.
  * The weekdays a student attends. The batch end date counts back to the last of these, so a Monday–Friday course
  * never ends on a weekend. At least one day stays selected.
  */
-export function ClassDaysPicker({
-  value,
-  onChange,
-}: {
-  value: readonly number[]
-  onChange: (days: number[]) => void
-}) {
+export function ClassDaysPicker({ value, onChange }: { value: readonly number[]; onChange: (days: number[]) => void }) {
   const days = normalizeClassDays(value)
   const toggle = (day: number) => {
     if (days.includes(day)) {

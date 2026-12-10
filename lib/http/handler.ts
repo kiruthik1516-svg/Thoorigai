@@ -10,7 +10,16 @@ import { createHash } from 'node:crypto'
 import { withRequestContext } from '@/lib/observability/request-context'
 import { requireRole } from '@/lib/auth/requireRole'
 import { activeRoles } from '@/lib/auth/permissions'
-import { AppError, InternalError, RateLimitError, UnauthorizedError, ValidationError } from '@/lib/http/errors'
+import {
+  AppError,
+  InternalError,
+  MfaReauthRequiredError,
+  MfaRequiredError,
+  RateLimitError,
+  UnauthorizedError,
+  ValidationError,
+} from '@/lib/http/errors'
+import { hasPassedMfa, hasRecentMfa, mfaEnforced, needsMfa } from '@/lib/auth/mfa'
 import { rateLimit } from '@/lib/security/rate-limit'
 import { validateMutationRequest } from '@/lib/security/csrf'
 
@@ -21,6 +30,10 @@ type ApiOptions = {
   successStatus?: number
   mutationContentTypes?: readonly string[]
   userRateLimit?: { limit: number; window: '1 m' | '15 m' }
+  /** Only for the routes a person needs before entering their code: setting up, verifying, signing out. */
+  allowWithoutMfa?: boolean
+  /** High-risk changes: the code must have been entered recently. A function limits it to some request bodies. */
+  recentMfa?: boolean | ((body: unknown) => boolean)
 } & ({ public: true; roles?: never } | { public?: false; roles: readonly Role[] })
 
 /**
@@ -75,8 +88,9 @@ function safeRoute(pathname: string) {
 }
 
 function recordRouteEvent(pathname: string, method: string, status: number, requestId: string) {
-  if (method === 'POST' && pathname === '/api/payments' && status >= 500) {
-    logProductEvent('payment_failed', requestId, { status })
+  if (status >= 500) {
+    if (method === 'POST' && pathname === '/api/payments') logProductEvent('payment_failed', requestId, { status })
+    if (pathname.startsWith('/api/course-materials')) logProductEvent('storage_error', requestId, { status })
   }
   if (status < 200 || status >= 400) return
   if (method === 'POST' && pathname === '/api/payments') {
@@ -84,7 +98,6 @@ function recordRouteEvent(pathname: string, method: string, status: number, requ
     logProductEvent('invoice_generated', requestId)
   }
   if (method === 'POST' && pathname === '/api/certificates') logProductEvent('certificate_issued', requestId)
-  if (pathname.startsWith('/api/course-materials') && status >= 500) logProductEvent('storage_error', requestId)
 }
 
 function parseSchema<TSchema extends ZodTypeAny>(schema: TSchema, value: unknown, label: string): z.infer<TSchema> {
@@ -175,6 +188,7 @@ export function withApi<TOptions extends ApiOptions, TResult>(
       let supabase: SupabaseClient | undefined
       let user: User | undefined
       let role: Role | undefined
+      let claims: Record<string, unknown> | undefined
 
       if (options.public !== true) {
         supabase = await createClient(requestId)
@@ -197,6 +211,12 @@ export function withApi<TOptions extends ApiOptions, TResult>(
         }
         role = profile.role as Role
         requireRole(role, options.roles ?? [])
+        if (!options.allowWithoutMfa && mfaEnforced() && needsMfa(role, user.factors)) {
+          const { data: session, error: claimsError } = await supabase.auth.getClaims()
+          if (claimsError) throw new InternalError()
+          claims = session?.claims
+          if (!hasPassedMfa(claims)) throw new MfaRequiredError()
+        }
         const userLimit =
           options.userRateLimit ?? (MUTATION_METHODS.includes(request.method) ? DEFAULT_MUTATION_RATE_LIMIT : undefined)
         if (userLimit && user) {
@@ -241,6 +261,10 @@ export function withApi<TOptions extends ApiOptions, TResult>(
           throw new ValidationError('Request body must contain valid JSON.')
         }
         body = parseSchema(options.body, rawBody, 'request body') as InferSchema<TOptions['body']>
+      }
+      const { recentMfa } = options
+      if (recentMfa && mfaEnforced() && (recentMfa === true || recentMfa(body)) && !hasRecentMfa(claims)) {
+        throw new MfaReauthRequiredError()
       }
       const rawParams = routeContext?.params ? await routeContext.params : undefined
       const params = (

@@ -1,7 +1,10 @@
+import type { Metadata } from 'next'
 import { requirePermission } from '@/lib/auth/current-profile'
 import { NewStudentForm } from '@/modules/students/components/NewStudentForm'
 import { getCachedGstCalculationSettings } from '@/modules/gst/service'
 import { getCachedCourseOptions } from '@/modules/courses/service'
+
+export const metadata: Metadata = { title: 'New student' }
 
 export default async function NewStudentPage() {
   const profile = await requirePermission('students', 'create')

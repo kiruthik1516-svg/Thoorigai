@@ -236,3 +236,19 @@ describe('withApi per-user rate limits (F-14)', () => {
     expect(response.headers.get('Retry-After')).toBe('12')
   })
 })
+
+describe('withApi product events', () => {
+  beforeEach(() => logProductEvent.mockClear())
+
+  it('records storage_error when a course-material request fails', async () => {
+    const failing = withApi({ public: true }, async () => new Response(null, { status: 500 }))
+    await failing(new Request('https://app.example.test/api/course-materials'))
+    expect(logProductEvent).toHaveBeenCalledWith('storage_error', expect.any(String), { status: 500 })
+  })
+
+  it('records no storage_error for a successful request', async () => {
+    const passing = withApi({ public: true }, async () => ({ ok: true }))
+    await passing(new Request('https://app.example.test/api/course-materials'))
+    expect(logProductEvent).not.toHaveBeenCalled()
+  })
+})

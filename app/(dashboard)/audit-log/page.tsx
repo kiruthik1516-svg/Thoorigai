@@ -1,7 +1,10 @@
+import type { Metadata } from 'next'
 import { requirePermission } from '@/lib/auth/current-profile'
 import { listAuditPage } from '@/modules/audit/service'
 import { parseCursorListQuery } from '@/modules/shared/list-query'
 import { AuditLogView } from '@/modules/audit/components/AuditLogView'
+
+export const metadata: Metadata = { title: 'Audit log' }
 
 export default async function AuditLogPage({ searchParams }: PageProps<'/audit-log'>) {
   await requirePermission('audit', 'read')

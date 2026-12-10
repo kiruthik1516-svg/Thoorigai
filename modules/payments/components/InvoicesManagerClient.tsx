@@ -3,17 +3,8 @@
 import { useState, useMemo } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import {
-  Receipt,
-  Banknote,
-  Search,
-  LayoutGrid,
-  List as ListIcon,
-  Calendar,
-  X,
-  ChevronLeft,
-  ChevronRight,
-} from 'lucide-react'
+import { Receipt, Banknote, Search, Calendar, X, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ViewModeToggle } from '@/components/shared/ViewModeToggle'
 import { money } from '@/lib/formatters'
 import { CategoryBadge } from '@/components/CategoryBadge'
 import { InvoiceTableRow } from './InvoiceTableRow'
@@ -327,34 +318,7 @@ export function InvoicesManagerClient({
           </div>
 
           {/* View Mode Toggle: Grid Cards vs Dense Table */}
-          <div className="flex items-center bg-[var(--panel)] p-1 rounded-full border border-[var(--border)] gap-1">
-            <button
-              type="button"
-              onClick={() => setViewMode('table')}
-              aria-pressed={viewMode === 'table'}
-              aria-label="Table view"
-              className={`p-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                viewMode === 'table' ? 'text-white shadow-2xs' : 'text-[var(--mute)] hover:text-[var(--text)]'
-              }`}
-              style={viewMode === 'table' ? { background: 'linear-gradient(135deg, var(--g1), var(--g1b))' } : {}}
-              title="Table view"
-            >
-              <ListIcon size={15} />
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('grid')}
-              aria-pressed={viewMode === 'grid'}
-              aria-label="Card view"
-              className={`p-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                viewMode === 'grid' ? 'text-white shadow-2xs' : 'text-[var(--mute)] hover:text-[var(--text)]'
-              }`}
-              style={viewMode === 'grid' ? { background: 'linear-gradient(135deg, var(--g1), var(--g1b))' } : {}}
-              title="Card view"
-            >
-              <LayoutGrid size={15} />
-            </button>
-          </div>
+          <ViewModeToggle value={viewMode} onChange={setViewMode} />
         </div>
       </div>
 

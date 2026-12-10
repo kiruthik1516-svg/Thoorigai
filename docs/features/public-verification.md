@@ -92,6 +92,10 @@ Checked with Lighthouse (mobile, simulated throttling) on a local production bui
 
   Over the limit, pages get the branded 429 page and the API a JSON 429; both log `verification_rate_limited`.
 
+## Privacy
+
+A certificate link is a bearer link: whoever has it sees the holder's name, course, issue date, certificate ID, skills and signatories. The certificate page says so and tells the holder to contact the academy office to correct or withdraw it (wording approved by the owner on 2026-12-10). Collecting consent at enrolment is a process step outside the app.
+
 ## Revoking and cancelling
 
 - **Revoking a certificate** (admins, with a reason) or **cancelling an invoice** makes its page show "We couldn't verify this credential" straight away. Those routes clear the page cache (`lib/verification/invalidate.ts`, with `expire: 0`, so no visitor is shown the old answer).

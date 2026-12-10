@@ -2,7 +2,16 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import { Search, X, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, ChevronsDownUp, ChevronsUpDown } from 'lucide-react'
+import {
+  Search,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+  ChevronUp,
+  ChevronsDownUp,
+  ChevronsUpDown,
+} from 'lucide-react'
 import type { AuditEntry } from '@/modules/audit/service'
 import { Tag } from '@/components/ui/Tag'
 import { Card } from '@/components/ui/Card'
@@ -114,7 +123,9 @@ function ChangeDiff({
             <span className="text-[11px] font-semibold text-[var(--mute)] uppercase tracking-wider block mb-0.5">
               {prettyFieldName(key)}
             </span>
-            <span className="font-medium text-[var(--ink)] line-through opacity-70 break-all">{formatAuditValue(table, key, val)}</span>
+            <span className="font-medium text-[var(--ink)] line-through opacity-70 break-all">
+              {formatAuditValue(table, key, val)}
+            </span>
           </div>
         ))}
       </div>
@@ -216,7 +227,12 @@ function AuditRow({ entry, expanded, onToggle }: { entry: AuditEntry; expanded: 
                   Record <span className="font-mono">{entry.recordId}</span> &middot; log entry #{entry.id}
                 </span>
               </div>
-              <ChangeDiff table={entry.tableName} action={entry.action} oldValues={entry.oldValues} newValues={entry.newValues} />
+              <ChangeDiff
+                table={entry.tableName}
+                action={entry.action}
+                oldValues={entry.oldValues}
+                newValues={entry.newValues}
+              />
             </div>
           </td>
         </tr>
@@ -564,7 +580,12 @@ export function AuditLogView({
             </thead>
             <tbody>
               {entries.map((entry) => (
-                <AuditRow key={entry.id} entry={entry} expanded={openIds.has(entry.id)} onToggle={() => toggleRow(entry.id)} />
+                <AuditRow
+                  key={entry.id}
+                  entry={entry}
+                  expanded={openIds.has(entry.id)}
+                  onToggle={() => toggleRow(entry.id)}
+                />
               ))}
               {entries.length === 0 && (
                 <tr>

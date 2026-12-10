@@ -1,8 +1,11 @@
+import type { Metadata } from 'next'
 import { requirePermission } from '@/lib/auth/current-profile'
 import { listPaymentPage } from '@/modules/payments/service'
 import { parseListQuery } from '@/modules/shared/list-query'
 import { getCachedCourseOptions } from '@/modules/courses/service'
 import { InvoicesManagerClient } from '@/modules/payments/components/InvoicesManagerClient'
+
+export const metadata: Metadata = { title: 'Invoices' }
 
 export default async function InvoicesPage({ searchParams }: PageProps<'/invoices'>) {
   const params = await searchParams

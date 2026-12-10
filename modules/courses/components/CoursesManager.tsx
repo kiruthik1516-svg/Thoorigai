@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ChevronDown, Layers, LayoutGrid, List as ListIcon, Plus, Search, X } from 'lucide-react'
+import { ChevronDown, Layers, Plus, Search, X } from 'lucide-react'
+import { ViewModeToggle } from '@/components/shared/ViewModeToggle'
 import type { Course, CourseCategory } from '@/lib/types'
 import { coursesUrl, filterCourses } from './courses-manager/model'
 import { CourseCategoryTabs } from './courses-manager/CourseCategoryTabs'
@@ -174,32 +175,7 @@ export function CoursesManager({
             </form>
 
             {/* View Mode Toggle: Table List vs Grid Cards */}
-            <div className="flex items-center bg-[var(--panel)] p-1 rounded-full border border-[var(--border)] shrink-0 gap-1">
-              <button
-                type="button"
-                onClick={() => setViewMode('table')}
-                className={`p-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                  viewMode === 'table' ? 'text-white shadow-2xs' : 'text-[var(--mute)] hover:text-[var(--text)]'
-                }`}
-                style={viewMode === 'table' ? { background: 'linear-gradient(135deg, var(--g1), var(--g1b))' } : {}}
-                title="Table view"
-                aria-label="Table view"
-              >
-                <ListIcon size={15} />
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('grid')}
-                className={`p-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                  viewMode === 'grid' ? 'text-white shadow-2xs' : 'text-[var(--mute)] hover:text-[var(--text)]'
-                }`}
-                style={viewMode === 'grid' ? { background: 'linear-gradient(135deg, var(--g1), var(--g1b))' } : {}}
-                title="Card view"
-                aria-label="Card view"
-              >
-                <LayoutGrid size={15} />
-              </button>
-            </div>
+            <ViewModeToggle value={viewMode} onChange={setViewMode} />
           </div>
         </div>
 

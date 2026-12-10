@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { rateLimit } from '@/lib/security/rate-limit'
+import { rateLimit, RateLimitUnavailableError } from '@/lib/security/rate-limit'
 import { withApi } from '@/lib/http/handler'
 import { getSupabaseAdminClient } from '@/lib/supabase/admin'
 import { checkInviteCode, normalizeInviteCode } from '@/lib/auth/invite-codes'
@@ -17,7 +17,7 @@ async function getVerifyInvite(request: Request, requestId: string) {
   const headers = { 'x-request-id': requestId, 'Cache-Control': 'no-store' }
   try {
     const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
-    const limit = await rateLimit(`verify-invite:${ip}`, 30, '1 m')
+    const limit = await rateLimit(`verify-invite:${ip}`, 30, '1 m', { failClosed: true })
     if (!limit.success) {
       return NextResponse.json(
         { error: 'Too many verification attempts. Please wait a moment.' },
@@ -55,7 +55,7 @@ async function getVerifyInvite(request: Request, requestId: string) {
     logger.error({ requestId, errorType: err instanceof Error ? err.name : typeof err }, 'Invite verification failed')
     return NextResponse.json(
       { valid: false, error: 'Unable to verify code right now. Please try again.' },
-      { status: 500, headers },
+      { status: err instanceof RateLimitUnavailableError ? 503 : 500, headers },
     )
   }
 }

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { cookies } from 'next/headers'
 import { requirePermission } from '@/lib/auth/current-profile'
 import { listStudentPage } from '@/modules/students/service'
@@ -15,6 +16,8 @@ const BATCH_FILTERS: StudentBatchFilter[] = ['current', 'running', 'upcoming', '
 
 /** The students list shows 15 to a page unless the URL asks for another length. */
 const STUDENTS_PAGE_SIZE = 15
+
+export const metadata: Metadata = { title: 'Students' }
 
 export default async function StudentsPage({ searchParams }: PageProps<'/students'>) {
   const sp = await searchParams

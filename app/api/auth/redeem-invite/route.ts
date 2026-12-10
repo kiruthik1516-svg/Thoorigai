@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { validateMutationRequest } from '@/lib/security/csrf'
-import { rateLimit } from '@/lib/security/rate-limit'
+import { rateLimit, RateLimitUnavailableError } from '@/lib/security/rate-limit'
 import { withApi } from '@/lib/http/handler'
 import { getSupabaseAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
@@ -24,7 +24,7 @@ async function postRedeemInvite(request: Request, requestId: string) {
 
   try {
     const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
-    const limit = await rateLimit(`redeem-invite:${ip}`, 5, '15 m')
+    const limit = await rateLimit(`redeem-invite:${ip}`, 5, '15 m', { failClosed: true })
     if (!limit.success) {
       return NextResponse.json(
         { error: 'Too many attempts. Please try again later.' },
@@ -116,7 +116,8 @@ async function postRedeemInvite(request: Request, requestId: string) {
     )
   } catch (err: unknown) {
     logger.error({ requestId, errorType: err instanceof Error ? err.name : typeof err }, 'Invite redemption failed')
-    return NextResponse.json({ error: 'Unable to activate account. Please try again.' }, { status: 500, headers })
+    const status = err instanceof RateLimitUnavailableError ? 503 : 500
+    return NextResponse.json({ error: 'Unable to activate account. Please try again.' }, { status, headers })
   }
 }
 

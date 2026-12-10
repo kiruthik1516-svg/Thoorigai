@@ -1,6 +1,6 @@
 -- Regression tests for 20261219120000_batch_end_date.
 begin;
-select plan(14);
+select plan(13);
 
 select has_column('public', 'students', 'batch_end_date', 'students have a batch end date');
 

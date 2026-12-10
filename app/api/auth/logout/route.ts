@@ -11,6 +11,7 @@ export const POST = withApi(
     roles: [...activeRoles, 'pending'],
     query: logoutQuerySchema,
     mutationContentTypes: ['application/json', ''],
+    allowWithoutMfa: true,
   },
   async ({ supabase, query }) => {
     const { error } = await supabase!.auth.signOut({ scope: query.scope })

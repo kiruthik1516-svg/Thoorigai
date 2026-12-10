@@ -6,6 +6,7 @@ import type { Role } from '@/lib/types'
 import { can } from '@/lib/auth/permissions'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { apiErrorMessage } from '@/lib/api/error-message'
+import { redirectIfMfaAsked } from '@/lib/auth/mfa-redirect'
 import {
   filterUsers,
   initialFilterTab,
@@ -36,6 +37,7 @@ async function postRemoval(
   })
   if (res.ok) return { ok: true }
   const result = await res.json().catch(() => null)
+  redirectIfMfaAsked(result)
   const stage = (result as { error?: { details?: { stage?: string } } } | null)?.error?.details?.stage
   return {
     ok: false,
@@ -51,7 +53,10 @@ async function patchUser(body: Record<string, unknown>, fallback: string) {
     body: JSON.stringify(body),
   })
   const result = await res.json().catch(() => null)
-  if (!res.ok) throw new Error(apiErrorMessage(result, fallback))
+  if (!res.ok) {
+    redirectIfMfaAsked(result)
+    throw new Error(apiErrorMessage(result, fallback))
+  }
 }
 
 export function UserRoles({
@@ -83,6 +88,7 @@ export function UserRoles({
   const [revokingUserId, setRevokingUserId] = useState<string | null>(null)
   const [resetTarget, setResetTarget] = useState<UserProfile | null>(null)
   const [removeTarget, setRemoveTarget] = useState<UserProfile | null>(null)
+  const [mfaTarget, setMfaTarget] = useState<UserProfile | null>(null)
   const [removing, setRemoving] = useState(false)
   const [incomplete, setIncomplete] = useState<IncompleteRemoval[]>(incompleteRemovals ?? [])
 
@@ -114,6 +120,24 @@ export function UserRoles({
     setTimeout(() => setSuccess(''), durationMs)
   }
   const invites = useInviteCodes({ onError: setError, onSuccess: flashSuccess })
+
+  const handleResetMfa = async () => {
+    const target = mfaTarget
+    if (!target) return
+    setMfaTarget(null)
+    setError('')
+    const res = await fetch('/api/admin/users/mfa', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: target.id }),
+    })
+    if (res.ok) {
+      flashSuccess('Sign-in code reset. They set up a new one the next time they sign in.', 5000)
+      return
+    }
+    const result = await res.json().catch(() => null)
+    if (!redirectIfMfaAsked(result)) setError(apiErrorMessage(result, 'Could not reset the sign-in code.'))
+  }
 
   /** Applies a saved change to both the saved and the edited rows. */
   const updateUser = (userId: string, change: (user: UserProfile) => UserProfile) => {
@@ -370,6 +394,7 @@ export function UserRoles({
           revokingUserId={revokingUserId}
           onResetPassword={setResetTarget}
           onRemove={setRemoveTarget}
+          onResetMfa={setMfaTarget}
           onRoleSelect={handleRoleSelect}
           onDiscard={handleDiscard}
           onSave={handleSave}
@@ -402,6 +427,19 @@ export function UserRoles({
       )}
 
       {resetTarget && <ResetPasswordModal user={resetTarget} onClose={() => setResetTarget(null)} />}
+
+      {mfaTarget && (
+        <ConfirmDialog
+          isOpen={true}
+          title={`Reset the sign-in code for "${mfaTarget.full_name || mfaTarget.id}"?`}
+          description="Use this when they have lost or changed their phone. Check it is really them asking. They set up a new code the next time they sign in."
+          confirmText="Reset sign-in code"
+          cancelText="Cancel"
+          destructive={true}
+          onConfirm={handleResetMfa}
+          onCancel={() => setMfaTarget(null)}
+        />
+      )}
 
       {removeTarget && (
         <ConfirmDialog

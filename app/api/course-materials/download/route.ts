@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { withApi } from '@/lib/http/handler'
 import { rolesFor } from '@/lib/auth/permissions'
 import { getSupabaseAdminClient } from '@/lib/supabase/admin'
+import { logProductEvent } from '@/lib/logger'
 
 const querySchema = z.object({ id: z.guid() })
 
@@ -24,6 +25,8 @@ export const GET = withApi(
       .storage.from('course-materials')
       .createSignedUrl(String(material.storage_path), 60)
     if (signError || !data?.signedUrl) {
+      // The record exists but storage cannot serve it; the 404 alone would not be alerted on.
+      logProductEvent('storage_error', requestId, { status: 404 })
       return NextResponse.json({ error: { message: 'The file is not available.' } }, { status: 404 })
     }
     return NextResponse.redirect(data.signedUrl, { status: 302, headers: { 'Cache-Control': 'private, no-store' } })

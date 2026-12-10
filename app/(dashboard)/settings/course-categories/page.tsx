@@ -1,7 +1,10 @@
+import type { Metadata } from 'next'
 import { requirePermission } from '@/lib/auth/current-profile'
 import { can } from '@/lib/auth/permissions'
 import { listCourseCategories } from '@/modules/courses/service'
 import { CourseCategoriesManager } from '@/modules/courses/components/CourseCategoriesManager'
+
+export const metadata: Metadata = { title: 'Course categories' }
 
 export default async function CourseCategoriesSettingsPage() {
   const profile = await requirePermission('catalog', 'update')

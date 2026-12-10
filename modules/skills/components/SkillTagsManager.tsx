@@ -12,8 +12,6 @@ import {
   AlertCircle,
   CheckCircle2,
   Search,
-  LayoutGrid,
-  List as ListIcon,
   Tag as TagIcon,
   Tags,
   Code,
@@ -25,6 +23,7 @@ import {
   Database,
   Terminal,
 } from 'lucide-react'
+import { ViewModeToggle } from '@/components/shared/ViewModeToggle'
 import type { SkillTag } from '@/modules/skills/types'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Card } from '@/components/ui/Card'
@@ -486,32 +485,7 @@ export function SkillTagsManager({
               </span>
 
               {/* View Mode Switcher */}
-              <div className="flex items-center p-1 rounded-full border border-[var(--border)] bg-[var(--panel)]">
-                <button
-                  type="button"
-                  onClick={() => setViewMode('grid')}
-                  className={`p-1.5 rounded-full text-xs transition-colors cursor-pointer ${
-                    viewMode === 'grid'
-                      ? 'bg-[var(--card)] text-[var(--g1)] shadow-2xs font-bold'
-                      : 'text-[var(--mute)] hover:text-[var(--ink)]'
-                  }`}
-                  title="Card Grid View"
-                >
-                  <LayoutGrid size={14} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode('table')}
-                  className={`p-1.5 rounded-full text-xs transition-colors cursor-pointer ${
-                    viewMode === 'table'
-                      ? 'bg-[var(--card)] text-[var(--g1)] shadow-2xs font-bold'
-                      : 'text-[var(--mute)] hover:text-[var(--ink)]'
-                  }`}
-                  title="Data Table View"
-                >
-                  <ListIcon size={14} />
-                </button>
-              </div>
+              <ViewModeToggle value={viewMode} onChange={setViewMode} />
             </div>
           </div>
         </Card>

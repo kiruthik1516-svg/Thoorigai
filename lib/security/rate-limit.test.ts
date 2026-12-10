@@ -28,6 +28,9 @@ vi.mock('@upstash/ratelimit', () => {
 
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }))
 
+const captureMessage = vi.hoisted(() => vi.fn())
+vi.mock('@sentry/nextjs', () => ({ captureMessage }))
+
 vi.mock('@upstash/redis', () => {
   return {
     Redis: class MockRedis {},
@@ -98,6 +101,29 @@ describe('rate limit helper', () => {
     expect(blocked.retryAfterSeconds).toBeGreaterThan(0)
     // Other identifiers are unaffected.
     await expect(rateLimit('other-ip', 3, '1 m')).resolves.toMatchObject({ success: true })
+  })
+
+  it('refuses failClosed callers, and reports it, when the database limiter fails', async () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    mocks.abortSignal.mockResolvedValue({ data: null, error: new Error('database unavailable') })
+    await expect(rateLimit('login:1.2.3.4', 5, '15 m', { failClosed: true })).rejects.toBeInstanceOf(
+      RateLimitUnavailableError,
+    )
+    expect(captureMessage).toHaveBeenCalledWith('rate_limit_degraded', expect.objectContaining({ level: 'error' }))
+  })
+
+  it.each([
+    ['throws', () => mocks.limit.mockRejectedValue(new Error('redis down'))],
+    ['times out', () => mocks.limit.mockResolvedValue({ success: true, reset: 0, reason: 'timeout' })],
+  ])('when Redis %s, refuses failClosed callers and limits the rest in memory', async (_name, arrange) => {
+    process.env.UPSTASH_REDIS_REST_URL = 'https://fake-redis.upstash.io'
+    process.env.UPSTASH_REDIS_REST_TOKEN = 'secret-token'
+    arrange()
+    await expect(rateLimit('client-3', 1, '1 m', { failClosed: true })).rejects.toBeInstanceOf(
+      RateLimitUnavailableError,
+    )
+    await expect(rateLimit('client-3', 1, '1 m')).resolves.toMatchObject({ success: true })
+    await expect(rateLimit('client-3', 1, '1 m')).resolves.toMatchObject({ success: false })
   })
 
   it('fails closed in production when RATE_LIMIT_REQUIRE_REDIS=true and redis is missing', async () => {

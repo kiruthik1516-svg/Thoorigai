@@ -3,19 +3,8 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import {
-  Award,
-  GraduationCap,
-  Search,
-  LayoutGrid,
-  List as ListIcon,
-  ExternalLink,
-  Eye,
-  Calendar,
-  X,
-  ChevronLeft,
-  ChevronRight,
-} from 'lucide-react'
+import { Award, GraduationCap, Search, ExternalLink, Eye, Calendar, X, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ViewModeToggle } from '@/components/shared/ViewModeToggle'
 import { formatIndiaDate } from '@/lib/dates'
 import { CategoryBadge } from '@/components/CategoryBadge'
 import { CertificateTableRow, type CertificateRowItem } from './CertificateTableRow'
@@ -217,41 +206,13 @@ export function CertificatesManagerClient({
             </div>
 
             {/* View Mode Toggle: Grid Cards vs Dense Table */}
-            <div className="flex items-center bg-[var(--panel)] p-1 rounded-full border border-[var(--border)]">
-              <button
-                type="button"
-                onClick={() => setViewMode('grid')}
-                aria-pressed={viewMode === 'grid'}
-                aria-label="Card view"
-                className={`p-1.5 rounded-full text-xs font-semibold transition-all ${
-                  viewMode === 'grid'
-                    ? 'bg-[var(--g1)] text-white shadow-xs font-bold'
-                    : 'text-[var(--mute)] hover:text-[var(--ink)]'
-                }`}
-                title="Card view"
-              >
-                <LayoutGrid size={15} />
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('table')}
-                aria-pressed={viewMode === 'table'}
-                aria-label="Table view"
-                className={`p-1.5 rounded-full text-xs font-semibold transition-all ${
-                  viewMode === 'table'
-                    ? 'bg-[var(--g1)] text-white shadow-xs font-bold'
-                    : 'text-[var(--mute)] hover:text-[var(--ink)]'
-                }`}
-                title="Table view"
-              >
-                <ListIcon size={15} />
-              </button>
-            </div>
+            <ViewModeToggle value={viewMode} onChange={setViewMode} />
           </div>
         </div>
       </Card>
 
       {/* Main Content Area */}
+      <h2 className="sr-only">Issued list</h2>
       {certificates.length === 0 ? (
         <EmptyState
           icon={<Award size={28} />}

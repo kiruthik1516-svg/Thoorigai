@@ -42,6 +42,8 @@ function roleChangeError(error: { code?: string; message: string }) {
   return null
 }
 
+const grantsManagerRole = (role: Role) => role === 'admin' || role === 'moderator'
+
 const ADMIN_ACCOUNTS_ONLY = 'Only admins can manage admin and moderator accounts.'
 
 /** Moderators manage staff and pending accounts only; the database enforces the same rule. */
@@ -84,7 +86,13 @@ export const GET = withApi({ roles: rolesFor('users', 'read') }, async ({ supaba
 })
 
 export const PATCH = withApi(
-  { roles: rolesFor('users', 'update'), body: updateUserSchema, userRateLimit: { limit: 20, window: '1 m' } },
+  {
+    roles: rolesFor('users', 'update'),
+    body: updateUserSchema,
+    // Changing a role is high-risk; editing a name or phone number is not.
+    recentMfa: (body) => (body as { role?: string }).role !== undefined,
+    userRateLimit: { limit: 20, window: '1 m' },
+  },
   async ({ supabase, body, requestId, user, role }) => {
     const forbidden = await forbidUnmanageable(supabase!, role, body.userId)
     if (forbidden) return forbidden
@@ -175,7 +183,12 @@ export const PATCH = withApi(
 )
 
 export const POST = withApi(
-  { roles: rolesFor('users', 'create'), body: createUserSchema, userRateLimit: { limit: 10, window: '1 m' } },
+  {
+    roles: rolesFor('users', 'create'),
+    body: createUserSchema,
+    recentMfa: (body) => grantsManagerRole((body as { role: Role }).role),
+    userRateLimit: { limit: 10, window: '1 m' },
+  },
   async ({ body, requestId, user, role }) => {
     if (!assignableRoles(role).includes(body.role)) {
       return Response.json({ error: ADMIN_ACCOUNTS_ONLY }, { status: 403 })

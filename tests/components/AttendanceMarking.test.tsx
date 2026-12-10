@@ -188,7 +188,9 @@ describe('AttendanceMarking', () => {
       />,
     )
     expect(screen.getByText('No students have class on Saturday')).toBeInTheDocument()
-    expect(screen.getByText(/6 students have finished their batch and 19 do not attend on Saturday/)).toBeInTheDocument()
+    expect(
+      screen.getByText(/6 students have finished their batch and 19 do not attend on Saturday/),
+    ).toBeInTheDocument()
   })
 
   it('combines ended and off-day students under one toggle', () => {

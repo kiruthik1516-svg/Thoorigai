@@ -166,19 +166,6 @@
   font-weight: 600;
 }
 
-.nav-group-label {
-  color: var(--mute);
-  font-size: 11px;
-  letter-spacing: 1.2px;
-  font-weight: 700;
-  text-transform: uppercase;
-  padding: 14px 10px 4px;
-}
-
-.nav-group-label:first-of-type {
-  padding-top: 0;
-}
-
 /* Only the sidebar menu is a grid; other <nav>s (breadcrumbs, pagers, view switches) lay themselves out. */
 .sidebar nav {
   display: grid;

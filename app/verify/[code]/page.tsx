@@ -215,6 +215,11 @@ async function CertificateView({ credential }: { credential: Valid }) {
           addToProfileUrl={linkedInAddToProfileUrl(credential)}
         />
         <IssuerCard issuerName={credential.issuerName} />
+        <p className="text-xs leading-relaxed text-[#475569]">
+          <strong className="text-[#0f172a]">Privacy:</strong> Anyone with your certificate&apos;s link or QR code can
+          see your name, course, issue date, certificate ID, skills and the signatories. Share it only with people you
+          want to see these. To correct a detail or have a certificate withdrawn, contact the academy office.
+        </p>
         <div className="text-[11px] text-[#64748b] break-all">
           Verification link: <span className="font-mono">{url}</span>
         </div>

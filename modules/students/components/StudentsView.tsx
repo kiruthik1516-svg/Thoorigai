@@ -4,7 +4,8 @@ import { useState, useMemo } from 'react'
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Plus, Search, ChevronLeft, ChevronRight, X, Filter, LayoutGrid, List as ListIcon } from 'lucide-react'
+import { Plus, Search, ChevronLeft, ChevronRight, X, Filter } from 'lucide-react'
+import { ViewModeToggle } from '@/components/shared/ViewModeToggle'
 import { Button } from '@/components/ui/button'
 import type { Student, Course, CourseCategory, Role } from '@/lib/types'
 import { knownPhone, money } from '@/lib/formatters'
@@ -12,11 +13,7 @@ import { Status } from '@/components/Status'
 import { CourseCell, BatchStartCell } from '@/modules/students/components/StudentCells'
 import { Avatar } from '@/components/ui/Avatar'
 import { can } from '@/lib/auth/permissions'
-import {
-  DEFAULT_BATCH_FILTER,
-  serializeStudentsView,
-  type StudentsViewMode,
-} from '@/modules/students/preferences'
+import { DEFAULT_BATCH_FILTER, serializeStudentsView, type StudentsViewMode } from '@/modules/students/preferences'
 
 export function StudentsView({
   students,
@@ -244,38 +241,7 @@ export function StudentsView({
               </div>
 
               {/* View Mode Toggle: Table List vs Grid Cards */}
-              <div className="flex items-center bg-[var(--card)] p-1 rounded-full border border-[var(--border)] shrink-0 shadow-xs">
-                <button
-                  type="button"
-                  onClick={() => setViewMode('table')}
-                  aria-pressed={viewMode === 'table'}
-                  className={`p-1.5 px-2.5 rounded-full text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 ${
-                    viewMode === 'table'
-                      ? 'bg-[var(--g1)] text-white shadow-xs'
-                      : 'text-[var(--mute)] hover:text-[var(--text)]'
-                  }`}
-                  title="Table view"
-                  aria-label="Table view"
-                >
-                  <ListIcon size={14} />
-                  <span className="hidden sm:inline">Table</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode('grid')}
-                  aria-pressed={viewMode === 'grid'}
-                  className={`p-1.5 px-2.5 rounded-full text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 ${
-                    viewMode === 'grid'
-                      ? 'bg-[var(--g1)] text-white shadow-xs'
-                      : 'text-[var(--mute)] hover:text-[var(--text)]'
-                  }`}
-                  title="Card view"
-                  aria-label="Card view"
-                >
-                  <LayoutGrid size={14} />
-                  <span className="hidden sm:inline">Cards</span>
-                </button>
-              </div>
+              <ViewModeToggle value={viewMode} onChange={setViewMode} />
             </div>
           </div>
 

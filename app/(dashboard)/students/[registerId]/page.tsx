@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { requirePermission } from '@/lib/auth/current-profile'
 import { getStudentDetail, getStudentAcademicHistory } from '@/modules/students/service'
@@ -5,6 +6,8 @@ import { getCachedGstCalculationSettings } from '@/modules/gst/service'
 import { StudentDetailClient } from '@/modules/students/components/StudentDetailClient'
 import { can } from '@/lib/auth/permissions'
 import { getCachedCourseOptions } from '@/modules/courses/service'
+
+export const metadata: Metadata = { title: 'Student record' }
 
 export default async function StudentPage({ params }: PageProps<'/students/[registerId]'>) {
   const profile = await requirePermission('students', 'read')

@@ -48,7 +48,8 @@ const TEXT_FIELDS: { key: FieldKey; label: string; type?: string; required?: boo
   { key: 'studentSource', label: 'How they found us' },
 ]
 
-const SECTION_HEADING = 'mb-3 border-b border-gray-100 pb-2 text-[11px] font-bold uppercase tracking-wider text-gray-500'
+const SECTION_HEADING =
+  'mb-3 border-b border-gray-100 pb-2 text-[11px] font-bold uppercase tracking-wider text-gray-500'
 const FIELD_LABEL = 'block text-xs font-semibold text-gray-700'
 const FIELD_CONTROL =
   'mt-1.5 w-full rounded-md border border-gray-200 px-3 py-2 text-sm font-normal focus:border-[var(--g1)] focus:outline-none focus:ring-2 focus:ring-[var(--g5)]'
@@ -225,18 +226,12 @@ export function EditStudentModal({
 
         <div className="space-y-6 px-6 py-5">
           <section>
-            <h3 className={SECTION_HEADING}>
-              Personal
-            </h3>
+            <h3 className={SECTION_HEADING}>Personal</h3>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               {textField('name')}
               <label className={FIELD_LABEL}>
                 Gender
-                <select
-                  value={values.gender}
-                  onChange={(e) => set('gender', e.target.value)}
-                  className={FIELD_CONTROL}
-                >
+                <select value={values.gender} onChange={(e) => set('gender', e.target.value)} className={FIELD_CONTROL}>
                   <option value="">Not recorded</option>
                   <option value="Female">Female</option>
                   <option value="Male">Male</option>
@@ -252,9 +247,7 @@ export function EditStudentModal({
           </section>
 
           <section>
-            <h3 className={SECTION_HEADING}>
-              Course &amp; batch
-            </h3>
+            <h3 className={SECTION_HEADING}>Course &amp; batch</h3>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <label className={FIELD_LABEL}>
                 Course <span className="text-red-500">*</span>
@@ -321,9 +314,7 @@ export function EditStudentModal({
           </section>
 
           <section>
-            <h3 className={SECTION_HEADING}>
-              Location &amp; notes
-            </h3>
+            <h3 className={SECTION_HEADING}>Location &amp; notes</h3>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               {textField('country')}
               {textField('state')}

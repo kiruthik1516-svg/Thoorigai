@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import type { Role } from '@/lib/types'
 import { indiaToday } from '@/lib/dates'
 import { activeRoles, can, type Action, type Resource } from '@/lib/auth/permissions'
+import { hasPassedMfa, mfaEnforced, needsMfa } from '@/lib/auth/mfa'
 
 /** Which courses a staff member sees: every course, or only the ones assigned in Settings > Trainers. */
 export type CourseScope = 'all' | 'assigned'
@@ -32,6 +33,10 @@ export const getCurrentProfile = cache(async (): Promise<CurrentProfile> => {
     .eq('id', user.id)
     .maybeSingle()
   if (error || !data || !activeRoles.includes(data.role as Role)) redirect('/login')
+  if (mfaEnforced() && needsMfa(data.role as Role, user.factors)) {
+    const { data: session } = await supabase.auth.getClaims()
+    if (!hasPassedMfa(session?.claims)) redirect('/mfa')
+  }
 
   return {
     id: user.id,

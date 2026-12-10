@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { requirePermission } from '@/lib/auth/current-profile'
 import { createClient } from '@/lib/supabase/server'
 import { UserRoles } from '@/modules/shared/components/UserRoles'
@@ -5,6 +6,8 @@ import type { Role, UserContactDetails, UserMetadata } from '@/lib/types'
 import { jsonObject } from '@/lib/supabase/relations'
 
 export const dynamic = 'force-dynamic'
+
+export const metadata: Metadata = { title: 'Users and roles' }
 
 export default async function UsersSettingsPage({ searchParams }: { searchParams?: Promise<{ filter?: string }> }) {
   const params = await searchParams

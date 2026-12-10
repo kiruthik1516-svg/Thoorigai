@@ -1,8 +1,11 @@
+import type { Metadata } from 'next'
 import { requirePermission } from '@/lib/auth/current-profile'
 import { getCachedCourseOptions } from '@/modules/courses/service'
 import { getCachedGstCalculationSettings } from '@/modules/gst/service'
 import { getStudentDetail, listStudentsForPayment } from '@/modules/students/service'
 import { RecordPaymentForm, type StudentPaymentCandidate } from '@/modules/payments/components/RecordPaymentForm'
+
+export const metadata: Metadata = { title: 'Record payment' }
 
 export default async function RecordPaymentPage({
   searchParams,

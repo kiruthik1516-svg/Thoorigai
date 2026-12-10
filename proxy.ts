@@ -53,7 +53,7 @@ export async function proxy(request: NextRequest) {
       : null
   if (rule) {
     try {
-      const result = await rateLimit(rule.key, rule.limit, rule.window)
+      const result = await rateLimit(rule.key, rule.limit, rule.window, { failClosed: true })
       if (!result.success) {
         logProductEvent('verification_rate_limited', requestId)
         if (!path.startsWith('/api/')) {

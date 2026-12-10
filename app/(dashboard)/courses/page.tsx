@@ -1,9 +1,12 @@
+import type { Metadata } from 'next'
 import { requirePermission } from '@/lib/auth/current-profile'
 import { getCachedGstCalculationSettings } from '@/modules/gst/service'
 import { listCoursePage, listCourseCategories } from '@/modules/courses/service'
 import { CoursesManagerClient } from '@/modules/courses/components/CoursesManagerClient'
 import { parseListQuery } from '@/modules/shared/list-query'
 import { can } from '@/lib/auth/permissions'
+
+export const metadata: Metadata = { title: 'Courses' }
 
 export default async function CoursesPage({ searchParams }: PageProps<'/courses'>) {
   const profile = await requirePermission('courses', 'read')

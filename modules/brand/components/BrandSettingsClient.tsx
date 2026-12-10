@@ -25,6 +25,7 @@ import { Card } from '@/components/ui/Card'
 import { PillButton } from '@/components/ui/PillButton'
 import { Tag } from '@/components/ui/Tag'
 import { apiErrorMessage } from '@/lib/api/error-message'
+import { redirectIfMfaAsked } from '@/lib/auth/mfa-redirect'
 
 export function BrandSettingsClient({ settings, editable }: { settings: BrandSettings; editable: boolean }) {
   const [formData, setFormData] = useState<BrandSettings>(settings)
@@ -91,6 +92,7 @@ export function BrandSettingsClient({ settings, editable }: { settings: BrandSet
 
       const data = await res.json()
       if (!res.ok) {
+        redirectIfMfaAsked(data)
         throw new Error(apiErrorMessage(data, 'Failed to update brand settings'))
       }
 

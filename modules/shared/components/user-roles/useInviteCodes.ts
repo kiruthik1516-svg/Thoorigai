@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { InviteCode } from '@/lib/types'
 import { apiErrorMessage } from '@/lib/api/error-message'
+import { redirectIfMfaAsked } from '@/lib/auth/mfa-redirect'
 import type { GeneratedInvite } from './model'
 
 type Notify = { onError: (message: string) => void; onSuccess: (message: string, durationMs: number) => void }
@@ -53,6 +54,7 @@ export function useInviteCodes({ onError, onSuccess }: Notify) {
       })
       const result = await response.json().catch(() => null)
       if (!response.ok) {
+        redirectIfMfaAsked(result)
         throw new Error(apiErrorMessage(result, 'Failed to generate invite code.'))
       }
       refresh()

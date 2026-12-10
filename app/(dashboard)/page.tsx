@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { requirePermission } from '@/lib/auth/current-profile'
 import { can } from '@/lib/auth/permissions'
 import {
@@ -24,6 +25,8 @@ async function loadUpdatePrompt(now: Date, joinedOn: string | null) {
   const posted = await getMyUpdateDates([addDaysIso(today, -1), today]).catch(() => null)
   return posted ? updatePrompt(posted, now, joinedOn) : null
 }
+
+export const metadata: Metadata = { title: 'Dashboard' }
 
 export default async function DashboardPage() {
   const profile = await requirePermission('reports', 'read')

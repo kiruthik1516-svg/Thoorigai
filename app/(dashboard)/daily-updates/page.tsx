@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { requirePermission } from '@/lib/auth/current-profile'
 import { can } from '@/lib/auth/permissions'
 import { addDaysIso, indiaToday, isIsoDate } from '@/lib/dates'
@@ -6,6 +7,8 @@ import { workingWeek } from '@/modules/daily-updates/days'
 import { DailyUpdatesView } from '@/modules/daily-updates/components/DailyUpdatesView'
 
 export const dynamic = 'force-dynamic'
+
+export const metadata: Metadata = { title: 'Daily updates' }
 
 export default async function DailyUpdatesPage({
   searchParams,

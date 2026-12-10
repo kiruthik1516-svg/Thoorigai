@@ -19,6 +19,7 @@ export const serverEnvSchema = z
     UPSTASH_REDIS_REST_URL: optionalUrl,
     UPSTASH_REDIS_REST_TOKEN: z.string().optional(),
     RATE_LIMIT_REQUIRE_REDIS: z.enum(['true', 'false']).optional(),
+    MFA_REQUIRED: z.enum(['true', 'false']).optional(),
     ALLOWED_ORIGINS: z
       .string()
       .optional()
@@ -52,6 +53,7 @@ export function readServerEnv(values: Record<string, string | undefined> = proce
     UPSTASH_REDIS_REST_URL: values.UPSTASH_REDIS_REST_URL,
     UPSTASH_REDIS_REST_TOKEN: values.UPSTASH_REDIS_REST_TOKEN,
     RATE_LIMIT_REQUIRE_REDIS: values.RATE_LIMIT_REQUIRE_REDIS,
+    MFA_REQUIRED: values.MFA_REQUIRED,
     ALLOWED_ORIGINS: values.ALLOWED_ORIGINS,
   })
 }

@@ -40,7 +40,7 @@ erDiagram
   PROFILES ||--o{ AUDIT_LOG : acts
 ```
 
-Table definitions and RLS policies are maintained in `supabase/migrations/`. The generated database types are under `lib/database.types.ts`; regenerate them with `pnpm db:types` and check drift with `pnpm db:types:check`.
+Table definitions and RLS policies are maintained in `supabase/migrations/`. The generated database types are under `lib/supabase/database.types.ts`; regenerate them with `pnpm db:types` and check drift with `pnpm db:types:check`.
 
 ## Permissions
 
@@ -48,7 +48,7 @@ The canonical role/action matrix is `lib/auth/permissions.ts`. The generated [ro
 
 ## Runtime dependencies
 
-- Next.js 16.3 App Router on Node.js 22.
+- Next.js 16.4 App Router on Node.js 22.
 - Supabase Auth, Postgres via Data API, and private Storage.
 - Vercel Functions targeted at `bom1` by `vercel.json`; confirm that the deployed database region matches.
 - Sentry is optional until the Sentry project, DSN, source-map token, and alert routing are configured.

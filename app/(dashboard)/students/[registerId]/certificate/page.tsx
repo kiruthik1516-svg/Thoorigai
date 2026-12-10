@@ -1,7 +1,10 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { requirePermission } from '@/lib/auth/current-profile'
 import { getStudentDetail } from '@/modules/students/service'
 import { CertificatePrintDynamic } from '@/modules/certificates/components/CertificatePrintDynamic'
+
+export const metadata: Metadata = { title: 'Student certificate' }
 
 export default async function NewCertificatePage({ params }: PageProps<'/students/[registerId]/certificate'>) {
   // The same permission the certificates API checks: admins and moderators issue certificates.
