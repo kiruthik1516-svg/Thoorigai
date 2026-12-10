@@ -987,11 +987,11 @@ export type Database = {
           alt_phone: string | null
           area: string | null
           batch: string
-          batch_start_date: string | null
           batch_end_date: string | null
           batch_end_manual: boolean
-          class_days: number[]
+          batch_start_date: string | null
           city: string | null
+          class_days: number[]
           comments: string | null
           country: string | null
           course: string
@@ -1016,11 +1016,11 @@ export type Database = {
           alt_phone?: string | null
           area?: string | null
           batch: string
-          batch_start_date?: string | null
           batch_end_date?: string | null
           batch_end_manual?: boolean
-          class_days?: number[]
+          batch_start_date?: string | null
           city?: string | null
+          class_days?: number[]
           comments?: string | null
           country?: string | null
           course: string
@@ -1045,11 +1045,11 @@ export type Database = {
           alt_phone?: string | null
           area?: string | null
           batch?: string
-          batch_start_date?: string | null
           batch_end_date?: string | null
           batch_end_manual?: boolean
-          class_days?: number[]
+          batch_start_date?: string | null
           city?: string | null
+          class_days?: number[]
           comments?: string | null
           country?: string | null
           course?: string
@@ -1343,11 +1343,11 @@ export type Database = {
           alt_phone: string | null
           area: string | null
           batch: string
-          batch_start_date: string | null
           batch_end_date: string | null
           batch_end_manual: boolean
-          class_days: number[]
+          batch_start_date: string | null
           city: string | null
+          class_days: number[]
           comments: string | null
           country: string | null
           course: string
