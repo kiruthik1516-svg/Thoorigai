@@ -237,8 +237,6 @@ export function Sidebar({
               )}
             </Link>
 
-            {/* Main Menu Group */}
-            {!collapsed && <p className="nav-group-label">MENU</p>}
             <nav aria-label="Main navigation" className="space-y-1">
               {entries.map((entry) => {
                 // A group with a single page is just that page.

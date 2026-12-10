@@ -2,17 +2,9 @@
 
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
-import {
-  AlertCircle,
-  ArrowLeft,
-  CheckCircle2,
-  FolderOpen,
-  LayoutGrid,
-  List as ListIcon,
-  Search,
-  UploadCloud,
-  X,
-} from 'lucide-react'
+import { AlertCircle, ArrowLeft, CheckCircle2, FolderOpen, Search, UploadCloud, X } from 'lucide-react'
+import { ViewModeToggle } from '@/components/shared/ViewModeToggle'
+import type { ViewMode } from '@/lib/view-mode'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import type { CourseMaterial } from '@/modules/materials/types'
 import { filterMaterials, folderCounts, type FolderCategory } from './course-materials/model'
@@ -44,7 +36,7 @@ export function CourseMaterials({
   )
   const [search, setSearch] = useState('')
   const [activeFolder, setActiveFolder] = useState<FolderCategory>('all')
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
+  const [viewMode, setViewMode] = useState<ViewMode>('grid')
   const [uploadModalOpen, setUploadModalOpen] = useState(false)
   const [pendingDelete, setPendingDelete] = useState<CourseMaterial | null>(null)
 
@@ -123,36 +115,7 @@ export function CourseMaterials({
           </div>
 
           {/* View Mode Switcher */}
-          <div className="flex items-center bg-[var(--card)] p-1 rounded-full border border-[var(--border)] shadow-xs">
-            <button
-              type="button"
-              onClick={() => setViewMode('grid')}
-              aria-pressed={viewMode === 'grid'}
-              className={`p-1.5 px-2.5 rounded-full text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 ${
-                viewMode === 'grid'
-                  ? 'bg-[var(--g1)] text-white shadow-xs'
-                  : 'text-[var(--mute)] hover:text-[var(--text)]'
-              }`}
-              title="Grid View"
-            >
-              <LayoutGrid size={14} />
-              <span className="hidden sm:inline">Grid</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('list')}
-              aria-pressed={viewMode === 'list'}
-              className={`p-1.5 px-2.5 rounded-full text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 ${
-                viewMode === 'list'
-                  ? 'bg-[var(--g1)] text-white shadow-xs'
-                  : 'text-[var(--mute)] hover:text-[var(--text)]'
-              }`}
-              title="List View"
-            >
-              <ListIcon size={14} />
-              <span className="hidden sm:inline">List</span>
-            </button>
-          </div>
+          <ViewModeToggle value={viewMode} onChange={setViewMode} />
 
           {/* Upload Button */}
           {canUpload && (
