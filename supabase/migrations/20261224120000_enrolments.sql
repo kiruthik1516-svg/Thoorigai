@@ -23,8 +23,13 @@
 --     public.tg__certificates__set_enrolment();
 -- ══════════════════════════════════════════════════════════════════════════
 
--- No student may change between the copy below and the triggers that keep it current.
-lock table public.students, public.payments, public.certificates in share row exclusive mode;
+-- No student may change between the copy below and the triggers that keep it current. The lock sits in a
+-- DO block because the Supabase CLI does not open a transaction block, and a bare LOCK TABLE then fails.
+do $$
+begin
+  lock table public.students, public.payments, public.certificates in share row exclusive mode;
+end
+$$;
 
 create table public.enrolments (
   id uuid primary key default gen_random_uuid(),
