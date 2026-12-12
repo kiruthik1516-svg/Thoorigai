@@ -193,6 +193,81 @@ describe('AttendanceMarking', () => {
     ).toBeInTheDocument()
   })
 
+  it('names students whose batch has not started and never marks them in bulk', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200 })
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+    render(
+      <AttendanceMarking
+        courseId="CRS-01"
+        sessionDate="2026-12-09"
+        roster={[
+          { registerId: 42, name: 'Asha', status: null },
+          // An old mark from before the start date: listed, but only clearable.
+          { registerId: 43, name: 'Bala', status: 'Absent', startsOn: '2026-12-15' },
+        ]}
+        notStarted={[{ registerId: 44, name: 'Chitra', startsOn: '2026-12-20' }]}
+      />,
+    )
+    expect(screen.getByTestId('not-started-students')).toHaveTextContent('Chitra (starts 20 Dec 2026)')
+    await user.click(screen.getByRole('button', { name: 'Mark all present' }))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce())
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ studentId: 42 })
+    await user.click(within(screen.getByRole('table')).getByRole('button', { name: 'Present for Bala' }))
+    expect(fetchMock).toHaveBeenCalledOnce()
+    expect(screen.getByRole('status')).toHaveTextContent("Bala's batch starts on 15 Dec 2026")
+  })
+
+  it('asks before changing a mark someone else made', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200 })
+    vi.stubGlobal('fetch', fetchMock)
+    const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true)
+    vi.stubGlobal('confirm', confirm)
+    const user = userEvent.setup()
+    render(
+      <AttendanceMarking
+        courseId="CRS-01"
+        sessionDate="2026-12-09"
+        roster={[{ registerId: 42, name: 'Asha', status: 'Present', markedBy: 'Priya' }]}
+      />,
+    )
+    const table = within(screen.getByRole('table'))
+    expect(table.getByText('by Priya')).toBeInTheDocument()
+    await user.click(table.getByRole('button', { name: 'Absent for Asha' }))
+    expect(confirm).toHaveBeenCalledWith('Priya marked Asha as Present. Change it to Absent?')
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    await user.click(table.getByRole('button', { name: 'Absent for Asha' }))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce())
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ status: 'Absent', overwrite: true })
+  })
+
+  it('keeps a mark made while the page was open unless the person agrees', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 409,
+      json: async () => ({
+        error: { code: 'ATTENDANCE_MARKED_BY_OTHER', message: 'Priya already marked Asha as Absent.' },
+        existing: { status: 'Absent', markedBy: 'Priya' },
+      }),
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    vi.stubGlobal('confirm', vi.fn().mockReturnValue(false))
+    const user = userEvent.setup()
+    render(
+      <AttendanceMarking
+        courseId="CRS-01"
+        sessionDate="2026-12-09"
+        roster={[{ registerId: 42, name: 'Asha', status: null }]}
+      />,
+    )
+    const table = within(screen.getByRole('table'))
+    await user.click(table.getByRole('button', { name: 'Present for Asha' }))
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent("Kept Priya's mark for Asha."))
+    expect(table.getByRole('button', { name: 'Absent for Asha' })).toHaveAttribute('aria-pressed', 'true')
+    expect(fetchMock).toHaveBeenCalledOnce()
+  })
+
   it('combines ended and off-day students under one toggle', () => {
     render(
       <AttendanceMarking

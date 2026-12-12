@@ -372,7 +372,7 @@ export function GradingStudio({
           role="region"
           aria-label="Grades table"
           tabIndex={0}
-          className="hidden md:block overflow-x-auto rounded-xl border border-[var(--border)] shadow-xs bg-[var(--card)]"
+          className="pin-col-1 hidden md:block overflow-x-auto rounded-xl border border-[var(--border)] shadow-xs bg-[var(--card)]"
         >
           <table className="w-full min-w-[720px] text-left text-xs sm:text-sm">
             <thead className="border-b border-[var(--border)]">

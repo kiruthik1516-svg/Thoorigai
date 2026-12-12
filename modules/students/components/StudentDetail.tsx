@@ -31,6 +31,7 @@ export function StudentDetail({
   attendance = [],
   assessments = [],
   certificateVerificationCode = null,
+  hasCertificate = false,
 }: {
   student: Student
   payments: Payment[]
@@ -45,6 +46,8 @@ export function StudentDetail({
   assessments?: AssessmentRecord[]
   /** Active verification code of the student's latest certificate (admin only). */
   certificateVerificationCode?: string | null
+  /** The student holds a certificate that has not been revoked. */
+  hasCertificate?: boolean
 }) {
   const isStaff = !can(role, 'payments', 'read') || Boolean(student.moneyHidden)
   const balance = differenceRupees(student.total, student.paid)
@@ -255,6 +258,7 @@ export function StudentDetail({
             courses={courses ?? []}
             canEditFee={can(role, 'payments', 'update') && !student.moneyHidden}
             gstRate={gstRate}
+            hasCertificate={hasCertificate}
             onClose={() => setEditing(false)}
           />
         )}

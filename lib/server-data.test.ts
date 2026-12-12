@@ -181,6 +181,17 @@ describe('server data mapping and pagination', () => {
     expect(result.endedHidden).toBe(0)
   })
 
+  it('limits the list and the ended count to the given courses', async () => {
+    const fixture = clientWith({
+      students: [
+        { data: [], count: 0 },
+        { data: [], count: 0 },
+      ],
+    })
+    await listStudents(fixture.client, { onlyCourses: ['Web', 'AI'], batchStatus: 'running', today: '2026-12-09' })
+    for (const query of fixture.queries) expect(query.in).toHaveBeenCalledWith('course', ['Web', 'AI'])
+  })
+
   it('lists everyone, ended or not, without a batch status', async () => {
     const fixture = clientWith({ students: [{ data: [], count: 5 }] })
     const result = await listStudents(fixture.client)

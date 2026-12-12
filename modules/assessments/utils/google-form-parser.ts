@@ -11,7 +11,7 @@ export interface ParsedScoreRow {
   matched: boolean
   rawName: string
   rawScore: string
-  matchType: 'id' | 'name-exact' | 'name-fuzzy' | 'manual' | 'unmatched'
+  matchType: 'id' | 'name-exact' | 'manual' | 'unmatched'
   existingScore?: number | null
   /** F-24: score is below 0 or above the maximum; shown in the preview and never imported. */
   outOfRange?: boolean
@@ -114,6 +114,30 @@ export function extractNumericScore(rawScore: string, maxScore: number): number 
   }
 
   return null
+}
+
+function cleanName(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/**
+ * Rows replaced by a later reply from the same student, as positions in `rows`. Google Forms lists
+ * replies oldest first, so the last usable one counts.
+ */
+export function supersededRows(rows: ParsedScoreRow[]): Set<number> {
+  const latest = new Map<number, number>()
+  const superseded = new Set<number>()
+  rows.forEach((row, index) => {
+    if (!row.matched || row.studentId === null || row.outOfRange) return
+    const earlier = latest.get(row.studentId)
+    if (earlier !== undefined) superseded.add(earlier)
+    latest.set(row.studentId, index)
+  })
+  return superseded
 }
 
 export function parseGoogleFormResponses(
@@ -224,36 +248,14 @@ export function parseGoogleFormResponses(
       }
     }
 
-    // 2. Try exact name match (case-insensitive, trimmed)
+    // 2. Try the full name (case and punctuation ignored). A first name on its own, or a name that two
+    // students share, is left for the person importing to pick: a guess puts a score on the wrong student.
     if (!matchedStudent && rawName) {
-      const cleanRaw = rawName
-        .toLowerCase()
-        .replace(/[^a-z0-9]/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim()
-      matchedStudent =
-        enrolledStudents.find((s) => {
-          const cleanS = s.name
-            .toLowerCase()
-            .replace(/[^a-z0-9]/g, ' ')
-            .replace(/\s+/g, ' ')
-            .trim()
-          return cleanS === cleanRaw
-        }) || null
-      if (matchedStudent) matchType = 'name-exact'
-    }
-
-    // 3. Try fuzzy name match (first name match or contains)
-    if (!matchedStudent && rawName) {
-      const rawWords = rawName.toLowerCase().split(/\s+/).filter(Boolean)
-      if (rawWords.length > 0) {
-        matchedStudent =
-          enrolledStudents.find((s) => {
-            const sWords = s.name.toLowerCase().split(/\s+/).filter(Boolean)
-            // Match if first names match and last initial matches
-            return sWords[0] === rawWords[0]
-          }) || null
-        if (matchedStudent) matchType = 'name-fuzzy'
+      const cleanRaw = cleanName(rawName)
+      const sameName = cleanRaw ? enrolledStudents.filter((s) => cleanName(s.name) === cleanRaw) : []
+      if (sameName.length === 1) {
+        matchedStudent = sameName[0]
+        matchType = 'name-exact'
       }
     }
 

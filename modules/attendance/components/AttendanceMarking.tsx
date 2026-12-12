@@ -21,13 +21,26 @@ import {
 import { formatIndiaDate } from '@/lib/dates'
 
 type Status = 'Present' | 'Absent' | 'Exempt'
-type Student = { registerId: number; name: string; status: string | null; endedOn?: string; offDay?: boolean }
+export type RosterStudent = {
+  registerId: number
+  name: string
+  status: string | null
+  endedOn?: string
+  offDay?: boolean
+  /** The student's batch starts after this session. Only listed when an old mark exists, which can only be cleared. */
+  startsOn?: string
+  /** Who made this mark, when it was not the signed-in person. */
+  markedBy?: string
+}
+export type NotStartedStudent = { registerId: number; name: string; startsOn: string }
 const statuses: Status[] = ['Present', 'Absent', 'Exempt']
 
 interface AttendanceMarkingProps {
   courseId: string
   sessionDate: string
-  roster: Student[]
+  roster: RosterStudent[]
+  /** Students whose batch starts after this session; they are named under the header and cannot be marked. */
+  notStarted?: NotStartedStudent[]
   /** Students left out because their batch has ended (the course's batches end after a 7 day grace period). */
   endedHidden?: number
   /** Students left out because they do not attend on this session's weekday. */
@@ -67,6 +80,7 @@ export function AttendanceMarking({
   courseId,
   sessionDate,
   roster,
+  notStarted = [],
   endedHidden = 0,
   offDayHidden = 0,
   offDayName = 'this day',
@@ -122,35 +136,83 @@ export function AttendanceMarking({
     return list.filter((r) => r.name.toLowerCase().includes(term) || String(r.registerId).includes(term))
   }, [rows, statusFilter, searchTerm])
 
-  /** Marks a status; choosing the status a student already has clears the mark. */
-  async function setStatus(registerId: number, status: Status, { toggle = false } = {}) {
-    const previous = rows.find((row) => row.registerId === registerId)?.status ?? null
+  const updateRow = (registerId: number, changes: Partial<RosterStudent>) =>
+    setRows((current) => current.map((row) => (row.registerId === registerId ? { ...row, ...changes } : row)))
+
+  /**
+   * Marks a status; choosing the status a student already has clears the mark. A mark made by someone
+   * else is only changed after asking, unless `overwrite` says that has already happened.
+   */
+  async function setStatus(
+    registerId: number,
+    status: Status,
+    { toggle = false, overwrite = false, askOnConflict = true } = {},
+  ) {
+    const row = rows.find((r) => r.registerId === registerId)
+    if (!row) return
+    const { name, markedBy } = row
+    const previous = row.status
     const clearing = toggle && previous === status
     const next = clearing ? null : status
-    setRows((current) => current.map((row) => (row.registerId === registerId ? { ...row, status: next } : row)))
+    if (row.startsOn && !clearing) {
+      setMessage(`${name}'s batch starts on ${formatIndiaDate(row.startsOn)}, so this date cannot be marked.`)
+      return
+    }
+    const question = clearing ? 'Clear it?' : `Change it to ${status}?`
+    let replace = overwrite
+    if (markedBy && previous && !replace) {
+      if (previous === next) return
+      if (!window.confirm(`${markedBy} marked ${name} as ${previous}. ${question}`)) return
+      replace = true
+    }
+
+    const send = (confirmed: boolean) =>
+      clearing
+        ? fetch(
+            `/api/attendance?studentId=${registerId}&courseId=${encodeURIComponent(courseId)}&sessionDate=${sessionDate}${confirmed ? '&overwrite=1' : ''}`,
+            { method: 'DELETE' },
+          )
+        : fetch('/api/attendance', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              studentId: registerId,
+              courseId,
+              sessionDate,
+              status,
+              ...(confirmed ? { overwrite: true } : {}),
+            }),
+          })
+
+    updateRow(registerId, { status: next })
     setSaving((current) => [...current, registerId])
     setMessage(clearing ? 'Clearing attendance…' : 'Saving attendance…')
     try {
-      const response = clearing
-        ? await fetch(
-            `/api/attendance?studentId=${registerId}&courseId=${encodeURIComponent(courseId)}&sessionDate=${sessionDate}`,
-            { method: 'DELETE' },
-          )
-        : await fetch('/api/attendance', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ studentId: registerId, courseId, sessionDate, status }),
-          })
+      let response = await send(replace)
+      if (response.status === 409) {
+        // Someone else marked this student after the page was loaded.
+        const body = await response.json().catch(() => null)
+        if (body?.error?.code === 'ATTENDANCE_MARKED_BY_OTHER') {
+          if (!askOnConflict || !window.confirm(`${body.error.message} ${question}`)) {
+            updateRow(registerId, { status: body.existing.status, markedBy: body.existing.markedBy })
+            setMessage(`Kept ${body.existing.markedBy}'s mark for ${name}.`)
+            return
+          }
+          response = await send(true)
+        } else {
+          throw new Error(apiErrorMessage(body, 'Could not save attendance. Please retry.'))
+        }
+      }
       if (!response.ok) {
         throw new Error(
           apiErrorMessage(await response.json().catch(() => null), 'Could not save attendance. Please retry.'),
         )
       }
-      const name = rows.find((row) => row.registerId === registerId)?.name ?? 'student'
+      updateRow(registerId, { markedBy: undefined })
       setMessage(clearing ? `Attendance cleared for ${name}.` : `Attendance saved for ${name}.`)
       router.refresh()
     } catch (error) {
-      setRows((current) => current.map((row) => (row.registerId === registerId ? { ...row, status: previous } : row)))
+      updateRow(registerId, { status: previous })
       setMessage(error instanceof Error ? error.message : 'Could not save attendance. Please retry.')
     } finally {
       setSaving((current) => current.filter((id) => id !== registerId))
@@ -158,15 +220,24 @@ export function AttendanceMarking({
   }
 
   const markAllPresent = () => {
-    for (const row of rows) {
-      void setStatus(row.registerId, 'Present')
+    const open = rows.filter((row) => !row.startsOn)
+    const othersDiffer = open.filter((row) => row.markedBy && row.status && row.status !== 'Present')
+    const one = othersDiffer.length === 1
+    const replace =
+      othersDiffer.length > 0 &&
+      window.confirm(
+        `${othersDiffer.length} ${one ? 'student was' : 'students were'} marked by someone else. Change ${one ? 'that mark' : 'those marks'} to Present too?`,
+      )
+    for (const row of open) {
+      // Someone else's mark is left alone unless it differs and the person agreed to change it.
+      if (row.markedBy && row.status && !(replace && othersDiffer.includes(row))) continue
+      void setStatus(row.registerId, 'Present', { overwrite: Boolean(row.markedBy), askOnConflict: false })
     }
   }
 
   const markRemainingAbsent = () => {
-    const unmarked = rows.filter((r) => !r.status)
-    for (const row of unmarked) {
-      void setStatus(row.registerId, 'Absent')
+    for (const row of rows.filter((r) => !r.status && !r.startsOn)) {
+      void setStatus(row.registerId, 'Absent', { askOnConflict: false })
     }
   }
 
@@ -191,7 +262,17 @@ export function AttendanceMarking({
     }
   }
 
-  const statusPill = (row: Student) =>
+  const markerNote = (row: RosterStudent) =>
+    row.status && row.markedBy ? <span className="text-[11px] text-slate-500">by {row.markedBy}</span> : null
+
+  const startsBadge = (row: RosterStudent) =>
+    row.startsOn ? (
+      <span className="text-[11px] font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">
+        Starts {formatIndiaDate(row.startsOn)}
+      </span>
+    ) : null
+
+  const statusPill = (row: RosterStudent) =>
     row.status ? (
       <span
         className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-medium text-[11px] ${
@@ -216,7 +297,7 @@ export function AttendanceMarking({
       </span>
     )
 
-  const savingBadge = (row: Student) =>
+  const savingBadge = (row: RosterStudent) =>
     saving.includes(row.registerId) && (
       <span className="inline-flex items-center gap-1 text-[11px] text-[var(--g1)] font-medium">
         <span className="w-2.5 h-2.5 rounded-full border-2 border-[var(--g1)] border-t-transparent animate-spin" />
@@ -342,6 +423,17 @@ export function AttendanceMarking({
           )}
         </div>
       </div>
+
+      {notStarted.length > 0 && (
+        <p className="text-xs sm:text-sm text-slate-600" data-testid="not-started-students">
+          <span className="font-semibold text-slate-700">Not started yet:</span>{' '}
+          {notStarted
+            .slice(0, 5)
+            .map((student) => `${student.name} (starts ${formatIndiaDate(student.startsOn)})`)
+            .join(', ')}
+          {notStarted.length > 5 && ` and ${notStarted.length - 5} more`}
+        </p>
+      )}
 
       {/* 2. Roster Controls: Search, Quick Filters & Bulk Actions */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5">
@@ -486,7 +578,9 @@ export function AttendanceMarking({
               ? `No students have class on ${offDayName}`
               : endedHidden > 0
                 ? 'No current students in this course'
-                : 'No students enrolled in this course'}
+                : notStarted.length > 0
+                  ? 'No students have started yet'
+                  : 'No students enrolled in this course'}
           </p>
           <p className="text-sm text-slate-500 max-w-sm mx-auto">
             {endedHidden > 0
@@ -495,7 +589,9 @@ export function AttendanceMarking({
                 }. Show them to mark a catch-up session.`
               : offDayHidden > 0
                 ? `${offDayHidden} ${offDayHidden === 1 ? 'student does' : 'students do'} not attend on ${offDayName}. Show them to mark a make-up session.`
-                : 'Please select another course or enroll students in this curriculum to view and mark attendance.'}
+                : notStarted.length > 0
+                  ? 'Their batches start after this date.'
+                  : 'Please select another course or enroll students in this curriculum to view and mark attendance.'}
           </p>
         </div>
       ) : filteredRows.length === 0 ? (
@@ -549,6 +645,8 @@ export function AttendanceMarking({
                     <div className="mt-1 flex flex-wrap items-center gap-2">
                       <span className="font-mono text-xs text-slate-500">#{row.registerId}</span>
                       {statusPill(row)}
+                      {markerNote(row)}
+                      {startsBadge(row)}
                       {savingBadge(row)}
                     </div>
                   </div>
@@ -642,6 +740,7 @@ export function AttendanceMarking({
                               #{row.registerId}
                             </span>
                             {savingBadge(row)}
+                            {startsBadge(row)}
                             {row.endedOn && (
                               <span className="text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200/70">
                                 Batch ended {formatIndiaDate(row.endedOn)}
@@ -655,7 +754,10 @@ export function AttendanceMarking({
                           </div>
 
                           {/* Status hint pill for immediate row scanning */}
-                          <div className="mt-1 flex items-center gap-2">{statusPill(row)}</div>
+                          <div className="mt-1 flex items-center gap-2">
+                            {statusPill(row)}
+                            {markerNote(row)}
+                          </div>
                         </div>
                       </div>
                     </th>

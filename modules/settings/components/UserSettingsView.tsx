@@ -130,7 +130,7 @@ function SectionNav() {
   return (
     <nav
       aria-label="Settings sections"
-      className="flex gap-1.5 overflow-x-auto rounded-full border border-[var(--border)] bg-[var(--card)]/95 p-1.5 shadow-xs backdrop-blur xl:flex-col xl:overflow-visible xl:rounded-[22px] xl:p-2"
+      className="pinned-solid flex gap-1.5 overflow-x-auto rounded-full border border-[var(--border)] bg-[var(--card)]/95 p-1.5 shadow-xs backdrop-blur xl:flex-col xl:overflow-visible xl:rounded-[22px] xl:p-2"
     >
       {SECTIONS.map((section) => (
         <a
@@ -345,8 +345,8 @@ export function UserSettingsView({ initialProfile }: UserSettingsViewProps) {
         </div>
       </div>
 
-      <div className="grid items-start gap-6 xl:grid-cols-[200px_minmax(0,1fr)]">
-        <div className="sticky top-0 z-30 xl:top-4">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[200px_minmax(0,1fr)]">
+        <div className="pinned-cover sticky top-0 z-30 xl:top-4">
           <SectionNav />
         </div>
 
@@ -632,7 +632,7 @@ export function UserSettingsView({ initialProfile }: UserSettingsViewProps) {
 
             {/* Save bar: sticks to the bottom of the screen while there are unsaved changes. */}
             <div
-              className={`${dirty || errorMsg ? 'sticky bottom-4 z-20 shadow-lg' : ''} panel flex flex-wrap items-center justify-between gap-3 px-5 py-3`}
+              className={`${dirty || errorMsg ? 'pinned-solid sticky bottom-4 z-20 shadow-lg' : ''} panel flex flex-wrap items-center justify-between gap-3 px-5 py-3`}
             >
               <div className="text-xs min-w-0" aria-live="polite">
                 {errorMsg ? (

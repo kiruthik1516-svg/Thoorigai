@@ -5,7 +5,7 @@ import { ModernTable } from '@/components/ui/ModernTable'
 import type { CategoryMixRow } from '@/modules/dashboard/category-mix'
 
 /** Students per course category, with the courses in each. Shared by the admin and staff dashboards. */
-export function CourseMixPanel({ rows }: { rows: CategoryMixRow[] }) {
+export function CourseMixPanel({ rows, coursesLink = true }: { rows: CategoryMixRow[]; coursesLink?: boolean }) {
   return (
     <section className="panel mt-6 overflow-hidden">
       <div className="panel-header">
@@ -13,9 +13,11 @@ export function CourseMixPanel({ rows }: { rows: CategoryMixRow[] }) {
           <h2>Course mix</h2>
           <p className="text-xs text-[var(--mute)] mt-0.5">Students in each course category</p>
         </div>
-        <Link href="/courses" className="tap-link text-xs font-semibold text-[var(--g1)] hover:underline">
-          View courses
-        </Link>
+        {coursesLink && (
+          <Link href="/courses" className="tap-link text-xs font-semibold text-[var(--g1)] hover:underline">
+            View courses
+          </Link>
+        )}
       </div>
       <div className="p-4 pt-1 overflow-hidden">
         <ModernTable

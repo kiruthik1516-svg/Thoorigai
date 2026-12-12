@@ -29,7 +29,10 @@ import {
   PinOff,
 } from 'lucide-react'
 import { CategoryBadge } from '@/components/CategoryBadge'
-import { AttendanceMarking } from './AttendanceMarking'
+import { CourseViewToggle } from '@/components/shared/CourseViewToggle'
+import { PinCoursesHint } from '@/components/shared/PinCoursesHint'
+import type { CourseView } from '@/lib/course-view'
+import { AttendanceMarking, type NotStartedStudent, type RosterStudent } from './AttendanceMarking'
 import { KpiCard } from '@/components/ui/KpiCard'
 import type { CourseCategory } from '@/lib/types'
 import { csvCell } from '@/lib/csv'
@@ -69,7 +72,9 @@ interface AttendanceClientViewProps {
   categories: CourseCategory[]
   selectedCourseId?: string
   selectedDate: string
-  roster: { registerId: number; name: string; status: string | null; endedOn?: string; offDay?: boolean }[]
+  roster: RosterStudent[]
+  /** Students whose batch starts after the session date. */
+  notStarted?: NotStartedStudent[]
   /** Students left out because their batch has ended. */
   endedHidden?: number
   /** Students left out because they do not attend on the session's weekday. */
@@ -85,6 +90,10 @@ interface AttendanceClientViewProps {
   assignedCourseIds?: string[]
   /** Courses the signed-in person pinned for quick marking. */
   pinnedCourseIds?: string[]
+  /** Staff: their own courses, listed first in the course list. */
+  myCourseIds?: string[]
+  /** Which courses the summaries cover; null when there is nothing to switch between. */
+  courseSwitch?: { view: CourseView; hasCourses: boolean } | null
   recordsSection: React.ReactNode
   /** Whose records the Records tab lists; null when the person cannot switch (they see their own). */
   recordsScope?: 'mine' | 'all' | null
@@ -96,6 +105,7 @@ export function AttendanceClientView({
   selectedCourseId,
   selectedDate,
   roster,
+  notStarted,
   endedHidden = 0,
   offDayHidden = 0,
   offDayName,
@@ -105,6 +115,8 @@ export function AttendanceClientView({
   courseCategoryMap,
   assignedCourseIds = [],
   pinnedCourseIds = [],
+  myCourseIds = [],
+  courseSwitch = null,
   recordsSection,
   recordsScope = null,
 }: AttendanceClientViewProps) {
@@ -136,6 +148,18 @@ export function AttendanceClientView({
       .sort((a, b) => Number(b.pinned) - Number(a.pinned) || a.name.localeCompare(b.name))
   }, [courses, assignedCourseIds, pinnedCourseIds])
   const courseIsPinned = pinnedCourseIds.includes(courseInput)
+  const myOptions = courses.filter((c) => myCourseIds.includes(c.id))
+  const otherOptions = courses.filter((c) => !myCourseIds.includes(c.id))
+  const mine = courseSwitch?.view === 'mine'
+
+  const changeCourseView = (view: CourseView) => {
+    const params = new URLSearchParams(searchParams.toString())
+    params.set('courses', view)
+    params.set('tab', activeTab)
+    startTransition(() => {
+      router.push(`/attendance?${params.toString()}`)
+    })
+  }
 
   const setPinned = async (courseId: string, pin: boolean) => {
     setPinBusy(true)
@@ -351,12 +375,21 @@ export function AttendanceClientView({
         </div>
       </div>
 
+      {courseSwitch &&
+        (courseSwitch.hasCourses ? (
+          <div>
+            <CourseViewToggle value={courseSwitch.view} onChange={changeCourseView} />
+          </div>
+        ) : (
+          <PinCoursesHint />
+        ))}
+
       {/* On phones the summary sits below the marking panel so the roster is reachable without scrolling past it. */}
       <div className="order-last md:order-none grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <KpiCard
           title="Overall Rate"
           value={`${kpiData.overallPct}%`}
-          subtitle="Across all batches and recorded sessions"
+          subtitle={mine ? 'Across your courses' : 'Across all batches and recorded sessions'}
           icon={<TrendingUp size={18} />}
           badge={{
             text: kpiData.overallPct >= 85 ? 'Healthy' : kpiData.overallPct >= 75 ? 'Fair' : 'At Risk',
@@ -571,8 +604,17 @@ export function AttendanceClientView({
                   className="w-full min-h-12 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm font-medium shadow-2xs hover:border-slate-400 focus:outline-hidden focus:border-[var(--g1)] focus:ring-3 focus:ring-[var(--g4)] transition-all cursor-pointer"
                 >
                   <option value="">Choose a course batch...</option>
+                  {myOptions.length > 0 && (
+                    <optgroup label="My courses">
+                      {myOptions.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
                   {categories.map((cat) => {
-                    const catCourses = courses.filter((c) => c.categoryId === cat.id)
+                    const catCourses = otherOptions.filter((c) => c.categoryId === cat.id)
                     if (!catCourses.length) return null
                     return (
                       <optgroup key={cat.id} label={`${cat.name} (${cat.duration})`}>
@@ -584,9 +626,9 @@ export function AttendanceClientView({
                       </optgroup>
                     )
                   })}
-                  {courses.some((c) => !c.categoryId) && (
+                  {otherOptions.some((c) => !c.categoryId) && (
                     <optgroup label="Other / Uncategorized">
-                      {courses
+                      {otherOptions
                         .filter((c) => !c.categoryId)
                         .map((c) => (
                           <option key={c.id} value={c.id}>
@@ -654,6 +696,7 @@ export function AttendanceClientView({
                 courseId={selectedCourseId}
                 sessionDate={selectedDate}
                 roster={roster}
+                notStarted={notStarted}
                 courseName={selectedCourseObj?.name}
                 categoryName={selectedCourseObj?.categoryName || courseCategoryMap[selectedCourseId]}
                 duration={selectedCourseObj?.duration}
@@ -764,7 +807,7 @@ export function AttendanceClientView({
               </button>
             </div>
 
-            <div className="data-wrap stack-table" role="region" aria-label="Attendance table" tabIndex={0}>
+            <div className="data-wrap stack-table pin-col-1" role="region" aria-label="Attendance table" tabIndex={0}>
               <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="bg-slate-50/80 border-b border-slate-200 text-xs font-bold uppercase text-slate-900 tracking-wider">
@@ -842,7 +885,9 @@ export function AttendanceClientView({
                   {courseReports?.length === 0 && (
                     <tr>
                       <td colSpan={7} className="py-8 text-center text-slate-500">
-                        No course attendance records have been registered yet.
+                        {mine
+                          ? 'No attendance has been marked for your courses yet.'
+                          : 'No course attendance records have been registered yet.'}
                       </td>
                     </tr>
                   )}
@@ -873,7 +918,7 @@ export function AttendanceClientView({
                 </button>
               </div>
 
-              <div className="data-wrap stack-table" role="region" aria-label="Attendance table" tabIndex={0}>
+              <div className="data-wrap stack-table pin-col-2" role="region" aria-label="Attendance table" tabIndex={0}>
                 <table className="w-full text-left text-sm">
                   <thead>
                     <tr className="bg-slate-50/80 border-b border-slate-200 text-xs font-bold uppercase text-slate-900 tracking-wider">

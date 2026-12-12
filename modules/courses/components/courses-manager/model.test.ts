@@ -55,12 +55,15 @@ describe('course form', () => {
     expect(coursePayload({ ...form, fee: '0' }, 'CRS-1')).toEqual({
       error: 'Please enter a valid course fee greater than zero.',
     })
-    expect(coursePayload({ ...form, categoryId: 'none', duration: ' ' }, 'CRS-1')).toEqual({
+    expect(coursePayload({ ...form, duration: ' ' }, 'CRS-1')).toEqual({
+      error: 'Please choose how long the course runs.',
+    })
+    expect(coursePayload({ ...form, categoryId: 'none' }, 'CRS-1')).toEqual({
       course: {
         id: 'CRS-1',
         name: 'Full Stack',
         fee: 42000,
-        duration: '1.5 Months',
+        duration: '6 weeks',
         description: 'x',
         gstInclusive: true,
         categoryId: null,

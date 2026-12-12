@@ -1,5 +1,37 @@
 import { describe, expect, it } from 'vitest'
-import { attendanceSchema, certificateSchema, paymentSchema, studentSchema, passwordSchema } from './validation'
+import {
+  attendanceSchema,
+  certificateSchema,
+  courseSchema,
+  paymentSchema,
+  studentSchema,
+  studentUpdateSchema,
+  passwordSchema,
+} from './validation'
+import { addDaysIso, indiaToday } from './dates'
+
+describe('batch dates', () => {
+  it('accepts a start date up to a year ahead and refuses a later one', () => {
+    expect(studentUpdateSchema.safeParse({ batchStartDate: addDaysIso(indiaToday(), 300) }).success).toBe(true)
+    const result = studentUpdateSchema.safeParse({ batchStartDate: addDaysIso(indiaToday(), 400) })
+    expect(result.error?.issues[0]?.message).toContain('more than a year ahead')
+  })
+
+  it('does not cap the end date, which a long course pushes further out', () => {
+    expect(studentUpdateSchema.safeParse({ batchEndDate: addDaysIso(indiaToday(), 500) }).success).toBe(true)
+  })
+})
+
+describe('course duration', () => {
+  const course = { name: 'Web', fee: 100 }
+  it('is required and must be readable as weeks or months', () => {
+    expect(courseSchema.safeParse(course).success).toBe(false)
+    expect(courseSchema.safeParse({ ...course, duration: '  ' }).success).toBe(false)
+    expect(courseSchema.safeParse({ ...course, duration: 'a while' }).success).toBe(false)
+    expect(courseSchema.safeParse({ ...course, duration: '6 weeks' }).success).toBe(true)
+    expect(courseSchema.safeParse({ ...course, duration: '1.5 Months' }).success).toBe(true)
+  })
+})
 
 describe('validation schemas', () => {
   it('accepts valid student and payment payloads and rejects invalid boundaries', () => {

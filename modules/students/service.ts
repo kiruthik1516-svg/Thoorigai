@@ -39,6 +39,7 @@ export async function listStudentPage(options: {
   direction: 'asc' | 'desc'
   categoryId?: string
   course?: string
+  onlyCourses?: string[]
   payment?: StudentPaymentFilter
   certificate?: StudentCertificateFilter
   batchStatus?: StudentBatchFilter
@@ -273,11 +274,20 @@ export async function getStudentDetail(registerId: number) {
       certificateVerificationCode = document?.verification_code ? String(document.verification_code) : null
     }
   }
+  // A certificate keeps the name it was issued with, so editing the name warns about it.
+  const { data: held, error: heldError } = await supabase
+    .from('certificates')
+    .select('id')
+    .eq('student_id', row.id)
+    .is('revoked_at', null)
+    .limit(1)
+  if (heldError) throw heldError
   const student = studentFromRow(row)
   return {
     student: can(role, 'payments', 'read') ? student : withoutMoney(student),
     payments,
     certificateVerificationCode,
+    hasCertificate: (held ?? []).length > 0,
   }
 }
 

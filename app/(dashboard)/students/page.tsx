@@ -3,6 +3,8 @@ import { cookies } from 'next/headers'
 import { requirePermission } from '@/lib/auth/current-profile'
 import { listStudentPage } from '@/modules/students/service'
 import { listCourseCategories, listCourseOptions } from '@/modules/courses/service'
+import { getMyCourses } from '@/modules/courses/my-courses'
+import { COURSE_VIEW_COOKIE, parseCourseView, resolveCourseView } from '@/lib/course-view'
 import { parseListQuery } from '@/modules/shared/list-query'
 import { StudentsView } from '@/modules/students/components/StudentsView'
 import { can } from '@/lib/auth/permissions'
@@ -33,11 +35,22 @@ export default async function StudentsPage({ searchParams }: PageProps<'/student
   // The list opens on running batches; a search looks at everyone so an old student can still be found.
   const asked = BATCH_FILTERS.find((value) => value === sp.batch)
   const batch = asked ?? (query.search ? 'all' : DEFAULT_BATCH_FILTER)
-  const initialView = parseStudentsView((await cookies()).get(STUDENTS_VIEW_COOKIE)?.value)
+  const cookieStore = await cookies()
+  const initialView = parseStudentsView(cookieStore.get(STUDENTS_VIEW_COOKIE)?.value)
   const today = indiaToday()
 
-  const [profile, result, categories, courses] = await Promise.all([
-    requirePermission('students', 'read'),
+  // Staff open on their own courses' students; a search or course filter looks at everyone.
+  const profile = await requirePermission('students', 'read')
+  const myCourses = await getMyCourses()
+  const askedCourseView = parseCourseView(sp.courses)
+  const courseView = resolveCourseView({
+    hasCourses: Boolean(myCourses?.length),
+    asked: askedCourseView,
+    saved: parseCourseView(cookieStore.get(COURSE_VIEW_COOKIE)?.value),
+    lookingUp: Boolean(query.search || course || categoryId),
+  })
+
+  const [result, categories, courses] = await Promise.all([
     listStudentPage({
       ...query,
       search: query.search,
@@ -49,6 +62,7 @@ export default async function StudentsPage({ searchParams }: PageProps<'/student
       certificate,
       batchStatus: batch,
       today,
+      onlyCourses: courseView === 'mine' ? myCourses?.map((mine) => mine.name) : undefined,
     }),
     listCourseCategories(),
     listCourseOptions(),
@@ -73,6 +87,7 @@ export default async function StudentsPage({ searchParams }: PageProps<'/student
       search={query.search}
       canCreate={can(profile.role, 'students', 'create')}
       role={profile.role}
+      courseSwitch={myCourses && { view: courseView, asked: askedCourseView, hasCourses: myCourses.length > 0 }}
     />
   )
 }

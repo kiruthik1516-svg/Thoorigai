@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { cookies } from 'next/headers'
 import { requirePermission } from '@/lib/auth/current-profile'
 import { can } from '@/lib/auth/permissions'
 import {
@@ -16,6 +17,8 @@ import { firstNameOf } from '@/lib/greeting'
 import { DashboardMetrics } from '@/modules/dashboard/components/DashboardMetrics'
 import { StaffDashboardView } from '@/modules/dashboard/components/StaffDashboardView'
 import { getCachedCourseOptions, listCourseCategories } from '@/modules/courses/service'
+import { getMyCourses } from '@/modules/courses/my-courses'
+import { COURSE_VIEW_COOKIE, parseCourseView, resolveCourseView } from '@/lib/course-view'
 
 import { createClient } from '@/lib/supabase/server'
 
@@ -28,19 +31,29 @@ async function loadUpdatePrompt(now: Date, joinedOn: string | null) {
 
 export const metadata: Metadata = { title: 'Dashboard' }
 
-export default async function DashboardPage() {
+export default async function DashboardPage({ searchParams }: PageProps<'/'>) {
   const profile = await requirePermission('reports', 'read')
   const now = new Date()
 
   // If staff, serve the Academic & Classroom Operations Dashboard (no financial data fetched or leaked)
   if (profile.role === 'staff') {
-    const [staffData, prompt] = await Promise.all([getStaffDashboardData(), loadUpdatePrompt(now, profile.joinedOn)])
+    const [params, cookieStore, myCourses] = await Promise.all([searchParams, cookies(), getMyCourses()])
+    const courseView = resolveCourseView({
+      hasCourses: Boolean(myCourses?.length),
+      asked: parseCourseView(params.courses),
+      saved: parseCourseView(cookieStore.get(COURSE_VIEW_COOKIE)?.value),
+    })
+    const [staffData, prompt] = await Promise.all([
+      getStaffDashboardData(courseView === 'mine' ? (myCourses ?? undefined) : undefined),
+      loadUpdatePrompt(now, profile.joinedOn),
+    ])
     return (
       <StaffDashboardView
         data={staffData}
         canCreateStudent={can(profile.role, 'students', 'create')}
         updatePrompt={prompt}
         userName={firstNameOf(profile.fullName)}
+        courseSwitch={myCourses && { view: courseView, hasCourses: myCourses.length > 0 }}
       />
     )
   }

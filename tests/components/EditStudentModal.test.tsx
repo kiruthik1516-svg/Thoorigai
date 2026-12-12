@@ -39,6 +39,14 @@ const sentBody = (fetchMock: ReturnType<typeof stubFetch>) =>
   JSON.parse(String((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body))
 
 describe('EditStudentModal', () => {
+  it('warns that an issued certificate keeps the old name', async () => {
+    const user = userEvent.setup()
+    render(<EditStudentModal student={student} courses={courses} canEditFee={false} hasCertificate onClose={vi.fn()} />)
+    expect(screen.queryByTestId('certificate-name-warning')).not.toBeInTheDocument()
+    await user.type(screen.getByLabelText(/Full name/), ' K')
+    expect(screen.getByTestId('certificate-name-warning')).toHaveTextContent('revoke it and issue a new one')
+  })
+
   it('sets the fee to the new course fee with GST when an admin changes the course', async () => {
     const user = userEvent.setup()
     const fetchMock = stubFetch()

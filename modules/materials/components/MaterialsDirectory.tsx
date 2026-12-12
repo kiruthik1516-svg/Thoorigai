@@ -101,7 +101,7 @@ export function MaterialsDirectory({
 
         {/* Search Filter and view switch */}
         <div className="flex items-center gap-3">
-          <div className="relative min-w-[220px]">
+          <div className="relative min-w-0 flex-1 sm:min-w-[220px] sm:flex-none">
             <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--mute)]" />
             <input
               aria-label="Search courses"

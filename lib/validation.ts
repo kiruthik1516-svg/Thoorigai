@@ -1,6 +1,7 @@
 import { z } from 'zod'
-import { indiaToday, isIsoDate } from '@/lib/dates'
+import { addDaysIso, indiaToday, isIsoDate } from '@/lib/dates'
 import { isKnownPaymentMethod, normalizePaymentMethod } from '@/lib/payment-methods'
+import { parseCourseDuration } from '@/lib/batch-schedule'
 
 /** A real calendar date written as YYYY-MM-DD (2026-02-31 is rejected). */
 export const isoDateSchema = z.string().refine(isIsoDate, { message: 'Enter a valid date (YYYY-MM-DD).' })
@@ -21,9 +22,21 @@ export const paymentDateSchema = pastOrTodaySchema.refine((value) => value >= EA
   message: 'The payment date cannot be before 2020. Check the year.',
 })
 
-/** The day a student's batch starts: a real date from 2020 (the database refuses earlier ones); a future start is fine. */
-export const batchStartDateSchema = isoDateSchema.refine((value) => value >= EARLIEST_PAYMENT_DATE, {
-  message: 'The batch start date cannot be before 2020. Check the year.',
+/** The latest day a batch may be set to start: a year ahead. Anything later is a mistyped year. */
+export const latestBatchStartDate = () => addDaysIso(indiaToday(), 366)
+
+/** The day a student's batch starts: a real date from 2020 (the database refuses earlier ones), up to a year ahead. */
+export const batchStartDateSchema = isoDateSchema
+  .refine((value) => value >= EARLIEST_PAYMENT_DATE, {
+    message: 'The batch start date cannot be before 2020. Check the year.',
+  })
+  .refine((value) => value <= latestBatchStartDate(), {
+    message: 'The batch start date cannot be more than a year ahead. Check the year.',
+  })
+
+/** The day a batch ends. A long course that starts late can end more than a year ahead. */
+export const batchEndDateSchema = isoDateSchema.refine((value) => value >= EARLIEST_PAYMENT_DATE, {
+  message: 'The batch end date cannot be before 2020. Check the year.',
 })
 
 /** A certificate issue date: a real date, not in the future and not before 2020. */
@@ -68,7 +81,7 @@ const studentProfileFields = {
   /** When the batch begins; with the course's duration it gives the end date. Blank on enrolment means today. */
   batchStartDate: z.preprocess(blankToNull, z.union([batchStartDateSchema, z.null()]).optional()),
   /** Set by hand to override the course length; blank (null) returns it to automatic. */
-  batchEndDate: z.preprocess(blankToNull, z.union([batchStartDateSchema, z.null()]).optional()),
+  batchEndDate: z.preprocess(blankToNull, z.union([batchEndDateSchema, z.null()]).optional()),
   /** The weekdays the student attends (1 = Monday … 7 = Sunday). Enrolment without it means Monday–Friday. */
   classDays: z
     .array(z.number().int().min(1).max(7))
@@ -142,7 +155,15 @@ export const courseCategorySchema = z.object({
 export const courseSchema = z.object({
   name: z.string().min(1, { message: 'Name is required' }),
   fee: z.number().nonnegative({ message: 'Fee must be a non-negative number' }),
-  duration: z.string().default('1.5 Months'),
+  // The batch end date is worked out from this, so it must be present and readable.
+  duration: z
+    .string({ message: 'Duration is required' })
+    .trim()
+    .min(1, { message: 'Duration is required' })
+    .max(50)
+    .refine((value) => parseCourseDuration(value) !== null, {
+      message: 'Write the duration in weeks or months, such as "6 weeks" or "3 Months".',
+    }),
   description: z.string().default(''),
   gstInclusive: z.boolean().default(false),
   categoryId: z.union([z.guid(), z.string(), z.null()]).optional(),
@@ -178,6 +199,8 @@ export const attendanceSchema = z.object({
   courseId: z.string().min(1, { message: 'Course ID is required' }),
   sessionDate: pastOrTodaySchema,
   status: z.enum(['Present', 'Absent', 'Exempt', 'Excused']).transform((val) => (val === 'Excused' ? 'Exempt' : val)),
+  /** Sent after the person has agreed to change a mark someone else made. */
+  overwrite: z.boolean().optional(),
 })
 
 /**

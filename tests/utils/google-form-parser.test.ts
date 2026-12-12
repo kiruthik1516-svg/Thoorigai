@@ -3,6 +3,7 @@ import {
   extractNumericScore,
   parseCsvOrTsv,
   parseGoogleFormResponses,
+  supersededRows,
 } from '@/modules/assessments/utils/google-form-parser'
 
 describe('google-form-parser', () => {
@@ -79,10 +80,9 @@ describe('google-form-parser', () => {
     expect(results[0].score).toBe(28)
     expect(results[0].matched).toBe(true)
 
-    // Kiruthik - fuzzy match
-    expect(results[1].studentId).toBe(1043)
-    expect(results[1].score).toBe(30)
-    expect(results[1].matched).toBe(true)
+    // "Kiruthik" is only a first name, so the person importing picks the student
+    expect(results[1].studentId).toBe(null)
+    expect(results[1].matched).toBe(false)
 
     // Bala with ID
     expect(results[2].studentId).toBe(1044)
@@ -92,5 +92,32 @@ describe('google-form-parser', () => {
     // Visitor Name - unmatched
     expect(results[3].studentId).toBe(null)
     expect(results[3].matched).toBe(false)
+  })
+
+  const namesakes = [
+    { id: 'u1', register_id: 1, name: 'Priya Raman' },
+    { id: 'u2', register_id: 2, name: 'Priya Selvam' },
+    { id: 'u3', register_id: 3, name: 'Arun Kumar' },
+    { id: 'u4', register_id: 4, name: 'Arun  Kumar' },
+  ]
+
+  it('never gives a score to a student on a first name or a shared name', () => {
+    const rows = parseGoogleFormResponses('Student Name,Score\nPriya Devi,20\nArun Kumar,25', namesakes, 30)
+    expect(rows.map((row) => row.studentId)).toEqual([null, null])
+  })
+
+  it('matches the full name whatever its case or punctuation', () => {
+    const rows = parseGoogleFormResponses('Student Name,Score\npriya.SELVAM,20', namesakes, 30)
+    expect(rows[0].studentId).toBe(2)
+  })
+
+  it('keeps only the latest usable reply from a student who answered twice', () => {
+    const rows = parseGoogleFormResponses(
+      'Student Name,Score\nPriya Raman,10\nPriya Selvam,12\nPriya Raman,28\nPriya Selvam,99',
+      namesakes,
+      30,
+    )
+    // The out-of-range reply is never saved, so it does not replace the good one before it.
+    expect([...supersededRows(rows)]).toEqual([0])
   })
 })

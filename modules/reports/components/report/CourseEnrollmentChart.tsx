@@ -120,7 +120,7 @@ export function CourseEnrollmentChart({ courseCounts, totalStudents }: CourseEnr
         </div>
 
         {/* Bars */}
-        <div className="relative z-10 w-full h-full flex items-end justify-around gap-2 sm:gap-3 px-1">
+        <div className="relative z-10 w-full h-full flex items-end justify-around gap-2 sm:gap-3 pl-1 pr-11">
           {courses.map((item, index) => {
             const heightPx = Math.max(22, Math.round((item.count / maxValue) * 105))
             const isHovered = hoveredIndex === index
