@@ -70,7 +70,7 @@ export function KpiCard({
           {value}
         </div>
 
-        <div className="relative z-10 mt-4 flex items-center justify-between gap-2 border-t border-white/15 pt-3">
+        <div className="relative z-10 mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-3">
           {subtitle && <p className="text-[13px] font-medium text-white/85">{subtitle}</p>}
           {badge && (
             <span className="inline-flex items-center rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-md">
@@ -137,7 +137,7 @@ export function KpiCard({
       </div>
 
       <div
-        className={`relative z-10 mt-3.5 flex items-center justify-between gap-2 border-t border-[var(--border)] pt-2.5 transition-colors duration-300 ${
+        className={`relative z-10 mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-2.5 transition-colors duration-300 ${
           highlightOnHover ? 'group-hover:border-white/20' : ''
         }`}
       >

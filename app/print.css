@@ -211,29 +211,6 @@
 /* Screen only: a printed A4 page is ~794 CSS px wide, so a bare (max-width: 800px) query also matched
    while printing and gave the invoice its phone padding. */
 @media screen and (max-width: 800px) {
-  .preview-page .ttk-certificate {
-    width: 100% !important;
-    min-height: auto !important;
-    padding: 6mm !important;
-    height: auto !important;
-  }
-  .preview-page .ttk-certificate .cert-inner {
-    inset: 9mm 7mm !important;
-  }
-  .preview-page .ttk-certificate .cert-title {
-    font-size: 26px !important;
-  }
-  .preview-page .ttk-certificate .cert-name {
-    font-size: 35px !important;
-  }
-  .preview-page .ttk-certificate .sig-row {
-    grid-template-columns: 1fr 1fr !important;
-    gap: 18px !important;
-  }
-  .preview-page .ttk-certificate .seal {
-    order: 5 !important;
-    justify-self: center !important;
-  }
   .ttk-invoice-paper {
     width: 100% !important;
   }

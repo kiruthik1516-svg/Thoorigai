@@ -26,9 +26,11 @@ export function AttendancePanel({ student, attendance }: { student: Student; att
             <div className="p-2 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-100">
               <CalendarCheck size={18} />
             </div>
-            <div>
+            <div className="min-w-0">
               <h3 className="text-sm font-bold text-slate-900">Attendance</h3>
-              <p className="text-xs text-slate-500">Class sessions recorded for {student.name}</p>
+              <p className="text-xs text-slate-500 [overflow-wrap:anywhere]">
+                Class sessions recorded for {student.name}
+              </p>
             </div>
           </div>
           <div className="flex items-center gap-2.5 flex-wrap">

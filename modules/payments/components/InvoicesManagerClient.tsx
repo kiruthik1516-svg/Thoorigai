@@ -390,7 +390,9 @@ export function InvoicesManagerClient({
                     <span className="text-[11px] font-bold text-[var(--mute)] uppercase tracking-wider block">
                       Student
                     </span>
-                    <h3 className="text-sm font-bold text-[var(--text)] leading-snug mt-0.5">{p.student}</h3>
+                    <h3 className="text-sm font-bold text-[var(--text)] leading-snug mt-0.5 [overflow-wrap:anywhere]">
+                      {p.student}
+                    </h3>
                   </div>
 
                   <div className="mt-2 flex items-center justify-between text-xs">
@@ -422,7 +424,7 @@ export function InvoicesManagerClient({
           role="region"
           aria-label="Invoices table"
           tabIndex={0}
-          className="stack-table bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-x-auto shadow-xs"
+          className="stack-table pin-col-2 bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-x-auto shadow-xs"
         >
           <table className="w-full text-left text-xs">
             <thead className="bg-[var(--panel)] border-b border-[var(--border)] text-[var(--mute)] font-bold uppercase tracking-wider text-[11px]">

@@ -25,7 +25,7 @@ export function CoursesGrid({
           <p className="text-xs text-[var(--mute)] mt-1">Try another category or a different search.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
           {courses.map((c) => {
             const isInclusive = Boolean(c.gstInclusive)
             const courseBreakdown = calculateGstForRupees(c.fee, gstRate, isInclusive)
@@ -48,8 +48,8 @@ export function CoursesGrid({
                 title="Click to view & edit course details"
               >
                 <div>
-                  <div className="flex items-start justify-between gap-2 mb-3">
-                    <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+                    <div className="flex flex-1 items-center gap-2.5 min-w-[10rem]">
                       <div
                         className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-xs font-bold"
                         style={{ background: 'var(--panel)', color: 'var(--g1)' }}
@@ -57,7 +57,7 @@ export function CoursesGrid({
                         <BookOpen size={16} />
                       </div>
                       <div className="min-w-0">
-                        <strong className="block font-bold text-[var(--text)] group-hover:text-[var(--g1)] transition-colors leading-snug line-clamp-2">
+                        <strong className="block font-bold text-[var(--text)] group-hover:text-[var(--g1)] transition-colors leading-snug line-clamp-2 [overflow-wrap:anywhere]">
                           {c.name}
                         </strong>
                         <small className="block text-[var(--mute)] font-mono text-xs">{c.id}</small>
@@ -87,7 +87,7 @@ export function CoursesGrid({
                   </p>
                 </div>
 
-                <div className="pt-3 border-t border-[var(--border)] flex items-end justify-between">
+                <div className="pt-3 border-t border-[var(--border)] flex flex-wrap items-end justify-between gap-2">
                   <div>
                     <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--mute)] block">
                       Fee {gstRate > 0 ? `(${gstRate}% GST)` : ''}

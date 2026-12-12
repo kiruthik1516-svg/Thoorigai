@@ -171,7 +171,7 @@ export function StaffDashboardView({
         </div>
       </section>
 
-      <CourseMixPanel rows={categoryMix} />
+      <CourseMixPanel rows={categoryMix} coursesLink={false} />
     </div>
   )
 }

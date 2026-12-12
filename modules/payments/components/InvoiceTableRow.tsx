@@ -34,7 +34,7 @@ export function InvoiceTableRow({
       <td className="py-3 px-4">
         <Link
           href={`/students/${payment.studentId}`}
-          className="inline-flex items-center min-h-[28px] font-bold text-[var(--text-heading)] hover:text-[var(--g1)] hover:underline"
+          className="inline-flex items-center min-h-[28px] min-w-[8rem] max-w-[18rem] whitespace-normal [overflow-wrap:anywhere] font-bold text-[var(--text-heading)] hover:text-[var(--g1)] hover:underline"
           onClick={(e) => e.stopPropagation()}
         >
           {payment.student}

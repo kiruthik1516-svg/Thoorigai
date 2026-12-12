@@ -15,7 +15,7 @@ export function CoursesTable({
 }) {
   return (
     <div
-      className="stack-table overflow-x-auto w-full bg-[var(--card)]"
+      className="stack-table pin-col-1 overflow-x-auto w-full bg-[var(--card)]"
       role="region"
       aria-label="Course list"
       tabIndex={0}

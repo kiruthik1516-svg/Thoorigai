@@ -535,7 +535,7 @@ export function StaffReportsView({
             role="region"
             aria-label="Report table"
             tabIndex={0}
-            className="stack-table bg-[var(--card)] rounded-xl border border-[var(--border)] shadow-xs overflow-x-auto"
+            className="stack-table pin-col-1 bg-[var(--card)] rounded-xl border border-[var(--border)] shadow-xs overflow-x-auto"
           >
             <table className="min-w-full divide-y divide-[var(--border)] text-xs">
               <thead className="bg-[var(--panel)]">
@@ -637,7 +637,7 @@ export function StaffReportsView({
             role="region"
             aria-label="Report table"
             tabIndex={0}
-            className="stack-table bg-[var(--card)] rounded-xl border border-[var(--border)] shadow-xs overflow-x-auto"
+            className="stack-table pin-col-2 bg-[var(--card)] rounded-xl border border-[var(--border)] shadow-xs overflow-x-auto"
           >
             <table className="min-w-full divide-y divide-[var(--border)] text-xs">
               <thead className="bg-[var(--panel)]">
@@ -703,7 +703,7 @@ export function StaffReportsView({
             role="region"
             aria-label="Report table"
             tabIndex={0}
-            className="stack-table bg-[var(--card)] rounded-xl border border-[var(--border)] shadow-xs overflow-x-auto"
+            className="stack-table pin-col-1 bg-[var(--card)] rounded-xl border border-[var(--border)] shadow-xs overflow-x-auto"
           >
             <table className="min-w-full divide-y divide-[var(--border)] text-xs">
               <thead className="bg-[var(--panel)]">
@@ -777,7 +777,7 @@ export function StaffReportsView({
             role="region"
             aria-label="Report table"
             tabIndex={0}
-            className="stack-table bg-[var(--card)] rounded-xl border border-[var(--border)] shadow-xs overflow-x-auto"
+            className="stack-table pin-col-1 bg-[var(--card)] rounded-xl border border-[var(--border)] shadow-xs overflow-x-auto"
           >
             <div className="p-4 border-b border-[var(--border)] flex items-center justify-between gap-3">
               <div>

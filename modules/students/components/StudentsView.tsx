@@ -378,7 +378,7 @@ export function StudentsView({
         </div>
 
         {viewMode === 'table' ? (
-          <div className="data-wrap">
+          <div className="data-wrap stack-table pin-col-2">
             <table>
               <thead>
                 {isStaff ? (
@@ -431,7 +431,7 @@ export function StudentsView({
                         >
                           <Avatar name={s.name} size="sm" />
                           <div>
-                            <strong className="block text-sm font-semibold text-slate-900 hover:text-[var(--g1)]">
+                            <strong className="block min-w-[8rem] max-w-[18rem] whitespace-normal text-sm font-semibold text-slate-900 [overflow-wrap:anywhere] hover:text-[var(--g1)]">
                               {s.name}
                             </strong>
                             {phone && <small className="block text-xs text-slate-500">{phone}</small>}

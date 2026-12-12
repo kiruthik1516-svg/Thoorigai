@@ -3404,9 +3404,11 @@ td strong {
   }
   .preview-page:has(.ttk-invoice-paper) .edit-sidebar-actions {
     position: sticky;
-    bottom: 0;
+    /* Reach over the page padding, so fields do not show underneath. */
+    bottom: -16px;
+    padding-bottom: 8px;
     z-index: 5;
-    background: var(--surface);
+    background: linear-gradient(var(--card), var(--card)), var(--bg-canvas-color);
     border-top: 1px solid var(--line);
     padding-top: 8px;
   }
@@ -5750,5 +5752,119 @@ body:has(.login-page) {
   .stack-table td.hidden,
   .stack-table tbody th.hidden {
     display: none !important;
+  }
+}
+
+/* ═══════════════════════════════════════
+   SMALL AND MEDIUM SCREENS
+   ═══════════════════════════════════════ */
+
+/* --card is translucent, so anything pinned over scrolling content needs the canvas colour under it. */
+.pinned-solid,
+.mobile-action-bar {
+  background: linear-gradient(var(--card), var(--card)), var(--bg-canvas-color);
+}
+
+/* The page scrolls inside .content, so content would show in the padding above a bar pinned to its top. */
+@media (max-width: 1279px) {
+  .pinned-cover::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    height: 1.5rem;
+    background:
+      var(--bg-canvas-gradient) fixed,
+      var(--bg-canvas-color);
+  }
+}
+
+/* Below 1280px the top bar has no room for the whole trail: name the current page only. */
+@media (max-width: 1279px) {
+  .breadcrumb-item:not(:last-child),
+  .breadcrumb-item:last-child .breadcrumb-sep {
+    display: none;
+  }
+  .breadcrumb-item:last-child {
+    flex-shrink: 1;
+  }
+  .breadcrumb-item:last-child > :last-child {
+    min-width: 0;
+  }
+  .breadcrumb-item:last-child > :last-child > span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* A wide table scrolls sideways between phone and desktop: the column that names the row stays put. */
+@media (min-width: 640px) {
+  .pin-col-1 table tr > :first-child:not([colspan]),
+  .pin-col-2 table tr > :nth-child(2) {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: linear-gradient(var(--card), var(--card)), var(--bg-canvas-color) !important;
+  }
+  .pin-col-1 table thead tr > :first-child,
+  .pin-col-2 table thead tr > :nth-child(2) {
+    background: linear-gradient(var(--panel), var(--panel)), var(--bg-canvas-color) !important;
+  }
+}
+
+/* 2. Certificate editor. Size the preview by its scaled box, not the full 620x877 sheet. */
+@media screen {
+  .preview-scaler-wrapper.ttk-cert-scale {
+    display: block;
+    place-self: center;
+    /* The full-size sheet inside is bigger than this box until scaled: keep it at the top left, not centred. */
+    place-items: start;
+    width: calc(620px * var(--scale, 1));
+    height: calc(877px * var(--scale, 1));
+    overflow: visible;
+  }
+  .preview-scaler-content.ttk-cert-scale {
+    transform-origin: top left;
+  }
+  .preview-page .edit-sidebar.edit-sidebar-light .edit-actions-row:has(.edit-btn-cert-primary) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .preview-page .edit-actions-row .edit-btn-cert-reset {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Phones and tablets: the certificate on top at full width, the form below, the page scrolls. */
+@media screen and (max-width: 900px) {
+  .preview-page:has(.ttk-certificate) {
+    height: auto;
+    overflow: visible;
+  }
+  .preview-page:has(.ttk-certificate) .preview-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .preview-page:has(.ttk-certificate) .preview-document-container {
+    order: -1;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 620 / 877;
+    padding: 8px;
+  }
+  .preview-page:has(.ttk-certificate) .edit-sidebar,
+  .preview-page:has(.ttk-certificate) .edit-sidebar-body {
+    overflow: visible;
+  }
+}
+
+/* Stacked editors (certificate and invoice): every block takes its full height. Squeezed to the screen,
+   the form card ends early and its last fields run under the pinned buttons. */
+@media screen and (max-width: 900px) {
+  .preview-page:has(.ttk-certificate, .ttk-invoice-paper) .preview-layout,
+  .preview-page:has(.ttk-certificate, .ttk-invoice-paper) .edit-sidebar,
+  .preview-page:has(.ttk-certificate, .ttk-invoice-paper) .edit-sidebar-body {
+    flex: 0 0 auto;
+    min-height: max-content;
   }
 }
