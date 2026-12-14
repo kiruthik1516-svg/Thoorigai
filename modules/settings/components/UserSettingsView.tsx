@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
@@ -102,7 +102,7 @@ const SECTIONS = [
  * Jump links that stay on screen while the page scrolls: a pill bar pinned to the top on small screens and a rail
  * beside the content on wide ones. The section in view is highlighted.
  */
-function SectionNav() {
+function SectionNav({ pinnedHeight }: { pinnedHeight: number }) {
   const [active, setActive] = useState<string>(SECTIONS[0].id)
 
   useEffect(() => {
@@ -110,6 +110,8 @@ function SectionNav() {
       (el): el is HTMLElement => el !== null,
     )
     if (targets.length === 0 || typeof IntersectionObserver === 'undefined') return
+    // With the card pinned, the reading band starts below what covers the top of the screen.
+    const covered = pinnedHeight && pinnedHeight + (window.matchMedia('(min-width: 1280px)').matches ? 112 : 168)
     const visible = new Set<string>()
     const observer = new IntersectionObserver(
       (entries) => {
@@ -121,11 +123,11 @@ function SectionNav() {
         const current = SECTIONS.find((section) => visible.has(section.id))
         if (current) setActive(current.id)
       },
-      { rootMargin: '-15% 0px -65% 0px' },
+      { rootMargin: covered ? `-${covered}px 0px -40% 0px` : '-15% 0px -65% 0px' },
     )
     targets.forEach((el) => observer.observe(el))
     return () => observer.disconnect()
-  }, [])
+  }, [pinnedHeight])
 
   return (
     <nav
@@ -151,6 +153,30 @@ function SectionNav() {
   )
 }
 
+/** Keeps a section jumped to clear of the pinned card, and below xl of the pill bar under it. */
+const JUMP_OFFSET = 'scroll-mt-[calc(var(--pinned-h,0px)+6rem)] xl:scroll-mt-[calc(var(--pinned-h,0px)+2.5rem)]'
+
+/** The pinned card's height, or 0 where the screen is too short for it to be pinned. */
+function usePinnedHeight() {
+  const ref = useRef<HTMLDivElement>(null)
+  const [height, setHeight] = useState(0)
+
+  useEffect(() => {
+    const element = ref.current
+    if (!element || typeof ResizeObserver === 'undefined') return
+    const measure = () => setHeight(getComputedStyle(element).position === 'sticky' ? element.offsetHeight : 0)
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    window.addEventListener('resize', measure)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [])
+
+  return [ref, height] as const
+}
+
 function SectionHeader({ icon, title, description }: { icon: React.ReactNode; title: string; description: string }) {
   return (
     <div className="flex items-center gap-3">
@@ -169,7 +195,7 @@ function SectionHeader({ icon, title, description }: { icon: React.ReactNode; ti
 function AppearanceCard() {
   const { theme, openSettings } = useTheme()
   return (
-    <Card id="appearance" className="scroll-mt-20 p-6 sm:p-7">
+    <Card id="appearance" className={`${JUMP_OFFSET} p-6 sm:p-7`}>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <SectionHeader
           icon={<Palette size={16} />}
@@ -193,6 +219,7 @@ export function UserSettingsView({ initialProfile }: UserSettingsViewProps) {
   const [submitted, setSubmitted] = useState(false)
   const [successMsg, setSuccessMsg] = useState('')
   const [errorMsg, setErrorMsg] = useState('')
+  const [pinnedRef, pinnedHeight] = usePinnedHeight()
 
   const dirty = useMemo(() => hasChanges(form, saved), [form, saved])
   const errors: FormErrors = useMemo(() => validateForm(form), [form])
@@ -311,49 +338,57 @@ export function UserSettingsView({ initialProfile }: UserSettingsViewProps) {
     : [form.details.timezone, ...COMMON_TIMEZONES]
 
   return (
-    <div className="max-w-[1400px] space-y-6 pb-16">
-      {/* Profile summary */}
-      <div
-        className="relative overflow-hidden rounded-[26px] p-6 sm:p-8 text-white shadow-md"
-        style={{ background: 'var(--g-hero)' }}
-      >
-        <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-          <div className="flex items-center gap-4 min-w-0">
-            <div className="w-16 h-16 shrink-0 rounded-2xl bg-white/20 flex items-center justify-center text-white font-extrabold text-2xl shadow-inner border border-white/30 backdrop-blur-xs">
-              {(form.fullName.trim() || 'U').charAt(0).toUpperCase()}
-            </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h2 className="text-2xl font-extrabold tracking-tight text-white truncate">
-                  {form.fullName.trim() || 'Your profile'}
-                </h2>
-                <Tag variant="accent">
-                  <Shield size={11} className="inline mr-1" />
-                  {roleLabel(initialProfile.role)}
-                </Tag>
+    <div
+      className="max-w-[1400px] space-y-6 pb-16"
+      style={{ '--pinned-h': `${pinnedHeight}px` } as React.CSSProperties}
+    >
+      {/* Profile summary: stays on screen with the section links while the page scrolls. */}
+      <div ref={pinnedRef} className="pinned-header z-[31] rounded-[26px]">
+        <div
+          className="relative overflow-hidden rounded-[26px] p-4 sm:p-8 text-white shadow-md"
+          style={{ background: 'var(--g-hero)' }}
+        >
+          <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+            <div className="flex items-center gap-4 min-w-0">
+              <div className="w-11 h-11 text-lg sm:w-16 sm:h-16 sm:text-2xl shrink-0 rounded-2xl bg-white/20 flex items-center justify-center text-white font-extrabold shadow-inner border border-white/30 backdrop-blur-xs">
+                {(form.fullName.trim() || 'U').charAt(0).toUpperCase()}
               </div>
-              {initialProfile.signInEmail && (
-                <p className="text-xs text-white/85 mt-1 truncate">{initialProfile.signInEmail}</p>
-              )}
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-white truncate">
+                    {form.fullName.trim() || 'Your profile'}
+                  </h2>
+                  <Tag variant="accent">
+                    <Shield size={11} className="inline mr-1" />
+                    {roleLabel(initialProfile.role)}
+                  </Tag>
+                </div>
+                {initialProfile.signInEmail && (
+                  <p className="text-xs text-white/85 mt-1 truncate">{initialProfile.signInEmail}</p>
+                )}
+              </div>
             </div>
-          </div>
 
-          <div className="flex items-center gap-2 text-xs text-white/90 bg-white/10 px-3.5 py-2 rounded-full backdrop-blur-xs border border-white/20 font-medium">
-            <Clock size={14} />
-            <span>Member since {formatIndiaDate(initialProfile.createdAt)}</span>
+            <div className="hidden sm:flex items-center gap-2 text-xs text-white/90 bg-white/10 px-3.5 py-2 rounded-full backdrop-blur-xs border border-white/20 font-medium">
+              <Clock size={14} />
+              <span>Member since {formatIndiaDate(initialProfile.createdAt)}</span>
+            </div>
           </div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[200px_minmax(0,1fr)]">
-        <div className="pinned-cover sticky top-0 z-30 xl:top-4">
-          <SectionNav />
+        <div
+          className="pinned-cover sticky top-0 z-30 xl:top-4"
+          style={pinnedHeight ? { top: pinnedHeight + 8 } : undefined}
+        >
+          <SectionNav pinnedHeight={pinnedHeight} />
         </div>
 
         <div className="min-w-0 space-y-6">
           <form onSubmit={handleSave} noValidate className="space-y-6">
             {/* Account */}
-            <Card id="account" className="scroll-mt-20 p-6 sm:p-7 space-y-6">
+            <Card id="account" className={`${JUMP_OFFSET} p-6 sm:p-7 space-y-6`}>
               <div className="border-b border-[var(--border)] pb-4">
                 <SectionHeader
                   icon={<User size={16} />}
@@ -397,7 +432,7 @@ export function UserSettingsView({ initialProfile }: UserSettingsViewProps) {
             </Card>
 
             {/* Contact details */}
-            <Card id="contact" className="scroll-mt-20 p-6 sm:p-7 space-y-6">
+            <Card id="contact" className={`${JUMP_OFFSET} p-6 sm:p-7 space-y-6`}>
               <div className="border-b border-[var(--border)] pb-4">
                 <SectionHeader
                   icon={<Phone size={16} />}
@@ -464,7 +499,7 @@ export function UserSettingsView({ initialProfile }: UserSettingsViewProps) {
             </Card>
 
             {/* Work details and custom fields */}
-            <Card id="work" className="scroll-mt-20 p-6 sm:p-7 space-y-6">
+            <Card id="work" className={`${JUMP_OFFSET} p-6 sm:p-7 space-y-6`}>
               <div className="border-b border-[var(--border)] pb-4">
                 <SectionHeader
                   icon={<Sparkles size={16} />}
@@ -670,7 +705,7 @@ export function UserSettingsView({ initialProfile }: UserSettingsViewProps) {
 
           <AppearanceCard />
 
-          <section id="security" aria-labelledby="security-heading" className="scroll-mt-20 space-y-3">
+          <section id="security" aria-labelledby="security-heading" className={`${JUMP_OFFSET} space-y-3`}>
             <div>
               <h2 id="security-heading" className="text-base font-bold text-[var(--ink)]">
                 Security

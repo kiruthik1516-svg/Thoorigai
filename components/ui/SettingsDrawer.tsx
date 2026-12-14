@@ -259,13 +259,13 @@ export function SettingsDrawer() {
       {/* Drawer Panel — Solid opaque background respecting active theme */}
       <div
         className={`relative z-10 flex h-full w-full max-w-lg flex-col ${
-          isDark ? 'bg-[#0e1713]' : 'bg-[#ffffff]'
+          isDark ? 'bg-[#000000]' : 'bg-[#ffffff]'
         } text-[var(--text)] shadow-2xl transition-transform animate-in slide-in-from-right duration-250 border-l border-[var(--border)] overflow-y-auto`}
       >
         {/* Drawer Header — Solid opaque background respecting active theme */}
         <div
           className={`flex items-center justify-between border-b border-[var(--border)] px-6 py-5 sticky top-0 ${
-            isDark ? 'bg-[#0e1713]' : 'bg-[#ffffff]'
+            isDark ? 'bg-[#000000]' : 'bg-[#ffffff]'
           } z-30 shadow-[0_1px_4px_rgba(0,0,0,0.02)]`}
         >
           <div className="flex items-center gap-2.5">
@@ -661,7 +661,7 @@ export function SettingsDrawer() {
         {/* Drawer Footer — Solid opaque background respecting active theme */}
         <div
           className={`flex items-center justify-between border-t border-[var(--border)] p-5 ${
-            isDark ? 'bg-[#0e1713]' : 'bg-[#ffffff]'
+            isDark ? 'bg-[#000000]' : 'bg-[#ffffff]'
           } sticky bottom-0 z-30 shadow-[0_-4px_16px_rgba(0,0,0,0.06)]`}
         >
           <button

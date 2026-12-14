@@ -15,7 +15,7 @@ export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md'
   return (
     <span
       aria-hidden="true"
-      className={`inline-grid shrink-0 place-items-center rounded-full border border-[var(--g5)] bg-[var(--g4)] font-bold text-[var(--g1)] ${
+      className={`inline-grid shrink-0 place-items-center rounded-full border border-[var(--g5)] bg-[var(--g4)] font-bold text-[var(--text-heading)] ${
         size === 'sm' ? 'size-7 text-[11px]' : 'size-9 text-xs'
       }`}
     >

@@ -5780,6 +5780,32 @@ body:has(.login-page) {
   }
 }
 
+/* A header card pinned while its page scrolls; the canvas behind it hides what passes its corners and the gap above.
+   Not pinned on short screens, where it would leave too little room for the page. */
+.pinned-header {
+  position: relative;
+  background:
+    var(--bg-canvas-gradient) fixed,
+    var(--bg-canvas-color);
+}
+.pinned-header::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 1.5rem;
+  background:
+    var(--bg-canvas-gradient) fixed,
+    var(--bg-canvas-color);
+}
+@media (min-height: 560px) {
+  .pinned-header {
+    position: sticky;
+    top: -0.25rem;
+  }
+}
+
 /* Below 1280px the top bar has no room for the whole trail: name the current page only. */
 @media (max-width: 1279px) {
   .breadcrumb-item:not(:last-child),

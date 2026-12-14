@@ -29,7 +29,7 @@ export function Tag({ children, variant = 'neutral', size = 'md', icon, classNam
   ) {
     variantStyle = {
       background: 'linear-gradient(135deg, var(--g4) 0%, var(--panel) 100%)',
-      color: 'var(--g1)',
+      color: 'var(--tag-text, var(--g1))',
       borderColor: 'var(--g5)',
     }
     variantClass = 'border'

@@ -2,11 +2,12 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, Clock } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, Clock } from 'lucide-react'
 import { addDaysIso, formatIndiaDate } from '@/lib/dates'
 import type { TeamMemberDay } from '../types'
 import { UpdateCard } from './UpdateCard'
 import { Avatar, PersonHeading, RoleBadge } from './PersonHeading'
+import { CARD } from './styles'
 
 type Filter = 'all' | 'posted' | 'leave' | 'missing'
 
@@ -37,13 +38,13 @@ export function TeamDayView({
   const missing = [...members.filter((m) => !m.update)].sort((a, b) => a.name.localeCompare(b.name))
   const blockers = posted.filter((m) => m.update?.blockers)
   const [filter, setFilter] = useState<Filter>('all')
-  // Who has not posted is a short strip, open when nobody has posted anything yet.
-  const [waitingOpen, setWaitingOpen] = useState(posted.length + leave.length === 0)
 
   const cards = [...(filter === 'leave' ? [] : posted), ...(filter === 'posted' ? [] : leave)].sort(byRankThenName)
   const showCards = filter !== 'missing'
-  const showWaiting = (filter === 'all' || filter === 'missing') && missing.length > 0
-  const waitingExpanded = filter === 'missing' || waitingOpen
+  const showWaiting = filter === 'all' || filter === 'missing'
+  const beside = showCards && showWaiting && cards.length > 0
+  const checkedIn = posted.length + leave.length
+  const percent = members.length ? Math.round((checkedIn / members.length) * 100) : 0
 
   const pills: { key: Filter; label: string; count: number }[] = [
     { key: 'all', label: 'All', count: members.length },
@@ -53,107 +54,128 @@ export function TeamDayView({
   ]
 
   return (
-    <section aria-labelledby="team-day-heading" className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h2 id="team-day-heading" className="text-lg font-bold text-[var(--text-heading)]">
-            {formatIndiaDate(date, { weekday: true })}
-          </h2>
-          <p className="text-xs text-[var(--mute)]">
-            {posted.length} posted · {leave.length} on leave · {missing.length} not posted
-            {blockers.length > 0 ? ` · ${blockers.length} with blockers` : ''}
-          </p>
+    <section aria-labelledby="team-day-heading" className="space-y-5">
+      <div className={`${CARD} space-y-4 p-4 sm:p-5`}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 id="team-day-heading" className="text-lg font-extrabold text-[var(--text-heading)]">
+              {formatIndiaDate(date, { weekday: true })}
+            </h2>
+            <p className="text-xs text-[var(--mute)]">
+              {posted.length} posted · {leave.length} on leave · {missing.length} not posted
+              {blockers.length > 0 ? ` · ${blockers.length} with blockers` : ''}
+            </p>
+          </div>
+          <DayPicker date={date} today={today} />
         </div>
-        <DayPicker date={date} today={today} />
-      </div>
 
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Show">
-        {pills.map((pill) => (
-          <button
-            key={pill.key}
-            type="button"
-            aria-pressed={filter === pill.key}
-            aria-label={`${pill.label} (${pill.count})`}
-            onClick={() => setFilter(pill.key)}
-            className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-bold transition-colors ${
-              filter === pill.key
-                ? 'border-[var(--g1)] bg-[var(--g1)] text-white'
-                : 'border-[var(--border)] bg-[var(--card)] text-[var(--mute)] hover:border-[var(--g5)] hover:text-[var(--text)]'
-            }`}
+        <div className="flex items-center gap-3">
+          <div
+            role="progressbar"
+            aria-label="Team checked in"
+            aria-valuenow={checkedIn}
+            aria-valuemin={0}
+            aria-valuemax={members.length}
+            className="h-2.5 flex-1 overflow-hidden rounded-full bg-[var(--border)]"
           >
-            {pill.label}
-            <span
-              className={`rounded-full px-1.5 text-xs ${filter === pill.key ? 'bg-black/20' : 'bg-[var(--panel)]'}`}
-            >
-              {pill.count}
-            </span>
-          </button>
-        ))}
-        {blockers.length > 0 && (
-          <span className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 text-xs font-bold text-amber-800">
-            <AlertTriangle size={13} aria-hidden="true" /> {blockers.length} need help
+            <div className="h-full rounded-full bg-emerald-500 transition-[width]" style={{ width: `${percent}%` }} />
+          </div>
+          <span className="whitespace-nowrap text-xs font-bold text-[var(--text-heading)]">
+            {checkedIn} of {members.length} in
           </span>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Show">
+          {pills.map((pill) => (
+            <button
+              key={pill.key}
+              type="button"
+              aria-pressed={filter === pill.key}
+              aria-label={`${pill.label} (${pill.count})`}
+              onClick={() => setFilter(pill.key)}
+              className={`rounded-2xl border px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
+                filter === pill.key
+                  ? 'border-[var(--g1)] bg-[var(--g1)] text-white'
+                  : 'border-[var(--border)] bg-[var(--panel)] text-[var(--text-heading)] hover:border-[var(--g5)]'
+              }`}
+            >
+              <span className="block text-2xl font-extrabold leading-tight">{pill.count}</span>
+              <span className="block text-xs font-semibold">{pill.label}</span>
+            </button>
+          ))}
+        </div>
+        {blockers.length > 0 && (
+          <p className="flex items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-800">
+            <AlertTriangle size={14} aria-hidden="true" /> {blockers.length}{' '}
+            {blockers.length === 1 ? 'person needs' : 'people need'} help, listed first
+          </p>
         )}
       </div>
 
-      {showWaiting && (
-        <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--card)]">
-          <button
-            type="button"
-            aria-expanded={waitingExpanded}
-            aria-controls="team-waiting-list"
-            onClick={() => setWaitingOpen((open) => !open)}
-            disabled={filter === 'missing'}
-            className="flex min-h-11 w-full items-center justify-between gap-3 px-4 text-left text-sm font-semibold text-[var(--text-heading)]"
-          >
-            <span className="flex items-center gap-2">
-              <Clock size={15} className="text-[var(--mute)]" aria-hidden="true" />
-              Waiting on {missing.length} {missing.length === 1 ? 'member' : 'members'}
-            </span>
-            {filter !== 'missing' && (
-              <ChevronDown
-                size={16}
-                aria-hidden="true"
-                className={`text-[var(--mute)] transition-transform ${waitingExpanded ? 'rotate-180' : ''}`}
-              />
-            )}
-          </button>
-          {waitingExpanded && (
-            <ul id="team-waiting-list" aria-label="Not posted" className="flex flex-wrap gap-2 px-4 pb-4">
-              {missing.map((member) => (
-                <li
-                  key={member.userId}
-                  className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--panel)] py-1 pl-1 pr-3 text-xs font-semibold text-[var(--text)]"
-                >
-                  <Avatar name={member.name} size="sm" />
-                  {member.name}
-                  <RoleBadge role={member.role} />
+      <div className={`grid items-start gap-5 ${beside ? 'lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]' : ''}`}>
+        {showCards &&
+          (cards.length === 0 ? (
+            <div className="rounded-[22px] border border-dashed border-[var(--border)] px-6 py-8 text-center">
+              <Clock size={22} aria-hidden="true" className="mx-auto text-[var(--mute)]" />
+              <p className="mt-2 text-sm text-[var(--mute)]">
+                {filter === 'leave' ? 'Nobody is on leave this day.' : 'No updates posted for this day yet.'}
+              </p>
+            </div>
+          ) : (
+            <ul className="min-w-0 space-y-4" aria-label="Team updates">
+              {cards.map((member) => (
+                <li key={member.userId}>
+                  <UpdateCard
+                    update={member.update!}
+                    showDate={false}
+                    canAcknowledge={member.userId !== currentUserId}
+                    heading={<PersonHeading name={member.name} role={member.role} />}
+                  />
                 </li>
               ))}
             </ul>
-          )}
-        </div>
-      )}
+          ))}
 
-      {showCards &&
-        (cards.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-[var(--border)] p-6 text-center text-sm text-[var(--mute)]">
-            {filter === 'leave' ? 'Nobody is on leave this day.' : 'No updates posted for this day yet.'}
-          </p>
-        ) : (
-          <ul className="grid gap-4 lg:grid-cols-2" aria-label="Team updates">
-            {cards.map((member) => (
-              <li key={member.userId}>
-                <UpdateCard
-                  update={member.update!}
-                  showDate={false}
-                  canAcknowledge={member.userId !== currentUserId}
-                  heading={<PersonHeading name={member.name} role={member.role} />}
-                />
-              </li>
-            ))}
-          </ul>
-        ))}
+        {showWaiting && (
+          <aside aria-labelledby="team-waiting-heading" className={`${CARD} min-w-0 p-4`}>
+            {missing.length === 0 ? (
+              <p
+                id="team-waiting-heading"
+                className="flex items-center gap-2 text-sm font-bold text-[var(--text-heading)]"
+              >
+                <CheckCircle2 size={16} aria-hidden="true" className="text-emerald-600" /> Everyone has checked in
+              </p>
+            ) : (
+              <>
+                <h3
+                  id="team-waiting-heading"
+                  className="flex items-center gap-2 text-sm font-bold text-[var(--text-heading)]"
+                >
+                  <Clock size={15} aria-hidden="true" className="text-[var(--mute)]" />
+                  Waiting on {missing.length} {missing.length === 1 ? 'member' : 'members'}
+                </h3>
+                <ul
+                  aria-label="Not posted"
+                  className={`mt-2 grid ${beside ? '' : 'sm:grid-cols-2 sm:gap-x-6 xl:grid-cols-3'}`}
+                >
+                  {missing.map((member) => (
+                    <li
+                      key={member.userId}
+                      className="flex min-w-0 items-center gap-2.5 border-b border-[var(--border)] py-2"
+                    >
+                      <Avatar name={member.name} size="sm" />
+                      <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--text)]">
+                        {member.name}
+                      </span>
+                      <RoleBadge role={member.role} />
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </aside>
+        )}
+      </div>
     </section>
   )
 }

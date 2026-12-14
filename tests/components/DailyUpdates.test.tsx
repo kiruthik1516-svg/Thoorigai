@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import '@testing-library/jest-dom/vitest'
 import { MyDayEditor } from '@/modules/daily-updates/components/MyDayEditor'
 import { UpdateCard } from '@/modules/daily-updates/components/UpdateCard'
+import { MyWeek } from '@/modules/daily-updates/components/MyWeek'
 import { TeamDayView } from '@/modules/daily-updates/components/TeamDayView'
 import { TeamWeekView } from '@/modules/daily-updates/components/TeamWeekView'
 import { DailyUpdatePrompt } from '@/modules/daily-updates/components/DailyUpdatePrompt'
@@ -126,6 +127,68 @@ describe('MyDayEditor', () => {
   })
 })
 
+describe('filling in by tapping', () => {
+  const lastWeek = [
+    update({
+      id: 'thu',
+      workDate: '2026-12-03',
+      done: '- Morning: Took Gen-AI class\n- Recorded 2 payments\n- Guided interns',
+      nextPlan: '- Prepare class notes',
+      activity: parseActivity({ paymentsRecorded: 2 }),
+    }),
+    update({ id: 'wed', workDate: '2026-12-02', done: 'Guided interns' }),
+  ]
+  const editor = () => (
+    <MyDayEditor
+      today={day('2026-12-04', 'Today')}
+      yesterday={day('2026-12-03', 'Yesterday', lastWeek[0])}
+      history={lastWeek}
+      courses={['Gen-AI', 'Python']}
+    />
+  )
+
+  it('builds and posts an update without typing', async () => {
+    const user = userEvent.setup()
+    render(editor())
+    const fill = within(screen.getByRole('group', { name: 'Quick fill' }))
+
+    await user.click(fill.getByRole('button', { name: 'Class' }))
+    await user.click(fill.getByRole('button', { name: 'Python' }))
+    await user.click(fill.getByRole('button', { name: 'Afternoon' }))
+    await user.click(fill.getByRole('button', { name: 'Calls' }))
+    await user.click(fill.getByRole('button', { name: '20 calls' }))
+    // Another count replaces the first one.
+    await user.click(fill.getByRole('button', { name: '30 calls' }))
+    await user.click(
+      within(screen.getByRole('group', { name: 'Quick plan' })).getByRole('button', { name: 'Projects' }),
+    )
+    await user.click(screen.getByRole('button', { name: 'Post update' }))
+
+    expect(sentBody()).toMatchObject({
+      done: '- Morning: Took Python class\n- Afternoon: Made 30 calls',
+      nextPlan: '- Work on projects',
+    })
+  })
+
+  it('offers last time’s work, the plan made then, and your usual lines', async () => {
+    const user = userEvent.setup()
+    render(editor())
+    const fill = within(screen.getByRole('group', { name: 'Quick fill' }))
+    const done = screen.getByLabelText(/What I did/)
+
+    // The app's own lines from that day are not copied forward.
+    await user.click(fill.getByRole('button', { name: 'Same as Thu, 3 Dec' }))
+    expect(done).toHaveValue('- Morning: Took Gen-AI class\n- Guided interns')
+
+    await user.click(fill.getByRole('button', { name: 'Prepare class notes' }))
+    expect(done).toHaveValue('- Morning: Took Gen-AI class\n- Guided interns\n- Morning: Prepared class notes')
+
+    // "Guided interns" was posted on two days, so it is offered; a second tap takes it out.
+    await user.click(fill.getByRole('button', { name: 'Guided interns' }))
+    expect(done).toHaveValue('- Morning: Took Gen-AI class\n- Morning: Prepared class notes')
+  })
+})
+
 describe('UpdateCard', () => {
   it('lets a manager mark someone’s update as seen', async () => {
     const user = userEvent.setup()
@@ -177,8 +240,7 @@ describe('TeamDayView', () => {
     update: saved,
   })
 
-  it('puts blockers first and lists who has not posted', async () => {
-    const user = userEvent.setup()
+  it('puts blockers first and lists who has not posted', () => {
     render(
       <TeamDayView
         date="2026-12-03"
@@ -197,10 +259,9 @@ describe('TeamDayView', () => {
       .getAllByRole('heading', { level: 3 })
       .map((h) => h.textContent?.replace('Staff', '').trim())
     expect(names).toEqual(['Chitra', 'Bala', 'Devi'])
-    // Who has not posted sits in a short strip, closed while there are updates to read.
-    const waiting = screen.getByRole('button', { name: /Waiting on 1 member/ })
-    expect(waiting).toHaveAttribute('aria-expanded', 'false')
-    await user.click(waiting)
+    // Who has not posted is always listed beside the updates.
+    expect(screen.getByRole('heading', { name: 'Waiting on 1 member' })).toBeInTheDocument()
+    expect(screen.getByRole('progressbar', { name: 'Team checked in' })).toHaveAttribute('aria-valuenow', '3')
     expect(within(screen.getByRole('list', { name: 'Not posted' })).getByText('Anu')).toBeInTheDocument()
     // Looking at a past day: a way back to today and to the next day.
     expect(screen.getByRole('link', { name: 'Today' })).toHaveAttribute(
@@ -231,7 +292,7 @@ describe('TeamDayView', () => {
 
     await user.click(screen.getByRole('button', { name: 'Posted (1)' }))
     expect(cardNames()).toEqual(['Bala'])
-    expect(screen.queryByRole('button', { name: /Waiting on/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Not posted' })).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'On leave (1)' }))
     expect(cardNames()).toEqual(['Devi'])
@@ -245,10 +306,15 @@ describe('TeamDayView', () => {
     expect(cardNames()).toEqual(['Bala', 'Devi'])
   })
 
-  it('opens the waiting strip when nobody has posted yet', () => {
+  it('lists everyone as waiting when nobody has posted yet', () => {
     render(<TeamDayView date="2026-12-04" today="2026-12-04" currentUserId="me" members={[member('Anu', null)]} />)
-    expect(screen.getByRole('button', { name: /Waiting on 1 member/ })).toHaveAttribute('aria-expanded', 'true')
+    expect(within(screen.getByRole('list', { name: 'Not posted' })).getByText('Anu')).toBeInTheDocument()
     expect(screen.getByText('No updates posted for this day yet.')).toBeInTheDocument()
+  })
+
+  it('says so when everyone has checked in', () => {
+    render(<TeamDayView date="2026-12-04" today="2026-12-04" currentUserId="me" members={[member('Bala', update())]} />)
+    expect(screen.getByText('Everyone has checked in')).toBeInTheDocument()
   })
 
   it('does not offer to mark your own update as seen', () => {
@@ -336,5 +402,28 @@ describe('DailyUpdatePrompt', () => {
     expect(container).toBeEmptyDOMElement()
     render(<DailyUpdatePrompt prompt={{ kind: 'today', date: '2026-12-07' }} />)
     expect(screen.getByRole('link', { name: /Post today’s update/ })).toBeInTheDocument()
+  })
+})
+
+describe('MyWeek', () => {
+  it('shows which of your days are posted, on leave, missed, due and ahead', () => {
+    render(
+      <MyWeek
+        today="2026-12-10"
+        updates={[
+          update({ id: 'mon', workDate: '2026-12-07' }),
+          update({ id: 'tue', workDate: '2026-12-08', status: 'leave', done: '' }),
+        ]}
+      />,
+    )
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'Mon 7Posted',
+      'Tue 8Leave',
+      'Wed 9Missed',
+      'Thu 10To post',
+      'Fri 11Ahead',
+      'Sat 12Ahead',
+    ])
+    expect(screen.getByText('2 of 4 days in')).toBeInTheDocument()
   })
 })
