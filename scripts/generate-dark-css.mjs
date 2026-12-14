@@ -33,18 +33,18 @@ const HUES = [
   'rose',
 ]
 
-// The app's own green-black neutrals (globals.css dark tokens): light surfaces become dark ones, dark text light.
+// Neutral greys for the black theme (globals.css dark tokens): light surfaces become dark ones, dark text light.
 const DARK_NEUTRAL = {
-  50: '#0f1713',
-  100: '#16211b',
-  200: '#26332c',
-  300: '#36463d',
-  400: '#7d8f85',
-  500: '#9aaba2',
-  600: '#b3c2ba',
-  700: '#cbd6d0',
-  800: '#e0e8e3',
-  900: '#f0f4f2',
+  50: '#0a0a0a',
+  100: '#141414',
+  200: '#262626',
+  300: '#383838',
+  400: '#858585',
+  500: '#a3a3a3',
+  600: '#bdbdbd',
+  700: '#d4d4d4',
+  800: '#e5e5e5',
+  900: '#f4f4f4',
   950: '#ffffff',
 }
 // Light tints (bg-emerald-50, border-amber-200 …) become a translucent wash of the hue.
@@ -85,7 +85,7 @@ out('  background-color: rgb(0 0 0 / 0.6);')
 out('}')
 out()
 out('/* White surfaces become dark cards. (Not via --color-white: text-white must stay white.) */')
-const card = 'rgb(18 28 22)'
+const card = 'rgb(14 14 14)'
 out(
   `[data-theme='dark'] :is(.bg-white, .hover\\:bg-white:hover, .hover\\:bg-white\\/100:hover, .focus\\:bg-white:focus) {`,
 )
@@ -93,7 +93,7 @@ out(`  background-color: ${card};`)
 out('}')
 for (const a of [60, 70, 80, 90, 95]) {
   out(`[data-theme='dark'] :is(.bg-white\\/${a}, .hover\\:bg-white\\/${a}:hover) {`)
-  out(`  background-color: rgb(18 28 22 / ${a / 100});`)
+  out(`  background-color: rgb(14 14 14 / ${a / 100});`)
   out('}')
 }
 out()

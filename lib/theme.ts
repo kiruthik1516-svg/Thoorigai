@@ -139,8 +139,10 @@ export function generatePalette(baseHex: string): Palette {
   const [h, s, l] = rgbToHsl(r, g, b)
 
   const g1 = baseHex
-  const g2 = hslToHex(h, Math.min(100, s + 5), Math.min(90, l + 8))
-  const g3 = hslToHex(h, Math.min(100, s + 10), Math.min(92, l + 16))
+  // A grey (or black) accent has no hue: adding saturation to it would tint the lighter shades red.
+  const boost = (by: number) => (s === 0 ? 0 : Math.min(100, s + by))
+  const g2 = hslToHex(h, boost(5), Math.min(90, l + 8))
+  const g3 = hslToHex(h, boost(10), Math.min(92, l + 16))
   const g4 = hslToHex(h, Math.min(70, s), 94)
   const g5 = hslToHex(h, Math.min(70, s), 84)
   const g1b = hslToHex(h, s, Math.max(10, l - 9))
@@ -157,16 +159,8 @@ export function computeCanvasGradient(accentHex: string, theme: ThemeMode, confi
   const [r2, g2, b2] = hexToRgb(palette.g2)
   const k = Math.min(1, Math.max(0.1, config.intensity / 100))
 
-  if (theme === 'dark') {
-    if (config.style === 'radial' || config.directionPreset === 'radial') {
-      return `radial-gradient(circle at 85% 15%, rgba(${r}, ${g}, ${b}, ${(0.42 * k).toFixed(3)}) 0%, rgba(${r}, ${g}, ${b}, ${(0.14 * k).toFixed(3)}) 50%, #090e0c 90%)`
-    }
-    if (config.style === 'mesh' || config.directionPreset === 'mesh') {
-      return `radial-gradient(at 88% 12%, rgba(${r}, ${g}, ${b}, ${(0.44 * k).toFixed(3)}) 0px, transparent 55%), radial-gradient(at 12% 88%, rgba(${r2}, ${g2}, ${b2}, ${(0.22 * k).toFixed(3)}) 0px, transparent 50%), linear-gradient(${config.angle}deg, #090e0c 0%, rgba(${r}, ${g}, ${b}, ${(0.16 * k).toFixed(3)}) 100%)`
-    }
-    // linear
-    return `linear-gradient(${config.angle}deg, #090e0c 0%, rgba(${r}, ${g}, ${b}, ${(0.14 * k).toFixed(3)}) 42%, rgba(${r}, ${g}, ${b}, ${(0.42 * k).toFixed(3)}) 100%)`
-  }
+  // OLED black: the dark page stays pure black, so the accent glow and its sliders only colour the light theme.
+  if (theme === 'dark') return 'linear-gradient(#000000, #000000)'
 
   // Light mode
   if (config.style === 'radial' || config.directionPreset === 'radial') {
@@ -199,13 +193,13 @@ export function computeGlassmorphismTokens(theme: ThemeMode, config: GradientCon
           : 'rgba(255, 255, 255, 0.12)'
 
     return {
-      cardBg: `rgba(18, 28, 22, ${darkAlpha.toFixed(2)})`,
+      cardBg: `rgba(20, 20, 20, ${darkAlpha.toFixed(2)})`,
       cardBlur: blurPx,
       cardBorder: border,
       cardShadow: shadow,
-      sidebarGlassBg: 'rgba(14, 23, 19, 0.75)',
-      topbarGlassBg: 'rgba(14, 23, 19, 0.75)',
-      canvasColor: '#090e0c',
+      sidebarGlassBg: 'rgba(0, 0, 0, 0.88)',
+      topbarGlassBg: 'rgba(0, 0, 0, 0.88)',
+      canvasColor: '#000000',
     }
   }
 
@@ -340,6 +334,26 @@ export function applyGlassmorphismOnly(theme: ThemeMode, accentHex: string, conf
   debouncedSaveStorage(theme, accentHex, config)
 }
 
+/** Relative luminance (WCAG) of a colour: 0 is black, 1 is white. */
+function luminance(rgb: number[]): number {
+  const [r, g, b] = rgb.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4))
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+/**
+ * A very dark accent (black, navy) cannot be seen on a black page, so the dark theme uses a lighter mix of it: light
+ * enough to stand out from black, still dark enough for white button text.
+ */
+export function accentForTheme(accentHex: string, theme: ThemeMode): string {
+  const base = hexToRgb(accentHex)
+  if (theme !== 'dark' || luminance(base) >= 0.1) return accentHex
+  let mixed: number[] = base
+  for (let mix = 0.02; luminance(mixed) < 0.14 && mix <= 1; mix += 0.02) {
+    mixed = base.map((v) => Math.round(v + (255 - v) * mix))
+  }
+  return `#${mixed.map((v) => v.toString(16).padStart(2, '0')).join('')}`
+}
+
 export function applyTheme(theme: ThemeMode, accentHex: string, config?: GradientConfig) {
   if (typeof document === 'undefined') return
   const root = document.documentElement
@@ -352,11 +366,12 @@ export function applyTheme(theme: ThemeMode, accentHex: string, config?: Gradien
   }
 
   // 2. Compute palette & apply CSS variables
-  const palette = generatePalette(accentHex)
+  const accent = accentForTheme(accentHex, theme)
+  const palette = generatePalette(accent)
   // The light tints (--g4/--g5) and the dark accent text (--g1b) are made for a white page. On the dark theme
   // they are a translucent wash of the accent and its light shade, or active items glow pale on black.
   const dark = theme === 'dark'
-  const [ar, ag, ab] = hexToRgb(accentHex)
+  const [ar, ag, ab] = hexToRgb(accent)
   const tint = dark ? `rgba(${ar}, ${ag}, ${ab}, 0.16)` : palette.g4
   const tintBorder = dark ? `rgba(${ar}, ${ag}, ${ab}, 0.32)` : palette.g5
   const accentText = dark ? palette.g3 : palette.g1b

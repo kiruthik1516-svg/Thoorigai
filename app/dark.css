@@ -7,60 +7,60 @@
 
 [data-theme='dark'] {
   /* Grey scales flip onto the app’s dark neutrals. */
-  --color-slate-50: #0f1713;
-  --color-slate-100: #16211b;
-  --color-slate-200: #26332c;
-  --color-slate-300: #36463d;
-  --color-slate-400: #7d8f85;
-  --color-slate-500: #9aaba2;
-  --color-slate-600: #b3c2ba;
-  --color-slate-700: #cbd6d0;
-  --color-slate-800: #e0e8e3;
-  --color-slate-900: #f0f4f2;
+  --color-slate-50: #0a0a0a;
+  --color-slate-100: #141414;
+  --color-slate-200: #262626;
+  --color-slate-300: #383838;
+  --color-slate-400: #858585;
+  --color-slate-500: #a3a3a3;
+  --color-slate-600: #bdbdbd;
+  --color-slate-700: #d4d4d4;
+  --color-slate-800: #e5e5e5;
+  --color-slate-900: #f4f4f4;
   --color-slate-950: #ffffff;
-  --color-gray-50: #0f1713;
-  --color-gray-100: #16211b;
-  --color-gray-200: #26332c;
-  --color-gray-300: #36463d;
-  --color-gray-400: #7d8f85;
-  --color-gray-500: #9aaba2;
-  --color-gray-600: #b3c2ba;
-  --color-gray-700: #cbd6d0;
-  --color-gray-800: #e0e8e3;
-  --color-gray-900: #f0f4f2;
+  --color-gray-50: #0a0a0a;
+  --color-gray-100: #141414;
+  --color-gray-200: #262626;
+  --color-gray-300: #383838;
+  --color-gray-400: #858585;
+  --color-gray-500: #a3a3a3;
+  --color-gray-600: #bdbdbd;
+  --color-gray-700: #d4d4d4;
+  --color-gray-800: #e5e5e5;
+  --color-gray-900: #f4f4f4;
   --color-gray-950: #ffffff;
-  --color-zinc-50: #0f1713;
-  --color-zinc-100: #16211b;
-  --color-zinc-200: #26332c;
-  --color-zinc-300: #36463d;
-  --color-zinc-400: #7d8f85;
-  --color-zinc-500: #9aaba2;
-  --color-zinc-600: #b3c2ba;
-  --color-zinc-700: #cbd6d0;
-  --color-zinc-800: #e0e8e3;
-  --color-zinc-900: #f0f4f2;
+  --color-zinc-50: #0a0a0a;
+  --color-zinc-100: #141414;
+  --color-zinc-200: #262626;
+  --color-zinc-300: #383838;
+  --color-zinc-400: #858585;
+  --color-zinc-500: #a3a3a3;
+  --color-zinc-600: #bdbdbd;
+  --color-zinc-700: #d4d4d4;
+  --color-zinc-800: #e5e5e5;
+  --color-zinc-900: #f4f4f4;
   --color-zinc-950: #ffffff;
-  --color-neutral-50: #0f1713;
-  --color-neutral-100: #16211b;
-  --color-neutral-200: #26332c;
-  --color-neutral-300: #36463d;
-  --color-neutral-400: #7d8f85;
-  --color-neutral-500: #9aaba2;
-  --color-neutral-600: #b3c2ba;
-  --color-neutral-700: #cbd6d0;
-  --color-neutral-800: #e0e8e3;
-  --color-neutral-900: #f0f4f2;
+  --color-neutral-50: #0a0a0a;
+  --color-neutral-100: #141414;
+  --color-neutral-200: #262626;
+  --color-neutral-300: #383838;
+  --color-neutral-400: #858585;
+  --color-neutral-500: #a3a3a3;
+  --color-neutral-600: #bdbdbd;
+  --color-neutral-700: #d4d4d4;
+  --color-neutral-800: #e5e5e5;
+  --color-neutral-900: #f4f4f4;
   --color-neutral-950: #ffffff;
-  --color-stone-50: #0f1713;
-  --color-stone-100: #16211b;
-  --color-stone-200: #26332c;
-  --color-stone-300: #36463d;
-  --color-stone-400: #7d8f85;
-  --color-stone-500: #9aaba2;
-  --color-stone-600: #b3c2ba;
-  --color-stone-700: #cbd6d0;
-  --color-stone-800: #e0e8e3;
-  --color-stone-900: #f0f4f2;
+  --color-stone-50: #0a0a0a;
+  --color-stone-100: #141414;
+  --color-stone-200: #262626;
+  --color-stone-300: #383838;
+  --color-stone-400: #858585;
+  --color-stone-500: #a3a3a3;
+  --color-stone-600: #bdbdbd;
+  --color-stone-700: #d4d4d4;
+  --color-stone-800: #e5e5e5;
+  --color-stone-900: #f4f4f4;
   --color-stone-950: #ffffff;
   /* Light tints of each hue become a translucent wash. */
   --color-red-50: color-mix(in oklab, oklch(63.7% 0.237 25.331) 12%, transparent);
@@ -199,22 +199,22 @@
 
 /* White surfaces become dark cards. (Not via --color-white: text-white must stay white.) */
 [data-theme='dark'] :is(.bg-white, .hover\:bg-white:hover, .hover\:bg-white\/100:hover, .focus\:bg-white:focus) {
-  background-color: rgb(18 28 22);
+  background-color: rgb(14 14 14);
 }
 [data-theme='dark'] :is(.bg-white\/60, .hover\:bg-white\/60:hover) {
-  background-color: rgb(18 28 22 / 0.6);
+  background-color: rgb(14 14 14 / 0.6);
 }
 [data-theme='dark'] :is(.bg-white\/70, .hover\:bg-white\/70:hover) {
-  background-color: rgb(18 28 22 / 0.7);
+  background-color: rgb(14 14 14 / 0.7);
 }
 [data-theme='dark'] :is(.bg-white\/80, .hover\:bg-white\/80:hover) {
-  background-color: rgb(18 28 22 / 0.8);
+  background-color: rgb(14 14 14 / 0.8);
 }
 [data-theme='dark'] :is(.bg-white\/90, .hover\:bg-white\/90:hover) {
-  background-color: rgb(18 28 22 / 0.9);
+  background-color: rgb(14 14 14 / 0.9);
 }
 [data-theme='dark'] :is(.bg-white\/95, .hover\:bg-white\/95:hover) {
-  background-color: rgb(18 28 22 / 0.95);
+  background-color: rgb(14 14 14 / 0.95);
 }
 
 /* Dark text on light tints becomes the light end of its hue. */
@@ -529,13 +529,13 @@
 
 /* Gradients that start or end on white (from-white to-slate-50 …) start from the dark card instead. */
 [data-theme='dark'] .from-white {
-  --tw-gradient-from: rgb(18 28 22);
+  --tw-gradient-from: rgb(14 14 14);
 }
 [data-theme='dark'] .via-white {
-  --tw-gradient-via: rgb(18 28 22);
+  --tw-gradient-via: rgb(14 14 14);
 }
 [data-theme='dark'] .to-white {
-  --tw-gradient-to: rgb(18 28 22);
+  --tw-gradient-to: rgb(14 14 14);
 }
 
 /*

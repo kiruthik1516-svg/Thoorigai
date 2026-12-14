@@ -163,27 +163,30 @@
 [data-theme='dark'] {
   color-scheme: dark;
 
-  /* Deep green-black surfaces */
-  --bg: #070b09;
-  --bg-canvas-gradient: linear-gradient(135deg, #090e0c 0%, rgba(31, 125, 82, 0.07) 42%, rgba(31, 125, 82, 0.2) 100%);
-  --bg-canvas-color: #090e0c;
-  --shell: #0e1713;
-  --panel: rgba(18, 28, 22, 0.65);
-  --card: rgba(18, 28, 22, 0.65);
+  /* OLED black: a pure black page with neutral surfaces just above it */
+  --bg: #000000;
+  --bg-canvas-gradient: linear-gradient(#000000, #000000);
+  --bg-canvas-color: #000000;
+  --shell: #000000;
+  --panel: rgba(20, 20, 20, 0.65);
+  --card: rgba(20, 20, 20, 0.65);
   --card-border: rgba(255, 255, 255, 0.12);
-  --card-glass-bg: rgba(18, 28, 22, 0.65);
+  --card-glass-bg: rgba(20, 20, 20, 0.65);
   --card-glass-blur: 18px;
   --card-glass-border: rgba(255, 255, 255, 0.12);
   --card-glass-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.55), inset 0 1px 1px 0 rgba(255, 255, 255, 0.12);
-  --sidebar-glass-bg: rgba(14, 23, 19, 0.75);
-  --topbar-glass-bg: rgba(14, 23, 19, 0.75);
+  --sidebar-glass-bg: rgba(0, 0, 0, 0.88);
+  --topbar-glass-bg: rgba(0, 0, 0, 0.88);
 
-  --text: #f0f4f2;
+  --text: #f2f2f2;
   --text-heading: #ffffff;
-  --mute: #8a9c92;
-  --mute-light: #5f7067;
+  --mute: #9b9b9b;
+  --mute-light: #6e6e6e;
   --border: rgba(255, 255, 255, 0.08);
-  --input-bg: #131d17;
+  --input-bg: #0a0a0a;
+  --tag-text: color-mix(in srgb, var(--highlight-text, var(--text)) 55%, #ffffff);
+  /* Banners are a wash of the accent on black, not a solid block of light. */
+  --g-hero: linear-gradient(135deg, var(--g5) 0%, rgb(14, 14, 14) 75%);
   --input-border: rgba(255, 255, 255, 0.14);
   --hover-bg: rgba(255, 255, 255, 0.05);
   --active-bg: rgba(255, 255, 255, 0.09);
@@ -240,6 +243,27 @@
 .warning-box button,
 .info-box button {
   color: var(--g1) !important;
+}
+
+/* The darkened accent used for status text on white is unreadable on black. */
+[data-theme='dark'] :is([role='status'], .highlight-box, .warning-box, .info-box) {
+  color: var(--highlight-text, var(--text)) !important;
+}
+
+/* Accent-coloured text takes the light shade of the accent on black: the button shade is too dim to read. */
+[data-theme='dark']
+  :is(
+    .nav-item.active,
+    .nav-item.active svg,
+    .sub-item.active,
+    .page-heading .eyebrow,
+    .col-pillar-count,
+    .text-\[var\(--g1\)\],
+    .text-\[var\(--g1b\)\],
+    .hover\:text-\[var\(--g1\)\]:hover,
+    .hover\:text-\[var\(--g1b\)\]:hover
+  ):not(.edit-sidebar-light *) {
+  color: color-mix(in srgb, var(--highlight-text, var(--text)) 55%, #ffffff);
 }
 
 /* Error messages: red text by default. In a layer so an alert's own

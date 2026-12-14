@@ -12,6 +12,8 @@ import {
   computeGlassmorphismTokens,
   applyGradientOnly,
   applyGlassmorphismOnly,
+  accentForTheme,
+  computeCanvasGradient,
 } from './theme'
 
 describe('Theme utilities', () => {
@@ -52,6 +54,11 @@ describe('Theme utilities', () => {
     const p2 = generatePalette('#f00')
     expect(p2.g1).toBe('#f00')
     expect(p2.g2).toMatch(/^#[0-9a-fA-F]{6}$/)
+  })
+
+  it('keeps every shade of a grey accent grey', () => {
+    const palette = generatePalette('#6b6b6b')
+    for (const hex of Object.values(palette)) expect(hex).toMatch(/^#([0-9a-f]{2})\1\1$/i)
   })
 
   it('reads stored theme with fallbacks', () => {
@@ -117,12 +124,27 @@ describe('Theme utilities', () => {
     const darkGlass = computeGlassmorphismTokens('dark', DEFAULT_GRADIENT_CONFIG)
     expect(darkGlass.cardBg).toContain('rgba')
     expect(darkGlass.cardBlur).toBe(`${DEFAULT_GRADIENT_CONFIG.glassBlur}px`)
-    expect(darkGlass.canvasColor).toBe('#090e0c')
+    expect(darkGlass.canvasColor).toBe('#000000')
 
     const lightGlass = computeGlassmorphismTokens('light', DEFAULT_GRADIENT_CONFIG)
     expect(lightGlass.cardBg).toContain('rgba')
     expect(lightGlass.cardBlur).toBe(`${DEFAULT_GRADIENT_CONFIG.glassBlur}px`)
     expect(lightGlass.canvasColor).toBe('#ffffff')
+  })
+
+  it('keeps the dark page pure black whatever the accent', () => {
+    expect(computeCanvasGradient('#4f46e5', 'dark', DEFAULT_GRADIENT_CONFIG)).toBe('linear-gradient(#000000, #000000)')
+  })
+
+  it('lightens an accent that would disappear on black, and only then', () => {
+    expect(accentForTheme('#000000', 'light')).toBe('#000000')
+    expect(accentForTheme('#1f7d52', 'dark')).toBe('#1f7d52')
+    expect(accentForTheme('#000000', 'dark')).toBe('#6b6b6b')
+
+    applyTheme('dark', '#000000')
+    expect(document.documentElement.style.getPropertyValue('--g1')).toBe('#6b6b6b')
+    // The chosen colour is what gets remembered.
+    expect(localStorage.getItem('thoorigai_accent')).toBe('#000000')
   })
 
   it('applies gradient and glassmorphism directly to DOM', () => {
