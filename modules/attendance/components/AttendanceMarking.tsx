@@ -632,7 +632,7 @@ export function AttendanceMarking({
                 className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-2xs"
               >
                 <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--g1)] to-[var(--g1)] text-[var(--g1b)] font-bold text-xs flex items-center justify-center shrink-0 border border-[var(--g5)] shadow-2xs">
+                  <div className="w-10 h-10 rounded-xl bg-[var(--g4)] text-[var(--text-heading)] font-bold text-xs flex items-center justify-center shrink-0 border border-[var(--g5)] shadow-2xs">
                     {getInitials(row.name)}
                   </div>
                   <div className="min-w-0 flex-1">
@@ -723,7 +723,7 @@ export function AttendanceMarking({
                     <th scope="row" className="p-4 font-normal">
                       <div className="flex items-center gap-3">
                         {/* Avatar Initials Badge */}
-                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--g1)] to-[var(--g1)] text-[var(--g1b)] font-bold text-xs flex items-center justify-center shrink-0 border border-[var(--g5)] shadow-2xs">
+                        <div className="w-10 h-10 rounded-xl bg-[var(--g4)] text-[var(--text-heading)] font-bold text-xs flex items-center justify-center shrink-0 border border-[var(--g5)] shadow-2xs">
                           {getInitials(row.name)}
                         </div>
 

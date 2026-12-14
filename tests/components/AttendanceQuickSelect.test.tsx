@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import '@testing-library/jest-dom/vitest'
 import { AttendanceClientView } from '@/modules/attendance/components/AttendanceClientView'
@@ -17,12 +17,13 @@ const courses = [
   { id: 'c3', name: 'Summer Camp', categoryId: 'k2', categoryName: 'Essential', duration: null },
 ]
 
-function view(props: { assigned?: string[]; pinned?: string[]; scope?: 'mine' | 'all' | null } = {}) {
+function view(props: { assigned?: string[]; pinned?: string[]; scope?: 'mine' | 'all' | null; course?: string } = {}) {
   return render(
     <AttendanceClientView
       courses={courses}
       categories={[]}
       selectedDate="2026-12-08"
+      selectedCourseId={props.course}
       roster={[]}
       courseReports={[]}
       studentReports={[]}
@@ -95,6 +96,33 @@ describe('attendance quick select', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Pin Full Stack Development' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('You can pin up to 12 courses.')
     expect(refresh).not.toHaveBeenCalled()
+  })
+})
+
+describe('pinning the open course', () => {
+  it('has a pin button beside the course picker, named for the picked course', async () => {
+    view({ course: 'c2' })
+    await userEvent.click(screen.getByRole('button', { name: 'Pin Data Science & AI to quick access' }))
+    await waitFor(() => expect(refresh).toHaveBeenCalled())
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/attendance/pins',
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ courseId: 'c2' }) }),
+    )
+  })
+
+  it('lists the pinned course under quick access, ready to remove', () => {
+    view({ course: 'c2', pinned: ['c2'] })
+    const quick = screen.getByRole('navigation', { name: 'Quick access courses' })
+    expect(within(quick).getByRole('button', { name: 'Data Science & AI' })).toHaveAttribute('aria-current', 'true')
+    expect(screen.getByRole('button', { name: 'Unpin Data Science & AI from quick access' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+
+  it('cannot be pressed before a course is picked', () => {
+    view()
+    expect(screen.getByRole('button', { name: 'Choose a course to pin it' })).toBeDisabled()
   })
 })
 
