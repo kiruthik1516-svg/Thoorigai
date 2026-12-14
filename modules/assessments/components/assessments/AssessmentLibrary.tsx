@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useLiveSearch } from '@/lib/hooks/useLiveSearch'
 import { Check, ChevronLeft, ChevronRight, ClipboardList, Copy, ExternalLink, Search, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -39,7 +40,7 @@ export function AssessmentLibrary({
   onCreate: () => void
 }) {
   const [copiedFormId, setCopiedFormId] = useState<string | null>(null)
-  const [query, setQuery] = useState(search)
+  const { value: query, setValue: setQuery, submit: submitSearch } = useLiveSearch(search, onSearch)
   const filtered = Boolean(search || courseFilter)
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize))
   const from = totalCount === 0 ? 0 : (page - 1) * pageSize + 1
@@ -65,7 +66,7 @@ export function AssessmentLibrary({
           role="search"
           onSubmit={(e) => {
             e.preventDefault()
-            onSearch(query.trim())
+            submitSearch(query)
           }}
           className="relative w-full sm:w-72"
         >
@@ -76,6 +77,7 @@ export function AssessmentLibrary({
           />
           <input
             type="search"
+            maxLength={100}
             aria-label="Search assessments by title"
             placeholder="Search by title"
             value={query}
@@ -86,10 +88,7 @@ export function AssessmentLibrary({
             <button
               type="button"
               aria-label="Clear search"
-              onClick={() => {
-                setQuery('')
-                if (search) onSearch('')
-              }}
+              onClick={() => submitSearch('')}
               className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-[var(--mute)] hover:text-[var(--text-heading)] cursor-pointer"
             >
               <X size={14} />

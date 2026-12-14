@@ -6,7 +6,8 @@ import '@testing-library/jest-dom/vitest'
 import { StudentsView } from '@/modules/students/components/StudentsView'
 
 const push = vi.fn()
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }))
+const replace = vi.fn()
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace, refresh: vi.fn() }) }))
 
 beforeEach(() => {
   vi.stubGlobal('matchMedia', () => ({
@@ -22,6 +23,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
   cleanup()
   push.mockClear()
+  replace.mockClear()
   document.cookie = 'students-view=; max-age=0; path=/'
 })
 
@@ -64,8 +66,17 @@ describe('StudentsView preferences', () => {
     const user = userEvent.setup()
     render(<StudentsView {...base} role="staff" courseSwitch={{ view: 'mine', asked: 'mine', hasCourses: true }} />)
     await user.type(screen.getByLabelText('Search name, phone, or register ID'), 'asha{Enter}')
-    expect(push.mock.calls[0][0]).toContain('search=asha')
-    expect(push.mock.calls[0][0]).not.toContain('courses=')
+    expect(replace.mock.calls[0][0]).toContain('search=asha')
+    expect(replace.mock.calls[0][0]).not.toContain('courses=')
+  })
+
+  it('searches as you type, without Enter', async () => {
+    const user = userEvent.setup()
+    render(<StudentsView {...base} />)
+    await user.type(screen.getByLabelText('Search name, phone, or register ID'), 'a')
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledOnce())
+    expect(replace.mock.calls[0]).toEqual([expect.stringContaining('search=a'), { scroll: false }])
+    expect(replace.mock.calls[0][0]).toContain('batch=all')
   })
 
   it('asks staff with no courses to pin some, and shows no switch to managers', () => {

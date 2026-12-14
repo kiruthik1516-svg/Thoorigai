@@ -59,6 +59,16 @@ export function Assessments({
   })
   const [assessmentTotalCount, setAssessmentTotalCount] = useState(initialTotalCount)
 
+  // A new page, course or search from the server replaces the list without remounting the screen, so
+  // the search box keeps its cursor while the user types.
+  const [serverList, setServerList] = useState(initialAssessments)
+  if (initialDataLoaded && serverList !== initialAssessments) {
+    setServerList(initialAssessments)
+    setAssessments(initialAssessments)
+    setAssessmentTotalCount(initialTotalCount)
+    setAssessmentFilters({ courseId: initialCourseId, pageSize: initialPageSize, page: initialPage })
+  }
+
   const selectedAssessment = useMemo(
     () => assessments.find((a) => a.id === selectedAssessmentId) || null,
     [assessments, selectedAssessmentId],
@@ -102,13 +112,15 @@ export function Assessments({
     if (!initialDataLoaded) void loadInitialData()
   }, [initialDataLoaded, loadInitialData])
 
-  const navigateToPage = (courseId: string, page: number, search = initialSearch) => {
+  const navigateToPage = (courseId: string, page: number, search = initialSearch, typing = false) => {
     const params = new URLSearchParams()
     if (courseId) params.set('courseId', courseId)
     if (search) params.set('search', search)
     params.set('page', String(page))
     params.set('pageSize', String(assessmentFilters.pageSize))
-    router.push(`${pathname}?${params}`)
+    // Typing keeps one history entry and leaves the scroll position alone.
+    if (typing) router.replace(`${pathname}?${params}`, { scroll: false })
+    else router.push(`${pathname}?${params}`)
   }
 
   const handleCourseFilterChange = (courseId: string) => {
@@ -225,7 +237,7 @@ export function Assessments({
               pageSize={assessmentFilters.pageSize}
               totalCount={assessmentTotalCount}
               onCourseChange={handleCourseFilterChange}
-              onSearch={(search) => navigateToPage(assessmentFilters.courseId, 1, search)}
+              onSearch={(search) => navigateToPage(assessmentFilters.courseId, 1, search, true)}
               onPage={(page) => navigateToPage(assessmentFilters.courseId, page)}
               onOpen={openAssessment}
               onCreate={() => setActiveTab('create')}

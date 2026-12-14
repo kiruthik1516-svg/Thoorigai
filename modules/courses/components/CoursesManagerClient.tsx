@@ -45,7 +45,6 @@ export function CoursesManagerClient({
   const router = useRouter()
   return (
     <CoursesManager
-      key={`${search}:${page}:${pageSize}:${sort}:${direction}:${selectedCategoryId || ''}`}
       courses={courses}
       categories={categories}
       selectedCategoryId={selectedCategoryId}

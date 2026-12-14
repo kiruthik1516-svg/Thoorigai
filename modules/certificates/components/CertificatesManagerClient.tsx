@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useLiveSearch } from '@/lib/hooks/useLiveSearch'
 import { Award, GraduationCap, Search, ExternalLink, Eye, Calendar, X, ChevronLeft, ChevronRight } from 'lucide-react'
 import { ViewModeToggle } from '@/components/shared/ViewModeToggle'
 import { formatIndiaDate } from '@/lib/dates'
@@ -48,28 +49,25 @@ export function CertificatesManagerClient({
   const searchParams = useSearchParams()
 
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('table')
-  const [searchInput, setSearchInput] = useState(initialSearch)
-
-  // Handle Search Submission
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
+  const runSearch = (term: string) => {
     const params = new URLSearchParams(searchParams.toString())
-    if (searchInput.trim()) {
-      params.set('search', searchInput.trim())
+    if (term) {
+      params.set('search', term)
     } else {
       params.delete('search')
     }
     params.set('page', '1')
-    router.push(`/certificates?${params.toString()}`)
+    router.replace(`/certificates?${params.toString()}`, { scroll: false })
+  }
+  const { value: searchInput, setValue: setSearchInput, submit: submitSearch } = useLiveSearch(initialSearch, runSearch)
+
+  // Handle Search Submission
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    submitSearch(searchInput)
   }
 
-  const handleClearSearch = () => {
-    setSearchInput('')
-    const params = new URLSearchParams(searchParams.toString())
-    params.delete('search')
-    params.set('page', '1')
-    router.push(`/certificates?${params.toString()}`)
-  }
+  const handleClearSearch = () => submitSearch('')
 
   // Handle Category Filter Click
   const handleCategoryFilter = (catId?: string) => {
@@ -169,6 +167,7 @@ export function CertificatesManagerClient({
             <input
               aria-label="Search certificate ID, student name, or course"
               type="text"
+              maxLength={100}
               placeholder="Search certificate ID, student or course"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
