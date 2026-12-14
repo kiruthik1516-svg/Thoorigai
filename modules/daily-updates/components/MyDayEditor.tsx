@@ -2,11 +2,13 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { CheckCircle2, Palmtree, Sparkles } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Check, CheckCircle2, Palmtree, Plus, Sparkles } from 'lucide-react'
 import { formatIndiaDate } from '@/lib/dates'
 import { activityDraft, activityLines } from '../draft'
 import type { DailyActivity, DailyUpdate, DailyUpdateStatus } from '../types'
+import { PlanChips, QuickFill } from './QuickFill'
 import { postJson } from './UpdateCard'
+import { CARD } from './styles'
 
 type Day = { date: string; label: string; update: DailyUpdate | null; activity: DailyActivity }
 
@@ -21,10 +23,21 @@ function initialForm(day: Day) {
 }
 
 const fieldClass =
-  'w-full rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm text-[var(--text)] focus:border-[var(--g1)] focus:outline-none'
+  'mt-2.5 w-full rounded-xl border border-[var(--border)] bg-[var(--card)] px-3.5 py-3 text-sm text-[var(--text)] focus:border-[var(--g1)] focus:outline-none focus:ring-2 focus:ring-[var(--g4)]'
 
 /** Write or edit your update for today or yesterday (older days are locked). */
-export function MyDayEditor({ today, yesterday }: { today: Day; yesterday: Day }) {
+export function MyDayEditor({
+  today,
+  yesterday,
+  history = [],
+  courses = [],
+}: {
+  today: Day
+  yesterday: Day
+  /** Your earlier updates, for "same as last time" and your usual lines. */
+  history?: DailyUpdate[]
+  courses?: string[]
+}) {
   const router = useRouter()
   // Today first; yesterday (still editable) is one tap away.
   const [which, setWhich] = useState<'today' | 'yesterday'>('today')
@@ -71,11 +84,13 @@ export function MyDayEditor({ today, yesterday }: { today: Day; yesterday: Day }
   }
 
   return (
-    <section aria-labelledby="my-day-heading" className="panel overflow-hidden">
-      <div className="panel-header flex-wrap gap-3">
+    <section aria-labelledby="my-day-heading" className={`${CARD} min-w-0 overflow-hidden`}>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] p-4 sm:px-5">
         <div>
-          <h2 id="my-day-heading">Your update</h2>
-          <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[var(--mute)]">
+          <h2 id="my-day-heading" className="text-lg font-extrabold text-[var(--text-heading)]">
+            Your update
+          </h2>
+          <p className="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-[var(--mute)]">
             {formatIndiaDate(day.date, { weekday: true })}
             <StatusChip update={day.update} />
           </p>
@@ -119,37 +134,56 @@ export function MyDayEditor({ today, yesterday }: { today: Day; yesterday: Day }
           {message && <Message message={message} />}
         </div>
       ) : (
-        <form onSubmit={submit} className="space-y-4 p-4 pt-1">
+        <form onSubmit={submit} className="space-y-4 p-4 sm:p-5">
           {lines.length > 0 && (
-            <div className="rounded-xl border border-[var(--g5)] bg-[var(--g4)] p-3 text-xs">
-              <p className="flex items-center gap-1.5 font-semibold text-[var(--g1)]">
-                <Sparkles size={13} aria-hidden="true" /> From the app on this day
-              </p>
-              <ul className="mt-1 list-disc pl-5 text-[var(--text)]">
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="flex items-center gap-1.5 text-xs font-bold text-[var(--text-heading)]">
+                  <Sparkles size={14} aria-hidden="true" /> From the app on this day
+                </p>
+                {day.update && (
+                  <button
+                    type="button"
+                    className="inline-flex min-h-8 items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--card)] px-3 text-xs font-bold text-[var(--text-heading)] cursor-pointer"
+                    onClick={() =>
+                      setForm((f) => ({
+                        ...f,
+                        done: `${f.done.trimEnd()}\n${activityDraft(day.activity)}`.trimStart(),
+                      }))
+                    }
+                  >
+                    <Plus size={13} aria-hidden="true" /> Add these to “What I did”
+                  </button>
+                )}
+              </div>
+              <ul className="mt-2.5 flex flex-wrap gap-2">
                 {lines.map((line) => (
-                  <li key={line}>{line}</li>
+                  <li
+                    key={line}
+                    className="rounded-full border border-[var(--border)] bg-[var(--card)] px-3 py-1 text-xs font-medium text-[var(--text)]"
+                  >
+                    {line}
+                  </li>
                 ))}
               </ul>
-              {day.update && (
-                <button
-                  type="button"
-                  className="mt-2 min-h-8 font-semibold text-[var(--g1)] hover:underline"
-                  onClick={() =>
-                    setForm((f) => ({ ...f, done: `${f.done.trimEnd()}\n${activityDraft(day.activity)}`.trimStart() }))
-                  }
-                >
-                  Add these to “What I did”
-                </button>
-              )}
             </div>
           )}
 
+          <QuickFill
+            key={day.date}
+            date={day.date}
+            done={form.done}
+            history={history}
+            courses={courses}
+            onChange={(done) => setForm((f) => ({ ...f, done }))}
+          />
+
           <div>
-            <label htmlFor="update-done" className="form-label">
+            <FieldLabel htmlFor="update-done" icon={<Check size={15} />} tone="bg-emerald-50 text-emerald-700">
               What I did <span aria-hidden="true">*</span>
-            </label>
-            <p id="update-done-hint" className="text-xs text-[var(--mute)]">
-              Classes taken, calls and follow-ups, demos, anything done outside the app.
+            </FieldLabel>
+            <p id="update-done-hint" className="mt-1 text-xs text-[var(--mute)]">
+              Filled in as you tap above. Edit it, or add anything else.
             </p>
             <textarea
               id="update-done"
@@ -157,35 +191,41 @@ export function MyDayEditor({ today, yesterday }: { today: Day; yesterday: Day }
               value={form.done}
               onChange={(e) => setForm((f) => ({ ...f, done: e.target.value }))}
               maxLength={4000}
-              rows={6}
-              className={`${fieldClass} mt-1`}
+              rows={5}
+              className={fieldClass}
             />
           </div>
           <div className="grid gap-4 md:grid-cols-2">
             <div>
-              <label htmlFor="update-next" className="form-label">
+              <FieldLabel htmlFor="update-next" icon={<ArrowRight size={15} />} tone="bg-sky-50 text-sky-700">
                 Plan for tomorrow
-              </label>
+              </FieldLabel>
+              <PlanChips plan={form.nextPlan} onChange={(nextPlan) => setForm((f) => ({ ...f, nextPlan }))} />
               <textarea
                 id="update-next"
                 value={form.nextPlan}
                 onChange={(e) => setForm((f) => ({ ...f, nextPlan: e.target.value }))}
                 maxLength={2000}
                 rows={3}
-                className={`${fieldClass} mt-1`}
+                className={fieldClass}
+                placeholder="What you will pick up next"
               />
             </div>
             <div>
-              <label htmlFor="update-blockers" className="form-label">
+              <FieldLabel
+                htmlFor="update-blockers"
+                icon={<AlertTriangle size={15} />}
+                tone="bg-amber-50 text-amber-700"
+              >
                 Blockers / help needed
-              </label>
+              </FieldLabel>
               <textarea
                 id="update-blockers"
                 value={form.blockers}
                 onChange={(e) => setForm((f) => ({ ...f, blockers: e.target.value }))}
                 maxLength={2000}
                 rows={3}
-                className={`${fieldClass} mt-1`}
+                className={fieldClass}
                 placeholder="Anything a manager should know or help with"
               />
             </div>
@@ -193,27 +233,50 @@ export function MyDayEditor({ today, yesterday }: { today: Day; yesterday: Day }
 
           {message && <Message message={message} />}
 
-          <div className="flex flex-wrap items-center gap-3 border-t border-[var(--border)] pt-4">
-            <button type="submit" className="btn-primary min-h-11" disabled={busy || !form.done.trim()}>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                className="btn-secondary min-h-11"
+                disabled={busy || day.update?.status === 'leave'}
+                onClick={() => void save('leave')}
+              >
+                <Palmtree size={15} aria-hidden="true" /> On leave {dayWord}
+              </button>
+              {writing && (
+                <button type="button" className="btn-ghost min-h-11" onClick={() => setWriting(false)}>
+                  Keep leave
+                </button>
+              )}
+            </div>
+            <button type="submit" className="btn-primary min-h-11 min-w-40" disabled={busy || !form.done.trim()}>
               {busy ? 'Saving…' : day.update?.status === 'posted' ? 'Save changes' : 'Post update'}
             </button>
-            <button
-              type="button"
-              className="btn-secondary min-h-11"
-              disabled={busy || day.update?.status === 'leave'}
-              onClick={() => void save('leave')}
-            >
-              <Palmtree size={15} aria-hidden="true" /> On leave {dayWord}
-            </button>
-            {writing && (
-              <button type="button" className="btn-ghost min-h-11" onClick={() => setWriting(false)}>
-                Keep leave
-              </button>
-            )}
           </div>
         </form>
       )}
     </section>
+  )
+}
+
+function FieldLabel({
+  htmlFor,
+  icon,
+  tone,
+  children,
+}: {
+  htmlFor: string
+  icon: React.ReactNode
+  tone: string
+  children: React.ReactNode
+}) {
+  return (
+    <label htmlFor={htmlFor} className="flex items-center gap-2 text-sm font-bold text-[var(--text-heading)]">
+      <span aria-hidden="true" className={`grid size-7 shrink-0 place-items-center rounded-lg ${tone}`}>
+        {icon}
+      </span>
+      <span>{children}</span>
+    </label>
   )
 }
 
@@ -234,5 +297,5 @@ function StatusChip({ update }: { update: DailyUpdate | null }) {
   if (!update) return <span className={`${base} border-[var(--border)] text-[var(--mute)]`}>Not posted yet</span>
   if (update.status === 'leave')
     return <span className={`${base} border-sky-200 bg-sky-50 text-sky-700`}>On leave</span>
-  return <span className={`${base} border-[var(--g5)] bg-[var(--g4)] text-[var(--g1)]`}>Posted · still editable</span>
+  return <span className={`${base} border-emerald-200 bg-emerald-50 text-emerald-700`}>Posted · still editable</span>
 }

@@ -4,6 +4,8 @@ import { can } from '@/lib/auth/permissions'
 import { addDaysIso, indiaToday, isIsoDate } from '@/lib/dates'
 import { getMyActivity, getTeamDay, getTeamWeek, listMyDailyUpdates } from '@/modules/daily-updates/service'
 import { workingWeek } from '@/modules/daily-updates/days'
+import { getCachedCourseOptions } from '@/modules/courses/service'
+import { getMyCourses } from '@/modules/courses/my-courses'
 import { DailyUpdatesView } from '@/modules/daily-updates/components/DailyUpdatesView'
 
 export const dynamic = 'force-dynamic'
@@ -26,13 +28,17 @@ export default async function DailyUpdatesPage({
   const teamMode = params.mode === 'week' ? 'week' : 'day'
   const weekDays = workingWeek(teamDate)
 
-  const [mine, activityToday, activityYesterday, team, teamWeek] = await Promise.all([
+  const [mine, activityToday, activityYesterday, team, teamWeek, myCourses, allCourses] = await Promise.all([
     listMyDailyUpdates(),
     getMyActivity(today),
     getMyActivity(yesterday),
     view === 'team' && teamMode === 'day' ? getTeamDay(teamDate) : Promise.resolve(null),
     view === 'team' && teamMode === 'week' ? getTeamWeek(weekDays) : Promise.resolve(null),
+    getMyCourses(),
+    getCachedCourseOptions(),
   ])
+  // Your own courses first choice; everyone else is offered the courses they can see.
+  const courses = (myCourses?.length ? myCourses : allCourses).map((course) => course.name)
 
   return (
     <DailyUpdatesView
@@ -49,6 +55,7 @@ export default async function DailyUpdatesPage({
       team={team}
       weekDays={weekDays}
       teamWeek={teamWeek}
+      courses={courses}
     />
   )
 }

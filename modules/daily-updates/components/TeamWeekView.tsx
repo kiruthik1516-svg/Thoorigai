@@ -1,8 +1,10 @@
 import Link from 'next/link'
-import { AlertTriangle, Check, ChevronLeft, ChevronRight } from 'lucide-react'
+import { AlertTriangle, Check, ChevronLeft, ChevronRight, Palmtree } from 'lucide-react'
 import { addDaysIso, formatIndiaDate } from '@/lib/dates'
 import { roleLabels } from '@/lib/auth/permissions'
 import type { DailyUpdate, TeamMemberWeek } from '../types'
+import { Avatar } from './PersonHeading'
+import { CARD } from './styles'
 
 type CellState = 'posted' | 'blocker' | 'leave' | 'missing' | 'not-yet' | 'future'
 
@@ -46,7 +48,7 @@ export function TeamWeekView({
 
   return (
     <section aria-labelledby="team-week-heading" className="space-y-4">
-      <div className="panel flex flex-wrap items-center justify-between gap-3 p-4">
+      <div className={`${CARD} flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5`}>
         <div>
           <h2 id="team-week-heading" className="text-base font-bold text-[var(--text-heading)]">
             Week of {formatIndiaDate(days[0], { weekday: true })}
@@ -70,7 +72,7 @@ export function TeamWeekView({
         </nav>
       </div>
 
-      <div role="region" aria-label="Team week table" tabIndex={0} className="panel overflow-x-auto">
+      <div role="region" aria-label="Team week table" tabIndex={0} className={`${CARD} overflow-x-auto`}>
         <table className="w-full min-w-[640px] text-sm">
           <caption className="sr-only">Daily updates for the week, one row per person</caption>
           <thead>
@@ -81,10 +83,20 @@ export function TeamWeekView({
               {days.map((day) => {
                 const posted = members.filter((m) => m.updates[day]).length
                 return (
-                  <th key={day} scope="col" className="px-2 py-3 text-center font-semibold">
+                  <th
+                    key={day}
+                    scope="col"
+                    className={`px-2 py-3 text-center font-semibold ${day === today ? '!bg-[var(--g4)]' : ''}`}
+                  >
                     <Link href={dayLink(day)} className="block hover:text-[var(--g1)]">
-                      <span className={day === today ? 'text-[var(--g1)]' : undefined}>{shortDay(day)}</span>
-                      <span className="block text-[11px] font-normal normal-case tracking-normal">
+                      <span className={day === today ? 'font-extrabold text-[var(--text-heading)]' : undefined}>
+                        {shortDay(day)}
+                      </span>
+                      <span
+                        className={`block text-[11px] font-normal normal-case tracking-normal ${
+                          day === today ? 'text-[var(--text-heading)]' : ''
+                        }`}
+                      >
                         {day > today ? '—' : `${posted} of ${members.length}`}
                       </span>
                     </Link>
@@ -100,15 +112,21 @@ export function TeamWeekView({
                   scope="row"
                   className="!bg-transparent px-4 py-2 text-left !text-sm !font-semibold !normal-case !tracking-normal text-[var(--text-heading)]"
                 >
-                  <span className="block truncate">{member.name}</span>
-                  <span className="block text-[11px] font-semibold uppercase tracking-wide text-[var(--mute)]">
-                    {roleLabels[member.role]}
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <Avatar name={member.name} size="sm" />
+                    <span className="min-w-0">
+                      <span className="block truncate">{member.name}</span>
+                      <span className="block text-[11px] font-semibold text-[var(--mute)]">
+                        {roleLabels[member.role]} · {days.filter((day) => member.updates[day]).length} of{' '}
+                        {days.filter((day) => day <= today).length}
+                      </span>
+                    </span>
                   </span>
                 </th>
                 {days.map((day) => {
                   const state = cellState(member.updates[day], day, today)
                   return (
-                    <td key={day} className="px-2 py-2 text-center">
+                    <td key={day} className={`px-2 py-2 text-center ${day === today ? 'bg-[var(--g4)]' : ''}`}>
                       {state === 'future' ? (
                         <span className="text-[var(--mute)]">
                           <span aria-hidden="true">·</span>
@@ -145,54 +163,23 @@ export function TeamWeekView({
   )
 }
 
+const CELL: Record<Exclude<CellState, 'future'>, { tone: string; mark: React.ReactNode }> = {
+  posted: { tone: 'bg-emerald-50 text-emerald-700 border-emerald-200', mark: <Check size={16} strokeWidth={3} /> },
+  blocker: {
+    tone: 'bg-amber-50 text-amber-700 border-amber-300',
+    mark: <AlertTriangle size={15} strokeWidth={2.5} />,
+  },
+  leave: { tone: 'bg-sky-50 text-sky-700 border-sky-200', mark: <Palmtree size={15} /> },
+  missing: { tone: 'border-dashed border-red-300 text-red-600', mark: '–' },
+  'not-yet': { tone: 'border-dashed border-[var(--border)] text-[var(--mute)]', mark: '–' },
+}
+
 function Cell({ state }: { state: CellState }) {
-  switch (state) {
-    case 'posted':
-      return (
-        <span
-          className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-50 text-emerald-700"
-          aria-hidden="true"
-        >
-          <Check size={15} strokeWidth={3} />
-        </span>
-      )
-    case 'blocker':
-      return (
-        <span
-          className="flex h-7 w-7 items-center justify-center rounded-full bg-amber-50 text-amber-700"
-          aria-hidden="true"
-        >
-          <AlertTriangle size={14} strokeWidth={2.5} />
-        </span>
-      )
-    case 'leave':
-      return (
-        <span
-          className="rounded-full bg-[var(--panel)] px-2 py-0.5 text-[11px] font-bold uppercase text-[var(--mute)]"
-          aria-hidden="true"
-        >
-          Leave
-        </span>
-      )
-    case 'missing':
-      return (
-        <span
-          className="flex h-7 w-7 items-center justify-center rounded-full border border-dashed border-red-300 text-red-600"
-          aria-hidden="true"
-        >
-          –
-        </span>
-      )
-    case 'not-yet':
-      return (
-        <span
-          className="flex h-7 w-7 items-center justify-center rounded-full border border-dashed border-[var(--border)] text-[var(--mute)]"
-          aria-hidden="true"
-        >
-          –
-        </span>
-      )
-    case 'future':
-      return null
-  }
+  if (state === 'future') return null
+  const { tone, mark } = CELL[state]
+  return (
+    <span className={`flex h-9 w-9 items-center justify-center rounded-xl border ${tone}`} aria-hidden="true">
+      {mark}
+    </span>
+  )
 }
