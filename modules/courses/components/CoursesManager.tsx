@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useLiveSearch } from '@/lib/hooks/useLiveSearch'
 import { ChevronDown, Layers, Plus, Search, X } from 'lucide-react'
 import { ViewModeToggle } from '@/components/shared/ViewModeToggle'
 import type { Course, CourseCategory } from '@/lib/types'
@@ -47,7 +48,17 @@ export function CoursesManager({
   direction?: 'asc' | 'desc'
 }) {
   const router = useRouter()
-  const [query, setQuery] = useState(search)
+  // With every course already on screen, filtering here is enough; otherwise the server is asked.
+  const {
+    value: query,
+    setValue: setQuery,
+    submit: submitSearch,
+  } = useLiveSearch(search, (term) => {
+    if (!search && (totalCount ?? 0) <= courses.length) return
+    router.replace(coursesUrl({ search: term, categoryId: selectedCategoryId, sort, direction, pageSize }), {
+      scroll: false,
+    })
+  })
   const [viewMode, setViewMode] = useState<'table' | 'grid'>('table')
   /** The add/edit modal: course is null when adding. */
   const [editor, setEditor] = useState<{ course: Course | null } | null>(null)
@@ -107,7 +118,15 @@ export function CoursesManager({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 min-w-0">
-            <form action="/courses" method="get" className="flex w-full sm:w-auto items-center gap-2 min-w-0">
+            <form
+              action="/courses"
+              method="get"
+              onSubmit={(e) => {
+                e.preventDefault()
+                submitSearch(query)
+              }}
+              className="flex w-full sm:w-auto items-center gap-2 min-w-0"
+            >
               <div className="relative min-w-0 flex-1 sm:flex-none">
                 <Search
                   size={15}
@@ -117,6 +136,7 @@ export function CoursesManager({
                   name="search"
                   aria-label="Search courses"
                   type="text"
+                  maxLength={100}
                   placeholder="Search courses"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
@@ -125,14 +145,7 @@ export function CoursesManager({
                 {query && (
                   <button
                     type="button"
-                    onClick={() => {
-                      setQuery('')
-                      const params = new URLSearchParams()
-                      if (selectedCategoryId) params.set('categoryId', selectedCategoryId)
-                      if (sort) params.set('sort', sort)
-                      const qs = params.toString()
-                      router.push('/courses' + (qs ? `?${qs}` : ''))
-                    }}
+                    onClick={() => submitSearch('')}
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--mute)] hover:text-[var(--text)] p-0.5 cursor-pointer"
                     aria-label="Clear search input"
                   >

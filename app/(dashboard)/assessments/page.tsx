@@ -40,7 +40,6 @@ export default async function AssessmentsPage({ searchParams }: PageProps<'/asse
   return (
     <>
       <Assessments
-        key={`${query.page}:${query.pageSize}:${query.search}:${courseId}`}
         initialAssessments={result.data}
         initialCourses={courses}
         categories={categories}

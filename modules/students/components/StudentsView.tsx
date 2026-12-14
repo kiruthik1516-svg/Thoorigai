@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useRef } from 'react'
+import { useLiveSearch } from '@/lib/hooks/useLiveSearch'
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -65,7 +66,8 @@ export function StudentsView({
   courseSwitch?: { view: CourseView; asked: CourseView | null; hasCourses: boolean } | null
 }) {
   const router = useRouter()
-  const [searchTerm, setSearchTerm] = useState(initialSearch)
+  // True while a search, not the user, has widened the batch filter to "all".
+  const widenedBatch = useRef(false)
   const [categoryFilter, setCategoryFilter] = useState(selectedCategoryId)
   const [courseFilter, setCourseFilter] = useState(selectedCourse)
   const [paymentFilter, setPaymentFilter] = useState(selectedPayment)
@@ -106,6 +108,8 @@ export function StudentsView({
     /** My students or all; null drops it from the link, so the page decides again. */
     courses?: CourseView | null
     page?: number
+    /** Typing keeps one history entry and leaves the scroll position alone. */
+    replace?: boolean
   }) => {
     const params = new URLSearchParams()
     const s = filters.search !== undefined ? filters.search.trim() : searchTerm.trim()
@@ -126,21 +130,38 @@ export function StudentsView({
     if (view) params.set('courses', view)
     params.set('page', String(filters.page ?? 1))
     params.set('pageSize', String(pageSize))
-    router.push(`/students?${params.toString()}`)
+    const url = `/students?${params.toString()}`
+    if (filters.replace) router.replace(url, { scroll: false })
+    else router.push(url)
   }
+
+  const runSearch = (term: string, previous: string) => {
+    let batch = batchFilter
+    // A search looks at every batch so an old student can still be found; the batch filter shows it.
+    if (term && !previous && batch === DEFAULT_BATCH_FILTER) {
+      batch = 'all'
+      widenedBatch.current = true
+    } else if (!term && widenedBatch.current) {
+      batch = DEFAULT_BATCH_FILTER
+      widenedBatch.current = false
+    }
+    setBatchFilter(batch)
+    applyFilters({ search: term, batch, courses: null, page: 1, replace: true })
+  }
+
+  const {
+    value: searchTerm,
+    setValue: setSearchTerm,
+    submit: submitSearch,
+    settle: settleSearch,
+  } = useLiveSearch(initialSearch, runSearch)
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    // A search looks at every batch so an old student can still be found; the batch filter shows it.
-    const batch = searchTerm.trim() && batchFilter === DEFAULT_BATCH_FILTER ? 'all' : batchFilter
-    setBatchFilter(batch)
-    applyFilters({ search: searchTerm, batch, courses: null, page: 1 })
+    submitSearch(searchTerm)
   }
 
-  const handleClearSearch = () => {
-    setSearchTerm('')
-    applyFilters({ search: '', courses: null, page: 1 })
-  }
+  const handleClearSearch = () => submitSearch('')
 
   const handleCategoryChange = (newCatId: string) => {
     setCategoryFilter(newCatId)
@@ -169,7 +190,8 @@ export function StudentsView({
   }
 
   const handleClearAllFilters = () => {
-    setSearchTerm('')
+    settleSearch('')
+    widenedBatch.current = false
     setCategoryFilter('')
     setCourseFilter('')
     setPaymentFilter('')
@@ -245,6 +267,7 @@ export function StudentsView({
               <input
                 aria-label="Search name, phone, or register ID"
                 type="text"
+                maxLength={100}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Search name, phone or register ID"
@@ -302,6 +325,7 @@ export function StudentsView({
               label="Batch status"
               value={batchFilter}
               onChange={(v) => {
+                widenedBatch.current = false
                 setBatchFilter(v)
                 applyFilters({ batch: v, page: 1 })
               }}

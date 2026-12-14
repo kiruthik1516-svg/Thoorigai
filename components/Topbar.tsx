@@ -53,14 +53,15 @@ export function Topbar({ onMenu, role }: { onMenu: () => void; role: Role }) {
   const canReadPayments = can(role, 'payments', 'read')
   useEffect(() => {
     const q = query.trim()
-    if (q.length < 2) {
+    if (!q) {
       setStudents([])
       setPayments([])
       return
     }
     const controller = new AbortController()
+    // Set before the pause, so the first letter does not read as "no match" while waiting.
+    setLoadingSearch(true)
     const timer = setTimeout(async () => {
-      setLoadingSearch(true)
       try {
         const term = q.replace(/^tai-/i, '')
         const studentsRes = await fetch(`/api/students?page=1&pageSize=8&search=${encodeURIComponent(term)}`, {
@@ -389,10 +390,10 @@ export function Topbar({ onMenu, role }: { onMenu: () => void; role: Role }) {
 
           {open && query.trim() && (
             <div className="student-search-panel" id="student-search-results" role="listbox">
-              {loadingSearch ? (
-                <div className="student-search-empty">Loading student records…</div>
-              ) : matches.length === 0 ? (
-                <div className="student-search-empty">No student matches “{query.trim()}”.</div>
+              {matches.length === 0 ? (
+                <div className="student-search-empty">
+                  {loadingSearch ? 'Loading student records…' : `No student matches “${query.trim()}”.`}
+                </div>
               ) : (
                 matches.map((student) => {
                   const studentInvoices = invoicesFor(student)

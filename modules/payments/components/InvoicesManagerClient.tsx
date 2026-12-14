@@ -3,6 +3,7 @@
 import { useState, useMemo } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useLiveSearch } from '@/lib/hooks/useLiveSearch'
 import { Receipt, Banknote, Search, Calendar, X, ChevronLeft, ChevronRight } from 'lucide-react'
 import { ViewModeToggle } from '@/components/shared/ViewModeToggle'
 import { money } from '@/lib/formatters'
@@ -42,7 +43,23 @@ export function InvoicesManagerClient({
   const searchParams = useSearchParams()
 
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('table')
-  const [searchInput, setSearchInput] = useState(initialSearch)
+  // Searching as you type changes only the search; the dates stay as last applied.
+  const runSearch = (term: string) => {
+    const params = new URLSearchParams(searchParams.toString())
+    if (term) {
+      params.set('search', term)
+    } else {
+      params.delete('search')
+    }
+    params.set('page', '1')
+    router.replace(`/invoices?${params.toString()}`, { scroll: false })
+  }
+  const {
+    value: searchInput,
+    setValue: setSearchInput,
+    submit: submitSearch,
+    settle: settleSearch,
+  } = useLiveSearch(initialSearch, runSearch)
   const isRangeInitial = Boolean(initialStartDate || initialEndDate)
   const [dateMode, setDateMode] = useState<'single' | 'range'>(isRangeInitial ? 'range' : 'single')
   const [dateInput, setDateInput] = useState(initialDate)
@@ -88,11 +105,12 @@ export function InvoicesManagerClient({
     }
 
     params.set('page', '1')
+    settleSearch(searchInput)
     router.push(`/invoices?${params.toString()}`)
   }
 
   const handleClearFilters = () => {
-    setSearchInput('')
+    settleSearch('')
     setDateInput('')
     setStartDateInput('')
     setEndDateInput('')
@@ -157,6 +175,7 @@ export function InvoicesManagerClient({
             <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--mute)]" />
             <input
               type="text"
+              maxLength={100}
               aria-label="Search invoice number, student name, or course"
               placeholder="Search invoice, student or course"
               value={searchInput}
@@ -166,7 +185,7 @@ export function InvoicesManagerClient({
             {searchInput && (
               <button
                 type="button"
-                onClick={() => setSearchInput('')}
+                onClick={() => submitSearch('')}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--mute)] hover:text-[var(--text)] p-0.5 cursor-pointer"
                 aria-label="Clear search input"
               >

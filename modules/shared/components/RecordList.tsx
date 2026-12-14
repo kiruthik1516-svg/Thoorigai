@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react'
+import { RecordSearchInput } from './RecordSearchInput'
 
 export function RecordList({
   title,
@@ -107,12 +108,9 @@ export function RecordList({
           </label>
           <div className="relative min-w-[220px] flex-1 sm:max-w-md">
             <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--mute)]" />
-            <input
-              id="record-search"
-              name="search"
-              type="search"
-              defaultValue={search}
-              placeholder="Search by name or phone"
+            <RecordSearchInput
+              search={search}
+              baseHref={hrefWith({ search: '' })}
               className="w-full rounded-full border border-[var(--border)] bg-[var(--panel)] py-2 pl-9 pr-4 text-xs text-[var(--text)] placeholder:text-[var(--mute)] focus:outline-none focus:ring-2 focus:ring-[var(--g1)]"
             />
           </div>
@@ -154,12 +152,15 @@ export function RecordList({
               </select>
             </>
           )}
-          <button
-            className="inline-flex cursor-pointer items-center rounded-full bg-[var(--g1)] px-5 py-2 text-xs font-bold text-white shadow-xs transition-opacity hover:opacity-90"
-            type="submit"
-          >
-            Search
-          </button>
+          {/* Search applies as typed; the button is only for the sort and date fields. */}
+          {(sortOptions.length > 0 || basePath === '/invoices') && (
+            <button
+              className="inline-flex cursor-pointer items-center rounded-full bg-[var(--g1)] px-5 py-2 text-xs font-bold text-white shadow-xs transition-opacity hover:opacity-90"
+              type="submit"
+            >
+              Apply
+            </button>
+          )}
 
           {statusOptions.length > 0 && (
             <div

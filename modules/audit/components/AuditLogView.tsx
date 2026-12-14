@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
+import { useLiveSearch } from '@/lib/hooks/useLiveSearch'
 import {
   Search,
   X,
@@ -269,10 +270,8 @@ export function AuditLogView({
   previousCursor?: string
 }) {
   const router = useRouter()
-  const [searchTerm, setSearchTerm] = useState(initialSearch)
   const [tableFilter, setTableFilter] = useState(initialTableName)
   const [actionFilter, setActionFilter] = useState(initialAction)
-  const [userFilter, setUserFilter] = useState(initialUserName)
   // Which rows are open, kept here so they can all be closed (or opened) at once.
   const [openIds, setOpenIds] = useState<Set<number>>(new Set())
   const toggleRow = (id: number) =>
@@ -297,25 +296,6 @@ export function AuditLogView({
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
-
-  useEffect(() => {
-    // Debounced fetch for user autocomplete
-    const handler = setTimeout(() => {
-      if (!userFilter || userFilter === initialUserName) {
-        setUserSuggestions([])
-        return
-      }
-      fetch(`/api/admin/users/search?q=${encodeURIComponent(userFilter)}`)
-        .then((res) => {
-          if (!res.ok) throw new Error('Search failed')
-          return res.json()
-        })
-        .then((data) => setUserSuggestions(data))
-        .catch(() => setUserSuggestions([]))
-    }, 300)
-
-    return () => clearTimeout(handler)
-  }, [userFilter, initialUserName])
 
   const buildHref = (overrides: {
     search?: string
@@ -347,15 +327,49 @@ export function AuditLogView({
     router.push(buildHref({ ...overrides, page: 1 }))
   }
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    applyFilters({ search: searchTerm })
+  // Typing keeps one history entry and leaves the scroll position alone.
+  const searchAsTyped = (overrides: { search?: string; userName?: string }) => {
+    router.replace(buildHref({ ...overrides, page: 1 }), { scroll: false })
   }
 
-  const handleClearSearch = () => {
-    setSearchTerm('')
-    applyFilters({ search: '' })
+  const {
+    value: searchTerm,
+    setValue: setSearchTerm,
+    submit: submitSearch,
+    settle: settleSearch,
+  } = useLiveSearch(initialSearch, (search) => searchAsTyped({ search }))
+  const {
+    value: userFilter,
+    setValue: setUserFilter,
+    submit: submitUser,
+    settle: settleUser,
+  } = useLiveSearch(initialUserName, (userName) => searchAsTyped({ userName }))
+
+  useEffect(() => {
+    // Debounced fetch for user autocomplete
+    const handler = setTimeout(() => {
+      if (!userFilter) {
+        setUserSuggestions([])
+        return
+      }
+      fetch(`/api/admin/users/search?q=${encodeURIComponent(userFilter)}`)
+        .then((res) => {
+          if (!res.ok) throw new Error('Search failed')
+          return res.json()
+        })
+        .then((data) => setUserSuggestions(data))
+        .catch(() => setUserSuggestions([]))
+    }, 300)
+
+    return () => clearTimeout(handler)
+  }, [userFilter])
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    submitSearch(searchTerm)
   }
+
+  const handleClearSearch = () => submitSearch('')
 
   const handleTableChange = (value: string) => {
     setTableFilter(value)
@@ -369,19 +383,16 @@ export function AuditLogView({
 
   const handleUserSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    applyFilters({ userName: userFilter })
+    submitUser(userFilter)
   }
 
-  const handleClearUserSearch = () => {
-    setUserFilter('')
-    applyFilters({ userName: '' })
-  }
+  const handleClearUserSearch = () => submitUser('')
 
   const handleClearAll = () => {
-    setSearchTerm('')
+    settleSearch('')
     setTableFilter('')
     setActionFilter('')
-    setUserFilter('')
+    settleUser('')
     router.push(`/audit-log?page=1&pageSize=${pageSize}`)
   }
 
@@ -409,6 +420,7 @@ export function AuditLogView({
               <input
                 aria-label="Search by record ID or table"
                 type="text"
+                maxLength={100}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Search record ID or table…"
@@ -472,9 +484,8 @@ export function AuditLogView({
                             e.preventDefault()
                           }}
                           onClick={() => {
-                            setUserFilter(user.full_name)
                             setShowSuggestions(false)
-                            applyFilters({ userName: user.full_name })
+                            submitUser(user.full_name)
                           }}
                         >
                           {user.full_name}
