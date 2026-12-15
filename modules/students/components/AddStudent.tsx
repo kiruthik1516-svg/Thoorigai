@@ -411,9 +411,12 @@ export function AddStudent({
                   onChange={(e) => setMaritalStatus(e.target.value)}
                   className={CONTROL}
                 >
+                  <option value="Unspecified">Unspecified</option>
                   <option value="Single">Single</option>
                   <option value="Married">Married</option>
-                  <option value="Unspecified">Unspecified</option>
+                  <option value="Separated">Separated</option>
+                  <option value="Divorced">Divorced</option>
+                  <option value="Widowed">Widowed</option>
                 </select>
               </Field>
             </div>

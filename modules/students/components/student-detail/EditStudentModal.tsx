@@ -38,7 +38,6 @@ const TEXT_FIELDS: { key: FieldKey; label: string; type?: string; required?: boo
   { key: 'altPhone', label: 'Alternate phone', type: 'tel' },
   { key: 'email', label: 'Email', type: 'email' },
   { key: 'dob', label: 'Date of birth', type: 'date' },
-  { key: 'maritalStatus', label: 'Marital status' },
   { key: 'batch', label: 'Batch / track name', required: true },
   { key: 'batchStartDate', label: 'Batch start date', type: 'date' },
   { key: 'batchEndDate', label: 'Batch end date', type: 'date' },
@@ -55,6 +54,7 @@ const FIELD_LABEL = 'block text-xs font-bold text-[var(--text)]'
 const FIELD_CONTROL =
   'mt-1.5 w-full rounded-full border border-[var(--border)] bg-[var(--panel)] px-3.5 py-2.5 text-xs text-[var(--text)] placeholder:text-[var(--mute)] focus:border-[var(--g1)] focus:outline-none focus:ring-1 focus:ring-[var(--g1)]'
 const FIELD_HINT = 'mt-1 block text-[11px] leading-4 font-normal text-[var(--mute)]'
+const MARITAL_STATUSES = ['Unspecified', 'Single', 'Married', 'Separated', 'Divorced', 'Widowed']
 
 function initialValues(student: Student): Record<FieldKey, string> {
   return {
@@ -186,6 +186,11 @@ export function EditStudentModal({
     }
   }
 
+  const maritalStatus = values.maritalStatus || 'Unspecified'
+  const maritalStatusOptions = MARITAL_STATUSES.includes(maritalStatus)
+    ? MARITAL_STATUSES
+    : [maritalStatus, ...MARITAL_STATUSES]
+
   const textField = (key: FieldKey, extra = '') => {
     const field = TEXT_FIELDS.find((f) => f.key === key)
     if (!field) return null
@@ -261,7 +266,30 @@ export function EditStudentModal({
               {textField('altPhone')}
               {textField('email', 'md:col-span-2')}
               {textField('dob')}
-              {textField('maritalStatus')}
+              <div>
+                <span className="mb-1.5 block text-xs font-bold text-[var(--text)]">Marital status</span>
+                <div role="radiogroup" aria-label="Marital status" className="grid grid-cols-3 gap-2">
+                  {maritalStatusOptions.map((status) => {
+                    const selected = maritalStatus === status
+                    return (
+                      <button
+                        key={status}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        onClick={() => set('maritalStatus', status)}
+                        className={`min-h-10 rounded-[12px] border px-2 text-xs font-semibold transition-all ${
+                          selected
+                            ? 'border-[var(--g1)] bg-[var(--g4)] text-[var(--g1b)] ring-1 ring-[var(--g1)]'
+                            : 'border-[var(--border)] bg-[var(--panel)] text-[var(--mute)] hover:border-[var(--g5)] hover:text-[var(--text)]'
+                        }`}
+                      >
+                        {status}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
             </div>
             {hasCertificate && nameChanged && (
               <p

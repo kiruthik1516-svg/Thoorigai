@@ -39,6 +39,17 @@ const sentBody = (fetchMock: ReturnType<typeof stubFetch>) =>
   JSON.parse(String((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body))
 
 describe('EditStudentModal', () => {
+  it('edits marital status with a selectable control', async () => {
+    const user = userEvent.setup()
+    const fetchMock = stubFetch()
+    render(<EditStudentModal student={student} courses={courses} canEditFee={false} onClose={vi.fn()} />)
+
+    await user.click(screen.getByRole('radio', { name: 'Married' }))
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    expect(sentBody(fetchMock)).toEqual({ maritalStatus: 'Married' })
+  })
+
   it('warns that an issued certificate keeps the old name', async () => {
     const user = userEvent.setup()
     render(<EditStudentModal student={student} courses={courses} canEditFee={false} hasCertificate onClose={vi.fn()} />)
