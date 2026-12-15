@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useDialog } from '@/lib/hooks/useDialog'
 import Link from 'next/link'
 import { AlertCircle, ArrowUpRight, BookOpen, Trash2, X } from 'lucide-react'
@@ -9,7 +9,7 @@ import { money } from '@/lib/formatters'
 import { calculateGstForRupees } from '@/lib/money'
 import { CategoryBadge } from '@/components/CategoryBadge'
 import { errorMessage } from '@/lib/api/error-message'
-import { availableDurations, courseFormFromCourse, coursePayload, newCourseForm, type CourseForm } from './model'
+import { courseFormFromCourse, coursePayload, newCourseForm, type CourseForm } from './model'
 
 export function CourseFormModal({
   editingCourse,
@@ -44,17 +44,11 @@ export function CourseFormModal({
   const setField = <K extends keyof CourseForm>(field: K, value: CourseForm[K]) =>
     setForm((prev) => ({ ...prev, [field]: value }))
 
-  // Picking a category fills in its duration; picking a duration selects the matching category.
+  // The selected category supplies the course duration.
   const selectCategory = (categoryId: string) => {
     const category = categoryId && categoryId !== 'none' ? categories.find((c) => c.id === categoryId) : undefined
     setForm((prev) => ({ ...prev, categoryId, duration: category ? category.duration : prev.duration }))
   }
-  const selectDuration = (duration: string) => {
-    const match = categories.find((c) => c.duration.trim().toLowerCase() === duration.trim().toLowerCase())
-    setForm((prev) => ({ ...prev, duration, categoryId: match ? match.id : prev.categoryId }))
-  }
-
-  const durations = useMemo(() => availableDurations(categories, form.duration), [categories, form.duration])
   const enteredFee = Number(form.fee) || 0
   const breakdown = calculateGstForRupees(enteredFee, gstRate, form.gstInclusive)
   const modalBase = breakdown.taxableAmount
@@ -99,8 +93,8 @@ export function CourseFormModal({
             </div>
             <p className="text-xs text-[var(--mute)] mt-0.5">
               {editingCourse
-                ? `Modify curriculum pricing, duration tier, and course settings for ${editingCourse.name}.`
-                : 'Configure curriculum tuition fee, GST pricing mode, duration tier, and details.'}
+                ? `Modify curriculum pricing, category tier, and course settings for ${editingCourse.name}.`
+                : 'Configure curriculum tuition fee, GST pricing mode, category tier, and details.'}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -180,11 +174,9 @@ export function CourseFormModal({
                     {cat.name} ({cat.duration})
                   </option>
                 ))}
-                <option value="none">No Category (Custom Duration)</option>
+                <option value="none">No Category</option>
               </select>
-              <p className="text-[11px] text-[var(--mute)] mt-1">
-                Selecting a category auto-fills the duration below (e.g. Essential → 1.5 Months, Elite → 3 Months).
-              </p>
+              <p className="text-[11px] text-[var(--mute)] mt-1">The duration is set by the selected category.</p>
             </div>
 
             {/* GST Pricing Mode Selector */}
@@ -239,47 +231,23 @@ export function CourseFormModal({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label htmlFor="course-fee" className="block text-xs font-bold text-[var(--text)] mb-1">
-                  Course Fee (₹) <span className="text-[#b53c37]">*</span>
-                </label>
-                <input
-                  id="course-fee"
-                  type="number"
-                  min="0"
-                  required
-                  placeholder="e.g. 42000"
-                  value={form.fee}
-                  onChange={(e) => setField('fee', e.target.value)}
-                  className="w-full px-3.5 py-2 border border-[var(--border)] rounded-full text-xs text-[var(--text)] bg-[var(--panel)] focus:outline-none focus:ring-1 focus:ring-[var(--g1)]"
-                />
-                <span className="text-[11px] text-[var(--mute)] mt-0.5 block">
-                  {form.gstInclusive ? 'All-inclusive tuition fee' : 'Base tuition fee before GST'}
-                </span>
-              </div>
-
-              <div>
-                <label htmlFor="course-duration-select" className="block text-xs font-bold text-[var(--text)] mb-1">
-                  Duration <span className="text-[#b53c37]">*</span>
-                </label>
-                <select
-                  id="course-duration-select"
-                  aria-label="Course Duration"
-                  required
-                  value={form.duration}
-                  onChange={(e) => selectDuration(e.target.value)}
-                  className="w-full px-3.5 py-2 border border-[var(--border)] rounded-full text-xs text-[var(--text)] bg-[var(--panel)] focus:outline-none focus:ring-1 focus:ring-[var(--g1)]"
-                >
-                  <option value="">-- Select Duration --</option>
-                  {durations.map((item) => (
-                    <option key={item.duration} value={item.duration}>
-                      {item.label}
-                    </option>
-                  ))}
-                </select>
-                <span className="text-[11px] text-[var(--mute)] mt-0.5 block">Configured from category tiers</span>
-              </div>
+            <div>
+              <label htmlFor="course-fee" className="block text-xs font-bold text-[var(--text)] mb-1">
+                Course Fee (₹) <span className="text-[#b53c37]">*</span>
+              </label>
+              <input
+                id="course-fee"
+                type="number"
+                min="0"
+                required
+                placeholder="e.g. 42000"
+                value={form.fee}
+                onChange={(e) => setField('fee', e.target.value)}
+                className="w-full px-3.5 py-2 border border-[var(--border)] rounded-full text-xs text-[var(--text)] bg-[var(--panel)] focus:outline-none focus:ring-1 focus:ring-[var(--g1)]"
+              />
+              <span className="text-[11px] text-[var(--mute)] mt-0.5 block">
+                {form.gstInclusive ? 'All-inclusive tuition fee' : 'Base tuition fee before GST'}
+              </span>
             </div>
 
             {/* Live Fee + GST Preview Box */}

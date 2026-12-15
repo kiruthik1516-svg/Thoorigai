@@ -31,23 +31,6 @@ export function filterCourses(courses: Course[], query: string): Course[] {
   )
 }
 
-/** Category durations (deduplicated, case-insensitively) plus the current value if it is custom. */
-export function availableDurations(categories: CourseCategory[], current: string) {
-  const list: { duration: string; label: string }[] = []
-  const seen = new Set<string>()
-  categories.forEach((cat) => {
-    const duration = cat.duration.trim()
-    if (duration && !seen.has(duration.toLowerCase())) {
-      seen.add(duration.toLowerCase())
-      list.push({ duration, label: `${duration} (${cat.name})` })
-    }
-  })
-  if (current && !seen.has(current.trim().toLowerCase())) {
-    list.push({ duration: current.trim(), label: current.trim() })
-  }
-  return list
-}
-
 /** A new course starts in the selected category tab (or the first category) with its duration. */
 export function newCourseForm(categories: CourseCategory[], selectedCategoryId?: string): CourseForm {
   const category =

@@ -44,7 +44,7 @@ export function ClassDaysPicker({ value, onChange }: { value: readonly number[];
 
   return (
     <div data-testid="class-days">
-      <div role="group" aria-label="Class days" className="flex flex-wrap items-center gap-1.5">
+      <div role="group" aria-label="Class days" className="grid grid-cols-7 gap-1.5 sm:gap-2">
         {DAYS.map((day) => {
           const on = days.includes(day.value)
           return (
@@ -55,7 +55,7 @@ export function ClassDaysPicker({ value, onChange }: { value: readonly number[];
               aria-pressed={on}
               aria-label={day.full}
               title={day.full}
-              className={`h-9 min-w-12 rounded-lg border px-2.5 text-xs font-semibold transition-colors ${
+              className={`h-10 w-full rounded-[12px] border px-1 text-xs font-bold transition-all ${
                 on
                   ? 'border-[var(--g1)] bg-[var(--g1)] text-white shadow-sm'
                   : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50'
