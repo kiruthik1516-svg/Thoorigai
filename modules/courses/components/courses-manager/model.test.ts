@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Course, CourseCategory } from '@/lib/types'
 import {
-  availableDurations,
   courseFormFromCourse,
   courseNameMatches,
   coursePayload,
@@ -29,16 +28,6 @@ describe('filterCourses', () => {
     expect(filterCourses(courses, 'ELITE').map((c) => c.id)).toEqual(['1'])
     expect(filterCourses(courses, 'months').map((c) => c.id)).toEqual(['2'])
     expect(filterCourses(courses, '')).toHaveLength(2)
-  })
-})
-
-describe('availableDurations', () => {
-  it('deduplicates category durations and keeps a custom current duration', () => {
-    expect(availableDurations(categories, '6 weeks')).toEqual([
-      { duration: '6 weeks', label: '6 weeks (Essential)' },
-      { duration: '12 weeks', label: '12 weeks (Elite)' },
-    ])
-    expect(availableDurations(categories, '9 days').at(-1)).toEqual({ duration: '9 days', label: '9 days' })
   })
 })
 

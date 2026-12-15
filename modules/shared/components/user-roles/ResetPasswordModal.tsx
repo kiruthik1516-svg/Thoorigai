@@ -4,10 +4,11 @@ import { useRef, useState } from 'react'
 import { useDialog } from '@/lib/hooks/useDialog'
 import { apiErrorMessage } from '@/lib/api/error-message'
 import { redirectIfMfaAsked } from '@/lib/auth/mfa-redirect'
-import { Check, Copy, KeyRound, Link2, Mail, X } from 'lucide-react'
+import { Check, Copy, KeyRound, Link2, Mail } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { UserProfile } from './model'
 import { useCopyFeedback } from './useCopyFeedback'
+import { ModalFrame } from '@/components/shared/ModalFrame'
 
 type Outcome =
   { mode: 'email'; email: string } | { mode: 'link'; email: string; link: string; expiresInMinutes: number }
@@ -44,32 +45,15 @@ export function ResetPasswordModal({ user, onClose }: { user: UserProfile; onClo
   }
 
   return (
-    <div
-      ref={dialogRef}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Reset password"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-3 sm:p-4 animate-in fade-in"
+    <ModalFrame
+      dialogRef={dialogRef}
+      ariaLabel="Reset password"
+      title="Reset password"
+      subtitle={user.full_name || user.id}
+      icon={<KeyRound size={18} />}
+      onClose={onClose}
     >
-      <div className="bg-[var(--card)] rounded-2xl shadow-xl border border-[var(--border)] max-w-md w-full max-h-[92vh] overflow-y-auto p-4 sm:p-6 relative">
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close"
-          className="absolute top-4 right-4 p-1.5 rounded-lg text-[var(--mute)] hover:text-[var(--ink)] hover:bg-[var(--panel)]"
-        >
-          <X size={18} />
-        </button>
-
-        <div className="flex items-center gap-2 mb-4">
-          <div className="w-9 h-9 rounded-xl bg-[var(--g4)] border border-[var(--g5)] text-[var(--g1)] flex items-center justify-center">
-            <KeyRound size={18} />
-          </div>
-          <div>
-            <h3 className="text-base font-bold text-[var(--text-heading)]">Reset password</h3>
-            <p className="text-xs text-[var(--mute)]">{user.full_name || user.id}</p>
-          </div>
-        </div>
+      <div className="flex-1 overflow-y-auto p-5 sm:p-6">
 
         {outcome?.mode === 'link' ? (
           <div className="space-y-3">
@@ -147,6 +131,6 @@ export function ResetPasswordModal({ user, onClose }: { user: UserProfile; onClo
           {outcome ? 'Done' : 'Cancel'}
         </Button>
       </div>
-    </div>
+    </ModalFrame>
   )
 }

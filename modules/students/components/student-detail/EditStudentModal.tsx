@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { X } from 'lucide-react'
+import { AlertCircle, UserRound, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useDialog } from '@/lib/hooks/useDialog'
 import { apiErrorMessage } from '@/lib/api/error-message'
@@ -50,11 +50,11 @@ const TEXT_FIELDS: { key: FieldKey; label: string; type?: string; required?: boo
 ]
 
 const SECTION_HEADING =
-  'mb-3 border-b border-gray-100 pb-2 text-[11px] font-bold uppercase tracking-wider text-gray-500'
-const FIELD_LABEL = 'block text-xs font-semibold text-gray-700'
+  'mb-3 flex items-center gap-2 border-b border-[var(--border)] pb-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--mute)]'
+const FIELD_LABEL = 'block text-xs font-bold text-[var(--text)]'
 const FIELD_CONTROL =
-  'mt-1.5 w-full rounded-md border border-gray-200 px-3 py-2 text-sm font-normal focus:border-[var(--g1)] focus:outline-none focus:ring-2 focus:ring-[var(--g5)]'
-const FIELD_HINT = 'mt-1 block text-[11px] font-normal text-gray-500'
+  'mt-1.5 w-full rounded-full border border-[var(--border)] bg-[var(--panel)] px-3.5 py-2.5 text-xs text-[var(--text)] placeholder:text-[var(--mute)] focus:border-[var(--g1)] focus:outline-none focus:ring-1 focus:ring-[var(--g1)]'
+const FIELD_HINT = 'mt-1 block text-[11px] leading-4 font-normal text-[var(--mute)]'
 
 function initialValues(student: Student): Record<FieldKey, string> {
   return {
@@ -215,22 +215,35 @@ export function EditStudentModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="edit-student-title"
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-3 backdrop-blur-xs sm:p-4"
     >
-      <form onSubmit={save} className="my-6 w-full max-w-3xl rounded-xl border border-gray-100 bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
-          <div>
-            <h2 id="edit-student-title" className="text-lg font-bold text-gray-900">
-              Edit student
-            </h2>
-            <p className="text-xs text-gray-500">TAI-{student.registerId}</p>
+      <form
+        onSubmit={save}
+        className="my-auto flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-[26px] border border-[var(--border)] bg-[var(--card)] shadow-2xl"
+      >
+        <div className="flex shrink-0 items-center justify-between border-b border-[var(--border)] px-5 py-4 sm:px-6">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--panel)] text-[var(--g1)]">
+              <UserRound size={17} aria-hidden="true" />
+            </div>
+            <div>
+              <h2 id="edit-student-title" className="text-lg font-bold text-[var(--text)]">
+                Edit student
+              </h2>
+              <p className="mt-0.5 font-mono text-[11px] text-[var(--mute)]">TAI-{student.registerId}</p>
+            </div>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-1 hover:bg-gray-100">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="rounded-full p-2 text-[var(--mute)] transition-colors hover:bg-[var(--panel)] hover:text-[var(--text)]"
+          >
             <X size={18} />
           </button>
         </div>
 
-        <div className="space-y-6 px-6 py-5">
+        <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5 sm:px-6">
           <section>
             <h3 className={SECTION_HEADING}>Personal</h3>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -312,7 +325,7 @@ export function EditStudentModal({
               {textField('batch')}
               {textField('batchStartDate')}
               {textField('batchEndDate')}
-              <p className={`self-end pb-2 text-[11px] text-gray-500 ${canEditFee ? '' : 'md:col-span-2'}`}>
+              <p className={`self-end pb-2 text-[11px] text-[var(--mute)] ${canEditFee ? '' : 'md:col-span-2'}`}>
                 {estimatedEnd
                   ? `The end date follows the course length (${courseDuration}) and the class days. Change it to extend or shorten this batch; clear it to go back to automatic.`
                   : 'The course length is not known, so enter the end date if you want one.'}
@@ -342,7 +355,7 @@ export function EditStudentModal({
                   rows={3}
                   value={values.comments}
                   onChange={(e) => set('comments', e.target.value)}
-                  className={FIELD_CONTROL}
+                  className="mt-1.5 w-full rounded-[14px] border border-[var(--border)] bg-[var(--panel)] px-3.5 py-2.5 text-xs text-[var(--text)] placeholder:text-[var(--mute)] focus:border-[var(--g1)] focus:outline-none focus:ring-1 focus:ring-[var(--g1)]"
                 />
               </label>
             </div>
@@ -350,11 +363,12 @@ export function EditStudentModal({
         </div>
 
         {error && (
-          <p role="alert" className="px-6 pb-2 text-xs text-red-700">
-            {error}
-          </p>
+          <div role="alert" className="mx-5 mb-3 flex items-start gap-2 rounded-xl border border-rose-500/20 bg-rose-500/10 px-3 py-2.5 text-xs font-semibold text-[#b53c37] sm:mx-6">
+            <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <span>{error}</span>
+          </div>
         )}
-        <div className="flex justify-end gap-3 border-t border-gray-100 px-6 py-4">
+        <div className="flex shrink-0 justify-end gap-3 border-t border-[var(--border)] px-5 py-4 sm:px-6">
           <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>
             Cancel
           </Button>

@@ -2,11 +2,12 @@
 
 import { useRef, useState } from 'react'
 import { useDialog } from '@/lib/hooks/useDialog'
-import { AlertCircle, AlertTriangle, CheckCircle2, ShieldAlert, X } from 'lucide-react'
+import { AlertCircle, AlertTriangle, CheckCircle2, ShieldAlert } from 'lucide-react'
 import type { Course } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/lib/api/error-message'
 import { courseNameMatches } from './model'
+import { ModalFrame } from '@/components/shared/ModalFrame'
 
 export function DeleteCourseModal({
   course,
@@ -43,35 +44,18 @@ export function DeleteCourseModal({
   }
 
   return (
-    <div
-      ref={dialogRef}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Delete course"
-      className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 z-60 overflow-y-auto animate-in fade-in duration-150"
+    <ModalFrame
+      dialogRef={dialogRef}
+      ariaLabel="Delete course"
+      title="Delete course"
+      subtitle="Permanent action"
+      icon={<ShieldAlert size={18} />}
+      onClose={onClose}
+      closeDisabled={deleting}
+      destructive
+      zIndex="z-[60]"
     >
-      <div className="bg-[var(--card)] rounded-[26px] shadow-2xl border border-rose-500/20 w-full max-w-md my-auto max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-150">
-        <div className="bg-rose-500/10 border-b border-rose-500/20 px-6 py-4 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-full bg-rose-500/20 text-[#b53c37] flex items-center justify-center shrink-0">
-              <ShieldAlert size={20} />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-[var(--text)]">Delete Course</h3>
-              <span className="text-[11px] font-bold tracking-wider uppercase text-[#b53c37]">Permanent Action</span>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={deleting}
-            className="text-[var(--mute)] hover:text-[var(--text)] p-1.5 rounded-full hover:bg-[var(--panel)] transition-colors cursor-pointer"
-          >
-            <X size={18} />
-          </button>
-        </div>
-
-        <div className="p-6 space-y-4 overflow-y-auto flex-1">
+        <div className="flex-1 space-y-4 overflow-y-auto p-5 sm:p-6">
           <div className="p-3.5 bg-amber-50/80 border border-amber-200/80 rounded-lg text-xs space-y-2 text-amber-900">
             <div className="flex items-center gap-2 font-semibold text-amber-800">
               <AlertTriangle size={15} className="shrink-0 text-amber-600" />
@@ -85,10 +69,10 @@ export function DeleteCourseModal({
           </div>
 
           <div>
-            <label htmlFor="delete-course-name" className="block text-xs font-medium text-gray-700 mb-1.5">
+            <label htmlFor="delete-course-name" className="mb-1.5 block text-xs font-bold text-[var(--text)]">
               To confirm deletion, please type the course name:
             </label>
-            <div className="mb-2 p-2 bg-slate-100 border border-slate-200 rounded-md font-mono text-xs font-semibold text-gray-800 select-all text-center">
+            <div className="mb-2 rounded-lg border border-[var(--border)] bg-[var(--panel)] p-2 text-center font-mono text-xs font-semibold text-[var(--text)] select-all">
               {course.name}
             </div>
             <input
@@ -101,12 +85,12 @@ export function DeleteCourseModal({
               }}
               placeholder="Type the exact course name here"
               disabled={deleting}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-red-500 font-medium"
+              className="w-full rounded-full border border-[var(--border)] bg-[var(--panel)] px-3.5 py-2.5 text-xs font-semibold text-[var(--text)] focus:border-[#b53c37] focus:outline-none focus:ring-1 focus:ring-[#b53c37]/30"
               autoFocus
             />
             <div className="mt-1.5 flex items-center justify-between text-xs">
               {typedName.trim().length === 0 ? (
-                <span className="text-gray-400">Course name required to proceed</span>
+                <span className="text-[var(--mute)]">Course name required to proceed</span>
               ) : nameMatched ? (
                 <span className="text-emerald-600 font-medium flex items-center gap-1">
                   <CheckCircle2 size={13} /> Name matched. You may proceed.
@@ -124,7 +108,7 @@ export function DeleteCourseModal({
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-gray-100">
+          <div className="flex shrink-0 items-center justify-end gap-3 border-t border-[var(--border)] pt-4">
             <Button type="button" variant="outline" onClick={onClose} disabled={deleting}>
               Cancel
             </Button>
@@ -138,7 +122,6 @@ export function DeleteCourseModal({
             </Button>
           </div>
         </div>
-      </div>
-    </div>
+    </ModalFrame>
   )
 }
