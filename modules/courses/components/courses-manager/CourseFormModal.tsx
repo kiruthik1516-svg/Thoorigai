@@ -176,9 +176,7 @@ export function CourseFormModal({
                 ))}
                 <option value="none">No Category</option>
               </select>
-              <p className="text-[11px] text-[var(--mute)] mt-1">
-                The duration is set by the selected category.
-              </p>
+              <p className="text-[11px] text-[var(--mute)] mt-1">The duration is set by the selected category.</p>
             </div>
 
             {/* GST Pricing Mode Selector */}

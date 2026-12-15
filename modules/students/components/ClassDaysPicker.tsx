@@ -45,7 +45,6 @@ export function ClassDaysPicker({ value, onChange }: { value: readonly number[];
   return (
     <div data-testid="class-days">
       <div role="group" aria-label="Class days" className="grid grid-cols-7 gap-1.5 sm:gap-2">
-
         {DAYS.map((day) => {
           const on = days.includes(day.value)
           return (

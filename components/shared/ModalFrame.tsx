@@ -41,9 +41,7 @@ export function ModalFrame({
       >
         <div
           className={`flex shrink-0 items-center justify-between border-b px-5 py-4 sm:px-6 ${
-            destructive
-              ? 'border-rose-500/20 bg-rose-500/10'
-              : 'border-[var(--border)] bg-[var(--card)]'
+            destructive ? 'border-rose-500/20 bg-rose-500/10' : 'border-[var(--border)] bg-[var(--card)]'
           }`}
         >
           <div className="flex min-w-0 items-center gap-3">

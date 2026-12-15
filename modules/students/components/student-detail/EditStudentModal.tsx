@@ -274,7 +274,9 @@ export function EditStudentModal({
                   className={FIELD_CONTROL}
                 >
                   {maritalStatusOptions.map((status) => (
-                    <option key={status} value={status}>{status}</option>
+                    <option key={status} value={status}>
+                      {status}
+                    </option>
                   ))}
                 </select>
               </label>
@@ -379,7 +381,10 @@ export function EditStudentModal({
         </div>
 
         {error && (
-          <div role="alert" className="mx-5 mb-3 flex items-start gap-2 rounded-xl border border-rose-500/20 bg-rose-500/10 px-3 py-2.5 text-xs font-semibold text-[#b53c37] sm:mx-6">
+          <div
+            role="alert"
+            className="mx-5 mb-3 flex items-start gap-2 rounded-xl border border-rose-500/20 bg-rose-500/10 px-3 py-2.5 text-xs font-semibold text-[#b53c37] sm:mx-6"
+          >
             <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
             <span>{error}</span>
           </div>

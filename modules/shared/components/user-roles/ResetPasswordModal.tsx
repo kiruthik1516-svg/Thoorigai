@@ -54,7 +54,6 @@ export function ResetPasswordModal({ user, onClose }: { user: UserProfile; onClo
       onClose={onClose}
     >
       <div className="flex-1 overflow-y-auto p-5 sm:p-6">
-
         {outcome?.mode === 'link' ? (
           <div className="space-y-3">
             <p className="text-xs text-[var(--ink)]">
