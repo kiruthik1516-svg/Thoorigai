@@ -266,30 +266,18 @@ export function EditStudentModal({
               {textField('altPhone')}
               {textField('email', 'md:col-span-2')}
               {textField('dob')}
-              <div>
-                <span className="mb-1.5 block text-xs font-bold text-[var(--text)]">Marital status</span>
-                <div role="radiogroup" aria-label="Marital status" className="grid grid-cols-3 gap-2">
-                  {maritalStatusOptions.map((status) => {
-                    const selected = maritalStatus === status
-                    return (
-                      <button
-                        key={status}
-                        type="button"
-                        role="radio"
-                        aria-checked={selected}
-                        onClick={() => set('maritalStatus', status)}
-                        className={`min-h-10 rounded-[12px] border px-2 text-xs font-semibold transition-all ${
-                          selected
-                            ? 'border-[var(--g1)] bg-[var(--g4)] text-[var(--g1b)] ring-1 ring-[var(--g1)]'
-                            : 'border-[var(--border)] bg-[var(--panel)] text-[var(--mute)] hover:border-[var(--g5)] hover:text-[var(--text)]'
-                        }`}
-                      >
-                        {status}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
+              <label className={FIELD_LABEL}>
+                Marital status
+                <select
+                  value={maritalStatus}
+                  onChange={(e) => set('maritalStatus', e.target.value)}
+                  className={FIELD_CONTROL}
+                >
+                  {maritalStatusOptions.map((status) => (
+                    <option key={status} value={status}>{status}</option>
+                  ))}
+                </select>
+              </label>
             </div>
             {hasCertificate && nameChanged && (
               <p

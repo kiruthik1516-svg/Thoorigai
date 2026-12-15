@@ -44,7 +44,7 @@ describe('EditStudentModal', () => {
     const fetchMock = stubFetch()
     render(<EditStudentModal student={student} courses={courses} canEditFee={false} onClose={vi.fn()} />)
 
-    await user.click(screen.getByRole('radio', { name: 'Married' }))
+    await user.selectOptions(screen.getByLabelText('Marital status'), 'Married')
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
 
     expect(sentBody(fetchMock)).toEqual({ maritalStatus: 'Married' })
