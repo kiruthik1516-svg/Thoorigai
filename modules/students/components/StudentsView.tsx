@@ -15,6 +15,7 @@ import type { Student, Course, CourseCategory, Role } from '@/lib/types'
 import { knownPhone, money } from '@/lib/formatters'
 import { Status } from '@/components/Status'
 import { CourseCell, BatchStartCell } from '@/modules/students/components/StudentCells'
+import { FeeBar } from '@/modules/students/components/FeeBar'
 import { Avatar } from '@/components/ui/Avatar'
 import { can } from '@/lib/auth/permissions'
 import { DEFAULT_BATCH_FILTER, serializeStudentsView, type StudentsViewMode } from '@/modules/students/preferences'
@@ -421,15 +422,12 @@ export function StudentsView({
                     <th>Student</th>
                     <th>Course</th>
                     <th>Batch start</th>
-                    <th className="align-right">Total fees</th>
-                    <th className="align-right">Balance</th>
-                    <th>Status</th>
+                    <th>Fees</th>
                   </tr>
                 )}
               </thead>
               <tbody>
                 {students.map((s) => {
-                  const balance = Math.max(0, s.total - s.paid)
                   const phone = knownPhone(s.phone)
                   const place = location(s)
                   return (
@@ -503,16 +501,8 @@ export function StudentsView({
                         </>
                       ) : (
                         <>
-                          <td className="align-right text-sm font-medium text-slate-900">{money(s.total)}</td>
-                          <td
-                            className={`align-right amount text-sm ${
-                              balance > 0 ? 'font-bold text-slate-900' : 'font-medium text-slate-500'
-                            }`}
-                          >
-                            {money(balance)}
-                          </td>
                           <td>
-                            <Status status={s.status} />
+                            <FeeBar total={s.total} paid={s.paid} />
                           </td>
                         </>
                       )}
@@ -521,7 +511,7 @@ export function StudentsView({
                 })}
                 {students.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="text-center py-10 text-muted-foreground text-sm">
+                    <td colSpan={isStaff ? 7 : 5} className="text-center py-10 text-muted-foreground text-sm">
                       {hasActiveFilters
                         ? 'No students found matching your search or category/course filter criteria.'
                         : emptyList}

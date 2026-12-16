@@ -262,7 +262,7 @@
     .text-\[var\(--g1b\)\],
     .hover\:text-\[var\(--g1\)\]:hover,
     .hover\:text-\[var\(--g1b\)\]:hover
-  ):not(.edit-sidebar-light *) {
+  ) {
   color: color-mix(in srgb, var(--highlight-text, var(--text)) 55%, #ffffff);
 }
 
@@ -796,8 +796,20 @@ body {
   font-family: var(--font-greatvibes), cursive;
   font-size: 26px;
   color: var(--ttk-navy);
-  min-height: 30px;
+  height: 30px;
   line-height: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+/* A signature image may rise a little above its space, without moving anything on the page. */
+.ttk-certificate .sig-mark img {
+  max-width: 100%;
+  height: 40px;
+  object-fit: contain;
+  object-position: bottom;
+  flex-shrink: 0;
 }
 
 .ttk-certificate .sig-line {

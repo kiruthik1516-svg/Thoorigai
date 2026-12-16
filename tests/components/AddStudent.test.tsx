@@ -162,4 +162,21 @@ describe('AddStudent', () => {
     await user.click(screen.getByRole('button', { name: 'Mon–Sat' }))
     expect(screen.getByRole('button', { name: 'Saturday' })).toHaveAttribute('aria-pressed', 'true')
   })
+  it('opens a text box for "Other" and saves what was typed', async () => {
+    const user = userEvent.setup()
+    const onSave = vi.fn()
+    render(<AddStudent onClose={vi.fn()} onSave={onSave} />)
+    expect(screen.queryByLabelText('City or town name')).not.toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('City'), 'Other')
+    await user.type(screen.getByLabelText('City or town name'), ' Kayalpatnam ')
+    // Left blank, the choice itself is saved.
+    await user.selectOptions(screen.getByLabelText('State'), 'Other')
+    await user.type(screen.getByLabelText(/Student Name/), 'Asha Kumar')
+    await user.type(screen.getByLabelText(/^Mobile Number/i), '9876543210')
+    await user.type(screen.getByLabelText(/Tuition Fee/), '2400')
+    await user.click(screen.getByRole('button', { name: 'Register Student' }))
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ country: 'India', state: 'Other', city: 'Kayalpatnam' }),
+    )
+  })
 })

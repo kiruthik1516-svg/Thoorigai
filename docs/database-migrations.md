@@ -43,6 +43,10 @@ The older migration files include corrections made before the reported push. Do 
 
 `20261223120000_mfa_enforcement.sql` adds a `require_mfa` policy to every table and a Data API request check. Any later table in `public` needs the same policy; the database tests fail without it.
 
+## Signature images
+
+`20261225120000_signatories.sql` holds the signatures printed on invoices and certificates. Admins and moderators can read them; only the server key can change them. Add or replace one with `node --env-file=.env.local scripts/upload-signatures.mjs <folder>` (the folder's layout is described at the top of the script). The images are not kept in the repository.
+
 ## Local development and CI
 
 1. Use Node.js 22, pnpm 12.3.4, and Docker Desktop's Linux engine.

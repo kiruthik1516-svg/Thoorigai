@@ -1045,6 +1045,33 @@ export type Database = {
         }
         Relationships: []
       }
+      signatories: {
+        Row: {
+          created_at: string
+          document: string
+          id: string
+          image: string
+          name: string
+          position: number
+        }
+        Insert: {
+          created_at?: string
+          document: string
+          id: string
+          image: string
+          name: string
+          position?: number
+        }
+        Update: {
+          created_at?: string
+          document?: string
+          id?: string
+          image?: string
+          name?: string
+          position?: number
+        }
+        Relationships: []
+      }
       skill_tags: {
         Row: {
           created_at: string

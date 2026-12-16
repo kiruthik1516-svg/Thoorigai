@@ -3209,6 +3209,65 @@ td strong {
   border: 1px solid #fecaca;
 }
 
+/* Dark theme: the invoice and certificate editors follow it. The paper in the preview stays white, as printed. */
+@media screen {
+  [data-theme='dark'] .edit-sidebar-light {
+    background: var(--card);
+  }
+  /* The card colour is see-through, so painting it again behind the heading would leave a lighter strip. */
+  [data-theme='dark'] .edit-sidebar-header-light {
+    background: transparent;
+  }
+  [data-theme='dark'] .edit-sidebar-light :is(.edit-form-heading, .edit-section-title) {
+    color: var(--text);
+  }
+  [data-theme='dark'] .edit-sidebar-light .edit-input-light {
+    background: var(--input-bg);
+    border-color: var(--input-border);
+  }
+  [data-theme='dark'] .edit-sidebar-light .edit-input-light:focus {
+    border-color: var(--g1);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--g1) 30%, transparent);
+  }
+  [data-theme='dark'] .edit-sidebar-light .edit-amount-display {
+    background: var(--panel);
+    border-color: var(--border);
+  }
+  [data-theme='dark'] .edit-sidebar-light .edit-amount-row {
+    color: var(--mute);
+  }
+  [data-theme='dark'] .edit-sidebar-light .edit-amount-row.total {
+    color: var(--ink);
+    border-top-color: var(--border);
+  }
+  [data-theme='dark'] .edit-sidebar-light .edit-amount-row.total span:last-child {
+    color: #4ade80;
+  }
+  [data-theme='dark'] .edit-sidebar-light .edit-btn-cert-reset {
+    border-color: var(--border);
+  }
+  [data-theme='dark'] .edit-sidebar-light .edit-btn-cert-reset:hover {
+    background: var(--hover-bg);
+  }
+  [data-theme='dark'] .edit-sidebar-light .edit-id-regen:hover {
+    background: var(--hover-bg);
+    color: var(--ink);
+  }
+  [data-theme='dark'] .edit-status-success {
+    background: rgba(16, 185, 129, 0.12);
+    color: #6ee7b7;
+    border-color: rgba(16, 185, 129, 0.35);
+  }
+  [data-theme='dark'] .edit-status-error {
+    background: rgba(239, 68, 68, 0.12);
+    color: #fca5a5;
+    border-color: rgba(239, 68, 68, 0.35);
+  }
+  [data-theme='dark'] .preview-document-container {
+    background: var(--panel);
+  }
+}
+
 /* ═══════════════════════════════════════
    PREVIEW PAGES (Invoice & Certificate) — fit-to-screen, no scroll
    ═══════════════════════════════════════ */
@@ -3895,6 +3954,17 @@ td strong {
   font-size: 9px;
   color: #475569;
   padding-bottom: 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* The signature sits above the line, although the line is drawn first. */
+.ttk-signature {
+  order: -1;
+  max-width: 140px;
+  height: 44px;
+  object-fit: contain;
 }
 
 /* Signature line above the caption. */

@@ -127,37 +127,6 @@ out(`[data-theme='dark'] .to-white {`)
 out(`  --tw-gradient-to: ${card};`)
 out('}')
 out()
-out('/*')
-out(' * The certificate and invoice editors stay light: they fill in a paper document and use fixed light colours of')
-out(' * their own (app.css), so the light tokens and palette are restored inside them.')
-out(' */')
-out(`[data-theme='dark'] .edit-sidebar-light {`)
-out('  color-scheme: light;')
-const LIGHT_TOKENS = {
-  '--text': '#0f172a',
-  '--ink': '#0f172a',
-  '--text-heading': '#0f172a',
-  '--mute': '#64748b',
-  '--muted': '#64748b',
-  '--border': '#e2e8f0',
-  '--line': '#e2e8f0',
-  '--card': '#ffffff',
-  '--panel': '#ffffff',
-  '--surface': '#ffffff',
-  '--input-bg': '#ffffff',
-  '--input-border': '#cbd5e1',
-  '--hover-bg': 'rgba(15, 23, 42, 0.04)',
-}
-for (const [k, v] of Object.entries(LIGHT_TOKENS)) out(`  ${k}: ${v};`)
-for (const n of NEUTRALS) for (const s of SHADES) out(`  --color-${n}-${s}: ${palette[n][s]};`)
-for (const h of HUES) for (const s of Object.keys(TINT)) out(`  --color-${h}-${s}: ${palette[h][s]};`)
-out('  color: #0f172a;')
-out('}')
-out(`[data-theme='dark'] .edit-sidebar-light :is(.bg-white, .hover\\:bg-white:hover) {`)
-out('  background-color: #ffffff;')
-out('}')
-out()
-
 const css = lines.join('\n')
 const target = new URL('../app/dark.css', import.meta.url)
 if (process.argv.includes('--check')) {

@@ -23,7 +23,7 @@ export const runtime = 'nodejs'
 export const maxDuration = 15
 
 // F-33: bump whenever the PDF layout or tax presentation changes, so cached copies are regenerated.
-const INVOICE_TEMPLATE_VERSION = '2026-11-23.4'
+const INVOICE_TEMPLATE_VERSION = '2026-12-16.1'
 
 async function getCachedPdf(cachePath: string): Promise<Uint8Array | null> {
   try {
@@ -105,6 +105,20 @@ async function getInvoicePdf(supabase: SupabaseClient, context: { params: Promis
   if (gstError) return unexpectedApiError(gstError, 'Failed to load invoice GST settings')
   const gstin = typeof gstSettings?.gstin === 'string' && gstSettings.gstin.trim() ? gstSettings.gstin.trim() : null
 
+  // The first invoice signatory signs the download. Without one (or if it cannot be read) the line says
+  // that no signature is needed, as before. A cancelled invoice is not signed.
+  const { data: signatory, error: signatoryError } = paymentRow.cancelled_at
+    ? { data: null, error: null }
+    : await supabase
+        .from('signatories')
+        .select('image')
+        .eq('document', 'invoice')
+        .order('position', { ascending: true })
+        .limit(1)
+        .maybeSingle()
+  if (signatoryError) logger.warn({ operation: 'signature' }, 'Invoice signature unavailable')
+  const signatureImage = typeof signatory?.image === 'string' ? signatory.image : null
+
   // Hash the complete invoice inputs so edits to the student, payment, GSTIN, or
   // verification code create a fresh private cache object without serving stale PDFs.
   const pdfVersion = createHash('sha256')
@@ -116,6 +130,7 @@ async function getInvoicePdf(supabase: SupabaseClient, context: { params: Promis
         gstin,
         verificationCode: verification?.verification_code ?? null,
         balanceAfter: balanceAfter ?? null,
+        signatureImage,
       }),
     )
     .digest('hex')
@@ -240,7 +255,16 @@ async function getInvoicePdf(supabase: SupabaseClient, context: { params: Promis
       font: regular,
     })
   }
-  page.drawText(`This is a computer-generated ${isReceipt ? 'receipt' : 'invoice'} and does not require a signature.`, {
+  const documentNoun = isReceipt ? 'receipt' : 'invoice'
+  if (signatureImage) {
+    const signature = await pdf.embedPng(Buffer.from(signatureImage.slice(signatureImage.indexOf(',') + 1), 'base64'))
+    const size = signature.scaleToFit(140, 44)
+    page.drawImage(signature, { x: 477 - size.width / 2, y: 112, ...size })
+    page.drawLine({ start: { x: 407, y: 108 }, end: { x: 547, y: 108 }, thickness: 0.5, color: navy })
+    page.drawText('Authorized Signature', { x: 431, y: 96, size: 9, font: regular, color: rgb(0.35, 0.35, 0.35) })
+  }
+  const signatureNote = signatureImage ? '.' : ' and does not require a signature.'
+  page.drawText(`This is a computer-generated ${documentNoun}${signatureNote}`, {
     x: 48,
     y: 90,
     size: 9,

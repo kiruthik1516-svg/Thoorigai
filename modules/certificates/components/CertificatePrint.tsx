@@ -8,6 +8,8 @@ import { createPortal } from 'react-dom'
 import { brand } from '@/lib/brand'
 import { apiErrorMessage } from '@/lib/api/error-message'
 import { EARLIEST_CERTIFICATE_DATE } from '@/lib/validation'
+import { signatureFor } from '@/lib/signatories'
+import { useSignatories } from '@/lib/hooks/useSignatories'
 import { CertificateArtwork, DEFAULT_CERTIFICATE_SKILLS } from './CertificateArtwork'
 
 const CERT_W = 620
@@ -54,6 +56,45 @@ type CertFormState = {
   trainer: string
 }
 
+/** Director or Trainer: picked from the signatories, or typed while there are none to pick from. */
+function SignatoryField({
+  label,
+  value,
+  names,
+  onChange,
+}: {
+  label: string
+  value: string
+  names: string[]
+  onChange: (value: string) => void
+}) {
+  // A certificate issued under another name keeps it.
+  const options = value && !names.includes(value) ? [...names, value] : names
+  return (
+    <label className="edit-label">
+      {label}
+      {names.length > 0 ? (
+        <select value={value} onChange={(e) => onChange(e.target.value)} className="edit-input edit-input-light">
+          <option value="">Not chosen</option>
+          {options.map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <input
+          type="text"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={`${label} name`}
+          className="edit-input edit-input-light"
+        />
+      )}
+    </label>
+  )
+}
+
 export function CertificatePrint({
   student,
   onBack,
@@ -78,8 +119,8 @@ export function CertificatePrint({
           certificateRecord.certificateId ??
           `TAI-${new Date().getFullYear()}-${String(student.registerId).padStart(4, '0')}`,
         skills: certificateRecord.skills ? certificateRecord.skills.join('\n') : DEFAULT_SKILLS.join('\n'),
-        director: certificateRecord.directorName ?? 'Dr. K. Subramanian',
-        trainer: certificateRecord.trainerName ?? 'A. Ravichandran',
+        director: certificateRecord.directorName ?? '',
+        trainer: certificateRecord.trainerName ?? '',
       }
     }
 
@@ -92,10 +133,13 @@ export function CertificatePrint({
       issueDate: todayISO(),
       certId: `TAI-${new Date().getFullYear()}-${String(student.registerId).padStart(4, '0')}`,
       skills: DEFAULT_SKILLS.join('\n'),
-      director: 'Dr. K. Subramanian',
-      trainer: 'A. Ravichandran',
+      director: '',
+      trainer: '',
     }
   })
+
+  const signatories = useSignatories('certificate')
+  const signatoryNames = signatories.map((s) => s.name)
 
   const skillsArray = form.skills
     .split('\n')
@@ -239,6 +283,8 @@ export function CertificatePrint({
       skills={skillsArray}
       directorName={form.director}
       trainerName={form.trainer}
+      directorSignature={signatureFor(signatories, form.director)}
+      trainerSignature={signatureFor(signatories, form.trainer)}
       qrCode={verificationCode ? qrCode : undefined}
     />
   )
@@ -359,26 +405,18 @@ export function CertificatePrint({
               <div className="edit-section">
                 <div className="edit-section-title">Signatories</div>
                 <div className="edit-row2">
-                  <label className="edit-label">
-                    Director
-                    <input
-                      type="text"
-                      value={form.director}
-                      onChange={(e) => set('director', e.target.value)}
-                      placeholder="Dr. K. Subramanian"
-                      className="edit-input edit-input-light"
-                    />
-                  </label>
-                  <label className="edit-label">
-                    Trainer
-                    <input
-                      type="text"
-                      value={form.trainer}
-                      onChange={(e) => set('trainer', e.target.value)}
-                      placeholder="A. Ravichandran"
-                      className="edit-input edit-input-light"
-                    />
-                  </label>
+                  <SignatoryField
+                    label="Director"
+                    value={form.director}
+                    names={signatoryNames}
+                    onChange={(name) => set('director', name)}
+                  />
+                  <SignatoryField
+                    label="Trainer"
+                    value={form.trainer}
+                    names={signatoryNames}
+                    onChange={(name) => set('trainer', name)}
+                  />
                 </div>
               </div>
             </div>

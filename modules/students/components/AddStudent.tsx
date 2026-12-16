@@ -108,6 +108,24 @@ function Section({
   )
 }
 
+/** The text box that opens when a list is set to "Other". */
+function OtherInput({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  return (
+    <input
+      type="text"
+      aria-label={label}
+      placeholder={label}
+      maxLength={100}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className={`${CONTROL} mt-2`}
+    />
+  )
+}
+
+/** The listed choice, or what was typed for "Other" ("Other" itself when the box is left blank). */
+const chosen = (choice: string, typed: string) => (choice === 'Other' ? typed.trim() || choice : choice)
+
 export function AddStudent({
   courses,
   onClose,
@@ -163,6 +181,9 @@ export function AddStudent({
   const [state, setState] = useState('Tamil Nadu')
   const [city, setCity] = useState('Tuticorin')
   const [area, setArea] = useState('')
+  const [otherCountry, setOtherCountry] = useState('')
+  const [otherState, setOtherState] = useState('')
+  const [otherCity, setOtherCity] = useState('')
   const [studentSource, setStudentSource] = useState('Walk-in')
   const [comments, setComments] = useState('')
   const [selectedTags, setSelectedTags] = useState<string[]>([])
@@ -259,9 +280,9 @@ export function AddStudent({
       altPhone: altPhone.trim() || undefined,
       maritalStatus,
       email: email.trim() || undefined,
-      country,
-      state,
-      city,
+      country: chosen(country, otherCountry),
+      state: chosen(state, otherState),
+      city: chosen(city, otherCity),
       area: area.trim() || undefined,
       studentSource,
       comments: comments.trim() || undefined,
@@ -438,6 +459,9 @@ export function AddStudent({
                   <option value="UAE">UAE</option>
                   <option value="Other">Other</option>
                 </select>
+                {country === 'Other' && (
+                  <OtherInput label="Country name" value={otherCountry} onChange={setOtherCountry} />
+                )}
               </Field>
 
               <Field label="State" htmlFor="student-state">
@@ -450,6 +474,7 @@ export function AddStudent({
                   <option value="Maharashtra">Maharashtra</option>
                   <option value="Other">Other</option>
                 </select>
+                {state === 'Other' && <OtherInput label="State name" value={otherState} onChange={setOtherState} />}
               </Field>
 
               <Field label="City" htmlFor="student-city">
@@ -460,6 +485,7 @@ export function AddStudent({
                     </option>
                   ))}
                 </select>
+                {city === 'Other' && <OtherInput label="City or town name" value={otherCity} onChange={setOtherCity} />}
               </Field>
 
               <Field label="Area / Street" htmlFor="student-area">

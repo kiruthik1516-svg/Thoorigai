@@ -26,6 +26,9 @@ export type CertificateArtworkProps = {
   skills: readonly string[]
   directorName?: string | null
   trainerName?: string | null
+  /** Signature images (data URLs) printed above the lines. */
+  directorSignature?: string
+  trainerSignature?: string
   /** Verification QR as an image URL. `undefined` leaves the QR out (not issued yet); `null` keeps a blank slot. */
   qrCode?: string | null
 }
@@ -44,6 +47,8 @@ export function CertificateArtwork({
   skills,
   directorName,
   trainerName,
+  directorSignature,
+  trainerSignature,
   qrCode,
 }: CertificateArtworkProps) {
   const listedSkills = skills.length > 0 ? skills : DEFAULT_CERTIFICATE_SKILLS
@@ -128,7 +133,9 @@ export function CertificateArtwork({
 
           <div className="sig-row">
             <div className="sig-block">
-              <div className="sig-mark" />
+              <div className="sig-mark">
+                {directorSignature && <img src={directorSignature} alt={`Signature of ${directorName}`} />}
+              </div>
               <div className="sig-line" />
               <div className="sig-name">{directorName || 'Director'}</div>
               <div className="sig-role">Director</div>
@@ -155,7 +162,9 @@ export function CertificateArtwork({
             </div>
 
             <div className="sig-block">
-              <div className="sig-mark" />
+              <div className="sig-mark">
+                {trainerSignature && <img src={trainerSignature} alt={`Signature of ${trainerName}`} />}
+              </div>
               <div className="sig-line" />
               <div className="sig-name">{trainerName || 'Trainer'}</div>
               <div className="sig-role">Trainer</div>

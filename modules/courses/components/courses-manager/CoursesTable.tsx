@@ -2,7 +2,6 @@ import { BookOpen, Clock } from 'lucide-react'
 import type { Course } from '@/lib/types'
 import { money } from '@/lib/formatters'
 import { calculateGstForRupees } from '@/lib/money'
-import { CategoryBadge } from '@/components/CategoryBadge'
 
 export function CoursesTable({
   courses,
@@ -85,7 +84,7 @@ export function CoursesTable({
                   </td>
                   <td className="py-3.5 px-4">
                     {c.categoryName ? (
-                      <CategoryBadge categoryName={c.categoryName} />
+                      <span className="text-xs font-medium text-[var(--text)]">{c.categoryName}</span>
                     ) : (
                       <span className="text-xs text-[var(--mute)] italic">Unassigned</span>
                     )}
@@ -99,7 +98,7 @@ export function CoursesTable({
                     </div>
                   </td>
                   <td className="py-3.5 px-4">
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--panel)] border border-[var(--border)] text-[var(--text)]">
+                    <span className={`text-xs ${isInclusive ? 'text-[var(--mute)]' : 'font-semibold text-amber-700'}`}>
                       {isInclusive ? 'GST included' : 'GST extra'}
                     </span>
                   </td>

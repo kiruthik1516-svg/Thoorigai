@@ -10,6 +10,7 @@ import { brand } from '@/lib/brand'
 import { formatIndiaDate } from '@/lib/dates'
 import { ALL_PAYMENT_METHODS, normalizePaymentMethod } from '@/lib/payment-methods'
 import { invoicePdfName, isOpeningBalanceReceipt } from '@/lib/invoice-number'
+import { useSignatories } from '@/lib/hooks/useSignatories'
 
 const INVOICE_W = 794
 const INVOICE_H = 562
@@ -167,6 +168,13 @@ export function InvoicePrint({
   const containerRef = useRef<HTMLElement>(null)
   const [scale, setScale] = useState(1)
   const [qrCode, setQrCode] = useState<string | null>(null)
+
+  // Who signs this printout: the first signatory unless another is picked. '' leaves the line blank.
+  const signatories = useSignatories('invoice')
+  const [pickedSigner, setPickedSigner] = useState<string | null>(null)
+  const signer = pickedSigner ?? signatories[0]?.name ?? ''
+  // A cancelled invoice is not signed.
+  const signature = payment.cancelledAt ? undefined : signatories.find((s) => s.name === signer)?.image
 
   useEffect(() => {
     const container = containerRef.current
@@ -430,6 +438,23 @@ export function InvoicePrint({
                   />
                 </label>
               </div>
+              {signatories.length > 0 && !payment.cancelledAt && (
+                <label className="edit-label">
+                  Signed by
+                  <select
+                    value={signer}
+                    onChange={(e) => setPickedSigner(e.target.value)}
+                    className="edit-input edit-input-light"
+                  >
+                    {signatories.map((s) => (
+                      <option key={s.name} value={s.name}>
+                        {s.name}
+                      </option>
+                    ))}
+                    <option value="">No signature</option>
+                  </select>
+                </label>
+              )}
             </div>
           </div>
 
@@ -476,6 +501,7 @@ export function InvoicePrint({
                   gstin={gstin}
                   verificationCode={payment.verification_code}
                   qrCode={qrCode}
+                  signature={signature}
                   balanceAfter={balanceAfter}
                   cancelled={Boolean(payment.cancelledAt)}
                   copy="Customer Copy"
@@ -491,6 +517,7 @@ export function InvoicePrint({
                   gstin={gstin}
                   verificationCode={payment.verification_code}
                   qrCode={qrCode}
+                  signature={signature}
                   balanceAfter={balanceAfter}
                   cancelled={Boolean(payment.cancelledAt)}
                   copy="Office Copy"
@@ -524,6 +551,7 @@ function InvoiceCopy({
   gstin,
   verificationCode,
   qrCode,
+  signature,
   copy,
   balanceAfter,
   cancelled = false,
@@ -538,6 +566,7 @@ function InvoiceCopy({
   gstin: string | null
   verificationCode?: string
   qrCode: string | null
+  signature?: string
   copy: string
   balanceAfter?: number
   cancelled?: boolean
@@ -693,7 +722,10 @@ function InvoiceCopy({
             <li>Refunds are not allowed under normal circumstances.</li>
           </ol>
         </div>
-        <div className="ttk-authorized">Authorized Signature</div>
+        <div className="ttk-authorized">
+          {signature && <img className="ttk-signature" src={signature} alt="Authorized signature" />}
+          Authorized Signature
+        </div>
       </div>
     </section>
   )
