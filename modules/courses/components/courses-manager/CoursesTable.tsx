@@ -65,7 +65,6 @@ export function CoursesTable({
                   key={c.id}
                   className="cursor-pointer hover:bg-[var(--panel)] transition-colors group"
                   onClick={() => onOpen(c)}
-                  title="Click to view & edit course details"
                 >
                   <td className="py-3.5 px-4">
                     <div className="flex items-center gap-2.5">

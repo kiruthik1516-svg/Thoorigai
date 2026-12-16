@@ -45,7 +45,6 @@ export function CoursesGrid({
                   }
                 }}
                 className="bg-[var(--card)] border border-[var(--border)] rounded-[22px] p-5 shadow-xs hover:border-[var(--g1)] transition-all cursor-pointer group flex flex-col justify-between"
-                title="Click to view & edit course details"
               >
                 <div>
                   <div className="flex flex-wrap items-start justify-between gap-2 mb-3">

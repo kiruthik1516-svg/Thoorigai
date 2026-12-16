@@ -71,7 +71,6 @@ Reason:`,
       onClick={handleRowClick}
       className="cursor-pointer transition-colors group hover:bg-[var(--panel)]"
       style={{ borderBottom: '1px solid var(--border)' }}
-      title={`Open certificate ${certificate.certificate_id}`}
     >
       <td className="py-3.5 px-5">
         <Link

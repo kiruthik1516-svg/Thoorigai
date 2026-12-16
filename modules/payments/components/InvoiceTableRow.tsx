@@ -23,11 +23,7 @@ export function InvoiceTableRow({
   }
 
   return (
-    <tr
-      onClick={handleRowClick}
-      className="cursor-pointer hover:bg-[var(--panel)] transition-colors"
-      title={`Open invoice ${payment.invoice}`}
-    >
+    <tr onClick={handleRowClick} className="cursor-pointer hover:bg-[var(--panel)] transition-colors">
       <td className="py-3 px-4">
         <InvoiceLink invoice={payment.invoice} />
       </td>

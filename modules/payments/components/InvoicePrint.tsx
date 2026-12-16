@@ -1,7 +1,7 @@
-import { ArrowLeft, Ban, Printer, Plus, RefreshCw } from 'lucide-react'
+import { ArrowLeft, Ban, Printer, Plus, RefreshCw, ShieldCheck } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { apiErrorMessage } from '@/lib/api/error-message'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import type { Course, Payment, Student } from '@/lib/types'
 import { money } from '@/lib/formatters'
 import { amountInWords, calculateGstExclusive, calculateGstInclusive, paiseToRupees, rupeesToPaise } from '@/lib/money'
@@ -191,16 +191,18 @@ export function InvoicePrint({
     return () => observer.disconnect()
   }, [])
 
+  // The page the invoice's QR code opens.
+  const verifyUrl = payment.verification_code ? `${brand.verifyBaseUrl}/verify/${payment.verification_code}` : null
+
   // Generate QR code when payment verification code changes
   useEffect(() => {
     const generateQRCode = async () => {
       try {
         // For invoices, we need to get the verification code from the payment data
         // Since the InvoicePrint component receives a payment prop, we should check if it has verification_code
-        if (payment.verification_code) {
-          const verificationUrl = `${brand.verifyBaseUrl}/verify/${payment.verification_code}`
+        if (verifyUrl) {
           const QRCode = (await import('qrcode')).default
-          const qrCodeDataUrl = await QRCode.toDataURL(verificationUrl, {
+          const qrCodeDataUrl = await QRCode.toDataURL(verifyUrl, {
             width: 120,
             margin: 1,
           })
@@ -215,7 +217,7 @@ export function InvoicePrint({
     }
 
     generateQRCode()
-  }, [payment.verification_code])
+  }, [verifyUrl])
 
   const set = <K extends keyof InvoiceFormState>(key: K, value: InvoiceFormState[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }))
@@ -474,6 +476,20 @@ export function InvoicePrint({
               >
                 <Plus size={16} className="mr-2" /> Blank invoice
               </Button>
+              {verifyUrl && (
+                <a
+                  href={verifyUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={buttonVariants({
+                    variant: 'secondary',
+                    className: 'edit-btn !border !border-[var(--border)] !bg-[var(--card)] !text-[var(--ink)]',
+                  })}
+                  title="Open the public page this invoice's QR code points to"
+                >
+                  <ShieldCheck size={16} className="mr-2" /> Verify link
+                </a>
+              )}
               <Button variant="ghost" className="edit-btn edit-btn-cert-reset" onClick={resetForm}>
                 <RefreshCw size={16} className="mr-2" /> Reset
               </Button>

@@ -146,11 +146,11 @@ async function CertificateView({ credential }: { credential: Valid }) {
 
   return (
     // One banner: first on narrow screens, top of the right-hand column from lg up (the certificate spans both rows).
-    <div className="mx-auto grid max-w-5xl gap-5 lg:grid-cols-[1.35fr_1fr] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8">
+    <div className="verify-cert mx-auto grid max-w-5xl gap-5 lg:grid-cols-[1.35fr_1fr] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8">
       <div className="lg:col-start-2 lg:row-start-1">
         <VerifiedBanner kind="certificate" issuerName={credential.issuerName} />
       </div>
-      <div className="lg:col-start-1 lg:row-span-2 lg:row-start-1">
+      <div className="verify-cert-stage lg:col-start-1 lg:row-span-2 lg:row-start-1">
         <CertificateStage
           label={`Certificate of completion for ${credential.courseName ?? 'the course'}, awarded to ${credential.holderName}`}
         >
@@ -169,12 +169,12 @@ async function CertificateView({ credential }: { credential: Valid }) {
         </CertificateStage>
       </div>
 
-      <aside className="space-y-5 rounded-[22px] border border-black/5 bg-white p-6 sm:p-7 lg:sticky lg:top-6 lg:col-start-2 lg:row-start-2">
+      <aside className="verify-cert-side space-y-5 rounded-[22px] border border-black/5 bg-white p-6 sm:p-7 lg:sticky lg:top-6 lg:col-start-2 lg:row-start-2">
         <div>
           <h1 className="text-xl font-extrabold tracking-tight">{credential.courseName ?? 'Certificate'}</h1>
-          <div className="mt-1 text-sm text-[#64748b]">Issued to {credential.holderName}</div>
+          <div className="verify-cert-subtitle mt-1 text-sm text-[#64748b]">Issued to {credential.holderName}</div>
         </div>
-        <dl className="divide-y divide-black/5 border-y border-black/5">
+        <dl className="verify-cert-details divide-y divide-black/5 border-y border-black/5">
           <Detail icon={<UserRound size={16} />} label="Issued to">
             {credential.holderName}
           </Detail>

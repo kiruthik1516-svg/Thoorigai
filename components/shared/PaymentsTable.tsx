@@ -82,7 +82,6 @@ export function PaymentsTable({ payments, compact = false }: { payments: Payment
                 <tr
                   key={p.id}
                   onClick={() => router.push(invoiceHref(p.invoice || p.id))}
-                  title={`Open invoice ${p.invoice || p.id}`}
                   className="cursor-pointer hover:bg-[var(--hover-bg)] transition-colors"
                 >
                   <td className="mono" style={{ whiteSpace: 'nowrap', fontSize: '11px' }}>

@@ -542,7 +542,6 @@ export function StudentsView({
                   key={s.registerId}
                   onClick={() => router.push(`/students/${s.registerId}`)}
                   className="bg-[var(--card)] border border-[var(--border)] rounded-[22px] p-4 sm:p-5 shadow-[var(--shadow-card)] hover:border-[var(--g1)] transition-all cursor-pointer group flex flex-col justify-between"
-                  title={`View student ${s.name}`}
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2 mb-2.5">

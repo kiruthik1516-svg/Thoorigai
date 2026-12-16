@@ -3617,7 +3617,7 @@ td strong {
 
 .preview-scaler-wrapper.ttk-invoice-scaler {
   width: calc(794px * var(--scale, 1));
-  height: calc(1123px * var(--scale, 1));
+  height: calc(562px * var(--scale, 1));
   display: block;
   place-self: center;
   overflow: visible;

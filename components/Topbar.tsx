@@ -389,7 +389,7 @@ export function Topbar({ onMenu, role }: { onMenu: () => void; role: Role }) {
           </button>
 
           {open && query.trim() && (
-            <div className="student-search-panel" id="student-search-results" role="listbox">
+            <div className="student-search-panel" data-no-copy id="student-search-results" role="listbox">
               {matches.length === 0 ? (
                 <div className="student-search-empty">
                   {loadingSearch ? 'Loading student records…' : `No student matches “${query.trim()}”.`}

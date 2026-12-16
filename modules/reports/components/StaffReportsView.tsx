@@ -325,7 +325,6 @@ export function StaffReportsView({
     <button
       type="button"
       onClick={() => setSelectedStudentId(studentId)}
-      title={`Show ${name}'s attendance and results`}
       className="text-left font-bold hover:underline cursor-pointer"
     >
       {name}

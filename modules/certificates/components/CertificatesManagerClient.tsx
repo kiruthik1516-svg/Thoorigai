@@ -231,7 +231,6 @@ export function CertificatesManagerClient({
                   if (e.target === e.currentTarget && e.key === 'Enter') router.push(certUrl)
                 }}
                 className="group bg-[var(--card)] border border-[var(--border)] rounded-[22px] overflow-hidden shadow-xs hover:border-[var(--g1)] transition-all duration-200 cursor-pointer flex flex-col justify-between"
-                title={`Open certificate ${cert.certificate_id}`}
               >
                 {/* Diploma Card Frame Header */}
                 <div className="bg-[var(--panel)] border-b border-[var(--border)] px-5 py-3.5 flex items-center justify-between">

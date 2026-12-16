@@ -50,13 +50,10 @@ export function MaterialsGrid({
             {/* Body Details */}
             <div className="p-4 flex-1 flex flex-col justify-between">
               <div>
-                <h3
-                  className="font-bold text-[var(--text)] text-sm line-clamp-2 leading-snug transition-colors"
-                  title={material.title}
-                >
+                <h3 className="font-bold text-[var(--text)] text-sm line-clamp-2 leading-snug transition-colors">
                   {material.title}
                 </h3>
-                <p className="text-[11px] text-[var(--mute)] font-mono mt-1 truncate" title={material.storagePath}>
+                <p className="text-[11px] text-[var(--mute)] font-mono mt-1 truncate">
                   {material.storagePath.split('/').pop() || material.storagePath}
                 </p>
               </div>

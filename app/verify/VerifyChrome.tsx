@@ -29,7 +29,7 @@ export function VerifyChrome({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      <main className="flex-1 px-5 py-8 sm:py-12 print:p-10">{children}</main>
+      <main className="verify-main flex-1 px-5 py-8 sm:py-12 print:p-10">{children}</main>
 
       <footer className="border-t border-black/5 bg-white/70 print:hidden">
         <div className="mx-auto flex max-w-5xl flex-col gap-2 px-5 py-5 text-[11px] text-[#64748b] sm:flex-row sm:items-center sm:justify-between">

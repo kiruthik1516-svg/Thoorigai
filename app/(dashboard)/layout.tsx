@@ -3,6 +3,8 @@ import { cookies } from 'next/headers'
 import { getCurrentProfile } from '@/lib/auth/current-profile'
 import { DashboardShell } from '@/modules/dashboard/components/DashboardShell'
 import { AppProviders } from '@/components/AppProviders'
+import { CopyGuard } from '@/components/CopyGuard'
+import { HoverHint } from '@/components/HoverHint'
 import { SIDEBAR_COOKIE, parseSidebarCollapsed } from '@/lib/sidebar-preference'
 
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
@@ -13,6 +15,8 @@ export default async function DashboardLayout({ children }: { children: ReactNod
       <DashboardShell role={profile.role} initialCollapsed={initialCollapsed}>
         {children}
       </DashboardShell>
+      <CopyGuard />
+      <HoverHint />
     </AppProviders>
   )
 }

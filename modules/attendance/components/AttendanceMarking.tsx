@@ -722,7 +722,6 @@ export function AttendanceMarking({
                             <Link
                               href={`/students/${row.registerId}`}
                               className="inline-block max-w-full min-h-6 leading-6 font-semibold text-slate-900 hover:text-[var(--g1)] text-sm sm:text-base hover:underline truncate"
-                              title={`View profile for ${row.name}`}
                             >
                               {row.name}
                             </Link>
