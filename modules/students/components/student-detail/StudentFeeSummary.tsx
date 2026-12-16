@@ -15,6 +15,7 @@ export function StudentFeeSummary({
   isStaff,
   canRecordPayment,
   onCertificate,
+  certificateId,
 }: {
   student: Student
   /** This student's payments. */
@@ -24,6 +25,8 @@ export function StudentFeeSummary({
   isStaff: boolean
   canRecordPayment: boolean
   onCertificate: () => void
+  /** The certificate already issued for the current course, if any. */
+  certificateId?: string | null
 }) {
   return (
     <section aria-labelledby="section-fees-heading" className="space-y-4">
@@ -125,17 +128,33 @@ export function StudentFeeSummary({
                   <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
                   <span>Settled in full</span>
                   <span className="text-emerald-400 font-normal">•</span>
-                  <span className="text-emerald-700 font-medium">Eligible for a certificate</span>
+                  <span className="text-emerald-700 font-medium">
+                    {certificateId ? `Certificate ${certificateId} issued` : 'Eligible for a certificate'}
+                  </span>
                 </div>
-                <Button
-                  variant="default"
-                  size="sm"
-                  onClick={onCertificate}
-                  className="text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white shrink-0 shadow-xs"
-                >
-                  <FileCheck2 size={14} className="mr-1.5" />
-                  Generate certificate
-                </Button>
+                {certificateId ? (
+                  <Link
+                    href={`/certificates/${encodeURIComponent(certificateId)}`}
+                    className={buttonVariants({
+                      variant: 'default',
+                      size: 'sm',
+                      className: 'text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white shrink-0 shadow-xs',
+                    })}
+                  >
+                    <FileCheck2 size={14} className="mr-1.5" />
+                    View certificate
+                  </Link>
+                ) : (
+                  <Button
+                    variant="default"
+                    size="sm"
+                    onClick={onCertificate}
+                    className="text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white shrink-0 shadow-xs"
+                  >
+                    <FileCheck2 size={14} className="mr-1.5" />
+                    Generate certificate
+                  </Button>
+                )}
               </div>
             ) : (
               <p className="text-xs text-slate-500">No actions needed.</p>

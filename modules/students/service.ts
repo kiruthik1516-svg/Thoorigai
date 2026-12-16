@@ -277,17 +277,24 @@ export async function getStudentDetail(registerId: number) {
   // A certificate keeps the name it was issued with, so editing the name warns about it.
   const { data: held, error: heldError } = await supabase
     .from('certificates')
-    .select('id')
+    .select('certificate_id, course_name')
     .eq('student_id', row.id)
     .is('revoked_at', null)
-    .limit(1)
   if (heldError) throw heldError
+  const certificates = Array.isArray(held) ? held : []
+  // One active certificate per course (the rule issue_certificate enforces): the page opens it, not a new one.
+  const sameCourse = (name: unknown) =>
+    String(name ?? '')
+      .trim()
+      .toLowerCase()
+  const courseCertificate = certificates.find((item) => sameCourse(item.course_name) === sameCourse(row.course))
   const student = studentFromRow(row)
   return {
     student: can(role, 'payments', 'read') ? student : withoutMoney(student),
     payments,
     certificateVerificationCode,
-    hasCertificate: (held ?? []).length > 0,
+    hasCertificate: certificates.length > 0,
+    courseCertificateId: courseCertificate?.certificate_id ? String(courseCertificate.certificate_id) : null,
   }
 }
 

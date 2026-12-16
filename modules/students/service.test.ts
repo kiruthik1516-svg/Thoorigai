@@ -186,6 +186,7 @@ describe('student service', () => {
       payments: [{ id: 'p1' }],
       certificateVerificationCode: null,
       hasCertificate: false,
+      courseCertificateId: null,
     })
 
     // Admins get the latest certificate's active verification code for the dossier QR.
@@ -193,8 +194,13 @@ describe('student service', () => {
     mocks.rows.verifiable_documents = { verification_code: 'VERIFY-1' }
     mocks.listPayments.mockResolvedValueOnce({ data: [] })
     await expect(getStudentDetail(8)).resolves.toMatchObject({ certificateVerificationCode: 'VERIFY-1' })
-    mocks.rows.certificates = [{ id: 'cert-1' }]
-    await expect(getStudentDetail(8)).resolves.toMatchObject({ hasCertificate: true })
+    // A certificate for another course does not stop one for the current course.
+    mocks.rows.students = { register_id: 8, name: 'Asha', course: 'Python' }
+    mocks.rows.certificates = [{ certificate_id: 'TAI-1', course_name: 'Java' }]
+    await expect(getStudentDetail(8)).resolves.toMatchObject({ hasCertificate: true, courseCertificateId: null })
+
+    mocks.rows.certificates = [{ certificate_id: 'TAI-2', course_name: ' python ' }]
+    await expect(getStudentDetail(8)).resolves.toMatchObject({ courseCertificateId: 'TAI-2' })
   })
 
   it('omits payment history and fee figures for staff', async () => {
@@ -205,6 +211,7 @@ describe('student service', () => {
       payments: [],
       certificateVerificationCode: null,
       hasCertificate: false,
+      courseCertificateId: null,
     })
     expect(mocks.listPayments).not.toHaveBeenCalled()
   })

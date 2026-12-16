@@ -32,6 +32,7 @@ export function StudentDetail({
   assessments = [],
   certificateVerificationCode = null,
   hasCertificate = false,
+  courseCertificateId = null,
 }: {
   student: Student
   payments: Payment[]
@@ -48,6 +49,8 @@ export function StudentDetail({
   certificateVerificationCode?: string | null
   /** The student holds a certificate that has not been revoked. */
   hasCertificate?: boolean
+  /** The number of the certificate already issued for the student's current course. */
+  courseCertificateId?: string | null
 }) {
   const isStaff = !can(role, 'payments', 'read') || Boolean(student.moneyHidden)
   const balance = differenceRupees(student.total, student.paid)
@@ -174,7 +177,19 @@ export function StudentDetail({
               <FileText size={15} />
               <span className="ml-1.5 hidden sm:inline">Preview PDF</span>
             </Button>
-            {!isStaff && !student.moneyHidden && student.total > 0 && balance === 0 && (
+            {!isStaff && courseCertificateId ? (
+              <Link
+                href={`/certificates/${encodeURIComponent(courseCertificateId)}`}
+                className={buttonVariants({
+                  variant: 'default',
+                  size: 'sm',
+                  className: 'text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white shadow-xs',
+                })}
+              >
+                <FileCheck2 size={15} />
+                <span className="ml-1.5">View certificate</span>
+              </Link>
+            ) : !isStaff && !student.moneyHidden && student.total > 0 && balance === 0 ? (
               <Button
                 variant="default"
                 size="sm"
@@ -184,7 +199,7 @@ export function StudentDetail({
                 <FileCheck2 size={15} />
                 <span className="ml-1.5">Certificate</span>
               </Button>
-            )}
+            ) : null}
           </div>
         </div>
 
@@ -249,6 +264,7 @@ export function StudentDetail({
             isStaff={isStaff}
             canRecordPayment={canRecordPayment}
             onCertificate={onCertificate}
+            certificateId={courseCertificateId}
           />
         )}
 

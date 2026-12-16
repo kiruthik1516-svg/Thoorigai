@@ -37,6 +37,7 @@ export default async function StudentPage({ params }: PageProps<'/students/[regi
       assessments={academicHistory.assessments}
       certificateVerificationCode={result.certificateVerificationCode}
       hasCertificate={result.hasCertificate}
+      courseCertificateId={result.courseCertificateId}
     />
   )
 }
