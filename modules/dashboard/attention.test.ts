@@ -9,6 +9,7 @@ function student(registerId: number, total: number, paid: number): Student {
     name: `Student ${registerId}`,
     course: 'Full Stack',
     batch: '2026-11-01',
+    batchEndDate: '2026-11-30',
     total,
     paid,
     phone: '9000000000',
@@ -37,6 +38,21 @@ describe('buildAttentionItems', () => {
         ],
       },
     ])
+  })
+
+  it('waits for the course to finish before asking for a certificate', () => {
+    const paid = (registerId: number, batchEndDate?: string) => ({
+      ...student(registerId, 10000, 10000),
+      batchEndDate,
+    })
+    const items = buildAttentionItems({
+      students: [paid(1001, '2026-12-03'), paid(1002, '2026-12-04'), paid(1003, '2027-01-15'), paid(1004)],
+      certifiedRegisterIds: none,
+      markedToday: 1,
+      lastMarkedDate: null,
+      today: '2026-12-04',
+    })
+    expect(items).toMatchObject([{ kind: 'certificates', count: 1, students: [{ registerId: 1001 }] }])
   })
 
   it('totals what is owed and names the largest balances first', () => {

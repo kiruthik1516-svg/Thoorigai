@@ -20,7 +20,7 @@ export type AttentionItem =
 
 /**
  * Work the dashboard should put in front of the admin, most useful first:
- * students who have paid in full but hold no certificate, students who still owe fees,
+ * students who have finished and paid in full but hold no certificate, students who still owe fees,
  * a day with no attendance marked yet, and the team's daily updates. Items with nothing to do are left out.
  */
 export function buildAttentionItems(input: {
@@ -45,9 +45,17 @@ export function buildAttentionItems(input: {
   })
 
   // Newest students first: the people most likely still waiting for their certificate.
+  // Only finished courses: the batch end date has passed (none recorded means not known to have finished).
   // A zero fee means the fee is hidden from this role, so "paid in full" cannot be judged.
   const uncertified = input.students
-    .filter((s) => s.total > 0 && s.status === 'Fully Paid' && !input.certifiedRegisterIds.has(s.registerId))
+    .filter(
+      (s) =>
+        s.batchEndDate !== undefined &&
+        s.batchEndDate < input.today &&
+        s.total > 0 &&
+        s.status === 'Fully Paid' &&
+        !input.certifiedRegisterIds.has(s.registerId),
+    )
     .sort((a, b) => b.registerId - a.registerId)
   if (uncertified.length > 0) {
     items.push({

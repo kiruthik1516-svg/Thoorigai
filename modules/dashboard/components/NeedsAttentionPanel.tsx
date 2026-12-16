@@ -100,7 +100,7 @@ function AttentionTile({ item }: { item: AttentionItem }) {
         <Tile
           icon={<Award size={18} />}
           value={String(item.count)}
-          label={`${item.count === 1 ? 'student has' : 'students have'} paid in full but no certificate`}
+          label={`finished ${item.count === 1 ? 'student has' : 'students have'} paid in full but no certificate`}
           detail="Open a student and choose Certificate to issue one."
         >
           <StudentList students={item.students} label="Students waiting for a certificate" />

@@ -74,7 +74,9 @@ describe('NeedsAttentionPanel', () => {
 
   it('links each student waiting for a certificate to their page, all in one scrolling list', () => {
     render(<NeedsAttentionPanel items={[{ kind: 'certificates', count: 7, students: students(7) }]} />)
-    expect(screen.getByRole('heading', { name: 'students have paid in full but no certificate' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'finished students have paid in full but no certificate' }),
+    ).toBeInTheDocument()
     expect(screen.getByText('7', { selector: 'p' })).toBeInTheDocument()
     const first = screen.getByRole('list', { name: 'Students waiting for a certificate' })
     expect(within(first).getAllByRole('link')).toHaveLength(7)
