@@ -34,7 +34,7 @@ export function NeedsAttentionPanel({ items }: { items: AttentionItem[] }) {
             <ChevronDown size={16} className="transition-transform group-open/panel:rotate-180" aria-hidden="true" />
           </span>
         </summary>
-        <div className="grid grid-cols-1 gap-3 border-t border-[var(--border)] p-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className={`border-t border-[var(--border)] p-4 ${TILE_GRID}`}>
           {items.map((item) => {
             if (myUpdate && attendance) {
               if (item.kind === 'attendance') return null
@@ -59,6 +59,13 @@ export function NeedsAttentionPanel({ items }: { items: AttentionItem[] }) {
     </section>
   )
 }
+
+/**
+ * The tiles (one to four) always fill the row: equal columns on wide screens, however many there are.
+ * In the two-column layout an odd last tile takes the whole row instead of leaving a gap.
+ */
+const TILE_GRID =
+  'grid grid-cols-1 gap-3 md:grid-cols-2 md:max-xl:[&>*:last-child:nth-child(odd)]:col-span-2 xl:grid-flow-col xl:auto-cols-fr xl:grid-cols-none'
 
 /** One neutral look for every chip and tile icon, so the panel follows the active theme instead of adding colours. */
 const BADGE =
