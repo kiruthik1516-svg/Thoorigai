@@ -23,13 +23,15 @@ type Props = {
   shareUrl?: string
   /** Certificates only: LinkedIn's prefilled "Add licence or certification" form. */
   addToProfileUrl?: string
+  /** The certificate's skills: LinkedIn's link cannot fill them, so they are listed for the holder to add. */
+  skills?: string[]
 }
 
 const button =
   'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full [&_svg]:shrink-0 px-4 py-2.5 text-xs font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--g1)]'
 
-/** Copy, share and print controls for a public credential page. Hidden when printing. */
-export function CredentialActions({ url, shareUrl, addToProfileUrl }: Props) {
+/** Copies the link, and says so for a moment. Where the clipboard is refused, offers the link to copy by hand. */
+function useCopy(url: string) {
   const [copied, setCopied] = useState(false)
 
   const copy = async () => {
@@ -41,6 +43,36 @@ export function CredentialActions({ url, shareUrl, addToProfileUrl }: Props) {
       window.prompt('Copy this link:', url)
     }
   }
+
+  return { copied, copy }
+}
+
+/** The page's own address, written out: clicking it copies it. */
+export function VerificationLink({ url }: { url: string }) {
+  const { copied, copy } = useCopy(url)
+
+  return (
+    <div className="text-[11px] text-[#64748b] break-all">
+      Verification link:{' '}
+      <button
+        type="button"
+        onClick={() => void copy()}
+        title="Click to copy"
+        className="cursor-pointer rounded text-left hover:text-[#0f172a] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--g1)]"
+      >
+        <span className="sr-only">Copy verification link </span>
+        <span className="font-mono">{url}</span>
+      </button>
+      <span aria-live="polite" className="ml-1.5 font-semibold text-[#14532d]">
+        {copied ? 'Copied' : ''}
+      </span>
+    </div>
+  )
+}
+
+/** Copy, share and print controls for a public credential page. Hidden when printing. */
+export function CredentialActions({ url, shareUrl, addToProfileUrl, skills = [] }: Props) {
+  const { copied, copy } = useCopy(url)
 
   return (
     <div className="flex flex-col gap-2.5 text-xs font-semibold print:hidden">
@@ -55,6 +87,11 @@ export function CredentialActions({ url, shareUrl, addToProfileUrl }: Props) {
           Add to LinkedIn profile
           <NewTab />
         </a>
+      )}
+      {addToProfileUrl && skills.length > 0 && (
+        <div className="text-center text-[11px] font-normal text-[#475569]">
+          Add these skills on LinkedIn: <span className="font-semibold text-[#0f172a]">{skills.join(', ')}</span>
+        </div>
       )}
       <div className={`grid grid-cols-1 gap-2 ${shareUrl ? 'min-[380px]:grid-cols-3' : 'min-[380px]:grid-cols-2'}`}>
         {shareUrl && (

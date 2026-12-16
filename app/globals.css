@@ -945,11 +945,23 @@ body {
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 1.25rem 1.5rem;
+    padding: 1rem 1.5rem;
   }
 
   .verify-cert-side > :not(:last-child) {
-    margin-block-end: 0.75rem;
+    margin-block-end: 0.625rem;
+  }
+
+  .verify-cert-side > section {
+    padding-block: 0.75rem;
+  }
+
+  .verify-cert-side > section > * + * {
+    margin-top: 0.5rem;
+  }
+
+  .verify-cert-side > p {
+    line-height: 1.45;
   }
 
   /* The holder's name is already the first detail below. */

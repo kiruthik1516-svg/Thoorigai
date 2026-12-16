@@ -27,7 +27,7 @@ import { CertificateArtwork } from '@/modules/certificates/components/Certificat
 import { VerifyChrome } from '../VerifyChrome'
 import { VerifyCodeForm } from '../VerifyCodeForm'
 import { CertificateStage } from './CertificateStage'
-import { CredentialActions } from './CredentialActions'
+import { CredentialActions, VerificationLink } from './CredentialActions'
 
 type Params = { params: Promise<{ code: string }> }
 type Valid = Extract<Credential, { status: 'valid' }>
@@ -213,6 +213,7 @@ async function CertificateView({ credential }: { credential: Valid }) {
           url={url}
           shareUrl={linkedInShareUrl(credential.code)}
           addToProfileUrl={linkedInAddToProfileUrl(credential)}
+          skills={credential.skills}
         />
         <IssuerCard issuerName={credential.issuerName} />
         <p className="text-xs leading-relaxed text-[#475569]">
@@ -220,9 +221,7 @@ async function CertificateView({ credential }: { credential: Valid }) {
           see your name, course, issue date, certificate ID, skills and the signatories. Share it only with people you
           want to see these. To correct a detail or have a certificate withdrawn, contact the academy office.
         </p>
-        <div className="text-[11px] text-[#64748b] break-all">
-          Verification link: <span className="font-mono">{url}</span>
-        </div>
+        <VerificationLink url={url} />
       </aside>
     </div>
   )
