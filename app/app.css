@@ -5908,6 +5908,16 @@ body:has(.login-page) {
   .pin-col-2 table thead tr > :nth-child(2) {
     background: linear-gradient(var(--panel), var(--panel)), var(--bg-canvas-color) !important;
   }
+  /* The pinned cell paints its own background, so it repeats the row's hover highlight: the whole row lights up. */
+  .pin-col-1 table tbody tr:not([data-no-hover], .no-hover):hover > :first-child:not([colspan]),
+  .pin-col-2 table tbody tr:not([data-no-hover], .no-hover):hover > :nth-child(2) {
+    background:
+      linear-gradient(var(--g4), var(--g4)), linear-gradient(var(--card), var(--card)), var(--bg-canvas-color) !important;
+  }
+  /* A pinned first column also covers the row's left marker. */
+  .pin-col-1 table tbody tr:not([data-no-hover], .no-hover):hover > :first-child:not([colspan]) {
+    box-shadow: inset 4px 0 0 0 var(--g1);
+  }
 }
 
 /* 2. Certificate editor. Size the preview by its scaled box, not the full 620x877 sheet. */
