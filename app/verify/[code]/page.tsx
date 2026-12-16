@@ -23,11 +23,12 @@ import {
   linkedInShareUrl,
 } from '@/lib/verification/credential'
 import { lookupCredential } from '@/lib/verification/lookup'
-import { CertificateArtwork } from '@/modules/certificates/components/CertificateArtwork'
+import { CertificateArtwork, DEFAULT_CERTIFICATE_SKILLS } from '@/modules/certificates/components/CertificateArtwork'
 import { VerifyChrome } from '../VerifyChrome'
 import { VerifyCodeForm } from '../VerifyCodeForm'
 import { CertificateStage } from './CertificateStage'
 import { CredentialActions, VerificationLink } from './CredentialActions'
+import { certificateFileName } from './download-certificate'
 
 type Params = { params: Promise<{ code: string }> }
 type Valid = Extract<Credential, { status: 'valid' }>
@@ -213,7 +214,10 @@ async function CertificateView({ credential }: { credential: Valid }) {
           url={url}
           shareUrl={linkedInShareUrl(credential.code)}
           addToProfileUrl={linkedInAddToProfileUrl(credential)}
-          skills={credential.skills}
+          // What the certificate prints: its own skills, or the usual ones when none were recorded.
+          skills={credential.skills.length > 0 ? credential.skills : [...DEFAULT_CERTIFICATE_SKILLS]}
+          shareMessage={`I've completed ${credential.courseName ?? 'a course'} at ${credential.issuerName}.`}
+          downloadName={certificateFileName(credential.holderName)}
         />
         <IssuerCard issuerName={credential.issuerName} />
         <p className="text-xs leading-relaxed text-[#475569]">

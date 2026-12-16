@@ -1,6 +1,8 @@
+import { readFile } from 'node:fs/promises'
 import { test, expect } from '@playwright/test'
 import type { APIRequestContext, Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
+import { PDFDocument } from 'pdf-lib'
 
 /**
  * The public credential pages (/verify/[code]) in every state a visitor can meet: a valid certificate, a valid
@@ -132,11 +134,30 @@ test.describe('public credential pages', () => {
     await expect(addToProfile).toHaveAttribute('target', '_blank')
     await expect(addToProfile).toHaveAttribute('rel', /noopener/)
     await expect(addToProfile).toHaveAttribute('href', /^https:\/\/www\.linkedin\.com\/profile\/add\?/)
-    await expect(page.getByRole('link', { name: 'Share on LinkedIn (opens in a new tab)' })).toBeVisible()
+    await page.getByRole('button', { name: 'Share' }).click()
+    await expect(page.getByRole('link', { name: 'LinkedIn (opens in a new tab)', exact: true })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'WhatsApp (opens in a new tab)' })).toHaveAttribute(
+      'href',
+      /^https:\/\/wa\.me\/\?text=/,
+    )
+    await expect(page.getByRole('link', { name: 'Email' })).toHaveAttribute('href', /^mailto:\?subject=/)
     await expect(page.getByRole('button', { name: 'Copy link' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Print' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Download' })).toBeVisible()
 
     expect(await seriousViolations(page)).toEqual([])
+  })
+
+  test('Download saves the certificate as a one-page PDF', async ({ page }) => {
+    await page.goto(`/verify/${issued.certificate.verificationCode}`)
+
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Download' }).click(),
+    ])
+    expect(download.suggestedFilename()).toBe(`${issued.name} - certificate.pdf`)
+    const pdf = await readFile(await download.path())
+    expect(pdf.subarray(0, 5).toString('latin1')).toBe('%PDF-')
+    expect((await PDFDocument.load(pdf)).getPageCount()).toBe(1)
   })
 
   test('on a phone the certificate fits the screen, under the verified banner', async ({ page }) => {
@@ -167,7 +188,7 @@ test.describe('public credential pages', () => {
     await expect(page.locator('.cert-print-root .ttk-certificate')).toBeVisible()
     await expect(page.locator('.cert-print-root')).toContainText(issued.name)
     await expect(page.getByText('Verified certificate', { exact: true })).toBeHidden()
-    await expect(page.getByRole('button', { name: 'Print' })).toBeHidden()
+    await expect(page.getByRole('button', { name: 'Download' })).toBeHidden()
 
     const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true })
     expect(pdfPageCount(pdf)).toBe(1)
