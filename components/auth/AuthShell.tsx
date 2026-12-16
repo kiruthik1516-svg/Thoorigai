@@ -41,7 +41,7 @@ export function AuthShell({ children }: AuthShellProps) {
             width={88}
             height={88}
             priority
-            className="w-16 h-16 sm:w-20 sm:h-20 md:w-22 md:h-22 object-contain"
+            className="logo-plate w-16 h-16 sm:w-20 sm:h-20 md:w-22 md:h-22 rounded-2xl p-1 object-contain"
           />
         </div>
 

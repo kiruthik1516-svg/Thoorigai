@@ -14,7 +14,13 @@ export default function NotFound() {
   return (
     <main className="flex h-dvh items-center justify-center overflow-y-auto bg-slate-50 px-4">
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-        <Image src={brand.logoPath} alt="" width={56} height={56} className="mx-auto mb-4 h-14 w-14" />
+        <Image
+          src={brand.logoPath}
+          alt=""
+          width={56}
+          height={56}
+          className="logo-plate mx-auto mb-4 h-14 w-14 rounded-2xl p-1"
+        />
         <p className="text-xs font-bold tracking-widest text-emerald-700 uppercase">Error 404</p>
         <h1 className="mt-1 text-2xl font-bold text-slate-900">Page not found</h1>
         <p className="mt-2 text-sm text-slate-600">

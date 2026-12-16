@@ -898,3 +898,8 @@ body {
     font-size: 12px !important;
   }
 }
+
+/* The logo has black lettering on a transparent background, so it needs a white tile in dark theme. */
+[data-theme='dark'] :is(.brand-mark, .logo-plate) {
+  background: #ffffff;
+}

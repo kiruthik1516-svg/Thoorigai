@@ -5,6 +5,7 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { money } from '@/lib/formatters'
 import { PaymentsTable } from '@/components/shared/PaymentsTable'
 import { percentageOfRupees } from '@/lib/money'
+import { FeeSplitBar } from '../FeeBar'
 
 export function StudentFeeSummary({
   student,
@@ -63,12 +64,7 @@ export function StudentFeeSummary({
               </div>
 
               <div className="mt-4 px-2">
-                <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
-                  <div
-                    className="h-full bg-emerald-500 rounded-full transition-all duration-500"
-                    style={{ width: `${percentageOfRupees(student.paid, student.total)}%` }}
-                  />
-                </div>
+                <FeeSplitBar total={student.total} paid={student.paid} />
                 <div className="flex justify-between items-center text-xs text-slate-500 mt-2 font-medium">
                   <span>
                     Paid: <strong className="text-slate-900">{money(student.paid)}</strong>
