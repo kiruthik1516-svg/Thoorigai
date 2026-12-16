@@ -14,7 +14,6 @@ import {
   ChevronsUpDown,
 } from 'lucide-react'
 import type { AuditEntry } from '@/modules/audit/service'
-import { Tag } from '@/components/ui/Tag'
 import { Card } from '@/components/ui/Card'
 import { PillButton } from '@/components/ui/PillButton'
 import { formatIndiaDateTime } from '@/lib/dates'
@@ -36,6 +35,19 @@ function actionLabel(action: string): string {
       return 'Deleted'
     default:
       return action
+  }
+}
+
+function actionColor(action: string): string {
+  switch (action) {
+    case 'insert':
+      return 'text-emerald-700'
+    case 'update':
+      return 'text-amber-700'
+    case 'delete':
+      return 'text-red-600'
+    default:
+      return 'text-[var(--mute)]'
   }
 }
 
@@ -147,11 +159,11 @@ function ChangeDiff({
           >
             <span className="font-semibold text-[var(--ink)] min-w-[140px]">{prettyFieldName(key)}</span>
             <div className="flex items-center gap-2 flex-1 break-all">
-              <span className="px-2 py-0.5 rounded-lg bg-[var(--panel)] text-[var(--mute)] border border-[var(--border)] line-through font-mono text-[11px]">
+              <span className="text-[var(--mute)] line-through font-mono text-[11px]">
                 {formatAuditValue(table, key, oldValues[key])}
               </span>
               <span className="text-[var(--mute)]">→</span>
-              <span className="px-2 py-0.5 rounded-lg bg-[var(--g4)] text-[var(--g1)] border border-[var(--g5)] font-semibold font-mono text-[11px]">
+              <span className="text-[var(--g1)] font-semibold font-mono text-[11px]">
                 {formatAuditValue(table, key, newValues[key])}
               </span>
             </div>
@@ -169,8 +181,6 @@ function ChangeDiff({
 function AuditRow({ entry, expanded, onToggle }: { entry: AuditEntry; expanded: boolean; onToggle: () => void }) {
   const hasDetail = Boolean(entry.oldValues || entry.newValues)
 
-  const actionTagVariant = entry.action === 'insert' ? 'success' : entry.action === 'delete' ? 'danger' : 'accent'
-
   return (
     <>
       <tr
@@ -182,7 +192,7 @@ function AuditRow({ entry, expanded, onToggle }: { entry: AuditEntry; expanded: 
         <td className="py-3.5 px-5 text-xs text-[var(--mute)] tabular-nums">{formatDateTime(entry.changedAt)}</td>
         <td className="py-3.5 px-5 text-xs font-semibold text-[var(--ink)]">{tableLabel(entry.tableName)}</td>
         <td className="py-3.5 px-5">
-          <Tag variant={actionTagVariant}>{actionLabel(entry.action)}</Tag>
+          <span className={`text-xs font-semibold ${actionColor(entry.action)}`}>{actionLabel(entry.action)}</span>
         </td>
         <td className="py-3.5 px-5 text-xs text-[var(--text)]">{changeSummary(entry)}</td>
         <td className="py-3.5 px-5">
@@ -195,9 +205,7 @@ function AuditRow({ entry, expanded, onToggle }: { entry: AuditEntry; expanded: 
               <span className="text-xs font-semibold text-[var(--ink)]">{entry.actor}</span>
             )}
             {entry.actorRole && (
-              <span className="text-[11px] font-medium text-[var(--mute)] uppercase px-1.5 py-0.5 bg-[var(--panel)] rounded">
-                {entry.actorRole}
-              </span>
+              <span className="text-[11px] font-medium text-[var(--mute)] uppercase">{entry.actorRole}</span>
             )}
           </div>
         </td>

@@ -175,14 +175,7 @@ export function PaymentMethodTotalsChart({ paymentChartData, paymentChartConfig,
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <span className="text-xs font-bold tabular-nums text-[var(--ink)]">{money(item.amount)}</span>
-                  <span
-                    className="text-[11px] font-bold px-2 py-0.5 rounded-full border transition-all"
-                    style={{
-                      background: isHovered ? item.fill : 'linear-gradient(135deg, var(--g4) 0%, var(--panel) 100%)',
-                      color: isHovered ? '#fff' : 'var(--g1b)',
-                      borderColor: isHovered ? item.fill : 'var(--g5)',
-                    }}
-                  >
+                  <span className="text-[11px] font-bold" style={{ color: 'var(--g1b)' }}>
                     {pct}%
                   </span>
                 </div>

@@ -297,9 +297,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
               <div>
                 <div className="flex items-center flex-wrap gap-2 mb-1">
                   <h3 className="text-base font-bold text-slate-900 leading-tight">{selectedStudent.name}</h3>
-                  <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-md bg-white text-slate-700 border border-slate-200 shadow-2xs">
-                    TAI-{selectedStudent.registerId}
-                  </span>
+                  <span className="font-mono text-xs font-bold text-slate-700">TAI-{selectedStudent.registerId}</span>
                   {matchedCourse?.categoryName && (
                     <CategoryBadge
                       categoryName={matchedCourse.categoryName}
@@ -444,10 +442,8 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                           </div>
 
                           <span
-                            className={`text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 border ${
-                              sBalance > 0
-                                ? 'bg-amber-50 text-amber-900 border-amber-200'
-                                : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                            className={`text-[11px] font-bold shrink-0 ${
+                              sBalance > 0 ? 'text-amber-800' : 'text-emerald-800'
                             }`}
                           >
                             {sBalance > 0 ? `Due: ${money(sBalance)}` : 'Fully Paid'}
@@ -724,9 +720,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
 
                 <div className="flex justify-between items-center text-slate-600">
                   <span>Milestone Tier</span>
-                  <span className="font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                    {paymentType || 'Next instalment (automatic)'}
-                  </span>
+                  <span className="font-semibold text-emerald-700">{paymentType || 'Next instalment (automatic)'}</span>
                 </div>
 
                 <div className="flex justify-between items-center text-slate-600">
@@ -768,9 +762,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                       {money(gstBreakdown.totalAmount)}
                     </strong>
                   </div>
-                  <span className="text-[11px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                    {method}
-                  </span>
+                  <span className="text-[11px] font-bold uppercase text-emerald-800">{method}</span>
                 </div>
               </div>
 
@@ -854,9 +846,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
 
                 <div className="flex justify-between items-center pb-2 border-b border-slate-200">
                   <span className="text-slate-500">Installment Tier</span>
-                  <span className="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                    {paymentType || 'Next instalment (automatic)'}
-                  </span>
+                  <span className="font-bold text-emerald-700">{paymentType || 'Next instalment (automatic)'}</span>
                 </div>
 
                 <div className="flex justify-between items-center pb-2 border-b border-slate-200">

@@ -37,13 +37,7 @@ export function RoleFilterTabs({
         >
           <Users size={13} />
           All users
-          <span
-            className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
-              activeTab === 'all' ? 'bg-black/20 text-white' : 'bg-[var(--panel)] text-[var(--mute)]'
-            }`}
-          >
-            {counts.all}
-          </span>
+          <span className="text-[11px] font-bold opacity-80">{counts.all}</span>
         </button>
 
         <button
@@ -61,9 +55,7 @@ export function RoleFilterTabs({
           Pending approval
           {counts.pending > 0 && (
             <span
-              className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                activeTab === 'pending' ? 'bg-black/20 text-white' : 'bg-[#854d0e] text-white animate-pulse'
-              }`}
+              className={`text-[11px] font-bold ${activeTab === 'pending' ? 'opacity-80' : 'text-amber-700 animate-pulse'}`}
             >
               {counts.pending}
             </span>
@@ -81,13 +73,7 @@ export function RoleFilterTabs({
         >
           <UserCheck size={13} />
           Staff
-          <span
-            className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
-              activeTab === 'staff' ? 'bg-black/20 text-white' : 'bg-[var(--panel)] text-[var(--mute)]'
-            }`}
-          >
-            {counts.staff}
-          </span>
+          <span className="text-[11px] font-bold opacity-80">{counts.staff}</span>
         </button>
 
         <button
@@ -101,13 +87,7 @@ export function RoleFilterTabs({
         >
           <ShieldHalf size={13} />
           Moderators
-          <span
-            className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
-              activeTab === 'moderator' ? 'bg-black/20 text-white' : 'bg-[var(--panel)] text-[var(--mute)]'
-            }`}
-          >
-            {counts.moderator}
-          </span>
+          <span className="text-[11px] font-bold opacity-80">{counts.moderator}</span>
         </button>
 
         <button
@@ -121,13 +101,7 @@ export function RoleFilterTabs({
         >
           <Shield size={13} />
           Admins
-          <span
-            className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
-              activeTab === 'admin' ? 'bg-black/20 text-white' : 'bg-[var(--panel)] text-[var(--mute)]'
-            }`}
-          >
-            {counts.admin}
-          </span>
+          <span className="text-[11px] font-bold opacity-80">{counts.admin}</span>
         </button>
 
         <div className="h-4 w-px bg-[var(--border)] mx-1 hidden sm:block" />
@@ -144,11 +118,7 @@ export function RoleFilterTabs({
           <KeyRound size={13} />
           Invite codes
           {counts.activeInvites > 0 && (
-            <span
-              className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                activeTab === 'invites' ? 'bg-black/20 text-white' : 'bg-[var(--g1)] text-white'
-              }`}
-            >
+            <span className={`text-[11px] font-bold ${activeTab === 'invites' ? 'opacity-80' : 'text-[var(--g1)]'}`}>
               {counts.activeInvites}
             </span>
           )}

@@ -85,12 +85,7 @@ export function CourseEnrollmentChart({ courseCounts, totalStudents }: CourseEnr
                 {activeCourse.count}
                 <span className="text-xs font-normal text-[var(--mute)] ml-0.5">std</span>
               </span>
-              <span
-                className="text-[11px] font-bold px-1.5 py-0.5 rounded-full border border-[var(--g5)] text-[var(--g1b)]"
-                style={{ background: 'linear-gradient(135deg, var(--g4) 0%, var(--panel) 100%)' }}
-              >
-                {activeCourse.sharePct}%
-              </span>
+              <span className="text-[11px] font-bold text-[var(--g1b)]">{activeCourse.sharePct}%</span>
             </div>
           ) : (
             <div className="flex items-center gap-1.5 text-xs text-[var(--mute)]">

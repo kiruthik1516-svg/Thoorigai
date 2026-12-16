@@ -369,7 +369,7 @@ export function UserSettingsView({ initialProfile }: UserSettingsViewProps) {
               </div>
             </div>
 
-            <div className="hidden sm:flex items-center gap-2 text-xs text-white/90 bg-white/10 px-3.5 py-2 rounded-full backdrop-blur-xs border border-white/20 font-medium">
+            <div className="hidden sm:flex items-center gap-2 text-xs text-white/90 font-medium">
               <Clock size={14} />
               <span>Member since {formatIndiaDate(initialProfile.createdAt)}</span>
             </div>

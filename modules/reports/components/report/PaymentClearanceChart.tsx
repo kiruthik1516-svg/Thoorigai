@@ -160,17 +160,7 @@ export function PaymentClearanceChart({
               >
                 {fullyPaid}
               </span>
-              <span
-                className="text-[11px] font-bold px-1.5 py-0.5 rounded-full border transition-all inline-block"
-                style={{
-                  background:
-                    activeName === 'Fully Cleared'
-                      ? 'var(--g1)'
-                      : 'linear-gradient(135deg, var(--g4) 0%, var(--panel) 100%)',
-                  color: activeName === 'Fully Cleared' ? '#fff' : 'var(--g1b)',
-                  borderColor: activeName === 'Fully Cleared' ? 'var(--g1)' : 'var(--g5)',
-                }}
-              >
+              <span className="text-[11px] font-bold inline-block" style={{ color: 'var(--g1b)' }}>
                 {totalStudents ? Math.round((fullyPaid / totalStudents) * 100) : 0}% cohort
               </span>
             </div>
@@ -230,17 +220,7 @@ export function PaymentClearanceChart({
               >
                 {pending}
               </span>
-              <span
-                className="text-[11px] font-bold px-1.5 py-0.5 rounded-full border transition-all inline-block"
-                style={{
-                  background:
-                    activeName === 'Pending Dues'
-                      ? 'var(--g1b)'
-                      : 'linear-gradient(135deg, var(--g4) 0%, var(--panel) 100%)',
-                  color: activeName === 'Pending Dues' ? '#fff' : 'var(--g1b)',
-                  borderColor: activeName === 'Pending Dues' ? 'var(--g1b)' : 'var(--g5)',
-                }}
-              >
+              <span className="text-[11px] font-bold inline-block" style={{ color: 'var(--g1b)' }}>
                 {totalStudents ? Math.round((pending / totalStudents) * 100) : 0}% cohort
               </span>
             </div>

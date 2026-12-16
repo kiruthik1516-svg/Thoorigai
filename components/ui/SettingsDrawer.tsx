@@ -332,9 +332,7 @@ export function SettingsDrawer() {
               <label className="text-xs font-bold uppercase tracking-wider text-[var(--text-heading)]">
                 Brand Accent Swatches
               </label>
-              <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--g1)] font-semibold uppercase">
-                {accent}
-              </span>
+              <span className="text-[11px] font-mono text-[var(--g1)] font-semibold uppercase">{accent}</span>
             </div>
 
             <div className="grid grid-cols-4 gap-2.5">
@@ -398,7 +396,7 @@ export function SettingsDrawer() {
                   Canvas Gradient Engine
                 </label>
               </div>
-              <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--g1)] font-semibold">
+              <span className="text-[11px] font-mono text-[var(--g1)] font-semibold">
                 {gradientConfig.style === 'radial'
                   ? 'Radial Spotlight'
                   : gradientConfig.style === 'mesh'
@@ -532,7 +530,7 @@ export function SettingsDrawer() {
                   Card Glassmorphism & Pop
                 </label>
               </div>
-              <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--g1)] font-semibold capitalize">
+              <span className="text-[11px] font-mono text-[var(--g1)] font-semibold capitalize">
                 {gradientConfig.glassPop}
               </span>
             </div>

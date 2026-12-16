@@ -172,7 +172,7 @@ export function GoogleFormsImportModal({
         <div className="p-6 bg-gradient-to-r from-purple-700 via-indigo-700 to-indigo-800 text-white flex items-center justify-between">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/20 text-xs font-semibold backdrop-blur-xs">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
                 <FileSpreadsheet size={13} />
                 Google Forms Importer
               </span>
@@ -243,7 +243,7 @@ export function GoogleFormsImportModal({
                     Downloaded from Google Forms (Responses &gt; Three dots &gt; Download responses .csv)
                   </p>
                 </div>
-                <span className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 shadow-2xs">
+                <span className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
                   Browse file
                 </span>
               </label>
@@ -289,26 +289,26 @@ export function GoogleFormsImportModal({
               <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs">
                 <div className="flex items-center gap-3">
                   <span className="font-semibold text-slate-700">Found {parsedRows.length} entries:</span>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">
+                  <span className="inline-flex items-center gap-1 text-emerald-800 font-semibold">
                     <CheckCircle2 size={12} /> {matchedValidCount} Matched
                   </span>
                   {updateExistingCount > 0 && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">
+                    <span className="inline-flex items-center gap-1 text-amber-800 font-semibold">
                       {updateExistingCount} will update existing
                     </span>
                   )}
                   {superseded.size > 0 && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700 font-semibold">
+                    <span className="inline-flex items-center gap-1 text-slate-700 font-semibold">
                       {superseded.size} older {superseded.size === 1 ? 'reply' : 'replies'} (skipped)
                     </span>
                   )}
                   {outOfRangeCount > 0 && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 font-semibold">
+                    <span className="inline-flex items-center gap-1 text-rose-800 font-semibold">
                       <AlertCircle size={12} /> {outOfRangeCount} out of range (skipped)
                     </span>
                   )}
                   {unmatchedCount > 0 && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 font-semibold">
+                    <span className="inline-flex items-center gap-1 text-rose-800 font-semibold">
                       <AlertCircle size={12} /> {unmatchedCount} Unrecognized
                     </span>
                   )}
@@ -363,19 +363,19 @@ export function GoogleFormsImportModal({
                         </td>
                         <td className="p-2.5 text-center">
                           {superseded.has(index) ? (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                            <span className="inline-flex items-center text-[11px] font-semibold text-slate-600">
                               Older reply
                             </span>
                           ) : row.outOfRange ? (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                            <span className="inline-flex items-center text-[11px] font-semibold text-rose-700">
                               Out of range
                             </span>
                           ) : row.matched ? (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <span className="inline-flex items-center text-[11px] font-semibold text-emerald-700">
                               Ready
                             </span>
                           ) : (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                            <span className="inline-flex items-center text-[11px] font-semibold text-rose-700">
                               Needs match
                             </span>
                           )}

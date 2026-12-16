@@ -22,7 +22,7 @@ export function AcademicsPanel({ student, assessments }: { student: Student; ass
             </div>
           </div>
           <div className="flex items-center gap-2.5 flex-wrap">
-            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-50 text-slate-700 border border-slate-200">
+            <span className="text-xs font-semibold text-slate-700">
               {totalEvaluations > 0 ? `${avgScore}% Average` : 'No tests yet'}
             </span>
             <Link
@@ -84,12 +84,8 @@ export function AcademicsPanel({ student, assessments }: { student: Student; ass
                         {ass.score} / {ass.maxScore}
                       </span>
                       <span
-                        className={`text-[11px] font-semibold px-1.5 py-0.5 rounded ${
-                          pct >= 70
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : passed
-                              ? 'bg-amber-100 text-amber-800'
-                              : 'bg-rose-100 text-rose-800'
+                        className={`text-[11px] font-semibold ${
+                          pct >= 70 ? 'text-emerald-800' : passed ? 'text-amber-800' : 'text-rose-800'
                         }`}
                       >
                         {pct}% · {passed ? 'Pass' : 'Retake'}

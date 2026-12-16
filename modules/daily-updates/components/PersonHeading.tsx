@@ -26,9 +26,7 @@ export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md'
 
 export function RoleBadge({ role }: { role: Role }) {
   return (
-    <span className="rounded-full bg-[var(--panel)] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--mute)]">
-      {roleLabels[role]}
-    </span>
+    <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--mute)]">{roleLabels[role]}</span>
   )
 }
 

@@ -385,9 +385,7 @@ export function EditUserModal({
                     {revokingUserId === user.id ? 'Revoking...' : 'Revoke Access (Set Pending)'}
                   </Button>
                 ) : (
-                  <span className="text-xs font-medium text-amber-800 bg-amber-100/70 px-2.5 py-1 rounded-md border border-amber-200">
-                    Access is currently revoked (Pending)
-                  </span>
+                  <span className="text-xs font-medium text-amber-800">Access is currently revoked (Pending)</span>
                 )}
 
                 <Button

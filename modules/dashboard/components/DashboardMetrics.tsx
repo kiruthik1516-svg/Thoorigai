@@ -308,12 +308,8 @@ export function DashboardMetrics({
               <span>{label}</span>
               {badge > 0 && (
                 <span
-                  className="ml-1 px-2 py-0.5 rounded-full text-[11px] font-bold border"
-                  style={{
-                    background: active ? 'rgba(255,255,255,0.25)' : 'var(--g4)',
-                    color: active ? '#fff' : 'var(--g1)',
-                    borderColor: active ? 'rgba(255,255,255,0.3)' : 'var(--g5)',
-                  }}
+                  className="ml-1 text-[11px] font-bold"
+                  style={{ color: active ? '#fff' : 'var(--g1)' }}
                   aria-label={`${badge} below 75%`}
                 >
                   {badge}

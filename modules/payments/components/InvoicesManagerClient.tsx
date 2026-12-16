@@ -384,15 +384,13 @@ export function InvoicesManagerClient({
                     <InvoiceLink invoice={p.invoice} stretch />
                     {p.cancelledAt ? (
                       <span
-                        className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border border-red-200 bg-red-50 text-red-700"
+                        className="inline-flex items-center text-[11px] font-bold text-red-700"
                         title={p.cancelReason ?? 'Cancelled'}
                       >
                         Cancelled
                       </span>
                     ) : (
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-[#1b7a4b]">
-                        Paid
-                      </span>
+                      <span className="inline-flex items-center text-[11px] font-bold text-emerald-700">Paid</span>
                     )}
                   </div>
 
@@ -400,9 +398,7 @@ export function InvoicesManagerClient({
                     <div className="text-2xl font-extrabold text-[var(--text)]">
                       {p.cancelledAt ? <s className="text-[var(--mute)]">{money(p.amount)}</s> : money(p.amount)}
                     </div>
-                    <span className="text-[11px] font-semibold text-[var(--mute)] bg-[var(--panel)] px-2.5 py-0.5 rounded-full border border-[var(--border)]">
-                      {p.method}
-                    </span>
+                    <span className="text-[11px] font-semibold text-[var(--mute)]">{p.method}</span>
                   </div>
 
                   <div className="pt-2.5 border-t border-[var(--border)]">

@@ -90,12 +90,8 @@ export function GradingStudio({
   const percentageBadge = (percentage: string | null, passed: boolean) =>
     percentage !== null ? (
       <span
-        className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${
-          Number(percentage) >= 70
-            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-            : passed
-              ? 'bg-amber-50 text-amber-700 border border-amber-200'
-              : 'bg-rose-50 text-rose-700 border border-rose-200'
+        className={`inline-flex items-center text-xs font-semibold ${
+          Number(percentage) >= 70 ? 'text-emerald-700' : passed ? 'text-amber-700' : 'text-rose-700'
         }`}
         title={passed ? 'Pass' : `Below the ${PASS_PERCENT}% pass mark`}
       >
@@ -112,7 +108,7 @@ export function GradingStudio({
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-5 border-b border-[var(--border)]">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[var(--g4)] text-[var(--g1)] border border-[var(--g5)]">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--g1)]">
                 <GraduationCap size={13} aria-hidden="true" />
                 {assessment.courseName}
               </span>
@@ -416,9 +412,7 @@ export function GradingStudio({
                             >
                               {student.name}
                             </Link>
-                            <span className="font-mono text-[11px] text-[var(--mute)] bg-[var(--hover-bg)] px-1.5 py-0.5 rounded">
-                              #{student.register_id}
-                            </span>
+                            <span className="font-mono text-[11px] text-[var(--mute)]">#{student.register_id}</span>
                           </div>
                           {existing && (
                             <p className="text-[11px] text-[var(--mute)] mt-0.5">

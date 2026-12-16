@@ -12,44 +12,21 @@ export interface TagProps {
 }
 
 export function Tag({ children, variant = 'neutral', size = 'md', icon, className = '', style }: TagProps) {
-  const sizeClasses = {
-    sm: 'px-2.5 py-0.5 text-[11px]',
-    md: 'px-3 py-1 text-xs',
-  }[size]
-
-  let variantStyle: React.CSSProperties = {}
-  let variantClass = ''
-
-  if (
-    variant === 'accent' ||
-    variant === 'success' ||
-    variant === 'warning' ||
-    variant === 'danger' ||
-    variant === 'info'
-  ) {
-    variantStyle = {
-      background: 'linear-gradient(135deg, var(--g4) 0%, var(--panel) 100%)',
-      color: 'var(--tag-text, var(--g1))',
-      borderColor: 'var(--g5)',
-    }
-    variantClass = 'border'
-  } else if (variant === 'hatched') {
-    variantStyle = {
-      background:
-        'repeating-linear-gradient(45deg, rgba(100, 116, 139, 0.12) 0, rgba(100, 116, 139, 0.12) 4px, transparent 4px, transparent 8px)',
-      color: 'var(--mute)',
-      borderColor: 'var(--border)',
-    }
-    variantClass = 'border'
-  } else {
-    // neutral
-    variantClass = 'bg-[var(--panel)] text-[var(--mute)] border border-[var(--border)]'
-  }
+  const sizeClass = size === 'sm' ? 'text-[11px]' : 'text-xs'
+  const colorClass = {
+    neutral: 'text-[var(--mute)]',
+    hatched: 'text-[var(--mute)]',
+    accent: 'text-[var(--g1)]',
+    success: 'text-emerald-700',
+    warning: 'text-amber-700',
+    danger: 'text-red-600',
+    info: 'text-sky-700',
+  }[variant]
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 font-semibold rounded-full leading-none transition-colors ${sizeClasses} ${variantClass} ${className}`}
-      style={{ ...variantStyle, ...style }}
+      className={`inline-flex items-center gap-1.5 font-semibold leading-none ${sizeClass} ${colorClass} ${className}`}
+      style={style}
     >
       {icon}
       <span>{children}</span>

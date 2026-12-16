@@ -118,12 +118,8 @@ export function AdminReportsClient({
             <span>Attendance and results</span>
             {lowAttendanceCount > 0 && (
               <span
-                className="ml-0.5 px-2 py-0.5 rounded-full text-[11px] font-bold border transition-colors"
-                style={{
-                  background: activeView === 'staff' ? 'rgba(255,255,255,0.25)' : 'var(--g4)',
-                  color: activeView === 'staff' ? '#fff' : 'var(--g1)',
-                  borderColor: activeView === 'staff' ? 'rgba(255,255,255,0.3)' : 'var(--g5)',
-                }}
+                className="ml-0.5 text-[11px] font-bold"
+                style={{ color: activeView === 'staff' ? '#fff' : 'var(--g1)' }}
               >
                 {lowAttendanceCount}
               </span>

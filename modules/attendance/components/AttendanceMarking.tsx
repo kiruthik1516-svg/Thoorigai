@@ -267,20 +267,14 @@ export function AttendanceMarking({
 
   const startsBadge = (row: RosterStudent) =>
     row.startsOn ? (
-      <span className="text-[11px] font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">
-        Starts {formatIndiaDate(row.startsOn)}
-      </span>
+      <span className="text-[11px] font-semibold text-amber-800">Starts {formatIndiaDate(row.startsOn)}</span>
     ) : null
 
   const statusPill = (row: RosterStudent) =>
     row.status ? (
       <span
-        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-medium text-[11px] ${
-          row.status === 'Present'
-            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/80'
-            : row.status === 'Absent'
-              ? 'bg-rose-50 text-rose-700 border border-rose-200/80'
-              : 'bg-sky-50 text-sky-700 border border-sky-200/80'
+        className={`inline-flex items-center gap-1 font-medium text-[11px] ${
+          row.status === 'Present' ? 'text-emerald-700' : row.status === 'Absent' ? 'text-rose-700' : 'text-sky-700'
         }`}
       >
         <span
@@ -291,7 +285,7 @@ export function AttendanceMarking({
         {row.status === 'Excused' ? 'Exempt' : row.status}
       </span>
     ) : (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-medium text-[11px] bg-slate-100 text-slate-500 border border-slate-200">
+      <span className="inline-flex items-center gap-1 font-medium text-[11px] text-slate-500">
         <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
         Not marked yet
       </span>
@@ -312,19 +306,15 @@ export function AttendanceMarking({
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-[var(--g1)] text-white shadow-2xs">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--g1)]">
                 <GraduationCap size={13} />
                 Active Session
               </span>
               {categoryName && (
-                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--g4)] text-[var(--g1b)] border border-[var(--g5)]">
-                  {categoryName}
-                </span>
+                <span className="inline-flex items-center text-xs font-semibold text-[var(--g1b)]">{categoryName}</span>
               )}
               {duration && (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium text-slate-500 bg-white border border-slate-200">
-                  {duration}
-                </span>
+                <span className="inline-flex items-center text-xs font-medium text-slate-500">{duration}</span>
               )}
             </div>
 
@@ -399,25 +389,25 @@ export function AttendanceMarking({
         {/* Live Session Counter Badges */}
         <div className="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center gap-2 text-xs">
           <span className="font-semibold text-slate-700 mr-1">Roster Stats:</span>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white text-slate-800 font-semibold border border-slate-200/90 shadow-2xs">
+          <span className="inline-flex items-center gap-1.5 text-slate-800 font-semibold">
             Total: <strong>{rows.length}</strong>
           </span>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-50 text-emerald-800 font-semibold border border-emerald-200 shadow-2xs">
+          <span className="inline-flex items-center gap-1.5 text-emerald-800 font-semibold">
             Present:{' '}
             <strong>
               {presentCount} ({presentPct}%)
             </strong>
           </span>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-rose-50 text-rose-800 font-semibold border border-rose-200 shadow-2xs">
+          <span className="inline-flex items-center gap-1.5 text-rose-800 font-semibold">
             Absent: <strong>{absentCount}</strong>
           </span>
           {exemptCount > 0 && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-sky-50 text-sky-800 font-semibold border border-sky-200 shadow-2xs">
+            <span className="inline-flex items-center gap-1.5 text-sky-800 font-semibold">
               Exempt: <strong>{exemptCount}</strong>
             </span>
           )}
           {unmarkedCount > 0 && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[var(--g4)] text-[var(--g1b)] font-semibold border border-[var(--g5)] shadow-2xs animate-pulse">
+            <span className="inline-flex items-center gap-1.5 text-[var(--g1b)] font-semibold animate-pulse">
               Unmarked: <strong>{unmarkedCount}</strong>
             </span>
           )}
@@ -736,20 +726,16 @@ export function AttendanceMarking({
                             >
                               {row.name}
                             </Link>
-                            <span className="font-mono text-xs text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200/70">
-                              #{row.registerId}
-                            </span>
+                            <span className="font-mono text-xs text-slate-500">#{row.registerId}</span>
                             {savingBadge(row)}
                             {startsBadge(row)}
                             {row.endedOn && (
-                              <span className="text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200/70">
+                              <span className="text-[11px] font-semibold text-slate-600">
                                 Batch ended {formatIndiaDate(row.endedOn)}
                               </span>
                             )}
                             {!row.endedOn && row.offDay && (
-                              <span className="text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200/70">
-                                No class on {offDayName}
-                              </span>
+                              <span className="text-[11px] font-semibold text-slate-600">No class on {offDayName}</span>
                             )}
                           </div>
 

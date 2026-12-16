@@ -46,9 +46,7 @@ export function CategoryPerformanceTiers({ categoryStats }: { categoryStats: Cat
                     <span className={`w-2.5 h-2.5 rounded-full ${dotColor}`} />
                     <h3 className="font-bold text-gray-900 text-base">{cat.name}</h3>
                   </div>
-                  <span className="text-xs font-semibold text-gray-600 bg-gray-100 px-2 py-0.5 rounded-full">
-                    {cat.duration}
-                  </span>
+                  <span className="text-xs font-semibold text-gray-600">{cat.duration}</span>
                 </div>
 
                 <div className="mt-4 grid grid-cols-2 gap-3 pb-3 border-b border-gray-100">

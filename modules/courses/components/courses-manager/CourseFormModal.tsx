@@ -256,9 +256,7 @@ export function CourseFormModal({
                 <div className="font-bold flex items-center justify-between">
                   <span className="flex items-center gap-1.5">
                     Fee Breakdown
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${'bg-[var(--card)] border border-[var(--border)] text-[var(--text)]'}`}
-                    >
+                    <span className="text-[11px] font-bold text-[var(--mute)]">
                       {form.gstInclusive ? 'GST included' : 'GST extra'}
                     </span>
                   </span>

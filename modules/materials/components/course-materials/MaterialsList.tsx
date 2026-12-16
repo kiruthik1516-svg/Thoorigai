@@ -46,11 +46,7 @@ export function MaterialsList({
                   </div>
                 </td>
                 <td className="py-3 px-4">
-                  <span
-                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold border ${theme.badge}`}
-                  >
-                    {theme.tag}
-                  </span>
+                  <span className={`inline-flex items-center text-[11px] font-bold ${theme.badge}`}>{theme.tag}</span>
                 </td>
                 <td className="py-3 px-4 text-[var(--text)]">
                   <div className="flex items-center gap-1.5">

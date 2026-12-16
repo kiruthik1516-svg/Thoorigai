@@ -72,11 +72,7 @@ export function KpiCard({
 
         <div className="relative z-10 mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-3">
           {subtitle && <p className="text-[13px] font-medium text-white/85">{subtitle}</p>}
-          {badge && (
-            <span className="inline-flex items-center rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-md">
-              {badge.text}
-            </span>
-          )}
+          {badge && <span className="inline-flex items-center text-[11px] font-semibold text-white">{badge.text}</span>}
         </div>
       </div>
     )
@@ -152,18 +148,18 @@ export function KpiCard({
         )}
         {badge && (
           <span
-            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold transition-all duration-300 ${
+            className={`inline-flex items-center text-[11px] font-bold transition-all duration-300 ${
               highlightOnHover ? 'group-hover:bg-white/20 group-hover:text-white group-hover:backdrop-blur-md' : ''
             } ${
               badge.variant === 'success'
-                ? 'bg-[var(--success-bg)] text-[#1b7a4b]'
+                ? 'text-emerald-700'
                 : badge.variant === 'warning'
-                  ? 'bg-[var(--warning-bg)] text-[#854d0e]'
+                  ? 'text-amber-700'
                   : badge.variant === 'danger'
-                    ? 'bg-[var(--danger-bg)] text-[#b53c37]'
+                    ? 'text-red-600'
                     : badge.variant === 'accent'
-                      ? 'bg-[var(--g4)] text-[var(--g1)]'
-                      : 'bg-[var(--panel)] text-[var(--mute)]'
+                      ? 'text-[var(--g1)]'
+                      : 'text-[var(--mute)]'
             }`}
           >
             {badge.text}

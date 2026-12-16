@@ -29,11 +29,7 @@ export function MaterialsGrid({
                   <Icon size={20} />
                 </div>
                 <div>
-                  <span
-                    className={`text-[11px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-full border ${theme.badge}`}
-                  >
-                    {theme.tag}
-                  </span>
+                  <span className={`text-[11px] font-bold tracking-wider uppercase ${theme.badge}`}>{theme.tag}</span>
                 </div>
               </div>
 

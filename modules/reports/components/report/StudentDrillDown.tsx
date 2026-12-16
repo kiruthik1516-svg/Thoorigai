@@ -17,11 +17,11 @@ function formatDay(iso: string): string {
 }
 
 const STATUS_CLASS: Record<string, string> = {
-  Present: 'bg-emerald-500/15 text-[#1b7a4b]',
-  Absent: 'bg-rose-500/15 text-[#b53c37]',
-  Late: 'bg-amber-500/15 text-[#854d0e]',
-  Exempt: 'bg-sky-500/15 text-sky-800',
-  Excused: 'bg-sky-500/15 text-sky-800',
+  Present: 'text-emerald-700',
+  Absent: 'text-red-600',
+  Late: 'text-amber-700',
+  Exempt: 'text-sky-800',
+  Excused: 'text-sky-800',
 }
 
 function Stat({ label, value, hint, alert }: { label: string; value: string; hint: string; alert?: boolean }) {
@@ -166,11 +166,7 @@ export function StudentDrillDown({
                       <span className="text-[var(--mute)]">
                         {r.score} / {r.maxScore}
                       </span>
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                          r.passed ? 'bg-emerald-500/15 text-[#1b7a4b]' : 'bg-rose-500/15 text-[#b53c37]'
-                        }`}
-                      >
+                      <span className={`text-[11px] font-bold ${r.passed ? 'text-emerald-700' : 'text-red-600'}`}>
                         {r.percent === null ? (r.passed ? 'Pass' : 'Fail') : `${displayPercent(r.score, r.maxScore)}%`}
                       </span>
                     </div>

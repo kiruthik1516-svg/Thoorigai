@@ -90,10 +90,8 @@ export function PaymentsTable({ payments, compact = false }: { payments: Payment
                   </td>
                   <td>
                     <span
-                      className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold border ${
-                        isFull
-                          ? 'border-[var(--g5)] bg-[var(--g4)] text-[var(--g1b)]'
-                          : 'border-[var(--border)] bg-[var(--panel)] text-[var(--ink)]'
+                      className={`inline-flex items-center text-xs font-semibold ${
+                        isFull ? 'text-[var(--g1b)]' : 'text-[var(--ink)]'
                       }`}
                     >
                       {title}

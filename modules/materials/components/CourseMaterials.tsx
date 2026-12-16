@@ -77,7 +77,7 @@ export function CourseMaterials({
               <h1 className="text-xl font-extrabold text-[var(--text-heading)] tracking-tight leading-none flex items-center gap-2.5">
                 {courseName}
                 {materials.length > 0 && (
-                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-[var(--panel)] text-[var(--text)] font-semibold border border-[var(--border)]">
+                  <span className="text-xs text-[var(--text)] font-semibold">
                     {materials.length} {materials.length === 1 ? 'file' : 'files'}
                   </span>
                 )}

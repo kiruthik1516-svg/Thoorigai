@@ -85,15 +85,7 @@ export function MaterialsDirectory({
                 }}
               >
                 <span>{cat.name}</span>
-                <span
-                  className={`text-[11px] px-1.5 py-0.5 rounded-full ${
-                    isSelected
-                      ? 'bg-black/20 text-white'
-                      : 'bg-[var(--card)] text-[var(--mute)] border border-[var(--border)]'
-                  }`}
-                >
-                  {count}
-                </span>
+                <span className="text-[11px] font-bold opacity-80">{count}</span>
               </button>
             )
           })}

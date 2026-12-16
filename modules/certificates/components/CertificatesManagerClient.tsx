@@ -123,13 +123,7 @@ export function CertificatesManagerClient({
           }`}
         >
           <span>All programs</span>
-          <span
-            className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
-              !categoryId ? 'bg-black/20 text-white' : 'bg-[var(--panel)] text-[var(--mute)]'
-            }`}
-          >
-            {totalCount}
-          </span>
+          <span className="text-[11px] font-bold opacity-80">{totalCount}</span>
         </button>
 
         {categories.map((cat) => {
@@ -147,13 +141,7 @@ export function CertificatesManagerClient({
               }`}
             >
               <span>{cat.name}</span>
-              <span
-                className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                  isSelected ? 'bg-black/20 text-white' : 'bg-[var(--panel)] text-[var(--mute)]'
-                }`}
-              >
-                {cat.duration}
-              </span>
+              <span className="text-[11px] font-bold opacity-80">{cat.duration}</span>
             </button>
           )
         })}

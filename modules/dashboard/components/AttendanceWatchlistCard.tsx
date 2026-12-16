@@ -64,9 +64,7 @@ export function AttendanceWatchlistCard({
               <span className="font-semibold text-xs text-[var(--text-heading)] group-hover:text-[var(--g1)] transition-colors truncate">
                 {s.name}
               </span>
-              <span className="text-[11px] text-[var(--mute)] font-mono bg-[var(--hover-bg)] px-1.5 py-0.5 rounded shrink-0">
-                #{s.registerId}
-              </span>
+              <span className="text-[11px] text-[var(--mute)] font-mono shrink-0">#{s.registerId}</span>
             </div>
             {knownPhone(s.phone) && (
               <span className="text-[11px] text-[var(--mute)] mt-0.5 flex items-center gap-1">
@@ -83,11 +81,7 @@ export function AttendanceWatchlistCard({
           </span>,
           <div key="attendance" className="flex flex-col items-end">
             <span
-              className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-extrabold border ${
-                isCritical
-                  ? 'bg-rose-50 text-rose-700 border-rose-200/60'
-                  : 'bg-amber-50 text-amber-800 border-amber-200/60'
-              }`}
+              className={`inline-block text-[11px] font-extrabold ${isCritical ? 'text-rose-700' : 'text-amber-800'}`}
             >
               {s.rate}%
             </span>
@@ -203,7 +197,7 @@ export function AttendanceWatchlistCard({
                 <h3 id="watchlist-modal-title" className="text-sm font-bold text-[var(--text-heading)]">
                   Attendance watchlist (below 75%)
                 </h3>
-                <span className="ml-1 rounded-full border border-[var(--border)] px-2 py-0.5 text-[11px] font-bold text-[var(--mute)]">
+                <span className="ml-1 text-[11px] font-bold text-[var(--mute)]">
                   {students.length} {students.length === 1 ? 'student' : 'students'}
                 </span>
               </div>

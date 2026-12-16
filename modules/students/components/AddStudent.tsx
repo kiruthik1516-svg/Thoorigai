@@ -779,9 +779,7 @@ export function AddStudent({
                   {selectedCourseObj && (
                     <span
                       className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${
-                        isGstInclusive
-                          ? 'border border-[var(--g5)] bg-[var(--g4)] text-[var(--g1b)]'
-                          : 'border border-amber-200 bg-amber-50 text-amber-700'
+                        isGstInclusive ? 'text-[var(--g1b)]' : 'text-amber-700'
                       }`}
                     >
                       {isGstInclusive ? 'GST Inclusive' : 'GST Exclusive'}
@@ -843,9 +841,7 @@ export function AddStudent({
                   <div className="flex items-center justify-between font-semibold text-slate-900">
                     <span className="flex items-center gap-1.5">
                       Fee Summary
-                      <span className="rounded bg-[var(--g4)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--g1b)]">
-                        GST included
-                      </span>
+                      <span className="text-[11px] font-medium text-[var(--g1b)]">GST included</span>
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-500">

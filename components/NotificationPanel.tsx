@@ -193,13 +193,9 @@ export function NotificationPanel({ role }: { role: Role }) {
             <div className="flex items-center gap-2">
               <h3 className="text-sm font-bold text-slate-900">Notifications</h3>
               {unreadCount > 0 ? (
-                <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[11px] font-bold">
-                  {unreadCount} new
-                </span>
+                <span className="text-indigo-700 text-[11px] font-bold">{unreadCount} new</span>
               ) : (
-                <span className="px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 text-[11px] font-medium">
-                  Caught up
-                </span>
+                <span className="text-slate-600 text-[11px] font-medium">Caught up</span>
               )}
             </div>
 

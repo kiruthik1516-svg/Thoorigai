@@ -115,7 +115,7 @@ export function InviteCodesPanel({
                 <tr key={invite.id} className="hover:bg-[var(--hover-bg)] transition-colors">
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono font-bold text-xs bg-[var(--panel)] text-[var(--ink)] px-2 py-1 rounded border border-[var(--border)] tracking-wide select-all">
+                      <span className="font-mono font-bold text-xs text-[var(--ink)] tracking-wide select-all">
                         {invite.code}
                       </span>
                       <button
@@ -134,7 +134,7 @@ export function InviteCodesPanel({
                   </td>
 
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <span className="inline-flex items-center rounded border border-[var(--border)] bg-[var(--panel)] px-2 py-0.5 text-[11px] font-semibold capitalize text-[var(--ink)]">
+                    <span className="inline-flex items-center text-[11px] font-semibold capitalize text-[var(--ink)]">
                       {invite.role}
                     </span>
                   </td>
@@ -148,9 +148,7 @@ export function InviteCodesPanel({
                   </td>
 
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <span
-                      className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border ${status.badge}`}
-                    >
+                    <span className={`inline-flex items-center text-[11px] font-semibold ${status.badge}`}>
                       {status.label}
                     </span>
                     <span className="text-[11px] text-[var(--mute)] block mt-0.5">{status.detail}</span>

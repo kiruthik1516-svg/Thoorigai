@@ -188,17 +188,7 @@ export function GenderDemographicsChart({
               >
                 {femaleStudents.length}
               </span>
-              <span
-                className="text-[11px] font-bold px-1.5 py-0.5 rounded-full border transition-all inline-block"
-                style={{
-                  background:
-                    activeGender === 'Female'
-                      ? 'var(--g1)'
-                      : 'linear-gradient(135deg, var(--g4) 0%, var(--panel) 100%)',
-                  color: activeGender === 'Female' ? '#fff' : 'var(--g1b)',
-                  borderColor: activeGender === 'Female' ? 'var(--g1)' : 'var(--g5)',
-                }}
-              >
+              <span className="text-[11px] font-bold inline-block" style={{ color: 'var(--g1b)' }}>
                 {femalePct}%
               </span>
             </div>
@@ -258,15 +248,7 @@ export function GenderDemographicsChart({
               >
                 {maleStudents.length}
               </span>
-              <span
-                className="text-[11px] font-bold px-1.5 py-0.5 rounded-full border transition-all inline-block"
-                style={{
-                  background:
-                    activeGender === 'Male' ? 'var(--g1)' : 'linear-gradient(135deg, var(--g4) 0%, var(--panel) 100%)',
-                  color: activeGender === 'Male' ? '#fff' : 'var(--g1b)',
-                  borderColor: activeGender === 'Male' ? 'var(--g1)' : 'var(--g5)',
-                }}
-              >
+              <span className="text-[11px] font-bold inline-block" style={{ color: 'var(--g1b)' }}>
                 {malePct}%
               </span>
             </div>

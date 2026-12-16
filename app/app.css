@@ -633,17 +633,19 @@
   flex-shrink: 0;
   font-size: 11px;
   font-weight: 600;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: #fff7ed;
   color: #c2410c;
-  border: 1px solid #ffedd5;
 }
 
 .student-search-chip.is-ready {
-  background: #ecfdf5;
   color: #047857;
-  border-color: #d1fae5;
+}
+
+[data-theme='dark'] .student-search-chip {
+  color: #fdba74;
+}
+
+[data-theme='dark'] .student-search-chip.is-ready {
+  color: #6ee7b7;
 }
 
 .student-search-actions {
@@ -1418,8 +1420,6 @@ td strong {
   font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
-  padding: 4px 10px;
-  border-radius: 12px;
 }
 
 .status-dot {
@@ -1431,14 +1431,18 @@ td strong {
 
 .status-paid {
   color: #047857;
-  background: #d1fae5;
-  border: 1px solid #a7f3d0;
 }
 
 .status-pending {
   color: #b45309;
-  background: #fef3c7;
-  border: 1px solid #fde68a;
+}
+
+[data-theme='dark'] .status-paid {
+  color: #6ee7b7;
+}
+
+[data-theme='dark'] .status-pending {
+  color: #fcd34d;
 }
 
 /* ── Row progress bar ── */
@@ -5068,17 +5072,11 @@ body:has(.login-page) {
   flex-shrink: 0;
   font-size: 11px;
   font-weight: 600;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: #fff7ed;
   color: #c2410c;
-  border: 1px solid #ffedd5;
 }
 
 .student-search-chip.is-ready {
-  background: #ecfdf5;
   color: #047857;
-  border-color: #d1fae5;
 }
 
 .student-search-actions {

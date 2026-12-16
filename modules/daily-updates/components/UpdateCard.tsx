@@ -81,11 +81,11 @@ export function UpdateCard({
           </p>
         </div>
         {onLeave ? (
-          <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-700">
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700">
             <Palmtree size={12} aria-hidden="true" /> On leave
           </span>
         ) : update.acknowledgedAt ? (
-          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
             <CheckCircle2 size={12} aria-hidden="true" /> Seen by {update.acknowledgedByName ?? 'a manager'}
           </span>
         ) : canAcknowledge ? (
@@ -120,10 +120,7 @@ export function UpdateCard({
               </h4>
               <ul className="mt-1.5 flex flex-wrap gap-1.5">
                 {lines.map((line) => (
-                  <li
-                    key={line}
-                    className="rounded-full border border-[var(--border)] px-2.5 py-0.5 text-xs text-[var(--mute)]"
-                  >
+                  <li key={line} className="text-xs text-[var(--mute)]">
                     {line}
                   </li>
                 ))}

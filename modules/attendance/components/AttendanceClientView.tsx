@@ -472,11 +472,8 @@ export function AttendanceClientView({
             <span className="hidden sm:inline">Course & Student Analytics</span>
             {kpiData.atRiskCount > 0 && (
               <span
-                className="ml-1 px-2 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap"
-                style={{
-                  background: activeTab === 'analytics' ? 'rgba(255,255,255,0.25)' : 'var(--danger-bg)',
-                  color: activeTab === 'analytics' ? '#fff' : '#b53c37',
-                }}
+                className="ml-1 text-[11px] font-bold whitespace-nowrap"
+                style={{ color: activeTab === 'analytics' ? '#fff' : 'var(--danger)' }}
               >
                 {kpiData.atRiskCount}
                 <span className="sr-only sm:not-sr-only"> at risk</span>
@@ -519,11 +516,11 @@ export function AttendanceClientView({
                 <div>
                   <div className="flex items-center gap-2.5 flex-wrap">
                     <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Mark attendance</h2>
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--g4)] text-[var(--g1b)] border border-[var(--g5)]">
+                    <span className="inline-flex items-center text-xs font-semibold text-[var(--g1b)]">
                       Live Roster
                     </span>
                     {isTodaySelected && (
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--g4)] text-[var(--g1b)] border border-[var(--g5)]">
+                      <span className="inline-flex items-center text-xs font-semibold text-[var(--g1b)]">
                         Today&apos;s Session
                       </span>
                     )}
@@ -684,9 +681,7 @@ export function AttendanceClientView({
                     <CalendarDays size={16} className="text-[var(--g1)]" />
                     Session Date
                   </span>
-                  <span className="text-xs font-medium text-[var(--g1b)] bg-[var(--g4)] px-2 py-0.5 rounded-md border border-[var(--g4)]">
-                    {formattedDateLabel}
-                  </span>
+                  <span className="text-xs font-medium text-[var(--g1b)]">{formattedDateLabel}</span>
                 </div>
                 <input
                   name="date"
@@ -784,7 +779,7 @@ export function AttendanceClientView({
                             className="group flex w-full flex-col justify-between gap-2 p-3.5 text-left cursor-pointer"
                           >
                             <div className="pr-8">
-                              <span className="text-xs font-semibold text-[var(--g1b)] bg-[var(--g4)] px-2 py-0.5 rounded-md inline-block mb-1.5">
+                              <span className="text-xs font-semibold text-[var(--g1b)] inline-block mb-1.5">
                                 {c.categoryName || 'Course'}
                               </span>
                               <h4 className="text-sm font-bold text-slate-900 group-hover:text-[var(--g1)] line-clamp-1">
@@ -895,11 +890,7 @@ export function AttendanceClientView({
                               >
                                 {pct.toFixed(1)}%
                               </span>
-                              {isAtRisk && (
-                                <span className="text-[11px] font-bold text-rose-700 bg-rose-50 px-1.5 py-0.2 rounded-full border border-rose-200">
-                                  At Risk
-                                </span>
-                              )}
+                              {isAtRisk && <span className="text-[11px] font-bold text-rose-700">At Risk</span>}
                             </div>
                             <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
                               <div
@@ -1004,11 +995,7 @@ export function AttendanceClientView({
                                 >
                                   {pct.toFixed(1)}%
                                 </span>
-                                {isAtRisk && (
-                                  <span className="text-[11px] font-bold text-rose-700 bg-rose-50 px-1.5 py-0.2 rounded-full border border-rose-200">
-                                    Low
-                                  </span>
-                                )}
+                                {isAtRisk && <span className="text-[11px] font-bold text-rose-700">Low</span>}
                               </div>
                               <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
                                 <div

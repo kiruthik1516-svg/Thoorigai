@@ -156,12 +156,9 @@ export function MyDayEditor({
                   </button>
                 )}
               </div>
-              <ul className="mt-2.5 flex flex-wrap gap-2">
+              <ul className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5">
                 {lines.map((line) => (
-                  <li
-                    key={line}
-                    className="rounded-full border border-[var(--border)] bg-[var(--card)] px-3 py-1 text-xs font-medium text-[var(--text)]"
-                  >
+                  <li key={line} className="text-xs font-medium text-[var(--text)]">
                     {line}
                   </li>
                 ))}
@@ -292,10 +289,8 @@ function Message({ message }: { message: { kind: 'error' | 'saved'; text: string
 }
 
 function StatusChip({ update }: { update: DailyUpdate | null }) {
-  const base =
-    'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide'
-  if (!update) return <span className={`${base} border-[var(--border)] text-[var(--mute)]`}>Not posted yet</span>
-  if (update.status === 'leave')
-    return <span className={`${base} border-sky-200 bg-sky-50 text-sky-700`}>On leave</span>
-  return <span className={`${base} border-emerald-200 bg-emerald-50 text-emerald-700`}>Posted · still editable</span>
+  const base = 'inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide'
+  if (!update) return <span className={`${base} text-[var(--mute)]`}>Not posted yet</span>
+  if (update.status === 'leave') return <span className={`${base} text-sky-700`}>On leave</span>
+  return <span className={`${base} text-emerald-700`}>Posted · still editable</span>
 }

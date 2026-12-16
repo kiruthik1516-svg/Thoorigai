@@ -1,4 +1,5 @@
 import { BookOpen, Clock } from 'lucide-react'
+import { CategoryBadge } from '@/components/CategoryBadge'
 import type { Course } from '@/lib/types'
 import { money } from '@/lib/formatters'
 import { calculateGstForRupees } from '@/lib/money'
@@ -84,7 +85,7 @@ export function CoursesTable({
                   </td>
                   <td className="py-3.5 px-4">
                     {c.categoryName ? (
-                      <span className="text-xs font-medium text-[var(--text)]">{c.categoryName}</span>
+                      <CategoryBadge categoryName={c.categoryName} />
                     ) : (
                       <span className="text-xs text-[var(--mute)] italic">Unassigned</span>
                     )}

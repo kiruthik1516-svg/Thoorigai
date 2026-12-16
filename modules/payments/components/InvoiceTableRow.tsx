@@ -51,17 +51,13 @@ export function InvoiceTableRow({
       </td>
       <td className="py-3 px-4 hidden sm:table-cell text-[var(--mute)] tabular-nums">{payment.date}</td>
       <td className="py-3 px-4 hidden sm:table-cell">
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs bg-[var(--panel)] text-[var(--mute)] font-semibold border border-[var(--border)]">
-          {payment.method}
-        </span>
+        <span className="inline-flex items-center text-xs text-[var(--mute)] font-semibold">{payment.method}</span>
       </td>
       <td className="py-3 px-4 text-right font-bold text-[var(--text)] whitespace-nowrap">
         {payment.cancelledAt ? (
           <span title={payment.cancelReason ?? 'Cancelled'}>
             <s className="text-[var(--mute)]">{money(payment.amount)}</s>{' '}
-            <span className="ml-1 rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-bold text-red-700">
-              Cancelled
-            </span>
+            <span className="ml-1 text-[11px] font-bold text-red-700">Cancelled</span>
           </span>
         ) : (
           money(payment.amount)

@@ -63,7 +63,7 @@ export function CoursesGrid({
                         <small className="block text-[var(--mute)] font-mono text-xs">{c.id}</small>
                       </div>
                     </div>
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--panel)] border border-[var(--border)] text-[var(--text)] shrink-0">
+                    <span className="inline-flex items-center text-[11px] font-semibold text-[var(--text)] shrink-0">
                       {isInclusive ? 'GST included' : 'GST extra'}
                     </span>
                   </div>

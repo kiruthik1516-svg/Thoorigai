@@ -216,39 +216,31 @@ export function UsersTable({
                         </span>
                       )}
                       {user.disabled_at && (
-                        <span className="rounded border border-[var(--danger-border)] bg-[var(--danger-bg)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--danger)]">
-                          Disabled
-                        </span>
+                        <span className="text-[11px] font-semibold text-[var(--danger)]">Disabled</span>
                       )}
-                      {isSelf && (
-                        <span className="rounded border border-[var(--border)] bg-[var(--panel)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--mute)]">
-                          You
-                        </span>
-                      )}
+                      {isSelf && <span className="text-[11px] font-semibold text-[var(--mute)]">You</span>}
                       {user.role === 'staff' && user.course_scope === 'assigned' && (
                         <span
-                          className="rounded border border-[var(--border)] bg-[var(--panel)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--mute)]"
+                          className="text-[11px] font-semibold text-[var(--mute)]"
                           title="Sees only the courses assigned in Settings → Trainers"
                         >
                           Assigned courses only
                         </span>
                       )}
                       {isPending && (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full border border-amber-200">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800">
                           <Clock size={10} className="text-amber-600" />
                           Awaiting approval
                         </span>
                       )}
                       {isModified && (
-                        <span className="text-[11px] font-semibold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded border border-amber-200 animate-in fade-in">
-                          Unsaved
-                        </span>
+                        <span className="text-[11px] font-semibold text-amber-800 animate-in fade-in">Unsaved</span>
                       )}
                     </div>
                     {(user.contact_details?.phone || user.contact_details?.email || user.metadata?.department) && (
                       <div className="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] text-[var(--mute)]">
                         {user.contact_details?.phone && (
-                          <span className="inline-flex items-center gap-1 font-mono text-[var(--ink)] bg-[var(--panel)] px-1.5 py-0.5 rounded">
+                          <span className="inline-flex items-center gap-1 font-mono text-[var(--ink)]">
                             <Phone size={10} className="text-[var(--mute)]" />
                             {user.contact_details.phone}
                           </span>
@@ -260,7 +252,7 @@ export function UsersTable({
                           </span>
                         )}
                         {user.metadata?.department && (
-                          <span className="inline-flex items-center gap-1 rounded border border-[var(--border)] bg-[var(--panel)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--ink)]">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--ink)]">
                             <Building size={10} className="text-[var(--mute)]" />
                             {user.metadata.department}
                           </span>

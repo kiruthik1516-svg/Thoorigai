@@ -477,7 +477,7 @@ export function StudentsView({
                             </div>
                           </td>
                           <td>
-                            <div className="flex flex-wrap gap-1 max-w-[190px]">
+                            <div className="flex flex-wrap gap-x-3 gap-y-1.5 max-w-[190px]">
                               {s.knowledgeTags && s.knowledgeTags.length > 0 ? (
                                 s.knowledgeTags.slice(0, 2).map((t) => <Tag key={t}>{t}</Tag>)
                               ) : (
@@ -601,7 +601,7 @@ export function StudentsView({
                           </div>
                         )}
                         {s.knowledgeTags && s.knowledgeTags.length > 0 && (
-                          <div className="flex flex-wrap gap-1 pt-1">
+                          <div className="flex flex-wrap gap-x-3 gap-y-1.5 pt-1">
                             {s.knowledgeTags.slice(0, 3).map((tag) => (
                               <Tag key={tag}>{tag}</Tag>
                             ))}
@@ -696,9 +696,5 @@ function FilterSelect({
 
 /** A neutral skill chip; the list is a roster, not a place for colour. */
 function Tag({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
-      {children}
-    </span>
-  )
+  return <span className="text-[11px] font-medium text-slate-700">{children}</span>
 }

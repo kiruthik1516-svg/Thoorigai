@@ -604,7 +604,7 @@ export function StaffReportsView({
                         <td className="px-4 py-2.5 text-[var(--mute)]">
                           {c.tests}
                           {c.ungradedTests > 0 && (
-                            <span className="ml-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-[#854d0e]">
+                            <span className="ml-1.5 text-[11px] font-bold text-amber-700">
                               {c.ungradedTests} not graded
                             </span>
                           )}
@@ -615,9 +615,7 @@ export function StaffReportsView({
                         <td className="px-4 py-2.5 text-[var(--text)]">{percentOrDash(c.passRate)}</td>
                         <td className="px-4 py-2.5">
                           {c.atRisk > 0 ? (
-                            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/15 text-[#b53c37]">
-                              {c.atRisk}
-                            </span>
+                            <span className="text-[11px] font-bold text-red-600">{c.atRisk}</span>
                           ) : (
                             <span className="text-[var(--mute)]">0</span>
                           )}
@@ -670,14 +668,14 @@ export function StaffReportsView({
                       <td className="px-4 py-2.5 text-[var(--mute)]">{r.courseName}</td>
                       <td className="px-4 py-2.5">
                         <span
-                          className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                          className={`inline-block text-[11px] font-bold ${
                             r.status === 'Present'
-                              ? 'bg-emerald-500/15 text-[#1b7a4b]'
+                              ? 'text-emerald-700'
                               : r.status === 'Absent'
-                                ? 'bg-rose-500/15 text-[#b53c37]'
+                                ? 'text-red-600'
                                 : r.status === 'Exempt' || r.status === 'Excused'
-                                  ? 'bg-sky-500/15 text-sky-800'
-                                  : 'bg-amber-500/15 text-[#854d0e]'
+                                  ? 'text-sky-800'
+                                  : 'text-amber-700'
                           }`}
                         >
                           {r.status === 'Excused' ? 'Exempt' : r.status}
@@ -747,9 +745,7 @@ export function StaffReportsView({
                         {a.resultsCount > 0 ? (
                           `${a.resultsCount} graded`
                         ) : (
-                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-[#854d0e]">
-                            Not graded
-                          </span>
+                          <span className="text-[11px] font-bold text-amber-700">Not graded</span>
                         )}
                       </td>
                       <td className="px-4 py-2.5">
@@ -791,9 +787,7 @@ export function StaffReportsView({
                   Click a name for their full record.
                 </p>
               </div>
-              <span className="shrink-0 text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-[#854d0e]">
-                {visibleAtRisk.length} At Risk
-              </span>
+              <span className="shrink-0 text-xs font-bold text-amber-700">{visibleAtRisk.length} At Risk</span>
             </div>
 
             <table className="min-w-full divide-y divide-[var(--border)] text-xs">
@@ -855,15 +849,9 @@ export function StaffReportsView({
                         <td className="px-4 py-2.5">
                           <div className="flex flex-wrap gap-1">
                             {lowAttendance && (
-                              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/15 text-[#b53c37]">
-                                Low attendance
-                              </span>
+                              <span className="text-[11px] font-bold text-red-600">Low attendance</span>
                             )}
-                            {lowScores && (
-                              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-[#854d0e]">
-                                Low scores
-                              </span>
-                            )}
+                            {lowScores && <span className="text-[11px] font-bold text-amber-700">Low scores</span>}
                           </div>
                         </td>
                       </tr>

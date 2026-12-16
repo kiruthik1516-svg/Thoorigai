@@ -90,9 +90,7 @@ export function StudentFeeSummary({
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">Ledger</span>
                 <h3 className="text-sm font-bold text-slate-900">Summary</h3>
               </div>
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
-                GST {gstRate}%
-              </span>
+              <span className="text-xs font-semibold text-slate-700">GST {gstRate}%</span>
             </div>
 
             <div className="py-3 text-xs space-y-2.5 text-slate-600">

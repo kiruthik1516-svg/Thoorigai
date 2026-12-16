@@ -81,11 +81,7 @@ function chipText(item: AttentionItem): string {
 }
 
 function Chip({ item }: { item: AttentionItem }) {
-  return (
-    <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold tabular-nums ${BADGE}`}>
-      {chipText(item)}
-    </span>
-  )
+  return <span className="text-xs font-semibold tabular-nums text-[var(--text-heading)]">{chipText(item)}</span>
 }
 
 function AttentionTile({ item }: { item: AttentionItem }) {

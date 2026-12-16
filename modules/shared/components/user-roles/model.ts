@@ -159,7 +159,7 @@ export function inviteStatus(invite: InviteCode, now = Date.now()) {
   if (invite.isUsed) {
     return {
       label: 'Redeemed',
-      badge: 'bg-[var(--panel)] text-[var(--mute)] border-[var(--border)]',
+      badge: 'text-[var(--mute)]',
       detail: invite.usedByUserName ? `by ${invite.usedByUserName}` : 'Used',
     }
   }
@@ -167,14 +167,14 @@ export function inviteStatus(invite: InviteCode, now = Date.now()) {
   if (expiresAt <= now) {
     return {
       label: 'Expired',
-      badge: 'bg-[var(--panel)] text-[var(--mute)] border-[var(--border)]',
+      badge: 'text-[var(--mute)]',
       detail: 'Code expired',
     }
   }
   const hoursLeft = Math.max(1, Math.round((expiresAt - now) / (3600 * 1000)))
   return {
     label: 'Active',
-    badge: 'bg-[var(--g4)] text-[var(--g1b)] border-[var(--g5)]',
+    badge: 'text-[var(--g1b)]',
     detail: hoursLeft >= 24 ? `Expires in ${Math.round(hoursLeft / 24)}d` : `Expires in ${hoursLeft}h`,
   }
 }

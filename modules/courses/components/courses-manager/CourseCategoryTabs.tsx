@@ -35,13 +35,7 @@ export function CourseCategoryTabs({
               style={isSelected ? { background: 'linear-gradient(135deg, var(--g1), var(--g1b))' } : {}}
             >
               <span>{cat.name}</span>
-              <span
-                className={`text-[11px] px-2 py-0.5 rounded-full font-bold ${
-                  isSelected ? 'bg-black/20 text-white' : 'bg-[var(--card)] text-[var(--mute)]'
-                }`}
-              >
-                {cat.duration}
-              </span>
+              <span className="text-[11px] font-bold opacity-80">{cat.duration}</span>
             </Link>
           )
         })}

@@ -39,11 +39,7 @@ export function Tabs({ tabs, activeTab, onChange, className = '' }: TabsProps) {
             {tab.icon}
             <span>{tab.label}</span>
             {tab.count !== undefined && (
-              <span
-                className={`ml-0.5 rounded-full px-2 py-0.2 text-[11px] font-bold ${
-                  isActive ? 'bg-[var(--g4)] text-[var(--g1)]' : 'bg-[var(--border)] text-[var(--mute)]'
-                }`}
-              >
+              <span className={`ml-0.5 text-[11px] font-bold ${isActive ? 'text-[var(--g1)]' : 'text-[var(--mute)]'}`}>
                 {tab.count}
               </span>
             )}

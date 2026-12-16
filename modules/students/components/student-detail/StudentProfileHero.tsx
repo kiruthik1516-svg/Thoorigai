@@ -148,10 +148,10 @@ export function StudentProfileHero({
       {(tags.length > 0 || student.comments) && (
         <div className="mt-5 pt-5 border-t border-slate-100 flex flex-col gap-4 text-sm">
           {tags.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
               <span className="text-xs font-medium text-slate-500 mr-1">Skills</span>
               {tags.map((tag) => (
-                <span key={tag} className="px-2 py-0.5 rounded-md text-xs bg-slate-100 text-slate-700 font-medium">
+                <span key={tag} className="text-xs text-slate-700 font-medium">
                   {tag}
                 </span>
               ))}

@@ -70,7 +70,7 @@ export function ClassroomQRModal({ isOpen, onClose, formUrl, title, courseName }
 
         {/* Header */}
         <div className="space-y-1 pt-2">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/80">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700">
             <QrCode size={13} />
             Classroom Live Projector
           </span>

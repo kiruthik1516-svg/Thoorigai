@@ -36,12 +36,8 @@ export function AttendancePanel({ student, attendance }: { student: Student; att
           <div className="flex items-center gap-2.5 flex-wrap">
             {hasRecords && (
               <span
-                className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border ${
-                  attendanceRate >= 80
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                    : attendanceRate >= 70
-                      ? 'bg-amber-50 text-amber-700 border-amber-200'
-                      : 'bg-rose-50 text-rose-700 border-rose-200'
+                className={`text-xs font-semibold ${
+                  attendanceRate >= 80 ? 'text-emerald-700' : attendanceRate >= 70 ? 'text-amber-700' : 'text-rose-700'
                 }`}
               >
                 {attendanceRate >= 80 ? 'Good standing' : attendanceRate >= 70 ? 'Average' : 'Low attendance'}
@@ -89,9 +85,7 @@ export function AttendancePanel({ student, attendance }: { student: Student; att
             <div className="flex items-center gap-2">
               <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Weekly record</h4>
               {isCurrentWeek ? (
-                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  This week
-                </span>
+                <span className="text-[11px] font-bold text-emerald-700">This week</span>
               ) : (
                 <button
                   type="button"
@@ -117,9 +111,7 @@ export function AttendancePanel({ student, attendance }: { student: Student; att
                 <span>Previous</span>
               </Button>
 
-              <span className="text-xs font-semibold text-slate-800 px-2.5 py-1 bg-slate-100 rounded-lg border border-slate-200">
-                {weekRangeLabel}
-              </span>
+              <span className="text-xs font-semibold text-slate-800">{weekRangeLabel}</span>
 
               <Button
                 type="button"
@@ -155,23 +147,21 @@ export function AttendancePanel({ student, attendance }: { student: Student; att
                       <span className="text-xs font-bold text-slate-900 block">{shortDay(day.dateStr)}</span>
                     </div>
                     {day.isToday && (
-                      <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-[var(--g1)] text-white tracking-wider">
-                        Today
-                      </span>
+                      <span className="text-[10px] font-bold uppercase text-[var(--g1)] tracking-wider">Today</span>
                     )}
                   </div>
 
                   <div className="pt-2">
                     {att ? (
                       <span
-                        className={`inline-flex items-center gap-1 w-full justify-center px-2 py-1 rounded-md text-[11px] font-bold border ${
+                        className={`inline-flex items-center gap-1 w-full justify-center py-1 text-[11px] font-bold ${
                           att.status === 'Present'
-                            ? 'bg-emerald-100/90 text-emerald-800 border-emerald-200'
+                            ? 'text-emerald-800'
                             : att.status === 'Absent'
-                              ? 'bg-rose-100/90 text-rose-800 border-rose-200'
+                              ? 'text-rose-800'
                               : att.status === 'Exempt' || att.status === 'Excused'
-                                ? 'bg-sky-100/90 text-sky-800 border-sky-200'
-                                : 'bg-amber-100/90 text-amber-800 border-amber-200'
+                                ? 'text-sky-800'
+                                : 'text-amber-800'
                         }`}
                       >
                         {att.status === 'Present' && <CheckCircle2 size={12} className="shrink-0" />}
