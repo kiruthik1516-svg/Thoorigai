@@ -9,6 +9,7 @@ import type { Database } from '@/lib/supabase/database.types'
 import { parseVerificationCode } from './code'
 import { credentialFromRow, type Credential } from './credential'
 import { CREDENTIALS_CACHE_TAG } from './cache-tag'
+import { invoiceSheetFromRow, type InvoiceRow } from './invoice-sheet'
 
 /**
  * How long a lookup result may be reused. Revoking a certificate, cancelling a payment or deleting a student
@@ -65,3 +66,31 @@ export const lookupCredential = cache(async (rawCode: string): Promise<Credentia
     return { status: 'unavailable' }
   }
 })
+
+/** The printed contents of an invoice, cached and cleared like the credential itself. */
+const cachedInvoice = unstable_cache(
+  async (code: string): Promise<InvoiceRow | null> => {
+    const supabase = createSupabaseClient<Database>(
+      clientEnv.NEXT_PUBLIC_SUPABASE_URL,
+      clientEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+      { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } },
+    )
+    const { data, error } = await supabase.rpc('public_verify_invoice', { p_code: code })
+    if (error) throw error
+    return (data as InvoiceRow | null) ?? null
+  },
+  ['public-verify-invoice', '20261226120000'],
+  { tags: [CREDENTIALS_CACHE_TAG], revalidate: CREDENTIAL_CACHE_SECONDS },
+)
+
+/** The whole invoice behind a verified code, or null when it cannot be read. */
+export async function lookupInvoiceSheet(code: string) {
+  try {
+    const row = await cachedInvoice(code)
+    return row ? invoiceSheetFromRow(code, row) : null
+  } catch (error) {
+    logger.error({ errorType: error instanceof Error ? error.name : typeof error }, 'Public invoice lookup failed')
+    Sentry.captureException(error, { tags: { route: '/verify/[code]' } })
+    return null
+  }
+}

@@ -37,7 +37,7 @@ vi.mock('@/lib/logger', () => ({
 }))
 vi.mock('@sentry/nextjs', () => ({ captureException: (error: unknown) => mocks.captured.push(error) }))
 
-import { CREDENTIAL_CACHE_SECONDS, lookupCredential } from './lookup'
+import { CREDENTIAL_CACHE_SECONDS, lookupCredential, lookupInvoiceSheet } from './lookup'
 import { forgetCachedCredentials } from './invalidate'
 import { CREDENTIALS_CACHE_TAG } from './cache-tag'
 
@@ -53,6 +53,10 @@ describe('lookupCredential', () => {
     expect(mocks.cacheOptions).toEqual([
       {
         keyParts: ['public-verify-document', '20261205120000'],
+        options: { tags: [CREDENTIALS_CACHE_TAG], revalidate: CREDENTIAL_CACHE_SECONDS },
+      },
+      {
+        keyParts: ['public-verify-invoice', '20261226120000'],
         options: { tags: [CREDENTIALS_CACHE_TAG], revalidate: CREDENTIAL_CACHE_SECONDS },
       },
     ])
@@ -99,6 +103,19 @@ describe('lookupCredential', () => {
     mocks.rpc.mockResolvedValue({ data: null, error: new Error('connection refused') })
     await expect(lookupCredential('OutageCode1')).resolves.toEqual({ status: 'unavailable' })
     expect(mocks.captured).toHaveLength(1)
+  })
+})
+
+describe('lookupInvoiceSheet', () => {
+  beforeEach(() => mocks.rpc.mockReset())
+
+  it('gives nothing for a code with no invoice, or when the records cannot be read', async () => {
+    mocks.rpc.mockResolvedValue({ data: null, error: null })
+    await expect(lookupInvoiceSheet('UnknownCode1')).resolves.toBeNull()
+    expect(mocks.rpc).toHaveBeenCalledWith('public_verify_invoice', { p_code: 'UnknownCode1' })
+
+    mocks.rpc.mockResolvedValue({ data: null, error: new Error('connection refused') })
+    await expect(lookupInvoiceSheet('OutageCode1')).resolves.toBeNull()
   })
 })
 

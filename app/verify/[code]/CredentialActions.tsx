@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Check, Download, Link2, Mail, MessageCircle, MoreHorizontal, Printer, Share2 } from 'lucide-react'
-import { downloadCertificate } from './download-certificate'
+import { Check, Download, Link2, Mail, MessageCircle, MoreHorizontal, Share2 } from 'lucide-react'
+import { downloadDocument } from './download-certificate'
 
 /** LinkedIn's "in" mark (lucide no longer ships brand icons). */
 function LinkedInMark({ size = 14 }: { size?: number }) {
@@ -28,8 +28,8 @@ type Props = {
   addToProfileUrl?: string
   /** The certificate's skills: LinkedIn's link cannot fill them, so they are listed for the holder to add. */
   skills?: string[]
-  /** Certificates only: the file name to save it under. Without one (an invoice), the page offers printing. */
-  downloadName?: string
+  /** The file name to save the page's document under. */
+  downloadName: string
 }
 
 const button =
@@ -79,7 +79,7 @@ const menuItem =
   'flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-[var(--ink)] cursor-pointer hover:bg-[var(--panel)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--g1)]'
 
 /** "Share" opens the places the certificate can be sent to, each with the message and link filled in. */
-function ShareMenu({ url, linkedInUrl, message }: { url: string; linkedInUrl: string; message: string }) {
+function ShareMenu({ url, linkedInUrl, message }: { url: string; linkedInUrl?: string; message: string }) {
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const text = `${message} Verify it here: ${url}`
@@ -123,13 +123,15 @@ function ShareMenu({ url, linkedInUrl, message }: { url: string; linkedInUrl: st
       </button>
       {open && (
         <ul className="absolute left-0 top-full z-10 mt-1.5 w-44 rounded-2xl border border-[var(--border)] bg-white p-1.5 shadow-lg">
-          <li>
-            <a href={linkedInUrl} target="_blank" rel="noopener noreferrer" className={menuItem} onClick={close}>
-              <LinkedInMark />
-              LinkedIn
-              <NewTab />
-            </a>
-          </li>
+          {linkedInUrl && (
+            <li>
+              <a href={linkedInUrl} target="_blank" rel="noopener noreferrer" className={menuItem} onClick={close}>
+                <LinkedInMark />
+                LinkedIn
+                <NewTab />
+              </a>
+            </li>
+          )}
           <li>
             <a
               href={`https://wa.me/?text=${encodeURIComponent(text)}`}
@@ -167,20 +169,20 @@ function ShareMenu({ url, linkedInUrl, message }: { url: string; linkedInUrl: st
   )
 }
 
-/** Copy, share and print controls for a public credential page. Hidden when printing. */
+/** Copy, share and download controls for a public credential page. Hidden when printing. */
 export function CredentialActions(props: Props) {
-  const { url, shareUrl, shareMessage = 'My certificate.', addToProfileUrl, skills = [], downloadName } = props
+  const { url, shareUrl, shareMessage, addToProfileUrl, skills = [], downloadName } = props
   const { copied, copy } = useCopy(url)
   // Once LinkedIn has been opened, say what is left to do there.
   const [adding, setAdding] = useState(false)
   const [preparing, setPreparing] = useState(false)
 
   const download = async (fileName: string) => {
-    const certificate = document.querySelector<HTMLElement>('.verify-cert-stage .ttk-certificate')
+    const sheet = document.querySelector<HTMLElement>('.verify-cert-stage :is(.ttk-certificate, .ttk-invoice-paper)')
     setPreparing(true)
     try {
-      if (!certificate) throw new Error('No certificate on the page')
-      await downloadCertificate(certificate, fileName)
+      if (!sheet) throw new Error('No document on the page')
+      await downloadDocument(sheet, fileName)
     } catch {
       // The print dialog can still save it as a PDF.
       window.print()
@@ -219,8 +221,8 @@ export function CredentialActions(props: Props) {
           )}
         </div>
       )}
-      <div className={`grid grid-cols-1 gap-2 ${shareUrl ? 'min-[380px]:grid-cols-3' : 'min-[380px]:grid-cols-2'}`}>
-        {shareUrl && <ShareMenu url={url} linkedInUrl={shareUrl} message={shareMessage} />}
+      <div className={`grid grid-cols-1 gap-2 ${shareMessage ? 'min-[380px]:grid-cols-3' : 'min-[380px]:grid-cols-2'}`}>
+        {shareMessage && <ShareMenu url={url} linkedInUrl={shareUrl} message={shareMessage} />}
         <button
           type="button"
           onClick={() => void copy()}
@@ -230,28 +232,16 @@ export function CredentialActions(props: Props) {
           {copied ? <Check size={14} /> : <Link2 size={14} />}
           {copied ? 'Copied' : 'Copy link'}
         </button>
-        {downloadName ? (
-          <button
-            type="button"
-            onClick={() => void download(downloadName)}
-            disabled={preparing}
-            title="Download the certificate as a PDF"
-            className={`${button} border border-[var(--border)] bg-white text-[var(--ink)] hover:bg-[var(--panel)] disabled:cursor-wait disabled:opacity-60`}
-          >
-            <Download size={14} />
-            {preparing ? 'Preparing…' : 'Download'}
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={() => window.print()}
-            title="Print, or choose Save as PDF in the print dialog"
-            className={`${button} border border-[var(--border)] bg-white text-[var(--ink)] hover:bg-[var(--panel)]`}
-          >
-            <Printer size={14} />
-            Print
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={() => void download(downloadName)}
+          disabled={preparing}
+          title="Download as a PDF"
+          className={`${button} border border-[var(--border)] bg-white text-[var(--ink)] hover:bg-[var(--panel)] disabled:cursor-wait disabled:opacity-60`}
+        >
+          <Download size={14} />
+          {preparing ? 'Preparing…' : 'Download'}
+        </button>
       </div>
     </div>
   )

@@ -211,10 +211,10 @@
 /* Screen only: a printed A4 page is ~794 CSS px wide, so a bare (max-width: 800px) query also matched
    while printing and gave the invoice its phone padding. */
 @media screen and (max-width: 800px) {
-  .ttk-invoice-paper {
+  .preview-page .ttk-invoice-paper {
     width: 100% !important;
   }
-  .ttk-invoice-copy {
+  .preview-page .ttk-invoice-copy {
     padding: 24px !important;
     min-height: auto !important;
   }

@@ -221,8 +221,26 @@ test.describe('public credential pages', () => {
     // An invoice shows what someone paid: nothing to post or add to a profile, so no LinkedIn links at all.
     await expect(page.getByRole('link', { name: /LinkedIn/ })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Copy link' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Print' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Download' })).toBeVisible()
+    // The invoice as printed, with the fields only the full lookup returns.
+    const sheet = page.getByRole('img', { name: new RegExp(`^Invoice ${issued.invoice.invoice}`) })
+    await expect(sheet).toBeVisible()
+    await expect(sheet).toContainText('Customer Copy')
+    await expect(sheet).toContainText(issued.name)
+    await expect(sheet).toContainText(/TAI-\d+/)
+    await expect(sheet).toContainText('Balance to be paid')
     await expect(page.getByRole('img', { name: /^Certificate of completion/ })).toHaveCount(0)
+    // Sharing an invoice offers no social network either.
+    await page.getByRole('button', { name: 'Share' }).click()
+    await expect(page.getByRole('link', { name: 'WhatsApp (opens in a new tab)' })).toBeVisible()
+    await expect(page.getByRole('link', { name: /LinkedIn/ })).toHaveCount(0)
+
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Download' }).click(),
+    ])
+    expect(download.suggestedFilename()).toBe(`${issued.name} - ${issued.invoice.invoice}.pdf`)
+    expect((await PDFDocument.load(await readFile(await download.path()))).getPageCount()).toBe(1)
 
     expect(await seriousViolations(page)).toEqual([])
   })

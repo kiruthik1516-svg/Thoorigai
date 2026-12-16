@@ -1519,6 +1519,7 @@ export type Database = {
           trainer_name: string
         }[]
       }
+      public_verify_invoice: { Args: { p_code: string }; Returns: Json }
       record_payment: {
         Args: {
           p_amount: number

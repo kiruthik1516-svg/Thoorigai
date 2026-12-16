@@ -22,13 +22,15 @@ import {
   linkedInAddToProfileUrl,
   linkedInShareUrl,
 } from '@/lib/verification/credential'
-import { lookupCredential } from '@/lib/verification/lookup'
+import { lookupCredential, lookupInvoiceSheet } from '@/lib/verification/lookup'
 import { CertificateArtwork, DEFAULT_CERTIFICATE_SKILLS } from '@/modules/certificates/components/CertificateArtwork'
 import { VerifyChrome } from '../VerifyChrome'
 import { VerifyCodeForm } from '../VerifyCodeForm'
-import { CertificateStage } from './CertificateStage'
+import { InvoiceCopy } from '@/modules/payments/components/InvoiceCopy'
 import { CredentialActions, VerificationLink } from './CredentialActions'
-import { certificateFileName } from './download-certificate'
+import { pdfFileName } from './download-certificate'
+import { DocumentStage } from './DocumentStage'
+import '@/modules/payments/invoice-paper.css'
 
 type Params = { params: Promise<{ code: string }> }
 type Valid = Extract<Credential, { status: 'valid' }>
@@ -152,7 +154,12 @@ async function CertificateView({ credential }: { credential: Valid }) {
         <VerifiedBanner kind="certificate" issuerName={credential.issuerName} />
       </div>
       <div className="verify-cert-stage lg:col-start-1 lg:row-span-2 lg:row-start-1">
-        <CertificateStage
+        {/* Scale guesses: the stage is the viewport less the page padding, about 547px in two columns. */}
+        <DocumentStage
+          width={620}
+          height={877}
+          maxWidth={620}
+          scaleGuess="[--cert-scale:0.516] min-[390px]:[--cert-scale:0.565] min-[414px]:[--cert-scale:0.6] min-[480px]:[--cert-scale:0.71] sm:[--cert-scale:0.967] min-[660px]:[--cert-scale:1] lg:[--cert-scale:0.88]"
           label={`Certificate of completion for ${credential.courseName ?? 'the course'}, awarded to ${credential.holderName}`}
         >
           <CertificateArtwork
@@ -167,7 +174,7 @@ async function CertificateView({ credential }: { credential: Valid }) {
             trainerName={credential.trainerName}
             qrCode={qrCode}
           />
-        </CertificateStage>
+        </DocumentStage>
       </div>
 
       <aside className="verify-cert-side space-y-5 rounded-[22px] border border-black/5 bg-white p-6 sm:p-7 lg:sticky lg:top-6 lg:col-start-2 lg:row-start-2">
@@ -217,7 +224,7 @@ async function CertificateView({ credential }: { credential: Valid }) {
           // What the certificate prints: its own skills, or the usual ones when none were recorded.
           skills={credential.skills.length > 0 ? credential.skills : [...DEFAULT_CERTIFICATE_SKILLS]}
           shareMessage={`I've completed ${credential.courseName ?? 'a course'} at ${credential.issuerName}.`}
-          downloadName={certificateFileName(credential.holderName)}
+          downloadName={pdfFileName(credential.holderName, 'certificate')}
         />
         <IssuerCard issuerName={credential.issuerName} />
         <p className="text-xs leading-relaxed text-[#475569]">
@@ -231,43 +238,79 @@ async function CertificateView({ credential }: { credential: Valid }) {
   )
 }
 
-function InvoiceView({ credential }: { credential: Valid }) {
+async function InvoiceView({ credential }: { credential: Valid }) {
   const url = credentialUrl(credential.code)
+  const sheet = await lookupInvoiceSheet(credential.code)
+  if (!sheet) return <Unavailable />
+  const qrCode = await verificationQr(url)
+  const number = sheet.form.invoiceNumber
+  const date = formatCredentialDate(credential.issueDate)
+  const amount = credential.amountPaise === null ? null : formatRupees(credential.amountPaise)
+
   return (
-    <div className="mx-auto max-w-xl space-y-5 rounded-[22px] border border-black/5 bg-white p-6 sm:p-8">
-      <VerifiedBanner kind="invoice" issuerName={credential.issuerName} />
-      <div>
-        <h1 className="text-xl font-extrabold tracking-tight">
-          Invoice <span className="font-mono">{credential.invoiceNumber ?? ''}</span>
-        </h1>
-        <div className="mt-1 text-sm text-[#64748b]">
-          Compare these details with the invoice you were given. If any differ, the document has been altered.
+    // The invoice is a wide half page: banner and invoice on the left, details beside them from lg up.
+    <div className="verify-invoice mx-auto grid max-w-[84rem] gap-5 lg:grid-cols-[minmax(0,56rem)_minmax(0,25rem)] lg:justify-center lg:gap-x-8">
+      <div className="min-w-0 space-y-5">
+        <VerifiedBanner kind="invoice" issuerName={credential.issuerName} />
+        <div className="verify-cert-stage">
+          <DocumentStage
+            width={794}
+            height={562}
+            maxWidth={896}
+            scaleGuess="[--cert-scale:0.41] min-[480px]:[--cert-scale:0.55] sm:[--cert-scale:0.75] lg:[--cert-scale:0.72] min-[1400px]:[--cert-scale:1.128]"
+            label={`Invoice ${number}, billed to ${credential.holderName}`}
+          >
+            <article className="ttk-invoice-paper">
+              <InvoiceCopy {...sheet} qrCode={qrCode} verificationCode={credential.code} copy="Customer Copy" />
+            </article>
+          </DocumentStage>
         </div>
       </div>
-      <dl className="divide-y divide-black/5 border-y border-black/5">
-        <Detail icon={<UserRound size={16} />} label="Billed to">
-          {credential.holderName}
-        </Detail>
-        {credential.courseName && (
-          <Detail icon={<FileCheck2 size={16} />} label="For">
-            {credential.courseName}
+
+      <aside className="verify-cert-side space-y-5 rounded-[22px] border border-black/5 bg-white p-6 sm:p-7 lg:sticky lg:top-6 lg:col-start-2 lg:row-start-1">
+        <div>
+          <h1 className="text-xl font-extrabold tracking-tight">
+            Invoice <span className="font-mono">{number}</span>
+          </h1>
+          <div className="mt-1 text-sm text-[#64748b]">
+            Compare these details with the invoice you were given. If any differ, the document has been altered.
+          </div>
+        </div>
+        <dl className="verify-cert-details divide-y divide-black/5 border-y border-black/5">
+          <Detail icon={<UserRound size={16} />} label="Billed to">
+            {credential.holderName}
           </Detail>
-        )}
-        <Detail icon={<CalendarDays size={16} />} label="Invoice date">
-          {formatCredentialDate(credential.issueDate)}
-        </Detail>
-        {credential.amountPaise !== null && (
-          <Detail icon={<IndianRupee size={16} />} label="Amount paid (incl. GST)">
-            {formatRupees(credential.amountPaise)}
+          <Detail icon={<Landmark size={16} />} label="Issued by">
+            {credential.issuerName}
           </Detail>
-        )}
-        <Detail icon={<Landmark size={16} />} label="Issued by">
-          {credential.issuerName}
-        </Detail>
-      </dl>
-      {/* No LinkedIn share: an invoice shows what someone paid, and is not something to post. */}
-      <CredentialActions url={url} />
-      <IssuerCard issuerName={credential.issuerName} />
+          <Detail icon={<CalendarDays size={16} />} label="Invoice date">
+            {date}
+          </Detail>
+          {amount && (
+            <Detail icon={<IndianRupee size={16} />} label="Amount paid (incl. GST)">
+              {amount}
+            </Detail>
+          )}
+          {credential.courseName && (
+            <Detail icon={<FileCheck2 size={16} />} label="For">
+              {credential.courseName}
+            </Detail>
+          )}
+        </dl>
+        {/* No LinkedIn: an invoice shows what someone paid, and is not something to post. */}
+        <CredentialActions
+          url={url}
+          shareMessage={`Invoice ${number} from ${credential.issuerName}.`}
+          downloadName={pdfFileName(credential.holderName, number)}
+        />
+        <IssuerCard issuerName={credential.issuerName} />
+        <p className="text-xs leading-relaxed text-[#475569]">
+          <strong className="text-[#0f172a]">Privacy:</strong> Anyone with this invoice&apos;s link or QR code can see
+          the whole invoice, including the mobile number, student ID, amounts, balance and payment details. Share it
+          only with people you want to see these. To correct a detail, contact the academy office.
+        </p>
+        <VerificationLink url={url} />
+      </aside>
     </div>
   )
 }

@@ -3,7 +3,7 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { CredentialActions, VerificationLink } from '@/app/verify/[code]/CredentialActions'
-import { certificateFileName } from '@/app/verify/[code]/download-certificate'
+import { pdfFileName } from '@/app/verify/[code]/download-certificate'
 
 afterEach(cleanup)
 
@@ -21,32 +21,38 @@ it('copies the verification link when it is clicked, and says so', async () => {
 
 it('lists the skills to add by hand, under the LinkedIn profile button only', () => {
   const url = 'https://verify.example.test/verify/Abc123'
-  const { rerender } = render(<CredentialActions url={url} addToProfileUrl={url} skills={['Python', 'SQL']} />)
+  const { rerender } = render(
+    <CredentialActions url={url} addToProfileUrl={url} skills={['Python', 'SQL']} downloadName="x.pdf" />,
+  )
   expect(screen.getByText('Python, SQL')).toBeInTheDocument()
 
-  rerender(<CredentialActions url={url} skills={['Python', 'SQL']} />)
+  rerender(<CredentialActions url={url} skills={['Python', 'SQL']} downloadName="x.pdf" />)
   expect(screen.queryByText('Python, SQL')).not.toBeInTheDocument()
 })
 
-it('offers a certificate as a download, and an invoice for printing', () => {
+it('offers an invoice the share places without LinkedIn', () => {
   const url = 'https://verify.example.test/verify/Abc123'
-  const { rerender } = render(<CredentialActions url={url} downloadName="Priya - certificate.pdf" />)
-  expect(screen.getByRole('button', { name: 'Download' })).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Print' })).not.toBeInTheDocument()
-
-  rerender(<CredentialActions url={url} />)
-  expect(screen.getByRole('button', { name: 'Print' })).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Download' })).not.toBeInTheDocument()
+  render(<CredentialActions url={url} shareMessage="Invoice 1." downloadName="x.pdf" />)
+  fireEvent.click(screen.getByRole('button', { name: 'Share' }))
+  expect(screen.getByRole('link', { name: /WhatsApp/ })).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /LinkedIn/ })).not.toBeInTheDocument()
 })
 
 it('names the file after the holder, without characters a file system refuses', () => {
-  expect(certificateFileName('  A/B: "Priya"  ')).toBe('A B Priya - certificate.pdf')
-  expect(certificateFileName('///')).toBe('Certificate - certificate.pdf')
+  expect(pdfFileName('  A/B: "Priya"  ', 'certificate')).toBe('A B Priya - certificate.pdf')
+  expect(pdfFileName('///', 'INV1')).toBe('Verified - INV1.pdf')
 })
 
 it('shares the message and link to the chosen place, and closes on Escape', () => {
   const url = 'https://verify.example.test/verify/Abc123'
-  render(<CredentialActions url={url} shareUrl="https://linkedin.example.test" shareMessage="I passed." />)
+  render(
+    <CredentialActions
+      url={url}
+      shareUrl="https://linkedin.example.test"
+      shareMessage="I passed."
+      downloadName="x.pdf"
+    />,
+  )
   expect(screen.queryByRole('link', { name: /WhatsApp/ })).not.toBeInTheDocument()
 
   fireEvent.click(screen.getByRole('button', { name: 'Share' }))
@@ -61,7 +67,7 @@ it('shares the message and link to the chosen place, and closes on Escape', () =
 
 it('says what is left to do on LinkedIn once the profile button has been used', () => {
   const url = 'https://verify.example.test/verify/Abc123'
-  render(<CredentialActions url={url} addToProfileUrl="#profile" skills={['Python']} />)
+  render(<CredentialActions url={url} addToProfileUrl="#profile" skills={['Python']} downloadName="x.pdf" />)
   fireEvent.click(screen.getByRole('link', { name: /Add to LinkedIn profile/ }))
   expect(screen.getByText(/To finish on LinkedIn/)).toBeInTheDocument()
 })

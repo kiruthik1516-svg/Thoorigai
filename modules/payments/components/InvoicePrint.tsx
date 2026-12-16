@@ -4,25 +4,17 @@ import { apiErrorMessage } from '@/lib/api/error-message'
 import { Button, buttonVariants } from '@/components/ui/button'
 import type { Course, Payment, Student } from '@/lib/types'
 import { money } from '@/lib/formatters'
-import { amountInWords, calculateGstExclusive, calculateGstInclusive, paiseToRupees, rupeesToPaise } from '@/lib/money'
 import { useEffect, useRef, useState } from 'react'
 import { brand } from '@/lib/brand'
 import { formatIndiaDate } from '@/lib/dates'
 import { ALL_PAYMENT_METHODS, normalizePaymentMethod } from '@/lib/payment-methods'
-import { invoicePdfName, isOpeningBalanceReceipt } from '@/lib/invoice-number'
+import { invoicePdfName } from '@/lib/invoice-number'
 import { useSignatories } from '@/lib/hooks/useSignatories'
+import { InvoiceCopy } from './InvoiceCopy'
+import { PAYMENT_TYPES, invoiceAmounts, type InvoiceFormState } from '../invoice-document'
 
 const INVOICE_W = 794
 const INVOICE_H = 562
-
-const PAYMENT_TYPES = [
-  '1st Part Fees Payment',
-  '2nd Part Fees Payment',
-  '3rd Part Fees Payment',
-  '4th Part Fees Payment',
-  'Full Course Fees Payment',
-  'Registration Fees',
-]
 
 const PAYMENT_MODES: readonly string[] = ALL_PAYMENT_METHODS
 
@@ -49,28 +41,6 @@ function todayISO() {
     '-' +
     String(today.getDate()).padStart(2, '0')
   )
-}
-
-function fmtDate(d: string) {
-  if (!d) return '—'
-  const [y, m, day] = d.split('-')
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-  return day + '-' + months[parseInt(m) - 1] + '-' + y
-}
-
-type InvoiceFormState = {
-  invoiceNumber: string
-  receiptId: string
-  date: string
-  studentName: string
-  mobile: string
-  studentId: string
-  courseName: string
-  courseCustom: string
-  paymentType: string
-  grossAmount: string
-  paymentMode: string
-  transactionId: string
 }
 
 export function InvoicePrint({
@@ -130,28 +100,11 @@ export function InvoicePrint({
   }
   const [form, setForm] = useState<InvoiceFormState>(recordedForm)
 
-  // F-07: a recorded payment carries its own tax treatment and amounts. Use them while the amount
-  // is unchanged, so later course or GST-setting edits never alter an issued invoice.
-  const usesStoredTax =
-    payment.gstInclusive !== undefined &&
-    payment.taxableValue !== undefined &&
-    payment.grandTotal !== undefined &&
-    form.grossAmount === String(payment.amount)
-  // An edited amount is what the student paid, so GST is taken out of it (as the server does).
-  const isInclusive = usesStoredTax ? Boolean(payment.gstInclusive) : true
-
-  const gross = parseFloat(form.grossAmount) || 0
-  const grossPaise = rupeesToPaise(gross)
-  const breakdown = isInclusive
-    ? calculateGstInclusive(grossPaise, currentGstRate)
-    : calculateGstExclusive(grossPaise, currentGstRate)
-  const taxableValue = usesStoredTax ? Number(payment.taxableValue) : paiseToRupees(breakdown.taxablePaise)
-  const gstAmount = usesStoredTax
-    ? paiseToRupees(rupeesToPaise(payment.cgst ?? 0) + rupeesToPaise(payment.sgst ?? 0))
-    : paiseToRupees(breakdown.gstPaise)
-  const halfGst = usesStoredTax ? Number(payment.cgst ?? 0) : paiseToRupees(breakdown.cgstPaise)
-  const grandTotal = usesStoredTax ? Number(payment.grandTotal) : paiseToRupees(breakdown.totalPaise)
-  const gstRate = usesStoredTax ? (payment.gstRate ?? 0) : currentGstRate
+  const { isInclusive, gross, taxableValue, gstAmount, halfGst, grandTotal, gstRate } = invoiceAmounts(
+    payment,
+    form.grossAmount,
+    currentGstRate,
+  )
 
   // The browser names a saved PDF after the page title, so while an invoice is open the title is
   // "<student name> - <invoice number>" and the download is named that way (Ctrl+P included).
@@ -544,206 +497,6 @@ export function InvoicePrint({
         </main>
       </div>
     </div>
-  )
-}
-
-/** Imported opening balances were never GST invoices: they print as receipts. */
-export function isPaymentReceipt(documentNumber: string, paymentType?: string) {
-  return isOpeningBalanceReceipt({ invoice: documentNumber, paymentType })
-}
-
-function effectiveCourse(form: InvoiceFormState) {
-  return form.courseName === 'custom' ? form.courseCustom : form.courseName
-}
-
-function InvoiceCopy({
-  form,
-  taxableValue,
-  gstAmount,
-  halfGst,
-  grandTotal,
-  gstRate,
-  isInclusive,
-  gstin,
-  verificationCode,
-  qrCode,
-  signature,
-  copy,
-  balanceAfter,
-  cancelled = false,
-}: {
-  form: InvoiceFormState
-  taxableValue: number
-  gstAmount: number
-  halfGst: number
-  grandTotal: number
-  gstRate: number
-  isInclusive: boolean
-  gstin: string | null
-  verificationCode?: string
-  qrCode: string | null
-  signature?: string
-  copy: string
-  balanceAfter?: number
-  cancelled?: boolean
-}) {
-  const course = effectiveCourse(form) || '—'
-  return (
-    <section className="ttk-invoice-copy" style={cancelled ? { position: 'relative' } : undefined}>
-      {cancelled && (
-        <div
-          aria-label="This invoice is cancelled"
-          style={{
-            position: 'absolute',
-            inset: 0,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            pointerEvents: 'none',
-            zIndex: 5,
-          }}
-        >
-          <span
-            style={{
-              transform: 'rotate(-18deg)',
-              border: '4px solid #b91c1c',
-              color: '#b91c1c',
-              padding: '4px 18px',
-              fontSize: 44,
-              fontWeight: 800,
-              letterSpacing: 6,
-              opacity: 0.55,
-            }}
-          >
-            CANCELLED
-          </span>
-        </div>
-      )}
-      <div className="ttk-invoice-top">
-        <div>
-          <h2>
-            {isPaymentReceipt(form.invoiceNumber, form.paymentType) ? 'PAYMENT RECEIPT' : 'INVOICE'} -{' '}
-            {form.invoiceNumber || '—'}
-            {cancelled ? ' (CANCELLED)' : ''}
-          </h2>
-          <span>Receipt ID - [ {form.receiptId || '—'} ]</span>
-        </div>
-        {/* Copy label with the verification QR centred below it, out of the flow so it adds no height. */}
-        <div className="ttk-copy-col">
-          <b>{copy}</b>
-          {verificationCode &&
-            (qrCode ? (
-              <img className="ttk-invoice-qr" src={qrCode} alt="Verification QR code for this invoice" />
-            ) : (
-              <div className="ttk-invoice-qr" />
-            ))}
-        </div>
-      </div>
-      <header className="ttk-invoice-brand">
-        <div className="ttk-invoice-logo">
-          <img src={brand.logoPath} alt={brand.shortName} />
-        </div>
-        <div>
-          <h2>{brand.legalName}</h2>
-          <p>127, Ettayapuram Road, Melur Tuticorin, Tamil Nadu - 628002</p>
-          <p>Phone: 9244575008 | {brand.tagline}</p>
-          <strong>GST No: {gstin || 'GSTIN not configured'}</strong>
-        </div>
-      </header>
-      <div className="ttk-invoice-meta">
-        <span>
-          <b>Customer:</b> {form.studentName || '—'}
-        </span>
-        <span>
-          <b>Mobile:</b> {form.mobile || '—'}
-        </span>
-        <span>
-          <b>ID:</b> {form.studentId || '—'}
-        </span>
-        <span>
-          <b>Date:</b> {fmtDate(form.date)}
-        </span>
-      </div>
-      <p className="ttk-course-line">
-        <b>Course:</b> {course}
-      </p>
-      <div className="ttk-invoice-grid">
-        <table>
-          <thead>
-            <tr>
-              <th>S.No</th>
-              <th>Particular</th>
-              <th>Amount</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>1</td>
-              <td>{form.paymentType || 'Course fee payment'}</td>
-              <td>{money(taxableValue)}</td>
-            </tr>
-            {gstRate > 0 && (
-              <>
-                <tr className="ttk-gst-row">
-                  <td />
-                  <td>CGST ({gstRate / 2}%)</td>
-                  <td>{money(halfGst)}</td>
-                </tr>
-                <tr className="ttk-gst-row">
-                  <td />
-                  <td>SGST ({gstRate / 2}%)</td>
-                  <td>{money(gstAmount - halfGst)}</td>
-                </tr>
-              </>
-            )}
-            <tr className="ttk-total-row">
-              <td />
-              <td>Grand Total</td>
-              <td>{money(grandTotal)}</td>
-            </tr>
-          </tbody>
-        </table>
-        <div className="ttk-payment-aside">
-          <span>Payment Mode</span>
-          <strong>{form.paymentMode || '—'}</strong>
-          <span>Transaction ID</span>
-          <strong>{form.transactionId || form.receiptId || '—'}</strong>
-        </div>
-      </div>
-      <p className="ttk-amount-words">{grandTotal > 0 ? amountInWords(rupeesToPaise(grandTotal)) : '—'}</p>
-      {balanceAfter !== undefined && (
-        <p className="ttk-balance-due">
-          Balance to be paid: <b>{balanceAfter > 0 ? money(balanceAfter) : 'Nil (course fees fully paid)'}</b>
-        </p>
-      )}
-      <div className="ttk-invoice-footer">
-        <div className="ttk-invoice-terms">
-          <b>Terms &amp; Conditions</b>
-          <ol>
-            {gstRate > 0 ? (
-              isInclusive ? (
-                <li>Course fee is inclusive of GST ({gstRate}%).</li>
-              ) : (
-                <li>GST ({gstRate}%) is charged on top of the base course fee.</li>
-              )
-            ) : (
-              <li>
-                No GST applicable on this{' '}
-                {isPaymentReceipt(form.invoiceNumber, form.paymentType) ? 'receipt' : 'invoice'}.
-              </li>
-            )}
-            <li>Students must pay the full fees before completing the course.</li>
-            <li>Agreed instalment dates help students complete the course on schedule.</li>
-            <li>Registration fees are non-refundable once paid.</li>
-            <li>Refunds are not allowed under normal circumstances.</li>
-          </ol>
-        </div>
-        <div className="ttk-authorized">
-          {signature && <img className="ttk-signature" src={signature} alt="Authorized signature" />}
-          Authorized Signature
-        </div>
-      </div>
-    </section>
   )
 }
 

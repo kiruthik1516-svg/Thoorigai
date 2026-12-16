@@ -928,6 +928,18 @@ body {
     padding-block: 2rem;
   }
 
+  /* The invoice is wide and short, so it sets the height itself; it only needs centring. */
+  .verify-main:has(.verify-invoice) {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-block: 2rem;
+  }
+
+  .verify-invoice {
+    width: 100%;
+  }
+
   .verify-cert {
     --cert-height: min(100cqh, 53rem);
     width: 100%;

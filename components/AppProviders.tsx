@@ -5,6 +5,7 @@ import { RecoveryLinkRedirect } from '@/components/auth/RecoveryLinkRedirect'
 import { ZodClientConfig } from '@/components/ZodClientConfig'
 // The dashboard and sign-in styles. Loads after app/globals.css (root layout), which the public pages get alone.
 import '@/app/app.css'
+import '@/modules/payments/invoice-paper.css'
 // Dark theme for hard-coded Tailwind palette classes (generated: scripts/generate-dark-css.mjs).
 import '@/app/dark.css'
 
