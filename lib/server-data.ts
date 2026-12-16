@@ -151,7 +151,7 @@ export async function listStudents(
     onlyCourses?: string[]
     /** Fee status: everything paid ('paid') or a balance still due ('due'). Managers only. */
     payment?: StudentPaymentFilter
-    /** Certificate state: paid in full with none issued, holding one, or not yet eligible. Managers only. */
+    /** Certificate state: finished and paid in full with none issued, holding one, or not yet paid. Managers only. */
     certificate?: StudentCertificateFilter
     /** Which batches to list: not yet ended (running and upcoming), only running, only upcoming, only ended, or all. */
     batchStatus?: StudentBatchFilter
@@ -204,6 +204,8 @@ export async function listStudents(
     certified = Array.from(new Set((held ?? []).map((row) => String(row.student_id))))
   }
 
+  const today = options.today && isIsoDate(options.today) ? options.today : indiaToday()
+
   // Every filter except the batch status, so the ended count can match what is on screen.
   const filtered = (count?: 'exact') => {
     let query = selectStudents(supabaseClient, { withFees: options.withFees ?? false, count })
@@ -222,7 +224,8 @@ export async function listStudents(
       } else if (options.certificate === 'certified') {
         query = certified.length > 0 ? query.in('id', certified) : query.eq('id', NO_STUDENT_ID)
       } else if (options.certificate === 'eligible') {
-        query = query.eq('status', 'Fully Paid')
+        // Finished means the end date has passed (the dashboard's "to certify" rule); none recorded is not finished.
+        query = query.eq('status', 'Fully Paid').lt('batch_end_date', today)
         // ids are UUIDs read from the database, so they are safe to list in the filter.
         if (certified.length > 0) query = query.not('id', 'in', `(${certified.join(',')})`)
       }
@@ -231,7 +234,6 @@ export async function listStudents(
   }
 
   // Batch status, judged on the day given (India time): an ended batch is past its end date and the grace period.
-  const today = options.today && isIsoDate(options.today) ? options.today : indiaToday()
   const cutoff = endedBefore(today)
   const batchStatus = options.batchStatus ?? 'all'
   let query = filtered('exact')

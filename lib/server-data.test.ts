@@ -10,10 +10,27 @@ function clientWith(results: Record<string, QueryResult[]>) {
   const inserted: unknown[] = []
   const queries: Record<string, any>[] = []
   const client = {
+    rpc(name: string) {
+      return this.from(name)
+    },
     from(table: string) {
       const result = (results[table] ?? []).shift() ?? { data: [], error: null, count: 0 }
       const query: any = {}
-      for (const method of ['select', 'eq', 'gt', 'gte', 'lt', 'lte', 'not', 'or', 'in', 'order', 'range', 'limit'])
+      for (const method of [
+        'select',
+        'eq',
+        'gt',
+        'gte',
+        'lt',
+        'lte',
+        'not',
+        'is',
+        'or',
+        'in',
+        'order',
+        'range',
+        'limit',
+      ])
         query[method] = vi.fn(() => query)
       queries.push(query)
       query.insert = vi.fn((row) => {
@@ -153,6 +170,18 @@ describe('server data mapping and pagination', () => {
     expect(list.or).toHaveBeenCalledWith('batch_end_date.is.null,batch_end_date.gte.2026-12-02')
     expect(list.lt).not.toHaveBeenCalled()
     expect(ended.lt).toHaveBeenCalledWith('batch_end_date', '2026-12-02')
+  })
+
+  it('lists as eligible only finished, paid-up students who hold no certificate', async () => {
+    const fixture = clientWith({
+      certificates: [{ data: [{ student_id: 'held-1' }] }],
+      manager_students: [{ data: [], count: 0 }],
+    })
+    await listStudents(fixture.client, { certificate: 'eligible', withFees: true, today: '2026-12-16' })
+    const list = fixture.queries[1]
+    expect(list.eq).toHaveBeenCalledWith('status', 'Fully Paid')
+    expect(list.lt).toHaveBeenCalledWith('batch_end_date', '2026-12-16')
+    expect(list.not).toHaveBeenCalledWith('id', 'in', '(held-1)')
   })
 
   it('lists only running, upcoming or ended batches when asked', async () => {

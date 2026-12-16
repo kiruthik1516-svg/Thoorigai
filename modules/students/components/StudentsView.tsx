@@ -125,8 +125,9 @@ export function StudentsView({
     if (crs) params.set('course', crs)
     if (pay) params.set('payment', pay)
     if (cert) params.set('certificate', cert)
-    // The default batch status is left out of the link; a search without a choice looks at everyone, so keep the choice then.
-    if (batch && (batch !== DEFAULT_BATCH_FILTER || s)) params.set('batch', batch)
+    // The default batch status is left out of the link. A search or the eligible list without a choice looks at
+    // everyone, so keep the choice then.
+    if (batch && (batch !== DEFAULT_BATCH_FILTER || s || cert === 'eligible')) params.set('batch', batch)
     const view = filters.courses !== undefined ? filters.courses : courseSwitch?.asked
     if (view) params.set('courses', view)
     params.set('page', String(filters.page ?? 1))
@@ -142,7 +143,7 @@ export function StudentsView({
     if (term && !previous && batch === DEFAULT_BATCH_FILTER) {
       batch = 'all'
       widenedBatch.current = true
-    } else if (!term && widenedBatch.current) {
+    } else if (!term && widenedBatch.current && certificateFilter !== 'eligible') {
       batch = DEFAULT_BATCH_FILTER
       widenedBatch.current = false
     }
@@ -188,6 +189,21 @@ export function StudentsView({
       }
     }
     applyFilters({ categoryId: newCat, course: newCourse, courses: null, page: 1 })
+  }
+
+  const handleCertificateChange = (value: string) => {
+    // Eligible students have finished their course, so the running-only default would leave them out.
+    let batch = batchFilter
+    if (value === 'eligible' && batch === DEFAULT_BATCH_FILTER) {
+      batch = 'all'
+      widenedBatch.current = true
+    } else if (value !== 'eligible' && widenedBatch.current && !searchTerm) {
+      batch = DEFAULT_BATCH_FILTER
+      widenedBatch.current = false
+    }
+    setCertificateFilter(value)
+    setBatchFilter(batch)
+    applyFilters({ certificate: value, batch, page: 1 })
   }
 
   const handleClearAllFilters = () => {
@@ -358,10 +374,7 @@ export function StudentsView({
                   id="certificate-filter"
                   label="Certificate eligibility"
                   value={certificateFilter}
-                  onChange={(v) => {
-                    setCertificateFilter(v)
-                    applyFilters({ certificate: v, page: 1 })
-                  }}
+                  onChange={handleCertificateChange}
                 >
                   <option value="">All certificates</option>
                   <option value="eligible">Eligible, not issued</option>

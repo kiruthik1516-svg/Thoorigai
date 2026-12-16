@@ -32,9 +32,10 @@ export default async function StudentsPage({ searchParams }: PageProps<'/student
       ? sp.certificate
       : undefined
 
-  // The list opens on running batches; a search looks at everyone so an old student can still be found.
+  // The list opens on running batches; a search looks at everyone so an old student can still be found,
+  // and so does the eligible list, whose students have finished.
   const asked = BATCH_FILTERS.find((value) => value === sp.batch)
-  const batch = asked ?? (query.search ? 'all' : DEFAULT_BATCH_FILTER)
+  const batch = asked ?? (query.search || certificate === 'eligible' ? 'all' : DEFAULT_BATCH_FILTER)
   const cookieStore = await cookies()
   const initialView = parseStudentsView(cookieStore.get(STUDENTS_VIEW_COOKIE)?.value)
   const today = indiaToday()

@@ -52,6 +52,24 @@ describe('StudentsView preferences', () => {
     expect(push.mock.calls[0][0]).not.toContain('batch=')
   })
 
+  it('looks at every batch for the eligible list, and goes back when it is dropped', async () => {
+    const user = userEvent.setup()
+    render(<StudentsView {...base} />)
+    await user.selectOptions(screen.getByLabelText('Certificate eligibility'), 'eligible')
+    expect(push.mock.calls[0][0]).toContain('batch=all')
+    expect(screen.getByLabelText('Batch status')).toHaveValue('all')
+    await user.selectOptions(screen.getByLabelText('Certificate eligibility'), '')
+    expect(push.mock.calls[1][0]).not.toContain('batch=')
+    expect(screen.getByLabelText('Batch status')).toHaveValue('running')
+  })
+
+  it('keeps a batch chosen on the eligible list in the link', async () => {
+    const user = userEvent.setup()
+    render(<StudentsView {...base} selectedCertificate="eligible" selectedBatch="all" />)
+    await user.selectOptions(screen.getByLabelText('Batch status'), 'running')
+    expect(push.mock.calls[0][0]).toContain('batch=running')
+  })
+
   it('switches staff between their students and everyone, and remembers it', async () => {
     const user = userEvent.setup()
     render(<StudentsView {...base} role="staff" courseSwitch={{ view: 'mine', asked: null, hasCourses: true }} />)
