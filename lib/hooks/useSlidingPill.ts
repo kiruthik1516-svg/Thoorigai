@@ -16,7 +16,11 @@ export function useSlidingPill<T extends HTMLElement>(value: string) {
 
   const measure = useCallback(() => {
     const active = ref.current?.querySelector<HTMLElement>('[aria-pressed="true"], [aria-selected="true"]')
-    if (!active) return
+    // Nothing chosen (a custom date range, say): hide the highlight until something is.
+    if (!active) {
+      setPill((now) => (now.measured ? { ...now, measured: false, animate: false } : now))
+      return
+    }
     const { offsetLeft: x, offsetTop: y, offsetWidth: width, offsetHeight: height } = active
     setPill((now) =>
       now.measured && now.x === x && now.y === y && now.width === width && now.height === height

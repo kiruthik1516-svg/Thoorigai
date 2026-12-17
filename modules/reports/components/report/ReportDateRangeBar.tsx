@@ -1,6 +1,7 @@
 'use client'
 
 import { Calendar, Download } from 'lucide-react'
+import { SlidingTabList, pillFill } from '@/components/shared/SlidingTabList'
 import { REPORT_RANGE_PRESETS, matchingPreset, presetRange, type ReportDateRange } from './dateRange'
 
 const inputClass =
@@ -54,26 +55,34 @@ export function ReportDateRangeBar({
         />
       </div>
 
-      <div className="flex items-center gap-1" role="group" aria-label="Quick date ranges">
-        {REPORT_RANGE_PRESETS.map((preset) => {
-          const isActive = active === preset.id
-          return (
-            <button
-              key={preset.id}
-              type="button"
-              title={preset.title}
-              aria-pressed={isActive}
-              onClick={() => onChange(presetRange(preset.id))}
-              className={`px-2.5 py-1 text-xs font-bold rounded-full transition-colors cursor-pointer ${
-                isActive ? 'text-white shadow-xs' : 'bg-[var(--panel)] hover:bg-[var(--border)] text-[var(--text)]'
-              }`}
-              style={isActive ? { background: 'linear-gradient(135deg, var(--g1), var(--g1b))' } : undefined}
-            >
-              {preset.label}
-            </button>
-          )
-        })}
-      </div>
+      <SlidingTabList
+        value={active ?? ''}
+        role="group"
+        aria-label="Quick date ranges"
+        className="flex items-center gap-1"
+      >
+        {(pill) =>
+          REPORT_RANGE_PRESETS.map((preset) => {
+            const isActive = active === preset.id
+            const fill = pillFill(isActive, pill)
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                title={preset.title}
+                aria-pressed={isActive}
+                onClick={() => onChange(presetRange(preset.id))}
+                className={`px-2.5 py-1 text-xs font-bold rounded-full cursor-pointer ${fill.className} ${
+                  isActive ? '' : 'hover:bg-[var(--border)] text-[var(--text)]'
+                }`}
+                style={fill.style}
+              >
+                {preset.label}
+              </button>
+            )
+          })
+        }
+      </SlidingTabList>
 
       {downloadHref ? (
         // A plain download link: next/link would prefetch the API route as if it were a page (a 400 on every view).

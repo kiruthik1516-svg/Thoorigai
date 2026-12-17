@@ -4,6 +4,7 @@ import { useState, useMemo } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useLiveSearch } from '@/lib/hooks/useLiveSearch'
+import { SlidingTabList, tabState } from '@/components/shared/SlidingTabList'
 import { Receipt, Banknote, Search, Calendar, X, ChevronLeft, ChevronRight } from 'lucide-react'
 import { ViewModeToggle } from '@/components/shared/ViewModeToggle'
 import { money } from '@/lib/formatters'
@@ -195,36 +196,37 @@ export function InvoicesManagerClient({
           </div>
 
           {/* Date Filter Mode Selector */}
-          <div
-            className="flex items-center p-1 bg-[var(--panel)] rounded-full border border-[var(--border)] shrink-0 gap-1"
+          <SlidingTabList
+            value={dateMode}
             role="group"
             aria-label="Date filter selection mode"
+            className="flex items-center p-1 bg-[var(--panel)] rounded-full border border-[var(--border)] shrink-0 gap-1"
           >
-            <button
-              type="button"
-              id="invoice-filter-mode-single"
-              onClick={() => setDateMode('single')}
-              className={`px-3 py-1 text-xs font-bold rounded-full transition-all cursor-pointer ${
-                dateMode === 'single' ? 'text-white shadow-2xs' : 'text-[var(--mute)] hover:text-[var(--text)]'
-              }`}
-              style={dateMode === 'single' ? { background: 'linear-gradient(135deg, var(--g1), var(--g1b))' } : {}}
-              aria-pressed={dateMode === 'single'}
-            >
-              One day
-            </button>
-            <button
-              type="button"
-              id="invoice-filter-mode-range"
-              onClick={() => setDateMode('range')}
-              className={`px-3 py-1 text-xs font-bold rounded-full transition-all cursor-pointer ${
-                dateMode === 'range' ? 'text-white shadow-2xs' : 'text-[var(--mute)] hover:text-[var(--text)]'
-              }`}
-              style={dateMode === 'range' ? { background: 'linear-gradient(135deg, var(--g1), var(--g1b))' } : {}}
-              aria-pressed={dateMode === 'range'}
-            >
-              Range
-            </button>
-          </div>
+            {(pill) => (
+              <>
+                <button
+                  type="button"
+                  id="invoice-filter-mode-single"
+                  onClick={() => setDateMode('single')}
+                  className={`px-3 py-1 text-xs font-bold rounded-full cursor-pointer ${tabState(dateMode === 'single', pill).className}`}
+                  style={tabState(dateMode === 'single', pill).style}
+                  aria-pressed={dateMode === 'single'}
+                >
+                  One day
+                </button>
+                <button
+                  type="button"
+                  id="invoice-filter-mode-range"
+                  onClick={() => setDateMode('range')}
+                  className={`px-3 py-1 text-xs font-bold rounded-full cursor-pointer ${tabState(dateMode === 'range', pill).className}`}
+                  style={tabState(dateMode === 'range', pill).style}
+                  aria-pressed={dateMode === 'range'}
+                >
+                  Range
+                </button>
+              </>
+            )}
+          </SlidingTabList>
 
           {/* Single Date Picker */}
           {dateMode === 'single' ? (

@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useLiveSearch } from '@/lib/hooks/useLiveSearch'
 import { Award, GraduationCap, Search, ExternalLink, Eye, Calendar, X, ChevronLeft, ChevronRight } from 'lucide-react'
 import { ViewModeToggle } from '@/components/shared/ViewModeToggle'
+import { SlidingTabList, pillFill } from '@/components/shared/SlidingTabList'
 import { formatIndiaDate } from '@/lib/dates'
 import { CategoryBadge } from '@/components/CategoryBadge'
 import { CertificateTableRow, type CertificateRowItem } from './CertificateTableRow'
@@ -110,42 +111,54 @@ export function CertificatesManagerClient({
         </Link>
       </div>
 
-      {/* Program Category Filter Strip */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
-        <button
-          type="button"
-          aria-pressed={!categoryId}
-          onClick={() => handleCategoryFilter(undefined)}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
-            !categoryId
-              ? 'bg-[var(--g1)] text-white shadow-xs'
-              : 'bg-[var(--card)] text-[var(--ink)] border border-[var(--border)] hover:bg-[var(--panel)]'
-          }`}
-        >
-          <span>All programs</span>
-          <span className="text-[11px] font-bold opacity-80">{totalCount}</span>
-        </button>
-
-        {categories.map((cat) => {
-          const isSelected = categoryId === cat.id
+      {/* Program Category Filter Strip: one highlight glides to the chosen program */}
+      <SlidingTabList
+        value={categoryId ?? ''}
+        role="group"
+        fill="solid"
+        aria-label="Program"
+        className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar"
+      >
+        {(pill) => {
+          const chip = (selected: boolean) =>
+            `inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer border ${
+              selected
+                ? `border-transparent ${pillFill(true, pill, 'solid').className}`
+                : `border-[var(--border)] text-[var(--ink)] hover:bg-[var(--panel)] ${pillFill(false, pill).className}`
+            }`
           return (
-            <button
-              key={cat.id}
-              type="button"
-              aria-pressed={isSelected}
-              onClick={() => handleCategoryFilter(cat.id)}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
-                isSelected
-                  ? 'bg-[var(--g1)] text-white shadow-xs'
-                  : 'bg-[var(--card)] text-[var(--ink)] border border-[var(--border)] hover:bg-[var(--panel)]'
-              }`}
-            >
-              <span>{cat.name}</span>
-              <span className="text-[11px] font-bold opacity-80">{cat.duration}</span>
-            </button>
+            <>
+              <button
+                type="button"
+                aria-pressed={!categoryId}
+                onClick={() => handleCategoryFilter(undefined)}
+                className={chip(!categoryId)}
+                style={pillFill(!categoryId, pill, 'solid').style}
+              >
+                <span>All programs</span>
+                <span className="text-[11px] font-bold opacity-80">{totalCount}</span>
+              </button>
+
+              {categories.map((cat) => {
+                const isSelected = categoryId === cat.id
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => handleCategoryFilter(cat.id)}
+                    className={chip(isSelected)}
+                    style={pillFill(isSelected, pill, 'solid').style}
+                  >
+                    <span>{cat.name}</span>
+                    <span className="text-[11px] font-bold opacity-80">{cat.duration}</span>
+                  </button>
+                )
+              })}
+            </>
           )
-        })}
-      </div>
+        }}
+      </SlidingTabList>
 
       {/* Search, Sort, and View Mode Switcher Toolbar */}
       <Card className="p-4">

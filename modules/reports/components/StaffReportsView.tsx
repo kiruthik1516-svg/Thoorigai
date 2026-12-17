@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react'
 import dynamic from 'next/dynamic'
 import { Calendar, Users, ClipboardCheck, Download, Search, AlertTriangle, Award, Loader2 } from 'lucide-react'
+import { SlidingTabList, tabState } from '@/components/shared/SlidingTabList'
+import type { SlidingPill } from '@/lib/hooks/useSlidingPill'
 import type { Student, Course, CourseCategory } from '@/lib/types'
 import type { AcademicReportData } from '@/modules/reports/service'
 import { KpiCard } from '@/components/ui/KpiCard'
@@ -331,15 +333,13 @@ export function StaffReportsView({
     </button>
   )
 
-  const tabButton = (tab: Tab, label: string) => (
+  const tabButton = (tab: Tab, label: string, pill: SlidingPill) => (
     <button
       type="button"
       onClick={() => setActiveTab(tab)}
       aria-pressed={activeTab === tab}
-      className={`px-3.5 py-1.5 text-xs font-bold rounded-full transition-all cursor-pointer ${
-        activeTab === tab ? 'text-white shadow-xs' : 'text-[var(--mute)] hover:text-[var(--text)]'
-      }`}
-      style={activeTab === tab ? { background: 'linear-gradient(135deg, var(--g1), var(--g1b))' } : {}}
+      className={`px-3.5 py-1.5 text-xs font-bold rounded-full cursor-pointer ${tabState(activeTab === tab, pill).className}`}
+      style={tabState(activeTab === tab, pill).style}
     >
       {label}
     </button>
@@ -483,12 +483,21 @@ export function StaffReportsView({
 
         {/* Tabs & Search / Filter Controls */}
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-[var(--border)] pb-3">
-          <div className="inline-flex flex-wrap items-center p-1 rounded-full bg-[var(--panel)] border border-[var(--border)] gap-1">
-            {tabButton('courses', `By Course (${visibleCourses.length})`)}
-            {tabButton('attendance', `Attendance Logs (${visibleAttendance.length})`)}
-            {tabButton('assessments', `Assessments & Grading (${visibleAssessments.length})`)}
-            {tabButton('students', `At Risk (${visibleAtRisk.length})`)}
-          </div>
+          <SlidingTabList
+            value={activeTab}
+            role="group"
+            aria-label="Report sections"
+            className="inline-flex flex-wrap items-center p-1 rounded-full bg-[var(--panel)] border border-[var(--border)] gap-1"
+          >
+            {(pill) => (
+              <>
+                {tabButton('courses', `By Course (${visibleCourses.length})`, pill)}
+                {tabButton('attendance', `Attendance Logs (${visibleAttendance.length})`, pill)}
+                {tabButton('assessments', `Assessments & Grading (${visibleAssessments.length})`, pill)}
+                {tabButton('students', `At Risk (${visibleAtRisk.length})`, pill)}
+              </>
+            )}
+          </SlidingTabList>
 
           <div className="flex flex-wrap items-center gap-2">
             <select

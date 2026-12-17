@@ -1018,6 +1018,54 @@ body {
   animation: pop-menu 140ms cubic-bezier(0.25, 1, 0.5, 1);
 }
 
+/* Everything clickable answers a click and a hover smoothly, on every page, without each one asking for it.
+   Base layer on purpose: any component's own transition (Tailwind utilities, app.css) still wins. `scale` is the
+   individual transform property, so it adds to rather than replaces a component's own transform. */
+@layer base {
+  :where(
+    a,
+    button,
+    summary,
+    input,
+    select,
+    textarea,
+    [role='button'],
+    [role='tab'],
+    [role='menuitem'],
+    [role='option'],
+    [role='switch'],
+    [role='checkbox']
+  ) {
+    transition-property: color, background-color, border-color, box-shadow, opacity, scale;
+    transition-duration: 150ms;
+    transition-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
+  }
+
+  :where(button, summary, [role='button'], [role='tab'], [role='menuitem']):not(
+      :disabled,
+      [aria-disabled='true']
+    ):active {
+    scale: 0.98;
+  }
+}
+
+/* Each page settles in when you open it. The page is the first thing inside the scrolling content area, and a
+   page change replaces it, so this runs on navigation (not when filters or tabs change inside a page). */
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.content > * {
+  animation: page-in 280ms cubic-bezier(0.25, 1, 0.5, 1) backwards;
+}
+
 /* A tab's content settles in instead of snapping: panels are mounted when their tab is chosen. */
 @keyframes panel-in {
   from {
