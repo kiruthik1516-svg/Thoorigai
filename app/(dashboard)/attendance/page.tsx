@@ -23,34 +23,14 @@ import { lookupProfileNames } from '@/lib/supabase/profile-names'
 function AttendanceStatusBadge({ status }: { status: string }) {
   switch (status) {
     case 'Present':
-      return (
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-          Present
-        </span>
-      )
+      return <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">Present</span>
     case 'Absent':
-      return (
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-700">
-          <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-          Absent
-        </span>
-      )
+      return <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-700">Absent</span>
     case 'Exempt':
     case 'Excused':
-      return (
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-700">
-          <span className="w-1.5 h-1.5 rounded-full bg-sky-500" />
-          Exempt
-        </span>
-      )
+      return <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-700">Exempt</span>
     case 'Late':
-      return (
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700">
-          <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-          Late
-        </span>
-      )
+      return <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700">Late</span>
     default:
       return <span className="text-xs text-slate-600 font-medium">{status}</span>
   }

@@ -103,15 +103,6 @@ export function TodayAttendanceSummary({
               </p>
             </div>
           </div>
-
-          <div className="mt-4 pt-3.5 border-t border-[var(--border)]">
-            <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--border)]">
-              <div
-                className="h-full rounded-full bg-emerald-500 transition-all duration-500"
-                style={{ width: `${Math.min(100, Math.max(0, rate))}%` }}
-              />
-            </div>
-          </div>
         </>
       )}
     </div>

@@ -277,18 +277,10 @@ export function AttendanceMarking({
           row.status === 'Present' ? 'text-emerald-700' : row.status === 'Absent' ? 'text-rose-700' : 'text-sky-700'
         }`}
       >
-        <span
-          className={`w-1.5 h-1.5 rounded-full ${
-            row.status === 'Present' ? 'bg-emerald-500' : row.status === 'Absent' ? 'bg-rose-500' : 'bg-sky-500'
-          }`}
-        />
         {row.status === 'Excused' ? 'Exempt' : row.status}
       </span>
     ) : (
-      <span className="inline-flex items-center gap-1 font-medium text-[11px] text-slate-500">
-        <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
-        Not marked yet
-      </span>
+      <span className="inline-flex items-center gap-1 font-medium text-[11px] text-slate-500">Not marked yet</span>
     )
 
   const savingBadge = (row: RosterStudent) =>
