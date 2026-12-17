@@ -31,6 +31,13 @@ export function filterCourses(courses: Course[], query: string): Course[] {
   )
 }
 
+/** Whether a course belongs under a category tab (no tab chosen means all of them). */
+export function courseInCategory(course: Course, categoryId?: string): boolean {
+  if (!categoryId) return true
+  if (categoryId === 'uncategorized') return !course.categoryId
+  return course.categoryId === categoryId
+}
+
 /** A new course starts in the selected category tab (or the first category) with its duration. */
 export function newCourseForm(categories: CourseCategory[], selectedCategoryId?: string): CourseForm {
   const category =

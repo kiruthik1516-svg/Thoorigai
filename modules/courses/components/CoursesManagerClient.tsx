@@ -12,6 +12,7 @@ async function apiError(response: Response) {
 }
 
 export function CoursesManagerClient({
+  allOnOnePage = false,
   courses,
   categories = [],
   selectedCategoryId,
@@ -27,6 +28,8 @@ export function CoursesManagerClient({
   sort,
   direction,
 }: {
+  /** Every category is in `courses`, so the tabs can filter here without asking the server. */
+  allOnOnePage?: boolean
   courses: Course[]
   categories?: CourseCategory[]
   selectedCategoryId?: string
@@ -45,6 +48,7 @@ export function CoursesManagerClient({
   const router = useRouter()
   return (
     <CoursesManager
+      allOnOnePage={allOnOnePage}
       courses={courses}
       categories={categories}
       selectedCategoryId={selectedCategoryId}

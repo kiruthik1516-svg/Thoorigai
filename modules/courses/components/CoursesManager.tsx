@@ -5,7 +5,7 @@ import { useLiveSearch } from '@/lib/hooks/useLiveSearch'
 import { ChevronDown, Layers, Plus, Search, X } from 'lucide-react'
 import { ViewModeToggle } from '@/components/shared/ViewModeToggle'
 import type { Course, CourseCategory } from '@/lib/types'
-import { coursesUrl, filterCourses } from './courses-manager/model'
+import { courseInCategory, coursesUrl, filterCourses } from './courses-manager/model'
 import { CourseCategoryTabs } from './courses-manager/CourseCategoryTabs'
 import { CoursesTable } from './courses-manager/CoursesTable'
 import { CoursesGrid } from './courses-manager/CoursesGrid'
@@ -13,9 +13,10 @@ import { CourseFormModal } from './courses-manager/CourseFormModal'
 import { DeleteCourseModal } from './courses-manager/DeleteCourseModal'
 
 export function CoursesManager({
+  allOnOnePage = false,
   courses,
   categories = [],
-  selectedCategoryId,
+  selectedCategoryId: urlCategoryId,
   onSaveCourse,
   onDeleteCourse,
   gstRate = 18,
@@ -30,6 +31,8 @@ export function CoursesManager({
   sort = 'name',
   direction = 'asc',
 }: {
+  /** Every category is in `courses`, so the tabs filter here instead of loading a new page. */
+  allOnOnePage?: boolean
   courses: Course[]
   categories?: CourseCategory[]
   selectedCategoryId?: string
@@ -48,6 +51,13 @@ export function CoursesManager({
   direction?: 'asc' | 'desc'
 }) {
   const router = useRouter()
+  // The tab in use. It follows the address, but when everything is already here a click only changes this.
+  const [selectedCategoryId, setSelectedCategoryId] = useState(urlCategoryId)
+  const [seenUrlCategory, setSeenUrlCategory] = useState(urlCategoryId)
+  if (seenUrlCategory !== urlCategoryId) {
+    setSeenUrlCategory(urlCategoryId)
+    setSelectedCategoryId(urlCategoryId)
+  }
   // With every course already on screen, filtering here is enough; otherwise the server is asked.
   const {
     value: query,
@@ -64,9 +74,18 @@ export function CoursesManager({
   const [editor, setEditor] = useState<{ course: Course | null } | null>(null)
   const [deletingCourse, setDeletingCourse] = useState<Course | null>(null)
 
-  const visibleCourses = useMemo(() => filterCourses(courses, query), [courses, query])
+  const visibleCourses = useMemo(() => {
+    const inTab = allOnOnePage ? courses.filter((c) => courseInCategory(c, selectedCategoryId)) : courses
+    return filterCourses(inTab, query)
+  }, [allOnOnePage, courses, query, selectedCategoryId])
+  const tabTotal = allOnOnePage ? courses.filter((c) => courseInCategory(c, selectedCategoryId)).length : totalCount
   const listParams = { search, categoryId: selectedCategoryId, sort, direction, pageSize }
   const tabUrl = (categoryId?: string) => coursesUrl({ search: query, categoryId, sort, direction, pageSize })
+  const pickCategory = (categoryId?: string) => {
+    setSelectedCategoryId(categoryId)
+    // Keep the address in step, so a refresh or a shared link opens the same tab.
+    window.history.replaceState(null, '', tabUrl(categoryId))
+  }
   const openCourse = (course: Course) => setEditor({ course })
 
   return (
@@ -101,7 +120,12 @@ export function CoursesManager({
       </div>
 
       {/* Category Filter Tabs */}
-      <CourseCategoryTabs categories={categories} selectedCategoryId={selectedCategoryId} tabUrl={tabUrl} />
+      <CourseCategoryTabs
+        categories={categories}
+        selectedCategoryId={selectedCategoryId}
+        tabUrl={tabUrl}
+        onSelect={allOnOnePage ? pickCategory : undefined}
+      />
 
       <section className="bg-[var(--card)] rounded-[22px] border border-[var(--border)] shadow-xs mb-6">
         <div className="p-5 border-b border-[var(--border)] flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -204,7 +228,7 @@ export function CoursesManager({
 
         <div className="p-4 border-t border-[var(--border)] bg-[var(--panel)] flex items-center justify-between text-xs text-[var(--mute)]">
           <span>
-            {totalCount} courses · Page {page} of {Math.max(1, Math.ceil(totalCount / pageSize))}
+            {tabTotal} courses · Page {allOnOnePage ? 1 : page} of {Math.max(1, Math.ceil(tabTotal / pageSize))}
           </span>
           <div className="flex items-center gap-2">
             <Link
@@ -217,9 +241,9 @@ export function CoursesManager({
               Previous
             </Link>
             <Link
-              aria-disabled={page >= Math.ceil(totalCount / pageSize)}
+              aria-disabled={page >= Math.ceil(tabTotal / pageSize)}
               className={`pager-link px-4 py-1.5 rounded-full font-bold border border-[var(--border)] bg-[var(--card)] text-[var(--text)] transition-colors ${
-                page >= Math.ceil(totalCount / pageSize) ? 'pointer-events-none opacity-40' : 'hover:bg-[var(--panel)]'
+                page >= Math.ceil(tabTotal / pageSize) ? 'pointer-events-none opacity-40' : 'hover:bg-[var(--panel)]'
               }`}
               href={coursesUrl({ ...listParams, page: page + 1 })}
             >

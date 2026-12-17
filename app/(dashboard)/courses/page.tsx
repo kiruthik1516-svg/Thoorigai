@@ -16,14 +16,21 @@ export default async function CoursesPage({ searchParams }: PageProps<'/courses'
   // Courses read naturally A→Z; the shared list default (newest first) only applies when asked for.
   const direction = rawParams.direction === 'desc' ? 'desc' : 'asc'
 
-  const [result, gst, categories] = await Promise.all([
-    listCoursePage({ ...query, direction, search: query.search, categoryId }),
+  // Ask for every category at once: when they all fit on one page the tabs switch on the client, with no reload.
+  const [everything, gst, categories] = await Promise.all([
+    listCoursePage({ ...query, direction, search: query.search }),
     getCachedGstCalculationSettings(),
     listCourseCategories(),
   ])
+  const allOnOnePage = everything.totalCount <= everything.data.length
+  const result =
+    allOnOnePage || !categoryId
+      ? everything
+      : await listCoursePage({ ...query, direction, search: query.search, categoryId })
 
   return (
     <CoursesManagerClient
+      allOnOnePage={allOnOnePage}
       courses={result.data}
       categories={categories}
       selectedCategoryId={categoryId}
