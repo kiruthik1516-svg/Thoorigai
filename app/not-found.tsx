@@ -12,8 +12,8 @@ export const metadata: Metadata = { title: 'Page not found' }
  */
 export default function NotFound() {
   return (
-    <main className="flex h-dvh items-center justify-center overflow-y-auto bg-slate-50 px-4">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+    <main className="flex h-dvh items-center justify-center overflow-y-auto bg-[var(--bg)] px-4">
+      <div className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--card)] p-8 text-center shadow-sm">
         <Image
           src={brand.logoPath}
           alt=""
@@ -22,8 +22,8 @@ export default function NotFound() {
           className="logo-plate mx-auto mb-4 h-14 w-14 rounded-2xl p-1"
         />
         <p className="text-xs font-bold tracking-widest text-emerald-700 uppercase">Error 404</p>
-        <h1 className="mt-1 text-2xl font-bold text-slate-900">Page not found</h1>
-        <p className="mt-2 text-sm text-slate-600">
+        <h1 className="mt-1 text-2xl font-bold text-[var(--text-heading)]">Page not found</h1>
+        <p className="mt-2 text-sm text-[var(--mute)]">
           The link may be mistyped, or the page has moved. Check the address, or use one of these:
         </p>
         <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
@@ -35,12 +35,12 @@ export default function NotFound() {
           </Link>
           <Link
             href="/verify"
-            className="inline-flex min-h-11 items-center justify-center rounded-full border border-slate-300 px-5 text-sm font-semibold text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+            className="inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--input-border,#cbd5e1)] px-5 text-sm font-semibold text-[var(--text)] hover:bg-[var(--hover-bg,#f1f5f9)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
           >
             Verify a credential
           </Link>
         </div>
-        <p className="mt-6 text-xs text-slate-500">{brand.displayName}</p>
+        <p className="mt-6 text-xs text-[var(--mute)]">{brand.displayName}</p>
       </div>
     </main>
   )

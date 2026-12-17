@@ -37,7 +37,7 @@ export function RoleFilterTabs({
         >
           <Users size={13} />
           All users
-          <span className="text-[11px] font-bold opacity-80">{counts.all}</span>
+          <span className={`text-[11px] font-bold ${activeTab === 'all' ? '' : 'opacity-80'}`}>{counts.all}</span>
         </button>
 
         <button
@@ -54,9 +54,7 @@ export function RoleFilterTabs({
           <Clock size={13} className={counts.pending > 0 && activeTab !== 'pending' ? 'text-[#854d0e]' : ''} />
           Pending approval
           {counts.pending > 0 && (
-            <span
-              className={`text-[11px] font-bold ${activeTab === 'pending' ? 'opacity-80' : 'text-amber-700 animate-pulse'}`}
-            >
+            <span className={`text-[11px] font-bold ${activeTab === 'pending' ? '' : 'text-amber-700 animate-pulse'}`}>
               {counts.pending}
             </span>
           )}
@@ -73,7 +71,7 @@ export function RoleFilterTabs({
         >
           <UserCheck size={13} />
           Staff
-          <span className="text-[11px] font-bold opacity-80">{counts.staff}</span>
+          <span className={`text-[11px] font-bold ${activeTab === 'staff' ? '' : 'opacity-80'}`}>{counts.staff}</span>
         </button>
 
         <button
@@ -87,7 +85,9 @@ export function RoleFilterTabs({
         >
           <ShieldHalf size={13} />
           Moderators
-          <span className="text-[11px] font-bold opacity-80">{counts.moderator}</span>
+          <span className={`text-[11px] font-bold ${activeTab === 'moderator' ? '' : 'opacity-80'}`}>
+            {counts.moderator}
+          </span>
         </button>
 
         <button
@@ -101,7 +101,7 @@ export function RoleFilterTabs({
         >
           <Shield size={13} />
           Admins
-          <span className="text-[11px] font-bold opacity-80">{counts.admin}</span>
+          <span className={`text-[11px] font-bold ${activeTab === 'admin' ? '' : 'opacity-80'}`}>{counts.admin}</span>
         </button>
 
         <div className="h-4 w-px bg-[var(--border)] mx-1 hidden sm:block" />

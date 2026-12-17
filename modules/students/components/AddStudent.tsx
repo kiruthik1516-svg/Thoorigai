@@ -359,7 +359,7 @@ export function AddStudent({
                   {(['Male', 'Female', 'Others'] as const).map((g) => (
                     <label
                       key={g}
-                      className="flex min-w-0 flex-1 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white px-2 py-2.5 text-sm font-medium text-slate-600 shadow-sm transition hover:bg-slate-50 has-checked:border-[var(--g1)] has-checked:bg-[var(--g4)] has-checked:text-[var(--g1b)] has-focus-visible:ring-4 has-focus-visible:ring-[color-mix(in_srgb,var(--g1)_14%,transparent)]"
+                      className="flex min-w-0 flex-1 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white px-2 py-2.5 text-sm font-medium text-slate-600 shadow-sm transition hover:bg-slate-50 has-checked:border-[var(--g1)] has-checked:bg-[var(--g4)] has-checked:text-[var(--g1b)] dark:has-checked:text-emerald-300 has-focus-visible:ring-4 has-focus-visible:ring-[color-mix(in_srgb,var(--g1)_14%,transparent)]"
                     >
                       <input
                         type="radio"

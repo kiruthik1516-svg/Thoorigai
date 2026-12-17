@@ -143,7 +143,7 @@ export function StudentProfileHero({
           </Detail>
         )}
       </dl>
-      {missing.length > 0 && <p className="mt-3 text-xs text-slate-400">Not added: {missing.join(', ')}</p>}
+      {missing.length > 0 && <p className="mt-3 text-xs text-[var(--mute)]">Not added: {missing.join(', ')}</p>}
 
       {(tags.length > 0 || student.comments) && (
         <div className="mt-5 pt-5 border-t border-slate-100 flex flex-col gap-4 text-sm">
