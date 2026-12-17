@@ -3615,6 +3615,8 @@ td strong {
   height: calc(562px * var(--scale, 1));
   display: block;
   place-self: center;
+  /* The full-size paper inside is wider than this box until scaled: keep it at the top left, not centred. */
+  place-items: start;
   overflow: visible;
 }
 
@@ -5657,6 +5659,13 @@ body:has(.login-page) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
   .preview-page .edit-actions-row .edit-btn-cert-reset {
+    grid-column: 1 / -1;
+  }
+  /* The invoice editor's three buttons do not fit side by side in the narrow form column. */
+  .preview-page:has(.ttk-invoice-paper) .edit-sidebar.edit-sidebar-light .edit-actions-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .preview-page:has(.ttk-invoice-paper) .edit-actions-row .edit-btn:first-child {
     grid-column: 1 / -1;
   }
 }

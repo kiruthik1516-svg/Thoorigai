@@ -133,8 +133,10 @@ export function CoursesTable({
                       <p className="text-[var(--mute)] text-xs italic opacity-70">No description yet</p>
                     )}
                   </td>
-                  <td className="py-3.5 px-4 text-right" style={{ whiteSpace: 'nowrap' }}>
-                    <div className="text-sm font-bold text-[var(--text)] leading-tight">{money(courseTotal)}</div>
+                  <td className="py-3.5 px-4 text-right">
+                    <div className="text-sm font-bold text-[var(--text)] leading-tight whitespace-nowrap">
+                      {money(courseTotal)}
+                    </div>
                     {gstRate > 0 && (
                       <div className="text-[11px] text-[var(--mute)] mt-0.5">
                         {isInclusive ? (
