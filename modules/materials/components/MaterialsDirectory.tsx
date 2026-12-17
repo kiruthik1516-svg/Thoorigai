@@ -117,7 +117,7 @@ export function MaterialsDirectory({
 
       {view === 'table' && filteredCourses.length > 0 && (
         <div
-          key={selectedCategory}
+          key={`table-${selectedCategory}`}
           role="region"
           aria-label="Courses table"
           tabIndex={0}
@@ -194,7 +194,7 @@ export function MaterialsDirectory({
 
       {/* Cards Grid */}
       <div
-        key={selectedCategory}
+        key={`cards-${selectedCategory}`}
         className={view === 'grid' ? 'fade-swap grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5' : 'hidden'}
       >
         {filteredCourses.map((course) => {
