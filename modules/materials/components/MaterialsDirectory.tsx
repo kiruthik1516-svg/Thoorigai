@@ -219,7 +219,10 @@ export function MaterialsDirectory({
                 </div>
 
                 <div className="mt-4">
-                  <h3 className="font-bold text-[var(--text-heading)] group-hover:text-[var(--g1)] transition-colors text-base line-clamp-1">
+                  <h3
+                    title={course.name}
+                    className="font-bold text-[var(--text-heading)] group-hover:text-[var(--g1)] transition-colors text-base line-clamp-2"
+                  >
                     {course.name}
                   </h3>
                   <div className="flex items-center gap-2.5 text-xs text-[var(--mute)] mt-2">
