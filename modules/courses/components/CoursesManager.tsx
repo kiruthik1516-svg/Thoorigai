@@ -79,6 +79,7 @@ export function CoursesManager({
     return filterCourses(inTab, query)
   }, [allOnOnePage, courses, query, selectedCategoryId])
   const tabTotal = allOnOnePage ? courses.filter((c) => courseInCategory(c, selectedCategoryId)).length : totalCount
+  const totalPages = Math.max(1, Math.ceil(tabTotal / pageSize))
   const listParams = { search, categoryId: selectedCategoryId, sort, direction, pageSize }
   const tabUrl = (categoryId?: string) => coursesUrl({ search: query, categoryId, sort, direction, pageSize })
   const pickCategory = (categoryId?: string) => {
@@ -218,7 +219,12 @@ export function CoursesManager({
 
         {viewMode === 'table' ? (
           <div key={selectedCategoryId ?? 'all'} className="fade-swap">
-            <CoursesTable courses={visibleCourses} gstRate={gstRate} onOpen={openCourse} />
+            <CoursesTable
+              courses={visibleCourses}
+              gstRate={gstRate}
+              onOpen={openCourse}
+              showCategory={!selectedCategoryId || selectedCategoryId === 'uncategorized'}
+            />
           </div>
         ) : (
           <div key={selectedCategoryId ?? 'all'} className="fade-swap">
@@ -228,28 +234,31 @@ export function CoursesManager({
 
         <div className="p-4 border-t border-[var(--border)] bg-[var(--panel)] flex items-center justify-between text-xs text-[var(--mute)]">
           <span>
-            {tabTotal} courses · Page {allOnOnePage ? 1 : page} of {Math.max(1, Math.ceil(tabTotal / pageSize))}
+            {tabTotal} {tabTotal === 1 ? 'course' : 'courses'}
+            {totalPages > 1 && ` · Page ${allOnOnePage ? 1 : page} of ${totalPages}`}
           </span>
-          <div className="flex items-center gap-2">
-            <Link
-              aria-disabled={page <= 1}
-              className={`pager-link px-4 py-1.5 rounded-full font-bold border border-[var(--border)] bg-[var(--card)] text-[var(--text)] transition-colors ${
-                page <= 1 ? 'pointer-events-none opacity-40' : 'hover:bg-[var(--panel)]'
-              }`}
-              href={coursesUrl({ ...listParams, page: Math.max(1, page - 1) })}
-            >
-              Previous
-            </Link>
-            <Link
-              aria-disabled={page >= Math.ceil(tabTotal / pageSize)}
-              className={`pager-link px-4 py-1.5 rounded-full font-bold border border-[var(--border)] bg-[var(--card)] text-[var(--text)] transition-colors ${
-                page >= Math.ceil(tabTotal / pageSize) ? 'pointer-events-none opacity-40' : 'hover:bg-[var(--panel)]'
-              }`}
-              href={coursesUrl({ ...listParams, page: page + 1 })}
-            >
-              Next
-            </Link>
-          </div>
+          {totalPages > 1 && (
+            <div className="flex items-center gap-2">
+              <Link
+                aria-disabled={page <= 1}
+                className={`pager-link px-4 py-1.5 rounded-full font-bold border border-[var(--border)] bg-[var(--card)] text-[var(--text)] transition-colors ${
+                  page <= 1 ? 'pointer-events-none opacity-40' : 'hover:bg-[var(--panel)]'
+                }`}
+                href={coursesUrl({ ...listParams, page: Math.max(1, page - 1) })}
+              >
+                Previous
+              </Link>
+              <Link
+                aria-disabled={page >= totalPages}
+                className={`pager-link px-4 py-1.5 rounded-full font-bold border border-[var(--border)] bg-[var(--card)] text-[var(--text)] transition-colors ${
+                  page >= totalPages ? 'pointer-events-none opacity-40' : 'hover:bg-[var(--panel)]'
+                }`}
+                href={coursesUrl({ ...listParams, page: page + 1 })}
+              >
+                Next
+              </Link>
+            </div>
+          )}
         </div>
       </section>
 

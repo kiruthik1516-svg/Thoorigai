@@ -8,11 +8,23 @@ export function CoursesTable({
   courses,
   gstRate,
   onOpen,
+  showCategory = true,
 }: {
   courses: Course[]
   gstRate: number
   onOpen: (course: Course) => void
+  /** Off when one category tab is open: every row would repeat the tab's own name. */
+  showCategory?: boolean
 }) {
+  // "GST included" on every row says nothing the page note does not; the column returns when a course differs.
+  const showGst = courses.some((c) => !c.gstInclusive)
+  const columns = 3 + (showCategory ? 1 : 0) + (showGst ? 1 : 0)
+  const width = { course: 28, category: 15, duration: 12, gst: 13, description: 20, fee: 12 }
+  const spare =
+    100 -
+    Object.values(width).reduce((sum, w) => sum + w, 0) +
+    (showCategory ? 0 : width.category) +
+    (showGst ? 0 : width.gst)
   return (
     <div
       className="stack-table pin-col-1 overflow-x-auto w-full bg-[var(--card)]"
@@ -23,19 +35,23 @@ export function CoursesTable({
       <table className="w-full min-w-[760px] text-left text-xs" style={{ whiteSpace: 'normal' }}>
         <thead className="bg-[var(--panel)] border-b border-[var(--border)] text-[var(--mute)] font-bold uppercase tracking-wider text-[11px]">
           <tr>
-            <th className="py-3.5 px-4" style={{ width: '28%' }}>
+            <th className="py-3.5 px-4" style={{ width: `${width.course + spare / 2}%` }}>
               Course
             </th>
-            <th className="py-3.5 px-4" style={{ width: '15%' }}>
-              Category
-            </th>
+            {showCategory && (
+              <th className="py-3.5 px-4" style={{ width: `${width.category}%` }}>
+                Category
+              </th>
+            )}
             <th className="py-3.5 px-4" style={{ width: '12%' }}>
               Duration
             </th>
-            <th className="py-3.5 px-4" style={{ width: '13%' }}>
-              GST
-            </th>
-            <th className="py-3.5 px-4 hidden md:table-cell" style={{ width: '20%' }}>
+            {showGst && (
+              <th className="py-3.5 px-4" style={{ width: `${width.gst}%` }}>
+                GST
+              </th>
+            )}
+            <th className="py-3.5 px-4 hidden md:table-cell" style={{ width: `${width.description + spare / 2}%` }}>
               Description
             </th>
             <th className="py-3.5 px-4 text-right" style={{ width: '12%', whiteSpace: 'nowrap' }}>
@@ -46,7 +62,7 @@ export function CoursesTable({
         <tbody className="divide-y divide-[var(--border)]">
           {courses.length === 0 ? (
             <tr>
-              <td colSpan={6} className="text-center py-12 text-[var(--mute)]">
+              <td colSpan={columns + 2} className="text-center py-12 text-[var(--mute)]">
                 <BookOpen size={32} className="mx-auto text-[var(--mute)] mb-2" />
                 <p className="font-bold text-[var(--text)]">No courses match.</p>
                 <p className="text-xs text-[var(--mute)] mt-1">Try another category or a different search.</p>
@@ -82,13 +98,15 @@ export function CoursesTable({
                       </div>
                     </div>
                   </td>
-                  <td className="py-3.5 px-4">
-                    {c.categoryName ? (
-                      <CategoryBadge categoryName={c.categoryName} />
-                    ) : (
-                      <span className="text-xs text-[var(--mute)] italic">Unassigned</span>
-                    )}
-                  </td>
+                  {showCategory && (
+                    <td className="py-3.5 px-4">
+                      {c.categoryName ? (
+                        <CategoryBadge categoryName={c.categoryName} />
+                      ) : (
+                        <span className="text-xs text-[var(--mute)] italic">Unassigned</span>
+                      )}
+                    </td>
+                  )}
                   <td className="py-3.5 px-4" style={{ whiteSpace: 'nowrap' }}>
                     <div className="flex items-center gap-1.5 text-[var(--text)] text-xs font-semibold">
                       <Clock size={13} className="text-[var(--mute)] shrink-0" />
@@ -97,15 +115,23 @@ export function CoursesTable({
                       </span>
                     </div>
                   </td>
-                  <td className="py-3.5 px-4">
-                    <span className={`text-xs ${isInclusive ? 'text-[var(--mute)]' : 'font-semibold text-amber-700'}`}>
-                      {isInclusive ? 'GST included' : 'GST extra'}
-                    </span>
-                  </td>
+                  {showGst && (
+                    <td className="py-3.5 px-4">
+                      <span
+                        className={`text-xs ${isInclusive ? 'text-[var(--mute)]' : 'font-semibold text-amber-700'}`}
+                      >
+                        {isInclusive ? 'GST included' : 'GST extra'}
+                      </span>
+                    </td>
+                  )}
                   <td className="py-3.5 px-4 hidden md:table-cell">
-                    <p className="text-[var(--mute)] text-xs line-clamp-2 leading-relaxed" title={c.description}>
-                      {c.description || '—'}
-                    </p>
+                    {c.description ? (
+                      <p className="text-[var(--mute)] text-xs line-clamp-2 leading-relaxed" title={c.description}>
+                        {c.description}
+                      </p>
+                    ) : (
+                      <p className="text-[var(--mute)] text-xs italic opacity-70">No description yet</p>
+                    )}
                   </td>
                   <td className="py-3.5 px-4 text-right" style={{ whiteSpace: 'nowrap' }}>
                     <div className="text-sm font-bold text-[var(--text)] leading-tight">{money(courseTotal)}</div>

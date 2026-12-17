@@ -65,4 +65,20 @@ describe('Courses category tabs', () => {
     expect(notPrevented).toBe(true)
     await user.keyboard('{Escape}')
   })
+  it('drops columns that would only repeat themselves and says when a description is missing', async () => {
+    const user = userEvent.setup()
+    const withGst = [
+      { ...course('1', 'Alpha course', 'a'), gstInclusive: true, categoryName: 'Elite' },
+      { ...course('2', 'Beta course', 'b'), gstInclusive: true, categoryName: 'Essential', description: 'Hands-on' },
+    ] as Course[]
+    render(<CoursesManager {...props} courses={withGst} allOnOnePage />)
+    expect(screen.getByRole('columnheader', { name: 'Category' })).toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'GST' })).not.toBeInTheDocument()
+    expect(screen.getAllByText('No description yet')).toHaveLength(1)
+
+    await user.click(screen.getByRole('link', { name: /Essential/ }))
+    expect(screen.queryByRole('columnheader', { name: 'Category' })).not.toBeInTheDocument()
+    expect(screen.getByText('1 course')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Next' })).not.toBeInTheDocument()
+  })
 })
