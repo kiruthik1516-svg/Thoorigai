@@ -29,6 +29,7 @@ import {
 } from 'lucide-react'
 import { CategoryBadge } from '@/components/CategoryBadge'
 import { CourseViewToggle } from '@/components/shared/CourseViewToggle'
+import { SlidingTabList, tabState } from '@/components/shared/SlidingTabList'
 import { PinCoursesHint } from '@/components/shared/PinCoursesHint'
 import type { CourseView } from '@/lib/course-view'
 import { AttendanceMarking, type NotStartedStudent, type RosterStudent } from './AttendanceMarking'
@@ -428,78 +429,70 @@ export function AttendanceClientView({
 
       {/* 2. Accessible Segmented Tabs */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-2 rounded-[22px] bg-[var(--card)] border border-[var(--border)] shadow-[var(--shadow-card)]">
-        <div
-          role="tablist"
+        <SlidingTabList
+          value={activeTab}
           aria-label="Attendance views"
           className="flex flex-wrap max-w-full items-center p-1 rounded-[22px] sm:rounded-full bg-[var(--panel)]"
         >
-          <button
-            type="button"
-            role="tab"
-            id="tab-marking"
-            aria-selected={activeTab === 'marking'}
-            aria-controls="panel-marking"
-            onClick={() => handleTabChange('marking')}
-            className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 sm:gap-2 px-2 sm:px-4 py-2 min-h-11 rounded-full text-xs font-bold transition-all cursor-pointer ${
-              activeTab === 'marking' ? 'text-white shadow-md' : 'text-[var(--mute)] hover:text-[var(--text)]'
-            }`}
-            style={{
-              background: activeTab === 'marking' ? 'linear-gradient(135deg, var(--g1), var(--g1b))' : 'transparent',
-            }}
-          >
-            <UserCheck size={14} className="hidden sm:block" aria-hidden="true" />
-            <span className="sm:hidden">Marking</span>
-            <span className="hidden sm:inline">Daily Marking</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            id="tab-analytics"
-            aria-selected={activeTab === 'analytics'}
-            aria-controls="panel-analytics"
-            onClick={() => handleTabChange('analytics')}
-            className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 sm:gap-2 px-2 sm:px-4 py-2 min-h-11 rounded-full text-xs font-bold transition-all cursor-pointer ${
-              activeTab === 'analytics' ? 'text-white shadow-md' : 'text-[var(--mute)] hover:text-[var(--text)]'
-            }`}
-            style={{
-              background: activeTab === 'analytics' ? 'linear-gradient(135deg, var(--g1), var(--g1b))' : 'transparent',
-            }}
-          >
-            <BarChart3 size={14} className="hidden sm:block" aria-hidden="true" />
-            {/* Phones get short names and no icons, so all three tabs fit without a hidden scroll. */}
-            <span className="sm:hidden">Analytics</span>
-            <span className="hidden sm:inline">Course & Student Analytics</span>
-            {kpiData.atRiskCount > 0 && (
-              <span
-                className="ml-1 text-[11px] font-bold whitespace-nowrap"
-                style={{ color: activeTab === 'analytics' ? '#fff' : 'var(--danger)' }}
+          {(pill) => (
+            <>
+              <button
+                type="button"
+                role="tab"
+                id="tab-marking"
+                aria-selected={activeTab === 'marking'}
+                aria-controls="panel-marking"
+                onClick={() => handleTabChange('marking')}
+                className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 sm:gap-2 px-2 sm:px-4 py-2 min-h-11 rounded-full text-xs font-bold cursor-pointer ${tabState(activeTab === 'marking', pill).className}`}
+                style={tabState(activeTab === 'marking', pill).style}
               >
-                {kpiData.atRiskCount}
-                <span className="sr-only sm:not-sr-only"> at risk</span>
-              </span>
-            )}
-          </button>
+                <UserCheck size={14} className="hidden sm:block" aria-hidden="true" />
+                <span className="sm:hidden">Marking</span>
+                <span className="hidden sm:inline">Daily Marking</span>
+              </button>
 
-          <button
-            type="button"
-            role="tab"
-            id="tab-records"
-            aria-selected={activeTab === 'records'}
-            aria-controls="panel-records"
-            onClick={() => handleTabChange('records')}
-            className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 sm:gap-2 px-2 sm:px-4 py-2 min-h-11 rounded-full text-xs font-bold transition-all cursor-pointer ${
-              activeTab === 'records' ? 'text-white shadow-md' : 'text-[var(--mute)] hover:text-[var(--text)]'
-            }`}
-            style={{
-              background: activeTab === 'records' ? 'linear-gradient(135deg, var(--g1), var(--g1b))' : 'transparent',
-            }}
-          >
-            <FileText size={14} className="hidden sm:block" aria-hidden="true" />
-            <span className="sm:hidden">Records</span>
-            <span className="hidden sm:inline">Records & Audit Log</span>
-          </button>
-        </div>
+              <button
+                type="button"
+                role="tab"
+                id="tab-analytics"
+                aria-selected={activeTab === 'analytics'}
+                aria-controls="panel-analytics"
+                onClick={() => handleTabChange('analytics')}
+                className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 sm:gap-2 px-2 sm:px-4 py-2 min-h-11 rounded-full text-xs font-bold cursor-pointer ${tabState(activeTab === 'analytics', pill).className}`}
+                style={tabState(activeTab === 'analytics', pill).style}
+              >
+                <BarChart3 size={14} className="hidden sm:block" aria-hidden="true" />
+                {/* Phones get short names and no icons, so all three tabs fit without a hidden scroll. */}
+                <span className="sm:hidden">Analytics</span>
+                <span className="hidden sm:inline">Course & Student Analytics</span>
+                {kpiData.atRiskCount > 0 && (
+                  <span
+                    className="ml-1 text-[11px] font-bold whitespace-nowrap"
+                    style={{ color: activeTab === 'analytics' ? '#fff' : 'var(--danger)' }}
+                  >
+                    {kpiData.atRiskCount}
+                    <span className="sr-only sm:not-sr-only"> at risk</span>
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                id="tab-records"
+                aria-selected={activeTab === 'records'}
+                aria-controls="panel-records"
+                onClick={() => handleTabChange('records')}
+                className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 sm:gap-2 px-2 sm:px-4 py-2 min-h-11 rounded-full text-xs font-bold cursor-pointer ${tabState(activeTab === 'records', pill).className}`}
+                style={tabState(activeTab === 'records', pill).style}
+              >
+                <FileText size={14} className="hidden sm:block" aria-hidden="true" />
+                <span className="sm:hidden">Records</span>
+                <span className="hidden sm:inline">Records & Audit Log</span>
+              </button>
+            </>
+          )}
+        </SlidingTabList>
       </div>
 
       {/* 3. Tab Panels */}

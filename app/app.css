@@ -794,6 +794,8 @@
   overscroll-behavior-y: auto;
   scrollbar-width: thin;
   scrollbar-color: rgba(148, 163, 184, 0.3) transparent;
+  /* Keep the scrollbar's lane even when the page is short, so cards do not change width between tabs. */
+  scrollbar-gutter: stable;
 }
 
 .content::-webkit-scrollbar {

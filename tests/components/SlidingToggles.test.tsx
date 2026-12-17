@@ -6,11 +6,19 @@ import '@testing-library/jest-dom/vitest'
 import { useState } from 'react'
 import { ViewModeToggle } from '@/components/shared/ViewModeToggle'
 import { CourseViewToggle } from '@/components/shared/CourseViewToggle'
+import { SlidingTabList, tabState } from '@/components/shared/SlidingTabList'
 import type { ViewMode } from '@/lib/view-mode'
 import type { CourseView } from '@/lib/course-view'
 
 // jsdom has no layout: give every element a position so the highlight has something to follow.
-const offsets: Record<string, number> = { 'Table view': 4, 'Card view': 90, 'My courses': 4, 'All courses': 110 }
+const offsets: Record<string, number> = {
+  'Table view': 4,
+  'Card view': 90,
+  'My courses': 4,
+  'All courses': 110,
+  Marking: 4,
+  Analytics: 80,
+}
 function fakeLayout() {
   const label = (el: HTMLElement) => el.getAttribute('aria-label') ?? el.textContent ?? ''
   Object.defineProperty(HTMLElement.prototype, 'offsetLeft', {
@@ -78,5 +86,42 @@ describe('segmented toggles', () => {
     render(<Table />)
     expect(screen.getByRole('button', { name: 'Table view' })).toHaveClass('bg-[var(--g1)]')
     vi.restoreAllMocks()
+  })
+
+  it('glides a tab list highlight, and tabs paint their own fill until it is placed', async () => {
+    const user = userEvent.setup()
+    function Tabs() {
+      const [tab, setTab] = useState('marking')
+      return (
+        <SlidingTabList value={tab} aria-label="Views">
+          {(pill) => (
+            <>
+              {[
+                ['marking', 'Marking'],
+                ['analytics', 'Analytics'],
+              ].map(([id, label]) => (
+                <button
+                  key={id}
+                  role="tab"
+                  aria-selected={tab === id}
+                  onClick={() => setTab(id)}
+                  className={tabState(tab === id, pill).className}
+                  style={tabState(tab === id, pill).style}
+                >
+                  {label}
+                </button>
+              ))}
+            </>
+          )}
+        </SlidingTabList>
+      )
+    }
+    const { container } = render(<Tabs />)
+    expect(highlight(container).style.transform).toBe('translate(4px, 4px)')
+    // Placed, so the chosen tab has no fill of its own.
+    expect(screen.getByRole('tab', { name: 'Marking' }).style.background).toBe('')
+    await user.click(screen.getByRole('tab', { name: 'Analytics' }))
+    expect(highlight(container).style.transform).toBe('translate(80px, 4px)')
+    expect(highlight(container)).toHaveClass('transition-[transform,width,height]')
   })
 })

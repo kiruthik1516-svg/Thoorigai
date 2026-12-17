@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react'
 import { CircleDollarSign, GraduationCap } from 'lucide-react'
+import { SlidingTabList, tabState } from '@/components/shared/SlidingTabList'
 import type { Student, Payment, Course, CourseCategory } from '@/lib/types'
 import type { AcademicReportData } from '@/modules/reports/service'
 import { ReportsView } from '@/modules/reports/components/ReportsView'
@@ -81,51 +82,51 @@ export function AdminReportsClient({
 
       {/* Admin View Switcher Toggle */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-2 rounded-full bg-[var(--panel)] border border-[var(--border)] shadow-2xs">
-        <div
-          role="tablist"
+        <SlidingTabList
+          value={activeView}
           aria-label="Reports view toggle"
           className="inline-flex items-center p-1 rounded-full bg-[var(--card)] border border-[var(--border)] shadow-2xs"
         >
-          <button
-            type="button"
-            role="tab"
-            id="admin-reports-toggle-financial"
-            aria-selected={activeView === 'financial'}
-            aria-controls="admin-reports-financial-panel"
-            onClick={() => handleViewChange('financial')}
-            className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
-              activeView === 'financial' ? 'text-white shadow-xs' : 'text-[var(--mute)] hover:text-[var(--text)]'
-            }`}
-            style={activeView === 'financial' ? { background: 'linear-gradient(135deg, var(--g1), var(--g1b))' } : {}}
-          >
-            <CircleDollarSign size={14} />
-            <span>Fees and enrolment</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            id="admin-reports-toggle-staff"
-            aria-selected={activeView === 'staff'}
-            aria-controls="admin-reports-staff-panel"
-            onClick={() => handleViewChange('staff')}
-            className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
-              activeView === 'staff' ? 'text-white shadow-xs' : 'text-[var(--mute)] hover:text-[var(--text)]'
-            }`}
-            style={activeView === 'staff' ? { background: 'linear-gradient(135deg, var(--g1), var(--g1b))' } : {}}
-          >
-            <GraduationCap size={14} />
-            <span>Attendance and results</span>
-            {lowAttendanceCount > 0 && (
-              <span
-                className="ml-0.5 text-[11px] font-bold"
-                style={{ color: activeView === 'staff' ? '#fff' : 'var(--g1)' }}
+          {(pill) => (
+            <>
+              <button
+                type="button"
+                role="tab"
+                id="admin-reports-toggle-financial"
+                aria-selected={activeView === 'financial'}
+                aria-controls="admin-reports-financial-panel"
+                onClick={() => handleViewChange('financial')}
+                className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold cursor-pointer ${tabState(activeView === 'financial', pill).className}`}
+                style={tabState(activeView === 'financial', pill).style}
               >
-                {lowAttendanceCount}
-              </span>
-            )}
-          </button>
-        </div>
+                <CircleDollarSign size={14} />
+                <span>Fees and enrolment</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                id="admin-reports-toggle-staff"
+                aria-selected={activeView === 'staff'}
+                aria-controls="admin-reports-staff-panel"
+                onClick={() => handleViewChange('staff')}
+                className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold cursor-pointer ${tabState(activeView === 'staff', pill).className}`}
+                style={tabState(activeView === 'staff', pill).style}
+              >
+                <GraduationCap size={14} />
+                <span>Attendance and results</span>
+                {lowAttendanceCount > 0 && (
+                  <span
+                    className="ml-0.5 text-[11px] font-bold"
+                    style={{ color: activeView === 'staff' ? '#fff' : 'var(--g1)' }}
+                  >
+                    {lowAttendanceCount}
+                  </span>
+                )}
+              </button>
+            </>
+          )}
+        </SlidingTabList>
       </div>
 
       {/* Active Panel View */}

@@ -38,6 +38,7 @@ import { ModernTable } from '@/components/ui/ModernTable'
 import { TodayAttendanceSummary } from './TodayAttendanceSummary'
 import { AttendanceWatchlistCard } from './AttendanceWatchlistCard'
 import { NeedsAttentionPanel } from './NeedsAttentionPanel'
+import { SlidingTabList, tabState } from '@/components/shared/SlidingTabList'
 import { InvoiceLink, invoiceHref } from '@/components/shared/InvoiceLink'
 import type { AttentionItem } from '@/modules/dashboard/attention'
 
@@ -273,52 +274,54 @@ export function DashboardMetrics({
 
       <NeedsAttentionPanel items={attentionItems} />
 
-      <div
-        role="tablist"
+      <SlidingTabList
+        value={activeView}
         aria-label="Dashboard view"
         className="mb-6 inline-flex max-w-full self-start items-center rounded-full border border-[var(--border)] bg-[var(--card)] p-1 shadow-[var(--shadow-card)]"
       >
-        {(
-          [
-            { view: 'financial', label: 'Fees and enrolment', Icon: CircleDollarSign, badge: 0 },
-            {
-              view: 'staff',
-              label: 'Attendance and results',
-              Icon: GraduationCap,
-              badge: academicData?.lowAttendanceStudents.length ?? 0,
-            },
-          ] as const
-        ).map(({ view, label, Icon, badge }) => {
-          const active = activeView === view
-          return (
-            <button
-              key={view}
-              type="button"
-              role="tab"
-              id={`admin-dashboard-toggle-${view}`}
-              aria-selected={active}
-              aria-controls={`admin-${view}-panel`}
-              onClick={() => handleViewChange(view)}
-              className={`inline-flex min-h-10 items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-colors cursor-pointer ${
-                active ? 'text-white shadow-md' : 'text-[var(--mute)] hover:text-[var(--text)]'
-              }`}
-              style={{ background: active ? 'linear-gradient(135deg, var(--g1), var(--g1b))' : 'transparent' }}
-            >
-              <Icon size={14} aria-hidden="true" />
-              <span>{label}</span>
-              {badge > 0 && (
-                <span
-                  className="ml-1 text-[11px] font-bold"
-                  style={{ color: active ? '#fff' : 'var(--g1)' }}
-                  aria-label={`${badge} below 75%`}
+        {(pill) => (
+          <>
+            {(
+              [
+                { view: 'financial', label: 'Fees and enrolment', Icon: CircleDollarSign, badge: 0 },
+                {
+                  view: 'staff',
+                  label: 'Attendance and results',
+                  Icon: GraduationCap,
+                  badge: academicData?.lowAttendanceStudents.length ?? 0,
+                },
+              ] as const
+            ).map(({ view, label, Icon, badge }) => {
+              const active = activeView === view
+              return (
+                <button
+                  key={view}
+                  type="button"
+                  role="tab"
+                  id={`admin-dashboard-toggle-${view}`}
+                  aria-selected={active}
+                  aria-controls={`admin-${view}-panel`}
+                  onClick={() => handleViewChange(view)}
+                  className={`inline-flex min-h-10 items-center gap-2 px-4 py-2 rounded-full text-xs font-bold cursor-pointer ${tabState(active, pill).className}`}
+                  style={tabState(active, pill).style}
                 >
-                  {badge}
-                </span>
-              )}
-            </button>
-          )
-        })}
-      </div>
+                  <Icon size={14} aria-hidden="true" />
+                  <span>{label}</span>
+                  {badge > 0 && (
+                    <span
+                      className="ml-1 text-[11px] font-bold"
+                      style={{ color: active ? '#fff' : 'var(--g1)' }}
+                      aria-label={`${badge} below 75%`}
+                    >
+                      {badge}
+                    </span>
+                  )}
+                </button>
+              )
+            })}
+          </>
+        )}
+      </SlidingTabList>
 
       {activeView === 'financial' && (
         <div id="admin-financial-panel" role="tabpanel" aria-labelledby="admin-dashboard-toggle-financial">
