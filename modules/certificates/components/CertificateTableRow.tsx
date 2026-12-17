@@ -110,6 +110,8 @@ Reason:`,
         ) : certificate.verification_code ? (
           <Link
             href={`/verify/${certificate.verification_code}`}
+            // Opens in a new tab, so prefetching only spends the public verify page's rate limit.
+            prefetch={false}
             target="_blank"
             className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--g1)] hover:underline"
             onClick={(e) => e.stopPropagation()}

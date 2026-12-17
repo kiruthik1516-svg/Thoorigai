@@ -303,6 +303,8 @@ export function CertificatesManagerClient({
                   {cert.verification_code && !cert.revoked_at && (
                     <Link
                       href={`/verify/${cert.verification_code}`}
+                      // Opens in a new tab, so prefetching only spends the public verify page's rate limit.
+                      prefetch={false}
                       target="_blank"
                       onClick={(e) => e.stopPropagation()}
                       className="text-xs text-[var(--ink)] hover:text-[var(--g1)] font-semibold flex items-center gap-1 hover:underline"
