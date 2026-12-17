@@ -997,7 +997,7 @@ body {
     top: 0.5rem;
   }
 
-  .verify-cert-details > div:has(ul) {
+  .verify-cert-details > div:is(:has(ul), [data-wide]) {
     grid-column: 1 / -1;
   }
 }

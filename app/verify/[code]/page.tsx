@@ -66,10 +66,21 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   }
 }
 
-function Detail({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
+function Detail({
+  icon,
+  label,
+  wide,
+  children,
+}: {
+  icon: React.ReactNode
+  label: string
+  /** A long value (a course name, a period): takes the whole row when the details sit in two columns. */
+  wide?: boolean
+  children: React.ReactNode
+}) {
   return (
     // A <div> inside a <dl> may hold only <dt> and <dd>, so the icon sits inside the <dt>, pulled into the gutter.
-    <div className="relative min-w-0 py-3 pl-7">
+    <div className="relative min-w-0 py-3 pl-7" data-wide={wide ? '' : undefined}>
       <dt className="text-[11px] font-semibold uppercase tracking-wider text-[#64748b]">
         <span className="absolute left-0 top-3.5 text-[#64748b]">{icon}</span>
         {label}
@@ -193,7 +204,7 @@ async function CertificateView({ credential }: { credential: Valid }) {
             {formatCredentialDate(credential.issueDate)}
           </Detail>
           {period && (
-            <Detail icon={<Clock3 size={16} />} label="Course period">
+            <Detail icon={<Clock3 size={16} />} label="Course period" wide>
               {period}
             </Detail>
           )}
@@ -292,7 +303,7 @@ async function InvoiceView({ credential }: { credential: Valid }) {
             </Detail>
           )}
           {credential.courseName && (
-            <Detail icon={<FileCheck2 size={16} />} label="For">
+            <Detail icon={<FileCheck2 size={16} />} label="For" wide>
               {credential.courseName}
             </Detail>
           )}
