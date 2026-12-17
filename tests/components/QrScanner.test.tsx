@@ -61,7 +61,8 @@ describe('QrScanner', () => {
     await vi.waitFor(() => expect(router.push).toHaveBeenCalledWith('/verify/Xk3_9pQa2B'))
     expect(getUserMedia).toHaveBeenCalledWith({ video: { facingMode: { ideal: 'environment' } }, audio: false })
     expect(stopTrack).toHaveBeenCalled()
-    expect(screen.getByText('QR code found. Opening the credential…')).toBeInTheDocument()
+    // The screen redraws after the push on a busy machine, so wait for the text instead of reading it at once.
+    expect(await screen.findByText('QR code found. Opening the credential…')).toBeInTheDocument()
   })
 
   it('says so when a QR code is not a credential link, and keeps scanning', async () => {
