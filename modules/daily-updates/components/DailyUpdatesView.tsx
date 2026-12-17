@@ -6,6 +6,7 @@ import { MyWeek } from './MyWeek'
 import { TeamDayView } from './TeamDayView'
 import { TeamWeekView } from './TeamWeekView'
 import { UpdateCard } from './UpdateCard'
+import { GlideHighlight } from '@/components/shared/GlideHighlight'
 
 export type DailyUpdatesViewProps = {
   view: 'mine' | 'team'
@@ -48,8 +49,9 @@ export function DailyUpdatesView(props: DailyUpdatesViewProps) {
         {isManager && (
           <nav
             aria-label="Daily updates views"
-            className="flex w-full rounded-full border border-[var(--border)] bg-[var(--card)] p-1 shadow-xs sm:w-auto"
+            className="glide glide-solid flex w-full rounded-full border border-[var(--border)] bg-[var(--card)] p-1 shadow-xs sm:w-auto"
           >
+            <GlideHighlight />
             <TabLink href="/daily-updates" active={tab === 'mine'} icon={<NotebookPen size={15} aria-hidden="true" />}>
               My update
             </TabLink>
@@ -135,9 +137,7 @@ function TabLink({
     <Link
       href={href}
       aria-current={active ? 'page' : undefined}
-      className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 text-xs font-bold transition-colors sm:flex-none sm:px-5 ${
-        active ? 'bg-[var(--g1)] text-white' : 'text-[var(--mute)] hover:text-[var(--text)]'
-      }`}
+      className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 text-xs font-bold text-[var(--mute)] hover:text-[var(--text)] sm:flex-none sm:px-5"
       style={{ textDecoration: 'none' }}
     >
       {icon}

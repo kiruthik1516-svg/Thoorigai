@@ -9,6 +9,7 @@ import type { DailyActivity, DailyUpdate, DailyUpdateStatus } from '../types'
 import { PlanChips, QuickFill } from './QuickFill'
 import { postJson } from './UpdateCard'
 import { CARD } from './styles'
+import { GlideHighlight } from '@/components/shared/GlideHighlight'
 
 type Day = { date: string; label: string; update: DailyUpdate | null; activity: DailyActivity }
 
@@ -95,7 +96,12 @@ export function MyDayEditor({
             <StatusChip update={day.update} />
           </p>
         </div>
-        <div role="group" aria-label="Day" className="inline-flex rounded-full border border-[var(--border)] p-1">
+        <div
+          role="group"
+          aria-label="Day"
+          className="glide glide-solid inline-flex rounded-full border border-[var(--border)] p-1"
+        >
+          <GlideHighlight />
           {(['today', 'yesterday'] as const).map((key) => {
             const saved = (key === 'today' ? today : yesterday).update
             return (
@@ -104,9 +110,7 @@ export function MyDayEditor({
                 type="button"
                 aria-pressed={which === key}
                 onClick={() => switchDay(key)}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-4 text-xs font-bold transition-colors ${
-                  which === key ? 'bg-[var(--g1)] text-white' : 'text-[var(--mute)] hover:text-[var(--text)]'
-                }`}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-4 text-xs font-bold text-[var(--mute)] hover:text-[var(--text)]"
               >
                 {key === 'today' ? today.label : yesterday.label}
                 {saved && <CheckCircle2 size={13} aria-hidden="true" />}

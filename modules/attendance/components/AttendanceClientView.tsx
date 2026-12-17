@@ -30,6 +30,7 @@ import {
 import { CategoryBadge } from '@/components/CategoryBadge'
 import { CourseViewToggle } from '@/components/shared/CourseViewToggle'
 import { SlidingTabList, tabState } from '@/components/shared/SlidingTabList'
+import { GlideHighlight } from '@/components/shared/GlideHighlight'
 import { PinCoursesHint } from '@/components/shared/PinCoursesHint'
 import type { CourseView } from '@/lib/course-view'
 import { AttendanceMarking, type NotStartedStudent, type RosterStudent } from './AttendanceMarking'
@@ -1033,8 +1034,9 @@ export function AttendanceClientView({
             <div
               role="group"
               aria-label="Whose records"
-              className="mb-4 inline-flex rounded-full border border-[var(--border)] bg-[var(--card)] p-1 text-xs font-semibold"
+              className="glide glide-solid mb-4 inline-flex rounded-full border border-[var(--border)] bg-[var(--card)] p-1 text-xs font-semibold"
             >
+              <GlideHighlight />
               {(
                 [
                   ['mine', 'My records'],
@@ -1045,9 +1047,7 @@ export function AttendanceClientView({
                   key={value}
                   href={`/attendance?tab=records${value === 'all' ? '&scope=all' : ''}`}
                   aria-current={recordsScope === value ? 'true' : undefined}
-                  className={`rounded-full px-3.5 py-1.5 ${
-                    recordsScope === value ? 'bg-[var(--g1)] text-white' : 'text-[var(--mute)] hover:bg-[var(--panel)]'
-                  }`}
+                  className="rounded-full px-3.5 py-1.5 text-[var(--mute)] hover:bg-[var(--panel)]"
                   style={{ textDecoration: 'none' }}
                 >
                   {label}

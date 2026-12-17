@@ -32,6 +32,7 @@ import { Tag } from '@/components/ui/Tag'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { apiErrorMessage, errorMessage } from '@/lib/api/error-message'
 import { formatIndiaDate } from '@/lib/dates'
+import { GlideHighlight } from '@/components/shared/GlideHighlight'
 
 type SkillCategory = 'all' | 'frontend' | 'backend' | 'ai_data' | 'cloud_devops' | 'levels' | 'general'
 
@@ -491,7 +492,8 @@ export function SkillTagsManager({
         </Card>
 
         {/* Domain Filter Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+        <div className="glide glide-solid flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+          <GlideHighlight />
           {(
             [
               ['all', `All Domains (${domainCounts.all})`],
@@ -506,10 +508,11 @@ export function SkillTagsManager({
               key={cat}
               type="button"
               onClick={() => setSelectedDomain(cat)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+              aria-pressed={selectedDomain === cat}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer border ${
                 selectedDomain === cat
-                  ? 'bg-[var(--g1)] text-white shadow-xs'
-                  : 'bg-[var(--card)] text-[var(--ink)] border border-[var(--border)] hover:bg-[var(--panel)]'
+                  ? 'border-transparent'
+                  : 'border-[var(--border)] text-[var(--ink)] hover:bg-[var(--panel)]'
               }`}
             >
               {label}
@@ -520,7 +523,7 @@ export function SkillTagsManager({
 
       {/* VIEW: GRID MODE */}
       {viewMode === 'grid' && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div key={selectedDomain} className="fade-swap grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredSkills.map((skill) => {
             const isEditing = editingId === skill.id
             const domain = getSkillDomain(skill.name)
@@ -622,7 +625,10 @@ export function SkillTagsManager({
 
       {/* VIEW: TABLE MODE */}
       {viewMode === 'table' && (
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] overflow-hidden shadow-xs">
+        <div
+          key={selectedDomain}
+          className="fade-swap rounded-xl border border-[var(--border)] bg-[var(--card)] overflow-hidden shadow-xs"
+        >
           <div role="region" aria-label="Skill tags table" tabIndex={0} className="stack-table overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-[var(--panel)] border-b border-[var(--border)] text-[var(--mute)] font-semibold uppercase tracking-wider text-[11px]">

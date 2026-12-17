@@ -19,6 +19,7 @@ import {
   type Session,
 } from '../quickfill'
 import type { DailyUpdate } from '../types'
+import { GlideHighlight } from '@/components/shared/GlideHighlight'
 
 /** Fill "What I did" by tapping: last time's work, the plan made then, your usual lines, or a standard activity. */
 export function QuickFill({
@@ -102,17 +103,16 @@ export function QuickFill({
       <div
         role="group"
         aria-label="Part of the day"
-        className="inline-flex rounded-full border border-[var(--border)] bg-[var(--card)] p-1"
+        className="glide glide-solid inline-flex rounded-full border border-[var(--border)] bg-[var(--card)] p-1"
       >
+        <GlideHighlight />
         {SESSIONS.map((name) => (
           <button
             key={name}
             type="button"
             aria-pressed={session === name}
             onClick={() => setSession(name)}
-            className={`min-h-9 rounded-full px-3.5 text-xs font-bold transition-colors cursor-pointer ${
-              session === name ? 'bg-[var(--g1)] text-white' : 'text-[var(--mute)] hover:text-[var(--text)]'
-            }`}
+            className="min-h-9 rounded-full px-3.5 text-xs font-bold cursor-pointer text-[var(--mute)] hover:text-[var(--text)]"
           >
             {name}
           </button>

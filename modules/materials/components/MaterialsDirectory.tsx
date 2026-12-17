@@ -7,6 +7,7 @@ import type { CourseCategory } from '@/lib/types'
 import { CategoryBadge } from '@/components/CategoryBadge'
 import { ViewModeToggle } from '@/components/shared/ViewModeToggle'
 import { MATERIALS_VIEW_COOKIE, serializeViewMode, type ViewMode } from '@/lib/view-mode'
+import { GlideHighlight } from '@/components/shared/GlideHighlight'
 
 export interface MaterialCourseItem {
   id: string
@@ -55,16 +56,13 @@ export function MaterialsDirectory({
     <div className="space-y-6">
       {/* Category Tabs & Search Bar */}
       <div className="p-3 rounded-[22px] bg-[var(--card)] border border-[var(--border)] shadow-[var(--shadow-card)] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-full bg-[var(--panel)]">
+        <div className="glide flex flex-wrap items-center gap-1.5 p-1 rounded-full bg-[var(--panel)]">
+          <GlideHighlight />
           <button
             type="button"
             onClick={() => setSelectedCategory('all')}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
-              selectedCategory === 'all' ? 'text-white shadow-sm' : 'text-[var(--mute)] hover:text-[var(--text)]'
-            }`}
-            style={{
-              background: selectedCategory === 'all' ? 'linear-gradient(135deg, var(--g1), var(--g1b))' : 'transparent',
-            }}
+            aria-pressed={selectedCategory === 'all'}
+            className="px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer text-[var(--mute)] hover:text-[var(--text)]"
           >
             All courses ({courses.length})
           </button>
@@ -77,12 +75,8 @@ export function MaterialsDirectory({
                 key={cat.id}
                 type="button"
                 onClick={() => setSelectedCategory(cat.id)}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                  isSelected ? 'text-white shadow-sm' : 'text-[var(--mute)] hover:text-[var(--text)]'
-                }`}
-                style={{
-                  background: isSelected ? 'linear-gradient(135deg, var(--g1), var(--g1b))' : 'transparent',
-                }}
+                aria-pressed={isSelected}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer text-[var(--mute)] hover:text-[var(--text)]"
               >
                 <span>{cat.name}</span>
                 <span className="text-[11px] font-bold opacity-80">{count}</span>
@@ -123,10 +117,11 @@ export function MaterialsDirectory({
 
       {view === 'table' && filteredCourses.length > 0 && (
         <div
+          key={selectedCategory}
           role="region"
           aria-label="Courses table"
           tabIndex={0}
-          className="stack-table bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-x-auto shadow-xs"
+          className="fade-swap stack-table bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-x-auto shadow-xs"
         >
           <table className="w-full text-left text-xs">
             <thead className="bg-[var(--panel)] border-b border-[var(--border)] text-[var(--mute)] font-bold uppercase tracking-wider text-[11px]">
@@ -198,7 +193,10 @@ export function MaterialsDirectory({
       )}
 
       {/* Cards Grid */}
-      <div className={view === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5' : 'hidden'}>
+      <div
+        key={selectedCategory}
+        className={view === 'grid' ? 'fade-swap grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5' : 'hidden'}
+      >
         {filteredCourses.map((course) => {
           return (
             <Link

@@ -177,9 +177,13 @@ export function CourseMaterials({
           )}
         </div>
       ) : viewMode === 'grid' ? (
-        <MaterialsGrid materials={filteredMaterials} canDelete={canUpload} onDelete={setPendingDelete} />
+        <div key={activeFolder} className="fade-swap">
+          <MaterialsGrid materials={filteredMaterials} canDelete={canUpload} onDelete={setPendingDelete} />
+        </div>
       ) : (
-        <MaterialsList materials={filteredMaterials} canDelete={canUpload} onDelete={setPendingDelete} />
+        <div key={activeFolder} className="fade-swap">
+          <MaterialsList materials={filteredMaterials} canDelete={canUpload} onDelete={setPendingDelete} />
+        </div>
       )}
 
       {/* Upload Material Modal */}

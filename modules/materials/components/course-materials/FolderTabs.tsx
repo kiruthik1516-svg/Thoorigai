@@ -1,5 +1,6 @@
 import { FileArchive, FileText, Folder, Image as ImageIcon, Presentation, type LucideIcon } from 'lucide-react'
 import type { FolderCategory } from './model'
+import { GlideHighlight } from '@/components/shared/GlideHighlight'
 
 const TABS: { folder: FolderCategory; label: string; icon: LucideIcon }[] = [
   { folder: 'all', label: 'All', icon: Folder },
@@ -20,7 +21,8 @@ export function FolderTabs({
   onChange: (folder: FolderCategory) => void
 }) {
   return (
-    <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar p-1.5 rounded-full bg-[var(--card)] border border-[var(--border)] shadow-xs">
+    <div className="glide flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar p-1.5 rounded-full bg-[var(--card)] border border-[var(--border)] shadow-xs">
+      <GlideHighlight />
       {TABS.filter(({ folder }) => folder === 'all' || counts[folder] > 0).map(({ folder, label, icon: Icon }) => {
         const active = activeFolder === folder
         return (
@@ -28,10 +30,8 @@ export function FolderTabs({
             key={folder}
             type="button"
             onClick={() => onChange(folder)}
-            className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
-              active ? 'text-white shadow-xs' : 'text-[var(--mute)] hover:text-[var(--text)]'
-            }`}
-            style={{ background: active ? 'linear-gradient(135deg, var(--g1), var(--g1b))' : 'transparent' }}
+            aria-pressed={active}
+            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap cursor-pointer text-[var(--mute)] hover:text-[var(--text)]"
           >
             <Icon size={14} />
             <span>{label}</span>

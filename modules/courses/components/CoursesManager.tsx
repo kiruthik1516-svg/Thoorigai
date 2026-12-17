@@ -193,9 +193,13 @@ export function CoursesManager({
         </div>
 
         {viewMode === 'table' ? (
-          <CoursesTable courses={visibleCourses} gstRate={gstRate} onOpen={openCourse} />
+          <div key={selectedCategoryId ?? 'all'} className="fade-swap">
+            <CoursesTable courses={visibleCourses} gstRate={gstRate} onOpen={openCourse} />
+          </div>
         ) : (
-          <CoursesGrid courses={visibleCourses} gstRate={gstRate} canUpdate={canUpdate} onOpen={openCourse} />
+          <div key={selectedCategoryId ?? 'all'} className="fade-swap">
+            <CoursesGrid courses={visibleCourses} gstRate={gstRate} canUpdate={canUpdate} onOpen={openCourse} />
+          </div>
         )}
 
         <div className="p-4 border-t border-[var(--border)] bg-[var(--panel)] flex items-center justify-between text-xs text-[var(--mute)]">

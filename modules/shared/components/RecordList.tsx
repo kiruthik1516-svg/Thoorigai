@@ -2,6 +2,7 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react'
 import { RecordSearchInput } from './RecordSearchInput'
+import { GlideHighlight } from '@/components/shared/GlideHighlight'
 
 export function RecordList({
   title,
@@ -166,18 +167,15 @@ export function RecordList({
             <div
               role="group"
               aria-label="Filter by status"
-              className="flex items-center rounded-full border border-[var(--border)] bg-[var(--card)] p-1 text-xs font-semibold"
+              className="glide glide-solid flex items-center rounded-full border border-[var(--border)] bg-[var(--card)] p-1 text-xs font-semibold"
             >
+              <GlideHighlight />
               {['', ...statusOptions].map((value) => (
                 <Link
                   key={value || 'all'}
                   href={hrefWith({ status: value })}
                   aria-current={statusFilter === value ? 'true' : undefined}
-                  className={`rounded-full px-3 py-1 ${
-                    statusFilter === value
-                      ? 'bg-[var(--g1)] text-white'
-                      : 'text-[var(--mute)] hover:bg-[var(--panel)] hover:text-[var(--ink)]'
-                  }`}
+                  className="rounded-full px-3 py-1 text-[var(--mute)] hover:bg-[var(--panel)] hover:text-[var(--ink)]"
                   style={{ textDecoration: 'none' }}
                 >
                   {value || 'All'}
