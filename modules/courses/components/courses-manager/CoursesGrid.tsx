@@ -35,16 +35,7 @@ export function CoursesGrid({
             return (
               <div
                 key={c.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => onOpen(c)}
-                onKeyDown={(e) => {
-                  if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
-                    e.preventDefault()
-                    onOpen(c)
-                  }
-                }}
-                className="bg-[var(--card)] border border-[var(--border)] rounded-[22px] p-5 shadow-xs hover:border-[var(--g1)] transition-all cursor-pointer group flex flex-col justify-between"
+                className="relative bg-[var(--card)] border border-[var(--border)] rounded-[22px] p-5 shadow-xs hover:border-[var(--g1)] has-[:focus-visible]:border-[var(--g1)] transition-all cursor-pointer group flex flex-col justify-between"
               >
                 <div>
                   <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
@@ -57,7 +48,14 @@ export function CoursesGrid({
                       </div>
                       <div className="min-w-0">
                         <strong className="block font-bold text-[var(--text)] group-hover:text-[var(--g1)] transition-colors leading-snug line-clamp-2 [overflow-wrap:anywhere]">
-                          {c.name}
+                          {/* The whole card opens the course: this button stretches over it, so links inside stay separate controls. */}
+                          <button
+                            type="button"
+                            onClick={() => onOpen(c)}
+                            className="text-left after:absolute after:inset-0 after:rounded-[22px] after:content-[''] focus-visible:outline-none"
+                          >
+                            {c.name}
+                          </button>
                         </strong>
                         <small className="block text-[var(--mute)] font-mono text-xs">{c.id}</small>
                       </div>
@@ -104,15 +102,17 @@ export function CoursesGrid({
                   <div className="flex items-center gap-2">
                     <Link
                       href={`/courses/${encodeURIComponent(c.id)}/materials`}
-                      onClick={(e) => e.stopPropagation()}
-                      className="inline-flex items-center gap-1 px-3 py-1 text-xs font-bold text-[var(--text)] bg-[var(--panel)] hover:bg-[var(--card)] border border-[var(--border)] rounded-full transition-colors"
+                      className="relative z-10 inline-flex items-center gap-1 px-3 py-1 text-xs font-bold text-[var(--text)] bg-[var(--panel)] hover:bg-[var(--card)] border border-[var(--border)] rounded-full transition-colors"
                       title="Manage course materials and syllabus"
                     >
                       <BookOpen size={12} />
                       <span>Materials</span>
                     </Link>
                     {canUpdate && (
-                      <span className="text-xs font-bold group-hover:underline" style={{ color: 'var(--g1)' }}>
+                      <span
+                        className="pointer-events-none text-xs font-bold group-hover:underline"
+                        style={{ color: 'var(--g1)' }}
+                      >
                         Edit
                       </span>
                     )}

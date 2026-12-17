@@ -32,7 +32,7 @@ export function CoursesTable({
       aria-label="Course list"
       tabIndex={0}
     >
-      <table className="w-full min-w-[760px] text-left text-xs" style={{ whiteSpace: 'normal' }}>
+      <table className="w-full min-w-[680px] text-left text-xs" style={{ whiteSpace: 'normal' }}>
         <thead className="bg-[var(--panel)] border-b border-[var(--border)] text-[var(--mute)] font-bold uppercase tracking-wider text-[11px]">
           <tr>
             <th className="py-3.5 px-4" style={{ width: `${width.course + spare / 2}%` }}>
