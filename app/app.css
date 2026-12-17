@@ -4727,11 +4727,23 @@ body:has(.login-page) {
   max-height: min(70vh, 560px);
   overflow: auto;
   z-index: 50;
-  background: var(--surface, #ffffff);
+  /* Solid in both themes: the dark card colour is see-through, which would show the page behind the results. */
+  --search-bg: #ffffff;
+  --search-card: #ffffff;
+  --search-hover: #f1f5f9;
+  background: var(--search-bg);
   border: 1px solid var(--line, #e2e8f0);
   border-radius: 12px;
   box-shadow: 0 18px 40px -16px rgba(15, 23, 42, 0.28);
   padding: 8px;
+}
+
+[data-theme='dark'] .student-search-panel {
+  --search-bg: #0b0b0b;
+  --search-card: #141414;
+  --search-hover: #1f1f1f;
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: var(--shadow-popover);
 }
 
 .student-search-empty {
@@ -4745,7 +4757,7 @@ body:has(.login-page) {
   border: 1px solid var(--line, #e2e8f0);
   border-radius: 10px;
   padding: 12px;
-  background: #ffffff;
+  background: var(--search-card);
 }
 
 .student-search-card + .student-search-card {
@@ -4810,7 +4822,7 @@ body:has(.login-page) {
 .student-search-actions a:hover {
   border-color: var(--primary);
   color: var(--primary);
-  background: #ffffff;
+  background: var(--search-hover);
 }
 
 .student-search-actions button:disabled {
@@ -4869,7 +4881,7 @@ body:has(.login-page) {
 
 .student-search-invoices button:hover {
   border-color: var(--primary);
-  background: #ffffff;
+  background: var(--search-hover);
 }
 
 .student-search-invoices button span {
