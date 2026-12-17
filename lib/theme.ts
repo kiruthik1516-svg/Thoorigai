@@ -341,17 +341,42 @@ function luminance(rgb: number[]): number {
 }
 
 /**
- * A very dark accent (black, navy) cannot be seen on a black page, so the dark theme uses a lighter mix of it: light
- * enough to stand out from black, still dark enough for white button text.
+ * The lightest an accent can be and still carry white text at 3:1, the WCAG minimum for bold and interface text. The
+ * stock swatches (amber is the lightest) all pass; only colours that make white text vanish are changed.
+ */
+export const MAX_ACCENT_LUMINANCE = 0.3
+
+/**
+ * The accent the interface actually fills buttons and active items with. Both ends of the range need help:
+ * - A very light accent (yellow, white, pale pink) cannot carry the white text printed on buttons, the active menu
+ *   item and the active tabs, so it is darkened until white text reads clearly.
+ * - A very dark accent (black, navy) cannot be seen on a black page, so the dark theme uses a lighter mix of it:
+ *   light enough to stand out from black, still dark enough for white button text.
+ * The hue stays the one that was picked.
  */
 export function accentForTheme(accentHex: string, theme: ThemeMode): string {
   const base = hexToRgb(accentHex)
+  const toHex = (rgb: number[]) => `#${rgb.map((v) => v.toString(16).padStart(2, '0')).join('')}`
+
+  if (luminance(base) > MAX_ACCENT_LUMINANCE) {
+    let mixed: number[] = base
+    for (let mix = 0.02; luminance(mixed) > MAX_ACCENT_LUMINANCE && mix <= 1; mix += 0.02) {
+      mixed = base.map((v) => Math.round(v * (1 - mix)))
+    }
+    return toHex(mixed)
+  }
+
   if (theme !== 'dark' || luminance(base) >= 0.1) return accentHex
   let mixed: number[] = base
   for (let mix = 0.02; luminance(mixed) < 0.14 && mix <= 1; mix += 0.02) {
     mixed = base.map((v) => Math.round(v + (255 - v) * mix))
   }
-  return `#${mixed.map((v) => v.toString(16).padStart(2, '0')).join('')}`
+  return toHex(mixed)
+}
+
+/** True when the picked colour is not used as it is (see accentForTheme), so the picker can say so. */
+export function accentIsAdjusted(accentHex: string, theme: ThemeMode): boolean {
+  return accentForTheme(accentHex, theme).toLowerCase() !== accentHex.toLowerCase()
 }
 
 export function applyTheme(theme: ThemeMode, accentHex: string, config?: GradientConfig) {

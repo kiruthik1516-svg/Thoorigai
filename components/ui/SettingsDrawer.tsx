@@ -11,6 +11,8 @@ import {
   type GlassmorphismLevel,
   applyGradientOnly,
   applyGlassmorphismOnly,
+  accentForTheme,
+  accentIsAdjusted,
   applyTheme,
 } from '@/lib/theme'
 import { PillButton } from '@/components/ui/PillButton'
@@ -89,6 +91,11 @@ export function SettingsDrawer() {
   useDialog(isSettingsOpen, closeSettings, drawerRef)
 
   if (!isSettingsOpen) return null
+
+  const isStockSwatch = ACCENT_SWATCHES.some((swatch) => swatch.hex.toLowerCase() === accent.toLowerCase())
+  const customIsPicked = !isStockSwatch
+  const adjusted = accentIsAdjusted(accent, theme)
+  const usedAccent = accentForTheme(accent, theme)
 
   const startDrag = () => {
     if (typeof document !== 'undefined') {
@@ -368,8 +375,9 @@ export function SettingsDrawer() {
                 <div
                   className="relative flex h-8 w-8 items-center justify-center rounded-full shadow-xs transition-transform group-hover:scale-110 overflow-hidden"
                   style={{
-                    background:
-                      'conic-gradient(from 180deg at 50% 50%, #FF0000 0deg, #FFFF00 60deg, #00FF00 120deg, #00FFFF 180deg, #0000FF 240deg, #FF00FF 300deg, #FF0000 360deg)',
+                    background: customIsPicked
+                      ? accent
+                      : 'conic-gradient(from 180deg at 50% 50%, #FF0000 0deg, #FFFF00 60deg, #00FF00 120deg, #00FFFF 180deg, #0000FF 240deg, #FF00FF 300deg, #FF0000 360deg)',
                   }}
                 >
                   <input
@@ -385,6 +393,23 @@ export function SettingsDrawer() {
                 <span className="text-[11px] font-medium text-[var(--mute)]">Custom</span>
               </label>
             </div>
+
+            {adjusted && (
+              <p
+                className="flex items-center gap-2 rounded-[10px] border border-[var(--border)] bg-[var(--card)] p-2.5 text-[11px] leading-snug text-[var(--mute)]"
+                role="note"
+              >
+                <span
+                  className="h-4 w-4 shrink-0 rounded-full border border-[var(--border)]"
+                  style={{ backgroundColor: usedAccent }}
+                  aria-hidden="true"
+                />
+                <span>
+                  {accent.toUpperCase()} is too {isDark ? 'dark or pale' : 'pale'} for button text, so buttons and
+                  active items use {usedAccent.toUpperCase()}, the same colour made readable.
+                </span>
+              </p>
+            )}
           </div>
 
           {/* Section 3: Canvas Gradient Engine */}

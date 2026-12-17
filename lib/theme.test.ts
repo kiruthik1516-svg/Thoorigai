@@ -13,8 +13,11 @@ import {
   applyGradientOnly,
   applyGlassmorphismOnly,
   accentForTheme,
+  accentIsAdjusted,
   computeCanvasGradient,
 } from './theme'
+
+const hexToRgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
 
 describe('Theme utilities', () => {
   beforeEach(() => {
@@ -145,6 +148,32 @@ describe('Theme utilities', () => {
     expect(document.documentElement.style.getPropertyValue('--g1')).toBe('#6b6b6b')
     // The chosen colour is what gets remembered.
     expect(localStorage.getItem('thoorigai_accent')).toBe('#000000')
+  })
+
+  it('darkens an accent too light for the white text on buttons, and leaves every stock swatch alone', () => {
+    const contrastWithWhite = (hex: string) => {
+      const [r, g, b] = hexToRgb(hex).map((v) =>
+        v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4,
+      )
+      return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05)
+    }
+    for (const swatch of ACCENT_SWATCHES) {
+      expect(accentForTheme(swatch.hex, 'light')).toBe(swatch.hex)
+      expect(accentIsAdjusted(swatch.hex, 'light')).toBe(false)
+    }
+    for (const pale of ['#ffffff', '#fde047', '#f9a8d4', '#e5e7eb']) {
+      const used = accentForTheme(pale, 'light')
+      expect(used).not.toBe(pale)
+      expect(contrastWithWhite(used)).toBeGreaterThanOrEqual(3)
+      expect(accentIsAdjusted(pale, 'light')).toBe(true)
+      // Dark theme too: white text on a pale button is just as unreadable there.
+      expect(contrastWithWhite(accentForTheme(pale, 'dark'))).toBeGreaterThanOrEqual(3)
+    }
+
+    applyTheme('light', '#ffffff')
+    expect(contrastWithWhite(document.documentElement.style.getPropertyValue('--g1'))).toBeGreaterThanOrEqual(3)
+    // What the person picked is what gets remembered.
+    expect(localStorage.getItem('thoorigai_accent')).toBe('#ffffff')
   })
 
   it('applies gradient and glassmorphism directly to DOM', () => {
