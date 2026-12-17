@@ -17,6 +17,8 @@ export default function MfaPage() {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const started = useRef(false)
+  // One check at a time: the code submits itself on the sixth digit, and Enter or the button can also fire.
+  const checking = useRef(false)
 
   useEffect(() => {
     if (started.current) return
@@ -40,16 +42,16 @@ export default function MfaPage() {
     })().catch((err) => setError(err instanceof Error ? err.message : START_PROBLEM))
   }, [])
 
-  const handleSubmit = async (event: React.FormEvent) => {
-    event.preventDefault()
-    if (!setup) return
+  const verify = async (value: string) => {
+    if (!setup || checking.current) return
+    checking.current = true
     setError(null)
     setLoading(true)
     try {
       const response = await fetch('/api/auth/mfa/verify', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ factorId: setup.factorId, code }),
+        body: JSON.stringify({ factorId: setup.factorId, code: value }),
       })
       const body = await response.json().catch(() => null)
       if (!response.ok) throw new Error(apiErrorMessage(body, 'That code did not work. Try again.'))
@@ -59,7 +61,20 @@ export default function MfaPage() {
       setError(err instanceof Error ? err.message : 'That code did not work. Try again.')
       setCode('')
       setLoading(false)
+      checking.current = false
     }
+  }
+
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault()
+    void verify(code)
+  }
+
+  // Typing, pasting or auto-filling the sixth digit signs in without another click.
+  const handleCodeChange = (value: string) => {
+    const digits = value.replace(/\D/g, '').slice(0, 6)
+    setCode(digits)
+    if (digits.length === 6) void verify(digits)
   }
 
   const signOut = async () => {
@@ -116,10 +131,10 @@ export default function MfaPage() {
                 inputMode="numeric"
                 autoComplete="one-time-code"
                 pattern="\d{6}"
-                maxLength={6}
                 required
                 value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+                readOnly={loading}
+                onChange={(e) => handleCodeChange(e.target.value)}
                 className="w-full rounded-xl border border-slate-300 bg-slate-50/60 px-4 py-3 text-center font-mono text-xl tracking-[0.4em] text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-emerald-500/10 shadow-xs"
               />
             </div>
