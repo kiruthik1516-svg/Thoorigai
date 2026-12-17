@@ -106,8 +106,13 @@ function TopProgressBarInner() {
           targetUrl.origin === currentUrl.origin &&
           (targetUrl.pathname !== currentUrl.pathname || targetUrl.search !== currentUrl.search)
         ) {
-          setNavigating(true)
-          startProgress()
+          // This listener runs before the page's own click handlers. Wait until they are done, and stay
+          // quiet when one of them took the click over (tabs that switch in place load nothing).
+          window.setTimeout(() => {
+            if (e.defaultPrevented) return
+            setNavigating(true)
+            startProgress()
+          }, 0)
         }
       } catch {
         // ignore invalid urls
