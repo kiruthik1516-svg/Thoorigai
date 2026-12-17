@@ -547,7 +547,7 @@
   box-shadow:
     0 0 0 3px rgba(99, 102, 241, 0.08),
     var(--shadow-md);
-  background: #ffffff;
+  background: var(--input-bg, #ffffff);
 }
 
 .top-search input {
@@ -4696,7 +4696,13 @@ body:has(.login-page) {
 .top-search.is-open {
   border-color: var(--primary);
   box-shadow: 0 4px 12px rgba(99, 102, 241, 0.12);
-  background: #ffffff;
+  background: var(--input-bg, #ffffff);
+}
+
+/* The grey hover wash is for the light theme; on black it would turn the box pale. */
+[data-theme='dark'] .top-search:hover:not(.is-open) {
+  background: var(--hover-bg);
+  border-color: var(--input-border);
 }
 
 .top-search input {
