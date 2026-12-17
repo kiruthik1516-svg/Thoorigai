@@ -10,7 +10,7 @@ interface AuthShellProps {
 
 export function AuthShell({ children }: AuthShellProps) {
   return (
-    <main className="min-h-screen w-full flex flex-col items-center justify-center py-6 px-4 sm:px-6 md:py-10 relative bg-slate-100 selection:bg-[#1f7d52] selection:text-white overflow-x-hidden overflow-y-auto">
+    <main className="min-h-dvh w-full flex flex-col items-center justify-center py-6 px-4 sm:px-6 md:py-10 relative bg-slate-100 selection:bg-[#1f7d52] selection:text-white overflow-x-hidden overflow-y-auto">
       {/* Background Ambient Mesh & Subtle Glow */}
       <div
         className="absolute inset-0 pointer-events-none opacity-40"

@@ -122,7 +122,7 @@ function ShareMenu({ url, linkedInUrl, message }: { url: string; linkedInUrl?: s
         Share
       </button>
       {open && (
-        <ul className="absolute left-0 top-full z-10 mt-1.5 w-44 rounded-2xl border border-[var(--border)] bg-white p-1.5 shadow-lg">
+        <ul className="pop-menu absolute left-0 top-full z-10 mt-1.5 w-44 origin-top-left rounded-2xl border border-[var(--border)] bg-white p-1.5 shadow-lg">
           {linkedInUrl && (
             <li>
               <a href={linkedInUrl} target="_blank" rel="noopener noreferrer" className={menuItem} onClick={close}>

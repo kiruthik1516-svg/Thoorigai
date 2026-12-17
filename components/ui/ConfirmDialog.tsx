@@ -43,7 +43,7 @@ export function ConfirmDialog({
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
         aria-describedby={description ? 'confirm-dialog-description' : undefined}
-        className="relative w-full max-w-md max-h-[90vh] overflow-y-auto"
+        className="relative w-full max-w-md max-h-[90dvh] overflow-y-auto"
         tabIndex={-1}
       >
         <div className="relative bg-[var(--card)] text-[var(--ink)] shadow-2xl rounded-2xl border border-[var(--border)] p-6 sm:p-7">
