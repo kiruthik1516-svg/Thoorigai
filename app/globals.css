@@ -1093,6 +1093,18 @@ body {
   box-shadow: none;
 }
 
+/* A clicked link is picked at once while the server answers: the old pick gives up its white text for the new one. */
+.glide[data-glide-ready]:has([data-pending])
+  :is(a, button):is([aria-current='true'], [aria-current='page'], [aria-pressed='true'], [aria-selected='true']):not(
+    [data-pending]
+  ) {
+  color: var(--mute);
+}
+
+.glide[data-glide-ready] :is(a, button)[data-pending] {
+  color: #fff;
+}
+
 .glide > .glide-highlight {
   background: linear-gradient(135deg, var(--g1), var(--g1b));
   box-shadow: var(--shadow-xs, 0 1px 2px rgb(0 0 0 / 0.08));
