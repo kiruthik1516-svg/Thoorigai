@@ -219,19 +219,11 @@ export function AttendanceMarking({
     }
   }
 
+  // Only fills in students with no mark yet; anyone already marked Present, Absent or Exempt
+  // (by anyone) is left exactly as they are, same as markRemainingAbsent below.
   const markAllPresent = () => {
-    const open = rows.filter((row) => !row.startsOn)
-    const othersDiffer = open.filter((row) => row.markedBy && row.status && row.status !== 'Present')
-    const one = othersDiffer.length === 1
-    const replace =
-      othersDiffer.length > 0 &&
-      window.confirm(
-        `${othersDiffer.length} ${one ? 'student was' : 'students were'} marked by someone else. Change ${one ? 'that mark' : 'those marks'} to Present too?`,
-      )
-    for (const row of open) {
-      // Someone else's mark is left alone unless it differs and the person agreed to change it.
-      if (row.markedBy && row.status && !(replace && othersDiffer.includes(row))) continue
-      void setStatus(row.registerId, 'Present', { overwrite: Boolean(row.markedBy), askOnConflict: false })
+    for (const row of rows.filter((r) => !r.status && !r.startsOn)) {
+      void setStatus(row.registerId, 'Present', { askOnConflict: false })
     }
   }
 
