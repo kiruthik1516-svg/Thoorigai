@@ -124,7 +124,14 @@ export default async function AttendancePage({ searchParams }: PageProps<'/atten
               : undefined,
           startsOn: startsOn && date < startsOn ? startsOn : undefined,
           // Judged on the session date, so marking an earlier day still lists who was in the batch then.
-          endedOn: isBatchEnded(student.batch_end_date, date) ? String(student.batch_end_date).slice(0, 10) : undefined,
+          // Flagged as soon as the end date has passed, even inside the grace window below: the row stays
+          // on the roster and fully markable, just labelled "Batch ended" instead of looking like any other.
+          endedOn:
+            student.batch_end_date && date >= String(student.batch_end_date).slice(0, 10)
+              ? String(student.batch_end_date).slice(0, 10)
+              : undefined,
+          // Only past the grace window is a student left off the roster by default (shown via the toggle).
+          pastGrace: isBatchEnded(student.batch_end_date, date),
           // A student who does not attend on this weekday (Saturday for a Monday–Friday course) is not expected.
           offDay: !isClassDay(date, Array.isArray(student.class_days) ? student.class_days.map(Number) : null),
         }
@@ -134,9 +141,9 @@ export default async function AttendancePage({ searchParams }: PageProps<'/atten
         startsOn && !status ? [{ registerId, name, startsOn }] : [],
       )
       const joined = everyone.filter((student) => !student.startsOn || student.status)
-      const hidden = joined.filter((student) => (student.endedOn || student.offDay) && !student.status)
-      endedHidden = hidden.filter((student) => student.endedOn).length
-      offDayHidden = hidden.filter((student) => !student.endedOn).length
+      const hidden = joined.filter((student) => (student.pastGrace || student.offDay) && !student.status)
+      endedHidden = hidden.filter((student) => student.pastGrace).length
+      offDayHidden = hidden.filter((student) => !student.pastGrace).length
       roster = showEnded ? joined : joined.filter((student) => !hidden.includes(student))
     }
   }
