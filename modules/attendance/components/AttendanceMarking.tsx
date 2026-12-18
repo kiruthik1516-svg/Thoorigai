@@ -270,6 +270,15 @@ export function AttendanceMarking({
       <span className="text-[11px] font-semibold text-amber-800">Starts {formatIndiaDate(row.startsOn)}</span>
     ) : null
 
+  // Still on the roster and fully markable (the grace period), but the batch is over: flagged the
+  // same way a not-yet-started student is, instead of looking like an ordinary active student.
+  const endedBadge = (row: RosterStudent) =>
+    row.endedOn ? (
+      <span className="text-[11px] font-semibold text-amber-800">Batch ended {formatIndiaDate(row.endedOn)}</span>
+    ) : !row.endedOn && row.offDay ? (
+      <span className="text-[11px] font-semibold text-slate-600">No class on {offDayName}</span>
+    ) : null
+
   const statusPill = (row: RosterStudent) =>
     row.status ? (
       <span
@@ -629,6 +638,7 @@ export function AttendanceMarking({
                       {statusPill(row)}
                       {markerNote(row)}
                       {startsBadge(row)}
+                      {endedBadge(row)}
                       {savingBadge(row)}
                     </div>
                   </div>
@@ -720,14 +730,7 @@ export function AttendanceMarking({
                             <span className="font-mono text-xs text-slate-500">#{row.registerId}</span>
                             {savingBadge(row)}
                             {startsBadge(row)}
-                            {row.endedOn && (
-                              <span className="text-[11px] font-semibold text-slate-600">
-                                Batch ended {formatIndiaDate(row.endedOn)}
-                              </span>
-                            )}
-                            {!row.endedOn && row.offDay && (
-                              <span className="text-[11px] font-semibold text-slate-600">No class on {offDayName}</span>
-                            )}
+                            {endedBadge(row)}
                           </div>
 
                           {/* Status hint pill for immediate row scanning */}

@@ -112,6 +112,18 @@ describe('AttendanceMarking', () => {
     expect(within(screen.getByRole('table')).getByText('Batch ended 27 Jun 2026')).toBeInTheDocument()
   })
 
+  it('flags an ended batch on the phone card too, not just the table', () => {
+    render(
+      <AttendanceMarking
+        courseId="CRS-01"
+        sessionDate="2026-12-09"
+        roster={[{ registerId: 43, name: 'Bala', status: null, endedOn: '2026-06-27' }]}
+        showEnded
+      />,
+    )
+    expect(within(screen.getByRole('list', { name: 'Roster' })).getByText('Batch ended 27 Jun 2026')).toBeInTheDocument()
+  })
+
   it('does not offer the toggle when nobody has ended', () => {
     render(
       <AttendanceMarking
