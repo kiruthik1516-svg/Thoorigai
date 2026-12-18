@@ -38,3 +38,6 @@ docs/screenshots/responsive/
 out/
 scenarios/
 original-*.webp
+
+# Personal, non-project files that land in the repo root
+*.xlsx
