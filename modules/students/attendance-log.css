@@ -333,7 +333,11 @@
   margin-bottom: 4mm;
 }
 
-/* The stamp's slot is as tall as the signature block beside it; the stamp is centred in it and may rise a little above. */
+/*
+ * The stamp's slot is as tall as the signature block beside it (the 13 mm signing space, then the name and caption).
+ * The block's bottom edge is fixed on the page, so the stamp hangs from the bottom: it sits at the same height with
+ * or without names, rising 2.5 mm clear of the caption row so it does not crowd the footer line.
+ */
 .alog-seal-slot {
   position: relative;
   align-self: stretch;
@@ -342,7 +346,7 @@
 .alog-seal {
   position: absolute;
   left: 50%;
-  bottom: -1mm;
+  bottom: 2.5mm;
   width: 30mm;
   height: 30mm;
   transform: translateX(-50%) rotate(-8deg);
