@@ -121,7 +121,9 @@ describe('AttendanceMarking', () => {
         showEnded
       />,
     )
-    expect(within(screen.getByRole('list', { name: 'Roster' })).getByText('Batch ended 27 Jun 2026')).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('list', { name: 'Roster' })).getByText('Batch ended 27 Jun 2026'),
+    ).toBeInTheDocument()
   })
 
   it('does not offer the toggle when nobody has ended', () => {
