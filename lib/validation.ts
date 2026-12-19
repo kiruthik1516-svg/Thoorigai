@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { addDaysIso, indiaToday, isIsoDate } from '@/lib/dates'
 import { isKnownPaymentMethod, normalizePaymentMethod } from '@/lib/payment-methods'
 import { parseCourseDuration } from '@/lib/batch-schedule'
+import { tidyPersonName } from '@/lib/person-name'
 
 /** A real calendar date written as YYYY-MM-DD (2026-02-31 is rejected). */
 export const isoDateSchema = z.string().refine(isIsoDate, { message: 'Enter a valid date (YYYY-MM-DD).' })
@@ -74,7 +75,8 @@ export const passwordSchema = z
   .regex(/[0-9]/, 'Password must contain at least one number')
 
 const studentProfileFields = {
-  name: z.string().trim().min(1, { message: 'Name is required' }).max(200),
+  // A dot typed where a space belongs ("JOHN SAMUEL.J") is tidied to a space on registration and on edit.
+  name: z.string().trim().min(1, { message: 'Name is required' }).max(200).transform(tidyPersonName),
   phone: phoneSchema,
   gender: z.preprocess(blankToNull, z.union([z.enum(['Male', 'Female', 'Others']), z.null()]).optional()),
   dob: z.preprocess(blankToNull, z.union([pastOrTodaySchema, z.null()]).optional()),
