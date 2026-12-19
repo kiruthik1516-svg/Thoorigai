@@ -33,6 +33,30 @@ describe('course duration', () => {
   })
 })
 
+describe('student names', () => {
+  const enrol = { phone: '9876543210', course: 'Web', total: 1 }
+
+  it('tidies a dot typed where a space belongs, on registration', () => {
+    expect(studentSchema.parse({ ...enrol, name: 'JOHN SAMUEL.J' }).name).toBe('JOHN SAMUEL J')
+    expect(studentSchema.parse({ ...enrol, name: '  JAISHNAVI P.M ' }).name).toBe('JAISHNAVI P M')
+  })
+
+  it('tidies it on edit, and leaves a name alone when it is not part of the edit', () => {
+    expect(studentUpdateSchema.parse({ name: 'NAVITHA.U' })).toEqual({ name: 'NAVITHA U' })
+    expect(studentUpdateSchema.parse({ batch: '2026-12-19' })).toEqual({ batch: '2026-12-19' })
+  })
+
+  it('keeps a name that needs no tidying, including usual initials', () => {
+    expect(studentSchema.parse({ ...enrol, name: 'Asha' }).name).toBe('Asha')
+    expect(studentSchema.parse({ ...enrol, name: 'A.K. KUMAR' }).name).toBe('A.K. KUMAR')
+  })
+
+  it('still requires a name', () => {
+    expect(studentSchema.safeParse({ ...enrol, name: '   ' }).success).toBe(false)
+    expect(studentUpdateSchema.safeParse({ name: '' }).success).toBe(false)
+  })
+})
+
 describe('validation schemas', () => {
   it('accepts valid student and payment payloads and rejects invalid boundaries', () => {
     expect(studentSchema.safeParse({ name: 'Asha', phone: '9876543210', course: 'Web', total: 10000 }).success).toBe(
