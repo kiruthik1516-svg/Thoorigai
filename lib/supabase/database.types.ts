@@ -1570,6 +1570,14 @@ export type Database = {
         Args: { p_student_id: string }
         Returns: undefined
       }
+      team_directory: {
+        Args: never
+        Returns: {
+          full_name: string
+          id: string
+          role: string
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never

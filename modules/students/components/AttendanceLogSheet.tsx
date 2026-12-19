@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import type { Student } from '@/lib/types'
 import { brandIdentity } from '@/lib/brand-identity'
 import { indiaToday } from '@/lib/dates'
@@ -22,12 +23,21 @@ export interface AttendanceLogSheetProps {
   /** The course's category; an Internship category gives the sheet its internship wording. */
   categoryName?: string | null
   courseDuration?: string | null
+  /** Who mentors the student: any team member. Printed under the mentor's line, which they sign by hand. */
+  mentorName?: string
+  /** The authorized signatory, an admin. Printed under their line. */
+  authorizedName?: string
   /** The authorized signatory's signature, a PNG data URL. Without one the line is left for signing by hand. */
   authorizedSignature?: string
 }
 
 /** Month rows that fit on one landscape A4 sheet with the header, the details and (on the last sheet) the totals and signatures. */
 const MONTHS_PER_SHEET = 8
+
+/** A month row is 7 mm on a full sheet; a short course has fewer rows, so they grow (up to 11 mm) to fill the sheet. */
+const MIN_ROW_MM = 7
+const MAX_ROW_MM = 11
+const rowHeightMm = (months: number) => Math.min(MAX_ROW_MM, MIN_ROW_MM + Math.max(0, MONTHS_PER_SHEET - months) * 0.8)
 
 const INTERNSHIP = /intern/i
 
@@ -72,6 +82,8 @@ export function AttendanceLogSheet({
   attendance,
   categoryName,
   courseDuration,
+  mentorName,
+  authorizedName,
   authorizedSignature,
 }: AttendanceLogSheetProps) {
   const today = indiaToday()
@@ -153,7 +165,12 @@ export function AttendanceLogSheet({
                     ))}
                   </ul>
                 </div>
-                <div role="table" aria-label="Daily attendance by month" className="alog-grid">
+                <div
+                  role="table"
+                  aria-label="Daily attendance by month"
+                  className="alog-grid"
+                  style={{ '--alog-row': `${rowHeightMm(months.length)}mm` } as CSSProperties}
+                >
                   <div role="row" className="alog-row alog-row-head">
                     <div role="columnheader" className="alog-head alog-month">
                       Month &amp; Year
@@ -200,19 +217,9 @@ export function AttendanceLogSheet({
 
             <div className="alog-foot">
               {last && (
-                <div className="alog-signatures">
-                  <div>
-                    <span className="alog-line" />
-                    <p>Mentor Signatory</p>
-                  </div>
-                  <div>
-                    <span className="alog-line">
-                      {authorizedSignature && (
-                        <img className="alog-signature" src={authorizedSignature} alt="Authorized signature" />
-                      )}
-                    </span>
-                    <p>Authorized Signatory</p>
-                  </div>
+                <div className={`alog-signatures${mentorName || authorizedName ? ' has-names' : ''}`}>
+                  <Signatory caption="Mentor Signatory" name={mentorName} />
+                  <Signatory caption="Authorized Signatory" name={authorizedName} signature={authorizedSignature} />
                 </div>
               )}
               <p className="alog-note">
@@ -223,6 +230,21 @@ export function AttendanceLogSheet({
           </article>
         )
       })}
+    </div>
+  )
+}
+
+/** A signature line with the signer's name under it (a blank line to sign by hand when there is no signature). */
+function Signatory({ caption, name, signature }: { caption: string; name?: string; signature?: string }) {
+  return (
+    <div>
+      <span className="alog-line">
+        {signature && (
+          <img className="alog-signature" src={signature} alt={`${caption.replace(' Signatory', '')} signature`} />
+        )}
+      </span>
+      <span className="alog-signer">{name}</span>
+      <p>{caption}</p>
     </div>
   )
 }

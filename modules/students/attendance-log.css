@@ -218,7 +218,8 @@
 }
 
 .alog-row > * {
-  height: 7mm;
+  /* A short course has few rows, so the sheet sets this taller to fill the page. */
+  height: var(--alog-row, 7mm);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -285,7 +286,7 @@
 
 .alog-summary {
   display: grid;
-  grid-template-columns: repeat(4, 46mm);
+  grid-template-columns: repeat(4, 1fr);
   gap: 4mm;
   margin-top: 5mm;
 }
@@ -338,6 +339,26 @@
   border-bottom: 1.5px solid #46607f;
 }
 
+/* The signer's name under the line. The row is kept only when a name is printed, so an unnamed sheet looks as before. */
+.alog-signer {
+  display: none;
+  margin-top: 1.8mm;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.2;
+  font-weight: 800;
+  color: var(--alog-ink);
+}
+
+.alog-signatures.has-names .alog-signer {
+  display: block;
+  min-height: 1.2em;
+}
+
+.alog-signatures:not(.has-names) p {
+  margin-top: 2mm;
+}
+
 /* A signature sits on the line. Signatures differ in shape (a wide scrawl, a near-square mark), so it is fitted into a box. */
 .alog-signature {
   display: block;
@@ -347,7 +368,7 @@
 }
 
 .alog-signatures p {
-  margin-top: 2mm;
+  margin-top: 0.8mm;
   text-align: center;
   font-size: 11px;
   font-weight: 800;
