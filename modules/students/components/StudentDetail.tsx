@@ -285,6 +285,7 @@ export function StudentDetail({
           attendance={attendance}
           categoryName={categoryName}
           courseDuration={courseDuration}
+          canSign={can(role, 'payments', 'read')}
         />
 
         {/* ─── ACADEMIC ASSESSMENTS & MATERIALS ─── */}

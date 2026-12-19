@@ -22,6 +22,8 @@ export interface AttendanceLogSheetProps {
   /** The course's category; an Internship category gives the sheet its internship wording. */
   categoryName?: string | null
   courseDuration?: string | null
+  /** The authorized signatory's signature, a PNG data URL. Without one the line is left for signing by hand. */
+  authorizedSignature?: string
 }
 
 /** Month rows that fit on one landscape A4 sheet with the header, the details and (on the last sheet) the totals and signatures. */
@@ -65,7 +67,13 @@ function chunk<T>(items: T[], size: number): T[][] {
 }
 
 /** The attendance log sheet: one landscape A4 sheet per eight months, the totals and signature lines on the last. */
-export function AttendanceLogSheet({ student, attendance, categoryName, courseDuration }: AttendanceLogSheetProps) {
+export function AttendanceLogSheet({
+  student,
+  attendance,
+  categoryName,
+  courseDuration,
+  authorizedSignature,
+}: AttendanceLogSheetProps) {
   const today = indiaToday()
   const duration = courseDuration && courseDuration !== 'null' ? courseDuration : undefined
   const schedule = batchSchedule(student.batchStartDate, duration, today, student.batchEndDate, student.classDays)
@@ -198,7 +206,11 @@ export function AttendanceLogSheet({ student, attendance, categoryName, courseDu
                     <p>Mentor Signatory</p>
                   </div>
                   <div>
-                    <span className="alog-line" />
+                    <span className="alog-line">
+                      {authorizedSignature && (
+                        <img className="alog-signature" src={authorizedSignature} alt="Authorized signature" />
+                      )}
+                    </span>
                     <p>Authorized Signatory</p>
                   </div>
                 </div>

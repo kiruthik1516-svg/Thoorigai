@@ -90,6 +90,19 @@ describe('AttendanceLogSheet', () => {
     expect(dec[25]).toHaveTextContent('W') // 26 Dec is a Saturday with no session
   })
 
+  it('puts the authorized signature on the authorized line, not the mentor line', () => {
+    render(<AttendanceLogSheet {...intern} authorizedSignature="data:image/png;base64,sig" />)
+    const image = screen.getByAltText('Authorized signature')
+    expect(image).toHaveAttribute('src', 'data:image/png;base64,sig')
+    expect(screen.getByText('Authorized Signatory').parentElement).toContainElement(image)
+    expect(screen.getByText('Mentor Signatory').parentElement).not.toContainElement(image)
+  })
+
+  it('leaves both lines blank for signing by hand when there is no signature', () => {
+    render(<AttendanceLogSheet {...intern} />)
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+  })
+
   it('uses student wording for a regular course', () => {
     render(
       <AttendanceLogSheet
@@ -203,5 +216,95 @@ describe('AttendanceLogExport', () => {
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(document.body).not.toHaveClass('printing-attendance-log')
+  })
+})
+
+describe('AttendanceLogExport: authorized signature', () => {
+  const SIGNATORIES = [
+    { name: 'Selva Prakash', document: 'invoice', image: 'data:image/png;base64,selva' },
+    { name: 'Kokila M', document: 'invoice', image: 'data:image/png;base64,kokila' },
+    { name: 'Christy Jenisha', document: 'certificate', image: 'data:image/png;base64,christy' },
+  ]
+  const fetchSignatures = vi.fn()
+
+  beforeEach(() => {
+    fetchSignatures.mockReset()
+    fetchSignatures.mockImplementation(async () => new Response(JSON.stringify({ data: SIGNATORIES })))
+    vi.stubGlobal('fetch', fetchSignatures)
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    )
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    document.body.className = ''
+  })
+
+  // The preview and the copy the browser prints each carry the signature.
+  const signatures = () => screen.queryAllByAltText('Authorized signature')
+
+  it('fetches the signatures only when the preview is opened', async () => {
+    const user = userEvent.setup()
+    render(<AttendanceLogExport {...intern} canSign />)
+    expect(fetchSignatures).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: /log sheet/i }))
+    expect(await screen.findAllByAltText('Authorized signature')).toHaveLength(2)
+    expect(fetchSignatures).toHaveBeenCalledOnce()
+  })
+
+  it('signs with the first invoice signatory and offers only the invoice signatories', async () => {
+    const user = userEvent.setup()
+    render(<AttendanceLogExport {...intern} canSign />)
+    await user.click(screen.getByRole('button', { name: /log sheet/i }))
+    await screen.findAllByAltText('Authorized signature')
+
+    for (const image of signatures()) expect(image).toHaveAttribute('src', 'data:image/png;base64,selva')
+    const picker = screen.getByRole('combobox', { name: /signed by/i })
+    expect(
+      within(picker)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['Selva Prakash', 'Kokila M', 'No signature'])
+  })
+
+  it('switches to another signatory, or to no signature', async () => {
+    const user = userEvent.setup()
+    render(<AttendanceLogExport {...intern} canSign />)
+    await user.click(screen.getByRole('button', { name: /log sheet/i }))
+    await screen.findAllByAltText('Authorized signature')
+    const picker = screen.getByRole('combobox', { name: /signed by/i })
+
+    await user.selectOptions(picker, 'Kokila M')
+    for (const image of signatures()) expect(image).toHaveAttribute('src', 'data:image/png;base64,kokila')
+
+    await user.selectOptions(picker, 'No signature')
+    expect(signatures()).toHaveLength(0)
+    expect(screen.getAllByText('Authorized Signatory')).toHaveLength(2) // the line stays, for signing by hand
+  })
+
+  it('makes no request and shows no picker for a viewer who cannot read signatures (staff)', async () => {
+    const user = userEvent.setup()
+    render(<AttendanceLogExport {...intern} canSign={false} />)
+    await user.click(screen.getByRole('button', { name: /log sheet/i }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(fetchSignatures).not.toHaveBeenCalled()
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    expect(signatures()).toHaveLength(0)
+  })
+
+  it('keeps the line blank and the sheet usable when the signatures cannot be loaded', async () => {
+    fetchSignatures.mockImplementation(async () => new Response('{}', { status: 403 }))
+    const user = userEvent.setup()
+    render(<AttendanceLogExport {...intern} canSign />)
+    await user.click(screen.getByRole('button', { name: /log sheet/i }))
+    await vi.waitFor(() => expect(fetchSignatures).toHaveBeenCalledOnce())
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    expect(signatures()).toHaveLength(0)
+    expect(screen.getByRole('button', { name: /print \/ save pdf/i })).toBeEnabled()
   })
 })

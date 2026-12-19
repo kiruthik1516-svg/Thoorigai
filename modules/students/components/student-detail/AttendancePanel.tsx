@@ -14,12 +14,15 @@ export function AttendancePanel({
   attendance,
   categoryName,
   courseDuration,
+  canSign,
 }: {
   student: Student
   attendance: AttendanceRecord[]
   /** The student's course category and length, for the log sheet's wording and its end date. */
   categoryName?: string | null
   courseDuration?: string | null
+  /** The viewer may read signatures (not staff), so the log sheet can carry the authorized signature. */
+  canSign?: boolean
 }) {
   const [weekOffset, setWeekOffset] = useState(0)
   const { totalSessions, presentSessions, absentSessions, exemptSessions, attendanceRate } =
@@ -60,6 +63,7 @@ export function AttendancePanel({
               attendance={attendance}
               categoryName={categoryName}
               courseDuration={courseDuration}
+              canSign={canSign}
             />
             <Link
               href={`/attendance?search=${encodeURIComponent(student.name)}`}
