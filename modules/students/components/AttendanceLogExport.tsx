@@ -5,11 +5,11 @@ import { createPortal } from 'react-dom'
 import { FileText, Printer, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useDialog } from '@/lib/hooks/useDialog'
-import { useSignatories } from '@/lib/hooks/useSignatories'
+import { useAllSignatories } from '@/lib/hooks/useSignatories'
 import { useTeam } from '@/lib/hooks/useTeam'
 import { roleLabels } from '@/lib/auth/permissions'
 import { pdfName } from '@/lib/pdf-name'
-import { signatureFor } from '@/lib/signatories'
+import { signatureOf } from '@/lib/signatories'
 import { authorizedSigners } from '@/lib/team'
 import { AttendanceLogSheet, type AttendanceLogSheetProps } from './AttendanceLogSheet'
 
@@ -18,7 +18,7 @@ const SHEET_WIDTH_PX = 1123
 
 export type AttendanceLogExportProps = Omit<
   AttendanceLogSheetProps,
-  'mentorName' | 'authorizedName' | 'authorizedSignature'
+  'mentorName' | 'mentorSignature' | 'authorizedName' | 'authorizedSignature'
 > & {
   /** The viewer may read signatures (admins and moderators; staff cannot), so the authorized line can be signed. */
   canSign?: boolean
@@ -75,20 +75,22 @@ function AttendanceLogDialog({
 
   // Anyone on the team can be the mentor (the person exporting is preselected). Only an admin can be the authorized
   // signatory: the exporting admin is preselected, else an admin whose signature is on file. '' leaves a name off.
+  // Each prints their signature when one is on file under their name (invoice signature first, then certificate).
   const team = useTeam()
   const admins = authorizedSigners(team.people)
-  const signatories = useSignatories('invoice', canSign)
+  const signatories = useAllSignatories(canSign)
   const [pickedMentor, setPickedMentor] = useState<string | null>(null)
   const [pickedAuthorizer, setPickedAuthorizer] = useState<string | null>(null)
 
   const mentorId = pickedMentor ?? team.people.find((p) => p.id === team.me)?.id ?? ''
   const authorizerId =
     pickedAuthorizer ??
-    (admins.find((p) => p.id === team.me) ?? admins.find((p) => signatureFor(signatories, p.name)))?.id ??
+    (admins.find((p) => p.id === team.me) ?? admins.find((p) => signatureOf(signatories, p.name)))?.id ??
     ''
   const mentorName = team.people.find((p) => p.id === mentorId)?.name
   const authorizedName = admins.find((p) => p.id === authorizerId)?.name
-  const authorizedSignature = signatureFor(signatories, authorizedName)
+  const mentorSignature = signatureOf(signatories, mentorName)
+  const authorizedSignature = signatureOf(signatories, authorizedName)
 
   // The preview shrinks the sheet to fit a narrow window; printing is unaffected.
   const frameRef = useRef<HTMLDivElement>(null)
@@ -186,6 +188,7 @@ function AttendanceLogDialog({
               <AttendanceLogSheet
                 {...sheet}
                 mentorName={mentorName}
+                mentorSignature={mentorSignature}
                 authorizedName={authorizedName}
                 authorizedSignature={authorizedSignature}
               />
@@ -199,6 +202,7 @@ function AttendanceLogDialog({
         <AttendanceLogSheet
           {...sheet}
           mentorName={mentorName}
+          mentorSignature={mentorSignature}
           authorizedName={authorizedName}
           authorizedSignature={authorizedSignature}
         />

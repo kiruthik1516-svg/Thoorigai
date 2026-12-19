@@ -120,6 +120,24 @@ describe('AttendanceLogSheet', () => {
     expect(screen.queryByRole('img', { name: /signature/i })).not.toBeInTheDocument()
   })
 
+  it('puts the mentor signature on the mentor line, and the authorized one on the authorized line', () => {
+    render(
+      <AttendanceLogSheet
+        {...intern}
+        mentorName="Priya Raman"
+        mentorSignature="data:image/png;base64,mentor"
+        authorizedName="Wilson Jebaseelan"
+        authorizedSignature="data:image/png;base64,boss"
+      />,
+    )
+    const mentor = screen.getByText('Mentor Signatory').parentElement as HTMLElement
+    const authorized = screen.getByText('Authorized Signatory').parentElement as HTMLElement
+    expect(within(mentor).getByAltText('Mentor signature')).toHaveAttribute('src', 'data:image/png;base64,mentor')
+    expect(within(mentor).queryByAltText('Authorized signature')).not.toBeInTheDocument()
+    expect(within(authorized).getByAltText('Authorized signature')).toHaveAttribute('src', 'data:image/png;base64,boss')
+    expect(within(authorized).queryByAltText('Mentor signature')).not.toBeInTheDocument()
+  })
+
   it('prints no names when none are chosen', () => {
     render(<AttendanceLogSheet {...intern} />)
     expect(screen.getByText('Mentor Signatory').parentElement?.parentElement).not.toHaveClass('has-names')
@@ -270,6 +288,9 @@ describe('AttendanceLogExport: mentor and authorized signatory', () => {
     { name: 'Kiruthik Kumar M', document: 'invoice', image: 'data:image/png;base64,kiruthik' },
     { name: 'Selva Prakash', document: 'invoice', image: 'data:image/png;base64,selva' },
     { name: 'Christy Jenisha', document: 'certificate', image: 'data:image/png;base64,christy' },
+    { name: 'Pravin Kumar', document: 'certificate', image: 'data:image/png;base64,pravin' },
+    { name: 'Priya Raman', document: 'certificate', image: 'data:image/png;base64,priya-certificate' },
+    { name: 'Priya Raman', document: 'invoice', image: 'data:image/png;base64,priya-invoice' },
   ]
   const requests = vi.fn()
   let me = ME
@@ -317,6 +338,7 @@ describe('AttendanceLogExport: mentor and authorized signatory', () => {
   const copies = (text: string) =>
     [...document.querySelectorAll('.alog-signer')].filter((el) => el.textContent === text)
   const signatures = () => screen.queryAllByAltText('Authorized signature')
+  const mentorSignatures = () => screen.queryAllByAltText('Mentor signature')
 
   it('loads the team only when the preview is opened', async () => {
     const user = userEvent.setup()
@@ -385,6 +407,30 @@ describe('AttendanceLogExport: mentor and authorized signatory', () => {
     expect(copies('Priya Raman')).toHaveLength(0)
   })
 
+  it("signs the mentor line with the mentor's signature on file, a certificate one included", async () => {
+    const user = await open()
+    expect(mentorSignatures()).toHaveLength(0) // Wilson, the exporter, has none: a line to sign by hand
+
+    await user.selectOptions(screen.getByRole('combobox', { name: /mentor/i }), 'u-pravin-m')
+    const images = await screen.findAllByAltText('Mentor signature')
+    expect(images).toHaveLength(2) // the preview and the print copy
+    for (const image of images) expect(image).toHaveAttribute('src', 'data:image/png;base64,pravin')
+    expect(copies('Pravin Kumar')).toHaveLength(2)
+    expect(signatures()).toHaveLength(0) // the authorized line is untouched
+  })
+
+  it("uses a mentor's invoice signature before their certificate one, and nothing when they have none", async () => {
+    me = 'u-priya'
+    const user = await open()
+    for (const image of await screen.findAllByAltText('Mentor signature'))
+      expect(image).toHaveAttribute('src', 'data:image/png;base64,priya-invoice')
+
+    await user.selectOptions(screen.getByRole('combobox', { name: /mentor/i }), 'u-wilson')
+    expect(mentorSignatures()).toHaveLength(0)
+    await user.selectOptions(screen.getByRole('combobox', { name: /mentor/i }), '')
+    expect(mentorSignatures()).toHaveLength(0)
+  })
+
   it('does not offer the old invoice signatories who are not admins here', async () => {
     await open()
     expect(screen.queryByRole('option', { name: 'Selva Prakash' })).not.toBeInTheDocument()
@@ -397,6 +443,7 @@ describe('AttendanceLogExport: mentor and authorized signatory', () => {
     expect(options(/authorized/i)).toEqual(['No name', 'Kiruthik Kumar M', 'Wilson Jebaseelan'])
     expect(copies('Priya Raman')).toHaveLength(2) // the mentor
     expect(signatures()).toHaveLength(0)
+    expect(mentorSignatures()).toHaveLength(0) // staff cannot read signatures: the mentor signs by hand
   })
 
   it('keeps the lines blank and the sheet usable when the team cannot be loaded', async () => {

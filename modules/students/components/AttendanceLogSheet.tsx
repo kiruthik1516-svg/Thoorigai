@@ -23,8 +23,10 @@ export interface AttendanceLogSheetProps {
   /** The course's category; an Internship category gives the sheet its internship wording. */
   categoryName?: string | null
   courseDuration?: string | null
-  /** Who mentors the student: any team member. Printed under the mentor's line, which they sign by hand. */
+  /** Who mentors the student: any team member. Printed under the mentor's line. */
   mentorName?: string
+  /** The mentor's signature, a PNG data URL. Without one the line is left for signing by hand. */
+  mentorSignature?: string
   /** The authorized signatory, an admin. Printed under their line. */
   authorizedName?: string
   /** The authorized signatory's signature, a PNG data URL. Without one the line is left for signing by hand. */
@@ -83,6 +85,7 @@ export function AttendanceLogSheet({
   categoryName,
   courseDuration,
   mentorName,
+  mentorSignature,
   authorizedName,
   authorizedSignature,
 }: AttendanceLogSheetProps) {
@@ -218,7 +221,7 @@ export function AttendanceLogSheet({
             <div className="alog-foot">
               {last && (
                 <div className={`alog-signatures${mentorName || authorizedName ? ' has-names' : ''}`}>
-                  <Signatory caption="Mentor Signatory" name={mentorName} />
+                  <Signatory caption="Mentor Signatory" name={mentorName} signature={mentorSignature} />
                   <Signatory caption="Authorized Signatory" name={authorizedName} signature={authorizedSignature} />
                 </div>
               )}
