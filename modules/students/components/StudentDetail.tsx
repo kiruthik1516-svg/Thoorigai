@@ -280,7 +280,12 @@ export function StudentDetail({
         )}
 
         {/* ─── CLASSROOM ATTENDANCE ─── */}
-        <AttendancePanel student={student} attendance={attendance} />
+        <AttendancePanel
+          student={student}
+          attendance={attendance}
+          categoryName={categoryName}
+          courseDuration={courseDuration}
+        />
 
         {/* ─── ACADEMIC ASSESSMENTS & MATERIALS ─── */}
         <AcademicsPanel student={student} assessments={assessments} />

@@ -7,8 +7,20 @@ import { CalendarCheck, CheckCircle2, ChevronLeft, ChevronRight, Clock, ShieldCh
 import Link from 'next/link'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Gauge } from '@/components/ui/Gauge'
+import { AttendanceLogExport } from '../AttendanceLogExport'
 
-export function AttendancePanel({ student, attendance }: { student: Student; attendance: AttendanceRecord[] }) {
+export function AttendancePanel({
+  student,
+  attendance,
+  categoryName,
+  courseDuration,
+}: {
+  student: Student
+  attendance: AttendanceRecord[]
+  /** The student's course category and length, for the log sheet's wording and its end date. */
+  categoryName?: string | null
+  courseDuration?: string | null
+}) {
   const [weekOffset, setWeekOffset] = useState(0)
   const { totalSessions, presentSessions, absentSessions, exemptSessions, attendanceRate } =
     attendanceSummary(attendance)
@@ -43,6 +55,12 @@ export function AttendancePanel({ student, attendance }: { student: Student; att
                 {attendanceRate >= 80 ? 'Good standing' : attendanceRate >= 70 ? 'Average' : 'Low attendance'}
               </span>
             )}
+            <AttendanceLogExport
+              student={student}
+              attendance={attendance}
+              categoryName={categoryName}
+              courseDuration={courseDuration}
+            />
             <Link
               href={`/attendance?search=${encodeURIComponent(student.name)}`}
               className={buttonVariants({ variant: 'outline', size: 'sm', className: 'text-xs font-semibold' })}

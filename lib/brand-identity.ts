@@ -8,6 +8,9 @@ export const brandIdentity = {
   legalName: 'ThoorigAI Infotech LLP',
   shortName: 'ThoorigAI',
   tagline: 'Professional Learning & Training',
+  /** Printed under the name on invoices and the attendance log sheet. */
+  address: '127, Ettayapuram Road, Melur Tuticorin, Tamil Nadu - 628002',
+  phone: '9244575008',
   logoPath: '/thoorigai-logo.webp',
   invoicePrefix: 'TAI',
   supportEmail: 'support@thoorigai.in',
