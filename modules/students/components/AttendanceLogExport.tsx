@@ -6,14 +6,20 @@ import { FileText, Printer, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useDialog } from '@/lib/hooks/useDialog'
 import { useSignatories } from '@/lib/hooks/useSignatories'
+import { useTeam } from '@/lib/hooks/useTeam'
+import { roleLabels } from '@/lib/auth/permissions'
 import { pdfName } from '@/lib/pdf-name'
 import { signatureFor } from '@/lib/signatories'
+import { authorizedSigners } from '@/lib/team'
 import { AttendanceLogSheet, type AttendanceLogSheetProps } from './AttendanceLogSheet'
 
 /** A landscape A4 sheet is 297 mm wide: 1122.5 CSS pixels. */
 const SHEET_WIDTH_PX = 1123
 
-export type AttendanceLogExportProps = Omit<AttendanceLogSheetProps, 'authorizedSignature'> & {
+export type AttendanceLogExportProps = Omit<
+  AttendanceLogSheetProps,
+  'mentorName' | 'authorizedName' | 'authorizedSignature'
+> & {
   /** The viewer may read signatures (admins and moderators; staff cannot), so the authorized line can be signed. */
   canSign?: boolean
 }
@@ -67,12 +73,22 @@ function AttendanceLogDialog({
     }
   }, [fileName])
 
-  // Who signs the authorized line: the invoice signatories (the academy's authorized signatories). The first is
-  // preselected, as on an invoice; '' leaves the line blank for signing by hand.
+  // Anyone on the team can be the mentor (the person exporting is preselected). Only an admin can be the authorized
+  // signatory: the exporting admin is preselected, else an admin whose signature is on file. '' leaves a name off.
+  const team = useTeam()
+  const admins = authorizedSigners(team.people)
   const signatories = useSignatories('invoice', canSign)
-  const [pickedSigner, setPickedSigner] = useState<string | null>(null)
-  const signer = pickedSigner ?? signatories[0]?.name ?? ''
-  const authorizedSignature = signatureFor(signatories, signer)
+  const [pickedMentor, setPickedMentor] = useState<string | null>(null)
+  const [pickedAuthorizer, setPickedAuthorizer] = useState<string | null>(null)
+
+  const mentorId = pickedMentor ?? team.people.find((p) => p.id === team.me)?.id ?? ''
+  const authorizerId =
+    pickedAuthorizer ??
+    (admins.find((p) => p.id === team.me) ?? admins.find((p) => signatureFor(signatories, p.name)))?.id ??
+    ''
+  const mentorName = team.people.find((p) => p.id === mentorId)?.name
+  const authorizedName = admins.find((p) => p.id === authorizerId)?.name
+  const authorizedSignature = signatureFor(signatories, authorizedName)
 
   // The preview shrinks the sheet to fit a narrow window; printing is unaffected.
   const frameRef = useRef<HTMLDivElement>(null)
@@ -107,20 +123,37 @@ function AttendanceLogDialog({
             </div>
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2">
-            {signatories.length > 0 && (
+            {team.people.length > 0 && (
               <label className="flex items-center gap-1.5 text-[11px] text-slate-300">
-                Signed by
+                Mentor
                 <select
-                  value={signer}
-                  onChange={(e) => setPickedSigner(e.target.value)}
-                  className="rounded-md border border-slate-700 bg-slate-800 px-2 py-1.5 text-xs text-white"
+                  value={mentorId}
+                  onChange={(e) => setPickedMentor(e.target.value)}
+                  className="max-w-60 rounded-md border border-slate-700 bg-slate-800 px-2 py-1.5 text-xs text-white"
                 >
-                  {signatories.map((s) => (
-                    <option key={s.name} value={s.name}>
-                      {s.name}
+                  <option value="">No name</option>
+                  {team.people.map((person) => (
+                    <option key={person.id} value={person.id}>
+                      {person.name} ({roleLabels[person.role]})
                     </option>
                   ))}
-                  <option value="">No signature</option>
+                </select>
+              </label>
+            )}
+            {admins.length > 0 && (
+              <label className="flex items-center gap-1.5 text-[11px] text-slate-300">
+                Authorized (admin)
+                <select
+                  value={authorizerId}
+                  onChange={(e) => setPickedAuthorizer(e.target.value)}
+                  className="max-w-60 rounded-md border border-slate-700 bg-slate-800 px-2 py-1.5 text-xs text-white"
+                >
+                  <option value="">No name</option>
+                  {admins.map((admin) => (
+                    <option key={admin.id} value={admin.id}>
+                      {admin.name}
+                    </option>
+                  ))}
                 </select>
               </label>
             )}
@@ -150,7 +183,12 @@ function AttendanceLogDialog({
         <div className="w-full max-w-[1240px] bg-slate-100 p-3 sm:p-6 rounded-b-2xl shadow-2xl border border-slate-700/50 mb-12">
           <div ref={frameRef} className="w-full">
             <div className="alog-preview" style={{ zoom: scale }}>
-              <AttendanceLogSheet {...sheet} authorizedSignature={authorizedSignature} />
+              <AttendanceLogSheet
+                {...sheet}
+                mentorName={mentorName}
+                authorizedName={authorizedName}
+                authorizedSignature={authorizedSignature}
+              />
             </div>
           </div>
         </div>
@@ -158,7 +196,12 @@ function AttendanceLogDialog({
 
       {/* The copy the browser prints: shown only on paper, and only while the preview is open. */}
       <div className="attendance-log-print-portal">
-        <AttendanceLogSheet {...sheet} authorizedSignature={authorizedSignature} />
+        <AttendanceLogSheet
+          {...sheet}
+          mentorName={mentorName}
+          authorizedName={authorizedName}
+          authorizedSignature={authorizedSignature}
+        />
       </div>
     </>
   )
