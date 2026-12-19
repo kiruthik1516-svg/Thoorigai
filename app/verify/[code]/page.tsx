@@ -24,6 +24,7 @@ import {
 } from '@/lib/verification/credential'
 import { lookupCredential, lookupInvoiceSheet } from '@/lib/verification/lookup'
 import { CertificateArtwork, DEFAULT_CERTIFICATE_SKILLS } from '@/modules/certificates/components/CertificateArtwork'
+import { CERTIFICATE_QR_OPTIONS } from '@/modules/certificates/qr'
 import { VerifyChrome } from '../VerifyChrome'
 import { VerifyCodeForm } from '../VerifyCodeForm'
 import { InvoiceCopy } from '@/modules/payments/components/InvoiceCopy'
@@ -144,7 +145,7 @@ function IssuerCard({ issuerName }: { issuerName: string }) {
 async function verificationQr(url: string): Promise<string | null> {
   try {
     const QRCode = (await import('qrcode')).default
-    return await QRCode.toDataURL(url, { width: 120, margin: 1 })
+    return await QRCode.toDataURL(url, CERTIFICATE_QR_OPTIONS)
   } catch {
     return null
   }
