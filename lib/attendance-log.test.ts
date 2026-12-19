@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { attendancePercent, tallyAttendance } from '@/lib/attendance'
-import { buildAttendanceLog, formatLogPercent, formatSlashDate, type LogCellKind } from '@/lib/attendance-log'
+import {
+  buildAttendanceLog,
+  completionDate,
+  formatLogPercent,
+  formatSlashDate,
+  type LogCellKind,
+} from '@/lib/attendance-log'
 
 const rec = (sessionDate: string, status: string) => ({ sessionDate, status })
 
@@ -180,6 +186,46 @@ describe('buildAttendanceLog', () => {
     expect(log.months).toHaveLength(36)
     expect(log.months.at(0)?.key).toBe('2024-01')
     expect(log.months.at(-1)?.key).toBe('2026-12')
+  })
+})
+
+describe('completionDate', () => {
+  const day = (sessionDate: string) => ({ sessionDate })
+
+  it('is the batch end when every session is on or before it', () => {
+    expect(completionDate('2026-12-17', [day('2026-11-19'), day('2026-12-17')])).toBe('2026-12-17')
+    expect(completionDate('2026-12-17', [])).toBe('2026-12-17')
+  })
+
+  it('moves to the last recorded session when that is after the batch end', () => {
+    expect(completionDate('2026-12-17', [day('2026-12-18'), day('2026-12-19'), day('2026-12-01')])).toBe('2026-12-19')
+  })
+
+  it('does not depend on the order of the records', () => {
+    const records = [day('2026-12-19'), day('2026-12-05'), day('2026-12-18')]
+    expect(completionDate('2026-12-17', records)).toBe('2026-12-19')
+    expect(completionDate('2026-12-17', [...records].reverse())).toBe('2026-12-19')
+  })
+
+  it('stays unknown when the batch has no end date: a running batch is not "completed" by its latest session', () => {
+    expect(completionDate(null, [day('2026-12-19')])).toBeNull()
+    expect(completionDate(undefined, [day('2026-12-19')])).toBeNull()
+    expect(completionDate('not a date', [day('2026-12-19')])).toBeNull()
+  })
+
+  it('ignores a record whose date is not a real date', () => {
+    expect(completionDate('2026-12-17', [day('2026-13-45'), day('garbage'), day('')])).toBe('2026-12-17')
+  })
+
+  it('agrees with the grid: the last month row is the completion date’s month', () => {
+    const records = [{ sessionDate: '2027-01-02', status: 'Present' }]
+    const log = buildAttendanceLog({
+      records,
+      startDate: '2026-12-01',
+      endDate: completionDate('2026-12-17', records),
+      today: '2027-01-10',
+    })
+    expect(log.months.at(-1)?.key).toBe('2027-01')
   })
 })
 

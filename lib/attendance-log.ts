@@ -71,6 +71,24 @@ export function formatLogPercent(percent: number | null): string {
 }
 
 /**
+ * The "Date of Completion" the sheet prints: the batch's last day, or the last day with a recorded session when that
+ * is later. A student who kept attending past the scheduled end has not completed before a day they are marked
+ * present, and the grid already shows those days. With no batch end date there is nothing to extend: it stays
+ * unknown (null) rather than being guessed from the sessions so far, because the batch may still be running.
+ */
+export function completionDate(
+  endDate: string | null | undefined,
+  records: readonly { sessionDate: string }[],
+): string | null {
+  if (!endDate || !isIsoDate(endDate)) return null
+  let last = endDate
+  for (const record of records) {
+    if (isIsoDate(record.sessionDate) && record.sessionDate > last) last = record.sessionDate
+  }
+  return last
+}
+
+/**
  * The attendance log sheet for one student: a row per calendar month from the batch start to the batch end
  * (widened to cover any session recorded outside them), a cell per day, and the totals under it.
  * Counts follow lib/attendance.ts, the one definition every screen uses.
