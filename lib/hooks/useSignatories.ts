@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react'
 import type { SignedDocument, Signatory } from '@/lib/signatories'
 
-/** Who may sign this kind of document. Empty while loading, or if it cannot be loaded: the line stays blank. */
-export function useSignatories(document: SignedDocument): Signatory[] {
+/**
+ * Who may sign this kind of document. Empty while loading, or if it cannot be loaded: the line stays blank.
+ * Pass `enabled: false` for a viewer who may not read signatures (staff), so no request is made for them.
+ */
+export function useSignatories(document: SignedDocument, enabled = true): Signatory[] {
   const [signatories, setSignatories] = useState<Signatory[]>([])
 
   useEffect(() => {
+    if (!enabled) return
     let current = true
     fetch('/api/signatures')
       .then((res) => (res.ok ? res.json() : null))
@@ -16,7 +20,7 @@ export function useSignatories(document: SignedDocument): Signatory[] {
     return () => {
       current = false
     }
-  }, [document])
+  }, [document, enabled])
 
-  return signatories
+  return enabled ? signatories : []
 }

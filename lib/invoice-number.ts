@@ -1,3 +1,5 @@
+import { pdfName } from '@/lib/pdf-name'
+
 /** Payment type of the balances imported from the old spreadsheet. They were never GST invoices. */
 export const OPENING_BALANCE_PAYMENT_TYPE = 'Opening balance (imported)'
 
@@ -11,10 +13,5 @@ export function isOpeningBalanceReceipt(payment: { invoice?: string | null; paym
 
 /** "Student Name - INV00000011", without characters a file name cannot hold. */
 export function invoicePdfName(studentName: string, invoiceNumber: string) {
-  const clean = (value: string) =>
-    value
-      .replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim()
-  return [clean(studentName), clean(invoiceNumber)].filter(Boolean).join(' - ')
+  return pdfName(studentName, invoiceNumber)
 }

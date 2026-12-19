@@ -1,0 +1,428 @@
+/*
+ * The attendance log sheet (modules/students/components/AttendanceLogSheet.tsx): an A4 landscape form the academy
+ * prints, signs and hands over. It is paper, so its colours are fixed and do not follow the app theme.
+ *
+ * The month grid is CSS grid with ARIA table roles, not a <table>: app.css styles every table, th, td and tbody row
+ * (padding, row hover that clears cell colours) and none of that belongs on a form.
+ */
+
+.alog {
+  --alog-ink: #10243e;
+  --alog-muted: #5b6b82;
+  --alog-line: #cfd8e3;
+  --alog-navy: #14305a;
+  --alog-navy-line: #2b4570;
+  font-family: var(--font-jakarta), system-ui, sans-serif;
+  color: var(--alog-ink);
+}
+
+.alog-page {
+  box-sizing: border-box;
+  width: 297mm;
+  height: 210mm;
+  padding: 10mm 12mm 8mm;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  background: #ffffff;
+  color: var(--alog-ink);
+}
+
+.alog-body {
+  min-height: 0;
+}
+
+/* ── Header ── */
+
+.alog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8mm;
+  padding-bottom: 3.5mm;
+  margin-bottom: 4.5mm;
+  border-bottom: 2px solid var(--alog-navy);
+}
+
+.alog-brand {
+  display: flex;
+  align-items: center;
+  gap: 4mm;
+  min-width: 0;
+}
+
+.alog-logo {
+  width: 17mm;
+  height: 17mm;
+  object-fit: contain;
+  flex: none;
+}
+
+.alog-brand h2 {
+  font-size: 20px;
+  line-height: 1.15;
+  font-weight: 800;
+  color: var(--alog-navy);
+}
+
+.alog-brand p {
+  margin-top: 1px;
+  font-size: 9.5px;
+  line-height: 1.35;
+  color: #334a66;
+}
+
+.alog-title {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2.5mm;
+  text-align: right;
+}
+
+.alog-title h1 {
+  font-size: 13px;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--alog-navy);
+}
+
+.alog-badge {
+  display: inline-block;
+  padding: 4px 11px;
+  border-radius: 3px;
+  background: var(--alog-navy);
+  color: #ffffff;
+  font-size: 10px;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* ── Student details ── */
+
+.alog-info {
+  display: grid;
+  grid-template-columns: 44mm 1fr 44mm 1fr;
+  margin: 0;
+  border-top: 1px solid var(--alog-line);
+  border-left: 1px solid var(--alog-line);
+}
+
+.alog-info > dt,
+.alog-info > dd {
+  margin: 0;
+  padding: 2mm 3mm;
+  min-height: 8mm;
+  display: flex;
+  align-items: center;
+  border-right: 1px solid var(--alog-line);
+  border-bottom: 1px solid var(--alog-line);
+  font-size: 11px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.alog-info > dt {
+  background: #eef2f7;
+  font-weight: 700;
+  font-size: 10px;
+  color: var(--alog-navy);
+}
+
+.alog-info > dd {
+  font-weight: 500;
+}
+
+.alog-info > dd.alog-name {
+  font-weight: 800;
+  font-size: 13px;
+}
+
+/* ── Daily record ── */
+
+.alog-record {
+  margin-top: 5mm;
+}
+
+.alog-record-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6mm;
+  margin-bottom: 2mm;
+}
+
+.alog-record-head h3 {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--alog-navy);
+}
+
+.alog-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 1mm 5mm;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 9.5px;
+  color: #334a66;
+}
+
+.alog-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.alog-swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  flex: none;
+}
+
+.alog-swatch.is-present {
+  background: #16a34a;
+}
+.alog-swatch.is-late {
+  background: #d97706;
+}
+.alog-swatch.is-absent {
+  background: #dc2626;
+}
+.alog-swatch.is-exempt {
+  background: #0284c7;
+}
+.alog-swatch.is-sunday,
+.alog-swatch.is-off {
+  background: #aab4c5;
+}
+
+.alog-grid {
+  border-top: 1px solid var(--alog-line);
+  border-left: 1px solid var(--alog-line);
+}
+
+.alog-row {
+  display: grid;
+  grid-template-columns: 25mm repeat(31, minmax(0, 1fr)) 11mm 11mm;
+}
+
+.alog-row > * {
+  height: 7mm;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-right: 1px solid var(--alog-line);
+  border-bottom: 1px solid var(--alog-line);
+  font-size: 10px;
+  line-height: 1;
+  font-weight: 700;
+  text-align: center;
+}
+
+.alog-row-head > * {
+  height: 7.5mm;
+}
+
+.alog-row-head > .alog-head {
+  background: var(--alog-navy);
+  color: #ffffff;
+  border-color: var(--alog-navy-line);
+}
+
+.alog-row > .alog-month {
+  font-size: 10.5px;
+  font-weight: 800;
+}
+
+.alog-row-head > .alog-month {
+  font-size: 9.5px;
+}
+
+.alog-cell.is-present,
+.alog-total.is-present {
+  background: #e6f6ea;
+  color: #15803d;
+}
+.alog-cell.is-late {
+  background: #fdf3d0;
+  color: #92610a;
+}
+.alog-cell.is-absent,
+.alog-total.is-absent {
+  background: #fde8e8;
+  color: #b91c1c;
+}
+.alog-cell.is-exempt {
+  background: #e1f0fb;
+  color: #0b5e8f;
+}
+.alog-cell.is-sunday,
+.alog-cell.is-off {
+  background: #edf0f5;
+  color: #7d8aa0;
+}
+.alog-cell.is-void {
+  background: #d3d9e2;
+}
+
+.alog-total {
+  font-size: 11px;
+  font-weight: 800;
+}
+
+/* ── Totals, signatures, footer ── */
+
+.alog-summary {
+  display: grid;
+  grid-template-columns: repeat(4, 46mm);
+  gap: 4mm;
+  margin-top: 5mm;
+}
+
+.alog-summary > div {
+  padding: 2.2mm 3.2mm;
+  border: 1px solid var(--alog-line);
+  border-radius: 3px;
+  background: #f8fafc;
+}
+
+.alog-summary span {
+  display: block;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--alog-muted);
+}
+
+.alog-summary strong {
+  display: block;
+  margin-top: 1mm;
+  font-size: 18px;
+  line-height: 1.15;
+  font-weight: 800;
+  color: var(--alog-navy);
+}
+
+.alog-summary strong.is-present {
+  color: #15803d;
+}
+.alog-summary strong.is-absent {
+  color: #b91c1c;
+}
+
+.alog-signatures {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22mm;
+  padding: 0 6mm;
+  margin-bottom: 4mm;
+}
+
+.alog-line {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 13mm;
+  border-bottom: 1.5px solid #46607f;
+}
+
+/* A signature sits on the line. Signatures differ in shape (a wide scrawl, a near-square mark), so it is fitted into a box. */
+.alog-signature {
+  display: block;
+  max-width: 55mm;
+  max-height: 12mm;
+  object-fit: contain;
+}
+
+.alog-signatures p {
+  margin-top: 2mm;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--alog-navy);
+}
+
+.alog-note {
+  padding-top: 2.5mm;
+  border-top: 1px solid var(--alog-line);
+  text-align: center;
+  font-size: 9px;
+  color: var(--alog-muted);
+}
+
+/* ── On screen: the preview shows each sheet as a sheet of paper ── */
+
+@media screen {
+  .alog-page {
+    margin: 0 auto 20px;
+    border-radius: 4px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+  }
+  .alog-page:last-child {
+    margin-bottom: 0;
+  }
+  /* The copy for the printer is not on screen. */
+  .attendance-log-print-portal {
+    display: none !important;
+  }
+}
+
+/* ── On paper ── */
+
+@media print {
+  /* A named page, so only this document turns the paper to landscape; the rest of the app prints portrait. */
+  @page attendance-log {
+    size: A4 landscape;
+    margin: 0;
+  }
+
+  /* While the preview is open the page prints as the log sheet and nothing else (print.css makes the student
+     record the only thing printed from this page; these selectors are more specific). */
+  html:has(body.printing-attendance-log),
+  html body.printing-attendance-log {
+    width: 297mm !important;
+  }
+
+  html body.printing-attendance-log > *:not(.attendance-log-print-portal) {
+    display: none !important;
+  }
+
+  html body.printing-attendance-log > .attendance-log-print-portal {
+    display: block !important;
+    position: static !important;
+    width: 297mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    page: attendance-log;
+  }
+
+  .attendance-log-print-portal .alog-page {
+    margin: 0;
+    border-radius: 0;
+    box-shadow: none;
+    page: attendance-log;
+    break-after: page;
+    page-break-after: always;
+    break-inside: avoid;
+  }
+
+  .attendance-log-print-portal .alog-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}

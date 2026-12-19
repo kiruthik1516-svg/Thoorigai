@@ -317,7 +317,9 @@ export async function getStudentAcademicHistory(registerId: number) {
       .select('id,session_date,status')
       .eq('student_id', studentRow.id)
       .order('session_date', { ascending: false })
-      .limit(180),
+      // Every session of a course: a year of Monday–Saturday classes is about 310, and the attendance log sheet
+      // prints them all (a lower cap would drop the oldest days from a signed record).
+      .limit(400),
     supabase
       .from('assessment_results')
       .select('id,score,remarks,graded_at,assessments(title,max_score,assessment_date)')
