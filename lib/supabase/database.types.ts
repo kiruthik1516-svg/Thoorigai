@@ -1219,6 +1219,66 @@ export type Database = {
           },
         ]
       }
+      user_signatures: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          created_at: string
+          for_certificate: boolean
+          for_invoice: boolean
+          for_log_sheet: boolean
+          height: number
+          image: string
+          profile_id: string
+          status: string
+          updated_at: string
+          width: number
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          for_certificate?: boolean
+          for_invoice?: boolean
+          for_log_sheet?: boolean
+          height: number
+          image: string
+          profile_id: string
+          status?: string
+          updated_at?: string
+          width: number
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          for_certificate?: boolean
+          for_invoice?: boolean
+          for_log_sheet?: boolean
+          height?: number
+          image?: string
+          profile_id?: string
+          status?: string
+          updated_at?: string
+          width?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_signatures_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_signatures_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       verifiable_documents: {
         Row: {
           doc_type: string
@@ -1342,6 +1402,15 @@ export type Database = {
       }
       admin_set_user_disabled: {
         Args: { p_disabled: boolean; p_user_id: string }
+        Returns: undefined
+      }
+      approve_signature: {
+        Args: {
+          p_for_certificate: boolean
+          p_for_invoice: boolean
+          p_for_log_sheet: boolean
+          p_profile_id: string
+        }
         Returns: undefined
       }
       batch_end_for: {
@@ -1552,6 +1621,7 @@ export type Database = {
         Args: { p_code: string; p_email: string; p_user_id: string }
         Returns: string
       }
+      remove_signature: { Args: { p_profile_id: string }; Returns: undefined }
       save_daily_update: {
         Args: {
           p_blockers?: string
@@ -1561,6 +1631,10 @@ export type Database = {
           p_work_date: string
         }
         Returns: Json
+      }
+      save_my_signature: {
+        Args: { p_height: number; p_image: string; p_width: number }
+        Returns: string
       }
       send_daily_update_reminders: {
         Args: { p_work_date?: string }

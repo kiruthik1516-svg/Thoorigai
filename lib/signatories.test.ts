@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { signatureOf, type Signatory } from '@/lib/signatories'
+import { logSheetSignature, mergeSignatories, type AccountSignature, type Signatory } from '@/lib/signatories'
 
 const SIGNATORIES: Signatory[] = [
   { name: 'Selva Prakash', document: 'invoice', image: 'data:image/png;base64,selva' },
@@ -8,27 +8,112 @@ const SIGNATORIES: Signatory[] = [
   { name: 'Asha K', document: 'invoice', image: 'data:image/png;base64,asha-invoice' },
 ]
 
-describe('signatureOf', () => {
-  it('finds a person whichever document their signature was filed for', () => {
-    expect(signatureOf(SIGNATORIES, 'Selva Prakash')).toBe('data:image/png;base64,selva')
-    expect(signatureOf(SIGNATORIES, 'Pravin Kumar')).toBe('data:image/png;base64,pravin')
+const person = (name: string | null | undefined, id?: string) => ({ id, name })
+
+describe('logSheetSignature', () => {
+  it('finds a person whichever document their older signature was filed for', () => {
+    expect(logSheetSignature(SIGNATORIES, person('Selva Prakash'))).toBe('data:image/png;base64,selva')
+    expect(logSheetSignature(SIGNATORIES, person('Pravin Kumar'))).toBe('data:image/png;base64,pravin')
   })
 
-  it('prefers the invoice signature when a person has both', () => {
-    expect(signatureOf(SIGNATORIES, 'Asha K')).toBe('data:image/png;base64,asha-invoice')
-    expect(signatureOf([...SIGNATORIES].reverse(), 'Asha K')).toBe('data:image/png;base64,asha-invoice')
+  it('prefers the older invoice signature when a person has both', () => {
+    expect(logSheetSignature(SIGNATORIES, person('Asha K'))).toBe('data:image/png;base64,asha-invoice')
+    expect(logSheetSignature([...SIGNATORIES].reverse(), person('Asha K'))).toBe('data:image/png;base64,asha-invoice')
   })
 
   it('ignores case and spacing, but needs the whole name', () => {
-    expect(signatureOf(SIGNATORIES, '  pravin   KUMAR ')).toBe('data:image/png;base64,pravin')
-    expect(signatureOf(SIGNATORIES, 'Pravin')).toBeUndefined()
-    expect(signatureOf(SIGNATORIES, 'Pravin Kumar M')).toBeUndefined()
+    expect(logSheetSignature(SIGNATORIES, person('  pravin   KUMAR '))).toBe('data:image/png;base64,pravin')
+    expect(logSheetSignature(SIGNATORIES, person('Pravin'))).toBeUndefined()
+    expect(logSheetSignature(SIGNATORIES, person('Pravin Kumar M'))).toBeUndefined()
   })
 
   it('has nothing for nobody', () => {
-    expect(signatureOf(SIGNATORIES, undefined)).toBeUndefined()
-    expect(signatureOf(SIGNATORIES, null)).toBeUndefined()
-    expect(signatureOf(SIGNATORIES, '   ')).toBeUndefined()
-    expect(signatureOf([], 'Selva Prakash')).toBeUndefined()
+    expect(logSheetSignature(SIGNATORIES, undefined)).toBeUndefined()
+    expect(logSheetSignature(SIGNATORIES, person(undefined))).toBeUndefined()
+    expect(logSheetSignature(SIGNATORIES, person(null))).toBeUndefined()
+    expect(logSheetSignature(SIGNATORIES, person('   '))).toBeUndefined()
+    expect(logSheetSignature([], person('Selva Prakash'))).toBeUndefined()
+  })
+
+  it('uses the signature a person saved themselves when it is allowed on log sheets, before any older one', () => {
+    const list: Signatory[] = [
+      ...SIGNATORIES,
+      { name: 'Pravin Kumar', document: 'log-sheet', image: 'data:image/png;base64,pravin-own', profileId: 'p1' },
+    ]
+    expect(logSheetSignature(list, person('Pravin Kumar', 'p1'))).toBe('data:image/png;base64,pravin-own')
+  })
+
+  it('finds the saved signature by account, not by name', () => {
+    const list: Signatory[] = [
+      { name: 'Pravin Kumar', document: 'log-sheet', image: 'data:image/png;base64,mod', profileId: 'moderator' },
+      { name: 'Pravin Kumar', document: 'log-sheet', image: 'data:image/png;base64,staff', profileId: 'staff' },
+    ]
+    expect(logSheetSignature(list, person('Pravin Kumar', 'staff'))).toBe('data:image/png;base64,staff')
+    expect(logSheetSignature(list, person('Pravin Kumar', 'moderator'))).toBe('data:image/png;base64,mod')
+    // Someone with the same name and no saved signature does not borrow another account's.
+    expect(logSheetSignature(list, person('Pravin Kumar', 'third'))).toBeUndefined()
+  })
+
+  it('does not use a saved signature that is not allowed on log sheets, and falls back to the older one', () => {
+    const list: Signatory[] = [
+      ...SIGNATORIES,
+      { name: 'Pravin Kumar', document: 'invoice', image: 'data:image/png;base64,pravin-own', profileId: 'p1' },
+    ]
+    expect(logSheetSignature(list, person('Pravin Kumar', 'p1'))).toBe('data:image/png;base64,pravin')
+  })
+})
+
+describe('mergeSignatories', () => {
+  const account = (over: Partial<AccountSignature> = {}): AccountSignature => ({
+    profileId: 'p1',
+    name: 'Pravin Kumar',
+    image: 'data:image/png;base64,own',
+    forInvoice: false,
+    forCertificate: false,
+    forLogSheet: true,
+    ...over,
+  })
+
+  it('keeps the older signatures as they are when nobody has saved their own', () => {
+    expect(mergeSignatories(SIGNATORIES, [])).toEqual(SIGNATORIES)
+  })
+
+  it('adds one entry for each document an account signature is allowed on', () => {
+    const merged = mergeSignatories([], [account({ forInvoice: true, forCertificate: true })])
+    expect(merged.map((s) => s.document)).toEqual(['invoice', 'certificate', 'log-sheet'])
+    expect(merged.every((s) => s.profileId === 'p1' && s.name === 'Pravin Kumar')).toBe(true)
+    expect(mergeSignatories([], [account({ forLogSheet: false })])).toEqual([])
+  })
+
+  it('puts the saved signature where the older one of the same name and document was', () => {
+    const merged = mergeSignatories(SIGNATORIES, [
+      account({ name: ' selva  PRAKASH ', profileId: 'p2', forInvoice: true, forLogSheet: false }),
+    ])
+    expect(merged.map((s) => [s.name, s.document, s.image])).toEqual([
+      [' selva  PRAKASH ', 'invoice', 'data:image/png;base64,own'],
+      ['Pravin Kumar', 'certificate', 'data:image/png;base64,pravin'],
+      ['Asha K', 'certificate', 'data:image/png;base64,asha-certificate'],
+      ['Asha K', 'invoice', 'data:image/png;base64,asha-invoice'],
+    ])
+  })
+
+  it('leaves an older signature in use for a document the saved one is not switched on for', () => {
+    const merged = mergeSignatories(SIGNATORIES, [account({ forInvoice: false, forCertificate: false })])
+    expect(merged.filter((s) => s.name === 'Pravin Kumar').map((s) => [s.document, s.profileId])).toEqual([
+      ['certificate', undefined],
+      ['log-sheet', 'p1'],
+    ])
+  })
+
+  it('never lists the same person twice for one document', () => {
+    const merged = mergeSignatories(
+      [
+        { name: 'Pravin Kumar', document: 'certificate', image: 'data:image/png;base64,a' },
+        { name: 'Pravin Kumar', document: 'certificate', image: 'data:image/png;base64,b' },
+      ],
+      [account({ forCertificate: true, forLogSheet: false })],
+    )
+    expect(merged).toHaveLength(1)
+    expect(merged[0]).toMatchObject({ document: 'certificate', profileId: 'p1' })
   })
 })
