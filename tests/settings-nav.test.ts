@@ -18,12 +18,19 @@ describe('settingsGroups', () => {
       '/settings/gst',
       '/settings/users',
       '/settings/trainers',
+      '/settings/signatures',
       '/settings/course-categories',
       '/settings/skills',
     ]
     expect(hrefs('admin').sort()).toEqual(all.sort())
     expect(hrefs('staff')).not.toContain('/settings/users')
     expect(hrefs('staff')).not.toContain('/settings/brand')
+  })
+
+  it('offers the Signatures page to admins only', () => {
+    expect(hrefs('admin')).toContain('/settings/signatures')
+    expect(hrefs('moderator')).not.toContain('/settings/signatures')
+    expect(hrefs('staff')).not.toContain('/settings/signatures')
   })
 
   it('leaves out groups with no pages', () => {

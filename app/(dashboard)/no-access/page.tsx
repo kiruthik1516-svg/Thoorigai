@@ -23,6 +23,7 @@ const sectionNames: Record<Resource, string> = {
   catalog: 'Course categories, skills and trainers',
   brand: 'Brand settings',
   updates: 'Daily updates',
+  signatures: 'Signatures',
 }
 
 const actions: readonly Action[] = ['read', 'create', 'update', 'delete', 'issue', 'grade', 'export', 'manage']

@@ -60,14 +60,21 @@ describe('UserSettingsView', () => {
     expect(screen.queryByRole('button', { name: /open theme settings/i })).not.toBeInTheDocument()
   })
 
-  it('has a Signature section for everyone, with the team approvals only for an admin', async () => {
+  it('shows everyone only their own signature, with a way in to the team signatures for an admin alone', () => {
     const { unmount } = render(<UserSettingsView initialProfile={profile} />)
     expect(screen.getByRole('heading', { name: 'Signature' })).toBeInTheDocument()
     expect(screen.getByText('Your signature')).toBeInTheDocument()
-    expect(screen.queryByText('Team signatures')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'open Signatures' })).not.toBeInTheDocument()
     unmount()
     render(<UserSettingsView initialProfile={{ ...profile, role: 'admin' }} />)
-    expect(await screen.findByText('Team signatures')).toBeInTheDocument()
+    expect(screen.getByText('Your signature')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'open Signatures' })).toHaveAttribute('href', '/settings/signatures')
+    // Approving and the signatures kept by name moved to Settings > Signatures; nothing about the team is fetched here.
+    expect(screen.queryByText('Team signatures')).not.toBeInTheDocument()
+    expect(screen.queryByText('Signatures by name')).not.toBeInTheDocument()
+    const asked = vi.mocked(fetch).mock.calls.map(([url]) => String(url))
+    expect(asked).not.toContain('/api/admin/signatures')
+    expect(asked).not.toContain('/api/admin/signatories')
   })
 
   it('groups the password and sessions cards under one Security heading', () => {

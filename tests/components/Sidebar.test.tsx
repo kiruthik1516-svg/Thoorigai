@@ -55,7 +55,7 @@ describe('Sidebar', () => {
     pathname = '/settings/gst'
     render(<Sidebar role="admin" />)
     expect(await screen.findByRole('link', { name: 'GST settings' })).toHaveAttribute('aria-current', 'page')
-    for (const name of ['User settings', 'Brand information', 'Users and roles', 'Skill tags']) {
+    for (const name of ['User settings', 'Brand information', 'Users and roles', 'Signatures', 'Skill tags']) {
       expect(screen.getByRole('link', { name })).toBeInTheDocument()
     }
     expect(screen.queryByRole('button', { name: /theme/i })).toBeNull()

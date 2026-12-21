@@ -30,8 +30,6 @@ import { Tag } from '@/components/ui/Tag'
 import { apiErrorMessage } from '@/lib/api/error-message'
 import { SignOutEverywhere } from '@/components/SignOutEverywhere'
 import { ChangePasswordCard } from './ChangePasswordCard'
-import { NamedSignatures } from './NamedSignatures'
-import { SignatureApprovals } from './SignatureApprovals'
 import { SignatureCard } from './SignatureCard'
 import {
   COMMON_TIMEZONES,
@@ -691,14 +689,20 @@ export function UserSettingsView({ initialProfile }: UserSettingsViewProps) {
                 Signature
               </h2>
               <p className="text-xs text-[var(--mute)]">
-                {initialProfile.role === 'admin'
-                  ? 'Yours, the ones your team saved, and the ones kept by name.'
-                  : 'Used on the documents an admin allows it on.'}
+                Used on the documents an admin allows it on.
+                {can(initialProfile.role, 'signatures', 'manage') && (
+                  <>
+                    {' '}
+                    To approve your team&apos;s signatures,{' '}
+                    <Link href="/settings/signatures" className="font-semibold text-[var(--g1)] hover:underline">
+                      open Signatures
+                    </Link>
+                    .
+                  </>
+                )}
               </p>
             </div>
             <SignatureCard isAdmin={initialProfile.role === 'admin'} />
-            {initialProfile.role === 'admin' && <SignatureApprovals />}
-            {initialProfile.role === 'admin' && <NamedSignatures />}
           </section>
 
           <section id="security" aria-labelledby="security-heading" className={`${JUMP_OFFSET} space-y-3`}>

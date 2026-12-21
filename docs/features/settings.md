@@ -5,3 +5,4 @@
 - **Trainer assignments:** `/settings/trainers` is for admins and moderators and assigns staff to courses. Assignments restrict what staff can see; see [trainer-assignments.md](trainer-assignments.md).
 - **Brand information:** `/settings/brand` shows the display, legal, contact, web and invoice-prefix settings. Admin-only; admins edit them with `POST /api/brand`.
 - **Course categories and skills:** `/settings/course-categories` and `/settings/skills` are for admins and moderators.
+- **Signatures:** everyone saves their own signature in User settings (`/settings/user#signature`). `/settings/signatures` is admin-only: an admin approves a team member's signature, chooses the documents it may appear on (invoice, certificate, attendance log sheet), and adds, replaces or removes the signatures kept by name for people who do not sign in. Moderators and staff are turned away to the no-access page.
