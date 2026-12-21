@@ -1,8 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { requirePermission } from '@/lib/auth/current-profile'
-import { NamedSignatures } from '@/modules/settings/components/NamedSignatures'
-import { SignatureApprovals } from '@/modules/settings/components/SignatureApprovals'
+import { SignaturePeople } from '@/modules/settings/components/SignaturePeople'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,8 +23,7 @@ export default async function SignaturesSettingsPage() {
           . Only admins approve one and choose the documents it may appear on.
         </p>
       </div>
-      <SignatureApprovals />
-      <NamedSignatures />
+      <SignaturePeople />
     </div>
   )
 }
