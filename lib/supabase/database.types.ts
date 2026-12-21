@@ -1621,6 +1621,7 @@ export type Database = {
         Args: { p_code: string; p_email: string; p_user_id: string }
         Returns: string
       }
+      remove_signatory: { Args: { p_name: string }; Returns: undefined }
       remove_signature: { Args: { p_profile_id: string }; Returns: undefined }
       save_daily_update: {
         Args: {
@@ -1635,6 +1636,15 @@ export type Database = {
       save_my_signature: {
         Args: { p_height: number; p_image: string; p_width: number }
         Returns: string
+      }
+      save_signatory: {
+        Args: {
+          p_for_certificate: boolean
+          p_for_invoice: boolean
+          p_image?: string
+          p_name: string
+        }
+        Returns: undefined
       }
       send_daily_update_reminders: {
         Args: { p_work_date?: string }

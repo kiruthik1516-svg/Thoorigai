@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { logSheetSignature, mergeSignatories, type AccountSignature, type Signatory } from '@/lib/signatories'
+import {
+  logSheetSignature,
+  mergeSignatories,
+  signatoryPeople,
+  type AccountSignature,
+  type Signatory,
+} from '@/lib/signatories'
 
 const SIGNATORIES: Signatory[] = [
   { name: 'Selva Prakash', document: 'invoice', image: 'data:image/png;base64,selva' },
@@ -115,5 +121,67 @@ describe('mergeSignatories', () => {
     )
     expect(merged).toHaveLength(1)
     expect(merged[0]).toMatchObject({ document: 'certificate', profileId: 'p1' })
+  })
+})
+
+describe('signatoryPeople', () => {
+  const row = (name: string, document: Signatory['document'], image = `img-${name}-${document}`): Signatory => ({
+    name,
+    document,
+    image,
+  })
+  const account = (name: string, over: Partial<AccountSignature> = {}): AccountSignature => ({
+    profileId: `id-${name}`,
+    name,
+    image: 'own',
+    forInvoice: false,
+    forCertificate: false,
+    forLogSheet: true,
+    ...over,
+  })
+
+  it('is one person for each name, with the documents they sign, in name order', () => {
+    const people = signatoryPeople(
+      [
+        row('Selva Prakash', 'invoice'),
+        row('Christy Jenisha', 'certificate'),
+        row('  selva   PRAKASH ', 'certificate', 'other'),
+      ],
+      [],
+      [],
+    )
+    expect(people.map((p) => p.name)).toEqual(['Christy Jenisha', 'Selva Prakash'])
+    expect(people[1]).toMatchObject({ forInvoice: true, forCertificate: true, image: 'img-Selva Prakash-invoice' })
+    expect(people[0]).toMatchObject({ forInvoice: false, forCertificate: true })
+  })
+
+  it('ignores a log-sheet entry, which older signatures never have', () => {
+    expect(signatoryPeople([row('Only Log', 'log-sheet')], [], [])).toEqual([])
+  })
+
+  it('says who has an account, and where their own signature replaces this one', () => {
+    const people = signatoryPeople(
+      [row('Kokila M', 'invoice'), row('Kokila M', 'certificate'), row('Selva Prakash', 'invoice')],
+      [
+        account('kokila  m', { forInvoice: true }),
+        account('Somebody Else', { forInvoice: true, forCertificate: true }),
+      ],
+      ['Kokila M', 'Somebody Else'],
+    )
+    const kokila = people.find((p) => p.name === 'Kokila M')!
+    expect(kokila.hasAccount).toBe(true)
+    // Their own signature is on invoices, not certificates: the older certificate one is still the one in use.
+    expect(kokila.replacedOn).toEqual(['invoice'])
+    const selva = people.find((p) => p.name === 'Selva Prakash')!
+    expect(selva).toMatchObject({ hasAccount: false, replacedOn: [] })
+  })
+
+  it('does not count a document the person does not sign as replaced', () => {
+    const [only] = signatoryPeople(
+      [row('Pat', 'invoice')],
+      [account('Pat', { forInvoice: true, forCertificate: true })],
+      ['Pat'],
+    )
+    expect(only.replacedOn).toEqual(['invoice'])
   })
 })

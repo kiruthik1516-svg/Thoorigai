@@ -31,6 +31,7 @@ import { Tag } from '@/components/ui/Tag'
 import { apiErrorMessage } from '@/lib/api/error-message'
 import { SignOutEverywhere } from '@/components/SignOutEverywhere'
 import { ChangePasswordCard } from './ChangePasswordCard'
+import { NamedSignatures } from './NamedSignatures'
 import { SignatureApprovals } from './SignatureApprovals'
 import { SignatureCard } from './SignatureCard'
 import {
@@ -713,12 +714,13 @@ export function UserSettingsView({ initialProfile }: UserSettingsViewProps) {
               </h2>
               <p className="text-xs text-[var(--mute)]">
                 {initialProfile.role === 'admin'
-                  ? 'Yours, and the ones your team saved.'
+                  ? 'Yours, the ones your team saved, and the ones kept by name.'
                   : 'Used on the documents an admin allows it on.'}
               </p>
             </div>
             <SignatureCard isAdmin={initialProfile.role === 'admin'} />
             {initialProfile.role === 'admin' && <SignatureApprovals />}
+            {initialProfile.role === 'admin' && <NamedSignatures />}
           </section>
 
           <AppearanceCard />
