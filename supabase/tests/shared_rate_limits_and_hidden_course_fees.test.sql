@@ -24,7 +24,10 @@ select is((select hits from private.rate_limit_counters where key = 'rl-key'), 2
 -- A counter from long ago starts again; the window just before still counts in part.
 update private.rate_limit_counters set window_start = window_start - interval '1 day', hits = 2 where key = 'rl-key';
 select is((select public.consume_rate_limit('rl-key', 2, 60) ->> 'success'), 'true', 'an old counter no longer limits');
-update private.rate_limit_counters set window_start = window_start - interval '60 seconds', hits = 50, previous_hits = 0
+-- The previous window counts for what is left of it, hits * (1 - elapsed / 60), and the function reads the
+-- real clock. 50 hits fell below the limit of 2 in the last 2.4 seconds of a clock minute, so this test
+-- failed about 1 run in 25. A million hits keeps it above the limit until the last 0.12 milliseconds.
+update private.rate_limit_counters set window_start = window_start - interval '60 seconds', hits = 1000000, previous_hits = 0
  where key = 'rl-other';
 select is((select public.consume_rate_limit('rl-other', 2, 60) ->> 'success'), 'false',
   'a burst in the previous window still limits the next one');
