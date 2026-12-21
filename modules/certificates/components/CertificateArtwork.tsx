@@ -1,6 +1,6 @@
 import { brandIdentity } from '@/lib/brand-identity'
 import { CertificateBackdrop } from './CertificateBackdrop'
-import { CertificateSeal } from './CertificateSeal'
+import { CertificateFoilSeal } from './CertificateFoilSeal'
 
 /** Shown when a certificate has no skills recorded (matches what has always been printed). */
 export const DEFAULT_CERTIFICATE_SKILLS = [
@@ -148,7 +148,7 @@ export function CertificateArtwork({
         </div>
       </div>
 
-      <CertificateSeal />
+      <CertificateFoilSeal />
 
       <div className="cert-meta">
         <div className="meta-block">
