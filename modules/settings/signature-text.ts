@@ -5,7 +5,8 @@ export const WARNING_TEXT: Record<SignatureWarning, string> = {
   'no-ink':
     'No signature was found in this picture. Sign with a dark pen on plain white paper, or raise the sensitivity.',
   faint: 'The ink looks faint. Raise the sensitivity, or sign again with a darker pen.',
-  'cut-off': 'The signature touches the edge of the picture. Take it again with some empty paper all around it.',
+  'cut-off':
+    'The signature runs into the edge of the frame. Widen the frame to leave some empty paper all around it, or take the photo again.',
   small: 'The signature is small in the picture, so it may look soft when printed. Take the photo closer to it.',
   busy: 'There are a lot of other marks. Use plain white paper with no lines, and lower the sensitivity.',
 }

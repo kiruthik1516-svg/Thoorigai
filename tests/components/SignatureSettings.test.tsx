@@ -6,16 +6,16 @@ import '@testing-library/jest-dom/vitest'
 const redirectIfMfaAsked = vi.hoisted(() => vi.fn(() => false))
 vi.mock('@/lib/auth/mfa-redirect', () => ({ redirectIfMfaAsked }))
 
-const photo = vi.hoisted(() => ({
-  next: null as null | { rgba: Uint8ClampedArray; width: number; height: number } | Error,
-}))
+const photo = vi.hoisted(() => ({ next: null as unknown }))
 vi.mock('@/lib/signature/browser', async () => {
   const actual = await vi.importActual<typeof import('@/lib/signature/browser')>('@/lib/signature/browser')
   return {
     ...actual,
-    readPhoto: async () => {
+    // jsdom has no canvas: the frame's picture is not painted, and a photo is opened from the test's own pixels.
+    paintPixels: vi.fn(),
+    openPhoto: async () => {
       if (photo.next instanceof Error) throw photo.next
-      return photo.next!
+      return (photo.next as FakePhoto).source
     },
   }
 })
@@ -23,20 +23,26 @@ vi.mock('@/lib/signature/browser', async () => {
 import { SignatureCard } from '@/modules/settings/components/SignatureCard'
 import { SignatureApprovals } from '@/modules/settings/components/SignatureApprovals'
 import { PhotoError } from '@/lib/signature/browser'
+import { sanitizeSignaturePng } from '@/lib/security/png'
 import type { OwnSignature, ReviewedSignature } from '@/lib/signature/api'
+import { fakePhotoSource, paperWithInk, type FakePhoto } from '../helpers/fake-photo'
 
-/** Dark blue pen strokes on white paper, as a camera would see a signature. */
-function signaturePhoto(withInk = true) {
-  const width = 480
-  const height = 240
-  const rgba = new Uint8ClampedArray(width * height * 4).fill(255)
-  if (withInk) {
-    for (let x = 60; x < 420; x++) {
-      const y = Math.round(120 + 40 * Math.sin(x / 22))
-      for (let dy = -2; dy <= 2; dy++) rgba.set([20, 30, 120, 255], ((y + dy) * width + x) * 4)
-    }
-  }
-  return { rgba, width, height }
+/** A pen stroke across a 480 x 240 sheet, as a camera would see a signature (or a blank sheet). */
+function signaturePhoto(withInk = true): FakePhoto {
+  return fakePhotoSource(
+    paperWithInk(
+      480,
+      240,
+      withInk
+        ? Array.from({ length: 360 }, (_, i) => ({
+            x: 60 + i,
+            y: Math.round(118 + 40 * Math.sin((60 + i) / 22)),
+            w: 1,
+            h: 5,
+          }))
+        : [],
+    ),
+  )
 }
 
 const own = (over: Partial<OwnSignature> = {}): OwnSignature => ({
@@ -199,6 +205,184 @@ describe('SignatureCard', () => {
     fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove' }))
     expect(await screen.findByText('Your signature was removed.')).toBeInTheDocument()
     expect(screen.queryByAltText('Your saved signature')).not.toBeInTheDocument()
+  })
+})
+
+// Each key press cleans the photo again, which is slow on a busy runner with coverage on.
+describe('SignatureCard framing', { timeout: 30_000 }, () => {
+  const PREVIEW = 'Preview of your cleaned signature'
+
+  /** A signature on the left of a sheet, and a bar of other writing on the right. */
+  function signedWithAStrayMark() {
+    return fakePhotoSource(
+      paperWithInk(480, 240, [
+        ...Array.from({ length: 160 }, (_, i) => ({
+          x: 40 + i,
+          y: Math.round(110 + 35 * Math.sin(i / 14)),
+          w: 1,
+          h: 5,
+        })),
+        { x: 380, y: 112, w: 60, h: 25 },
+      ]),
+    )
+  }
+  const widthOf = (img: HTMLElement) => sanitizeSignaturePng(img.getAttribute('src')!)!.width
+  const open = async () => {
+    answer('GET', '/api/user/signature', { data: { signature: null } })
+    render(<SignatureCard isAdmin />)
+    await screen.findByText(/no signature saved/i)
+    choosePicture()
+    return screen.findByAltText(PREVIEW)
+  }
+  const edge = (name: string) => screen.getByRole('button', { name: `Crop frame, ${name}` })
+  const squeeze = (name: string, key: string, presses: number) => {
+    for (let i = 0; i < presses; i++) fireEvent.keyDown(edge(name), { key, shiftKey: true })
+  }
+
+  it('shows the photo with a frame round all of it, to start with', async () => {
+    const opened = signedWithAStrayMark()
+    photo.next = opened
+    await open()
+    expect(screen.getByRole('group', { name: 'Crop frame' })).toHaveStyle({
+      left: '0%',
+      top: '0%',
+      width: '100%',
+      height: '100%',
+    })
+    // The part used is cut from the photo at working size; the whole photo is cut small, for the frame to sit on.
+    const sizes = opened.render.mock.calls.map(([, , max]) => max)
+    expect(sizes).toContain(1600)
+    expect(sizes).toContain(900)
+    expect(screen.getByRole('button', { name: 'Reset frame' })).toBeDisabled()
+  })
+
+  it('leaves out a mark outside the frame, and saves the signature as previewed', async () => {
+    photo.next = signedWithAStrayMark()
+    answer('PUT', '/api/user/signature', { data: { signature: own({ status: 'pending' }) } })
+    const whole = widthOf(await open())
+
+    // Move the right edge in (Shift is five percent a press): the bar of other writing is outside the frame.
+    squeeze('right edge', 'ArrowLeft', 8)
+    await waitFor(() => expect(widthOf(screen.getByAltText(PREVIEW))).toBeLessThan(whole * 0.6))
+
+    const framed = screen.getByAltText(PREVIEW).getAttribute('src')
+    fireEvent.click(screen.getByRole('button', { name: 'Save signature' }))
+    await screen.findByText(/an admin has to approve it before it is used/i)
+    expect(calls.find((call) => call.method === 'PUT')!.body).toEqual({ image: framed })
+  })
+
+  it('moves the frame with the arrow keys on its edges, corners and middle', async () => {
+    photo.next = signedWithAStrayMark()
+    await open()
+    squeeze('right edge', 'ArrowLeft', 4) // right edge to 80%
+    squeeze('bottom left corner', 'ArrowUp', 2) // bottom edge to 90%
+    squeeze('bottom left corner', 'ArrowRight', 2) // left edge to 10%
+    expect(screen.getByRole('group', { name: 'Crop frame' })).toHaveStyle({
+      left: '10%',
+      top: '0%',
+      width: '70%',
+      height: '90%',
+    })
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Move the crop frame' }), {
+      key: 'ArrowRight',
+      shiftKey: true,
+    })
+    expect(screen.getByRole('group', { name: 'Crop frame' })).toHaveStyle({ left: '15%', width: '70%' })
+    // A key that is not an arrow does nothing.
+    fireEvent.keyDown(edge('top edge'), { key: 'Enter' })
+    expect(screen.getByRole('group', { name: 'Crop frame' })).toHaveStyle({ top: '0%', height: '90%' })
+  })
+
+  it('turns a sideways photo, and the frame stays on the same part of it', async () => {
+    const opened = signedWithAStrayMark()
+    photo.next = opened
+    await open()
+    squeeze('right edge', 'ArrowLeft', 10) // the left half
+    expect(screen.getByRole('group', { name: 'Crop frame' })).toHaveStyle({ width: '50%', height: '100%' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Turn right' }))
+    // Turned a quarter clockwise, the left half of the photo is its top half.
+    expect(screen.getByRole('group', { name: 'Crop frame' })).toHaveStyle({
+      left: '0%',
+      top: '0%',
+      width: '100%',
+      height: '50%',
+    })
+    await waitFor(() =>
+      expect(
+        opened.render.mock.calls.some(
+          ([r, turns]) => turns === 1 && Math.abs(r.w - 1) < 1e-9 && Math.abs(r.h - 0.5) < 1e-9,
+        ),
+      ).toBe(true),
+    )
+
+    // Turn left twice: from one turn right, that is one turn left of upright (three turns right).
+    fireEvent.click(screen.getByRole('button', { name: 'Turn left' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Turn left' }))
+    await waitFor(() => expect(opened.render.mock.calls.at(-1)![1]).toBe(3))
+  })
+
+  it('puts the frame back round the whole photo', async () => {
+    const opened = signedWithAStrayMark()
+    photo.next = opened
+    await open()
+    squeeze('top edge', 'ArrowDown', 3)
+    const reset = screen.getByRole('button', { name: 'Reset frame' })
+    expect(reset).toBeEnabled()
+    fireEvent.click(reset)
+    expect(screen.getByRole('group', { name: 'Crop frame' })).toHaveStyle({ top: '0%', height: '100%' })
+    expect(reset).toBeDisabled()
+  })
+
+  it('warns when the frame cuts through the signature', async () => {
+    photo.next = signedWithAStrayMark()
+    await open()
+    // Squeeze from the left to 25% of the way through the signature.
+    squeeze('left edge', 'ArrowRight', 3)
+    squeeze('right edge', 'ArrowLeft', 11)
+    expect(await screen.findByText(/runs into the edge of the frame/i)).toBeInTheDocument()
+  })
+
+  it('finds nothing in an empty frame, and will not save it', async () => {
+    photo.next = signedWithAStrayMark()
+    await open()
+    // The empty strip at the bottom of the sheet holds no ink.
+    squeeze('top edge', 'ArrowDown', 17)
+    expect(await screen.findByText(/no signature was found in this picture/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save signature' })).toBeDisabled()
+  })
+
+  it('lets go of the photo when it is cancelled, replaced, saved or the page is left', async () => {
+    const first = signedWithAStrayMark()
+    photo.next = first
+    await open()
+    expect(first.close).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(first.close).toHaveBeenCalledTimes(1))
+
+    // Replaced by another while still framing the first.
+    const second = signedWithAStrayMark()
+    photo.next = second
+    choosePicture()
+    await screen.findByAltText(PREVIEW)
+    const third = signedWithAStrayMark()
+    photo.next = third
+    fireEvent.click(screen.getByRole('button', { name: 'Turn right' }))
+    expect(second.close).not.toHaveBeenCalled()
+
+    // Left with a photo open.
+    cleanup()
+    expect(second.close).toHaveBeenCalledTimes(1)
+  })
+
+  it('lets go of the photo once the signature is saved', async () => {
+    const opened = signedWithAStrayMark()
+    photo.next = opened
+    answer('PUT', '/api/user/signature', { data: { signature: own({ status: 'pending' }) } })
+    await open()
+    fireEvent.click(screen.getByRole('button', { name: 'Save signature' }))
+    await screen.findByText(/an admin has to approve it before it is used/i)
+    await waitFor(() => expect(opened.close).toHaveBeenCalledTimes(1))
   })
 })
 
