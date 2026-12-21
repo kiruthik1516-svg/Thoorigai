@@ -4,6 +4,7 @@ import { getCurrentProfile } from '@/lib/auth/current-profile'
 import { can } from '@/lib/auth/permissions'
 import { ForbiddenError, InternalError, NotFoundError, ValidationError } from '@/lib/http/errors'
 import type { Role } from '@/lib/types'
+import { HISTORY_LIMIT } from './days'
 import { parseActivity } from './draft'
 import type { DailyActivity, DailyUpdate, DailyUpdateStatus, TeamMemberDay, TeamMemberWeek } from './types'
 
@@ -74,7 +75,7 @@ function dailyUpdateError(error: { code?: string; message?: string } | null): ne
 }
 
 /** The signed-in person's own updates, newest first. */
-export async function listMyDailyUpdates(limit = 30): Promise<DailyUpdate[]> {
+export async function listMyDailyUpdates(limit = HISTORY_LIMIT): Promise<DailyUpdate[]> {
   const [profile, supabase] = await Promise.all([getCurrentProfile(), createClient()])
   const { data, error } = await supabase
     .from('daily_updates')

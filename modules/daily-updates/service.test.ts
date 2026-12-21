@@ -20,6 +20,7 @@ import {
   saveDailyUpdate,
   toDailyUpdate,
 } from './service'
+import { HISTORY_LIMIT } from './days'
 
 const row = (overrides: Record<string, unknown> = {}) => ({
   id: 'u-1',
@@ -80,6 +81,8 @@ describe('reading', () => {
     expect(mocks.from).toHaveBeenCalledWith('daily_updates')
     expect(q.calls).toContainEqual(['eq', 'user_id', 'user-1'])
     expect(q.calls).toContainEqual(['order', 'work_date', { ascending: false }])
+    // The history screen shows these a few at a time, so it loads well beyond the old 30.
+    expect(q.calls).toContainEqual(['limit', HISTORY_LIMIT])
     mocks.from.mockReturnValue(query({ data: null, error: new Error('down') }))
     await expect(listMyDailyUpdates()).rejects.toThrow('Could not load your daily updates.')
   })

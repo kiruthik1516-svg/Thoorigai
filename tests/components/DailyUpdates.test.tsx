@@ -225,6 +225,83 @@ describe('UpdateCard', () => {
     expect(sentBody()).toMatchObject({ body: 'Thank you' })
   })
 
+  describe('quick replies', () => {
+    const managerReplies = ['Noted', 'Good work', 'Please add more detail', 'Call me']
+    const quick = () => within(screen.getByRole('group', { name: 'Quick replies' }))
+
+    it('lets a manager answer someone’s update with one tap, without opening the reply box', async () => {
+      const user = userEvent.setup()
+      render(<UpdateCard update={update()} canAcknowledge />)
+      expect(
+        quick()
+          .getAllByRole('button')
+          .map((button) => button.textContent),
+      ).toEqual(managerReplies)
+
+      await user.click(quick().getByRole('button', { name: 'Good work' }))
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+      expect(fetchMock.mock.calls[0][0]).toBe('/api/daily-updates/replies')
+      expect(sentBody()).toEqual({ updateId: '11111111-1111-4111-8111-111111111111', body: 'Good work' })
+      expect(refresh).toHaveBeenCalled()
+      expect(screen.queryByLabelText('Reply')).not.toBeInTheDocument()
+    })
+
+    it('still lets a manager write a reply, and the tap and the box send the same kind of request', async () => {
+      const user = userEvent.setup()
+      render(<UpdateCard update={update()} canAcknowledge />)
+      await user.click(screen.getByRole('button', { name: 'Reply' }))
+      // While writing, the one-tap replies step aside.
+      expect(screen.queryByRole('group', { name: 'Quick replies' })).not.toBeInTheDocument()
+      await user.type(screen.getByLabelText('Reply'), 'Please call me after class')
+      await user.click(screen.getByRole('button', { name: 'Send reply' }))
+      expect(sentBody()).toEqual({
+        updateId: '11111111-1111-4111-8111-111111111111',
+        body: 'Please call me after class',
+      })
+    })
+
+    it('says why a one-tap reply did not go, and keeps the choices', async () => {
+      const user = userEvent.setup()
+      fetchMock.mockResolvedValueOnce(
+        new Response(JSON.stringify({ error: { message: 'That update was not found.' } }), { status: 404 }),
+      )
+      render(<UpdateCard update={update()} canAcknowledge />)
+      await user.click(quick().getByRole('button', { name: 'Noted' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent('That update was not found.')
+      expect(refresh).not.toHaveBeenCalled()
+      expect(quick().getByRole('button', { name: 'Noted' })).toBeEnabled()
+    })
+
+    it('offers the writer replies only once there is something to answer', async () => {
+      const user = userEvent.setup()
+      const { rerender } = render(<UpdateCard update={update()} />)
+      expect(screen.queryByRole('group', { name: 'Quick replies' })).not.toBeInTheDocument()
+
+      rerender(
+        <UpdateCard
+          update={update({
+            replies: [
+              {
+                id: 'r1',
+                authorId: 'm1',
+                authorName: 'Priya',
+                body: 'Please add details',
+                createdAt: '2026-12-04T12:00:00Z',
+              },
+            ],
+          })}
+        />,
+      )
+      expect(
+        quick()
+          .getAllByRole('button')
+          .map((button) => button.textContent),
+      ).toEqual(['Noted', 'Done', 'Will do', 'Thank you'])
+      await user.click(quick().getByRole('button', { name: 'Done' }))
+      expect(sentBody()).toMatchObject({ body: 'Done' })
+    })
+  })
+
   it('shows a leave day without the work sections', () => {
     render(<UpdateCard update={update({ status: 'leave', done: '' })} />)
     expect(screen.getByText('On leave')).toBeInTheDocument()
