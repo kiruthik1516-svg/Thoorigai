@@ -100,6 +100,25 @@ describe('certificate artwork', () => {
     expect(SEAL_TEXT.top).toBe('THOORIGAI INFOTECH LLP')
   })
 
+  it('colours the seal with SVG attributes, never CSS classes, so the PDF download draws it', () => {
+    // html-to-image does not carry CSS rules onto SVG children: a class-styled seal came out as a black disc.
+    const { container } = render(<CertificateArtwork {...props} />)
+    const seal = container.querySelector('svg.seal') as SVGElement
+    const classed = [...seal.querySelectorAll('[class]')]
+    expect(classed).toHaveLength(0)
+
+    // The gold is one gradient defined inside the seal, and the edge, lettering and rings all point at it.
+    const gradient = seal.querySelector('linearGradient') as SVGElement
+    expect(gradient.id).not.toBe('')
+    const goldFilled = [...seal.querySelectorAll(`[fill="url(#${gradient.id})"]`)]
+    expect(goldFilled.length).toBeGreaterThan(3)
+    expect(seal.querySelector('polygon')).toHaveAttribute('fill', `url(#${gradient.id})`)
+    // The enamel is navy: the seal's disc is filled from a gradient defined in the same svg, not left to default to black.
+    const enamel = seal.querySelector('circle') as SVGElement
+    const enamelId = enamel.getAttribute('fill')?.match(/url\(#(.+)\)/)?.[1] as string
+    expect(seal.querySelector(`radialGradient[id="${enamelId}"]`)).not.toBeNull()
+  })
+
   it('gives each copy its own SVG ids, since the preview and the print copy are on the page together', () => {
     const { container } = render(
       <>

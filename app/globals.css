@@ -486,7 +486,7 @@ body {
 /* ═══════════════════════════════════════
    CERTIFICATE: a 620 x 877 px design (A4 portrait), drawn by CertificateArtwork.
    Colour comes from one hue wheel (the logo's rainbow, in CertificateBackdrop); navy is for text, gold for lines,
-   the stamp's purple for the seal. Everything is scoped to .ttk-certificate.
+   and the seal is gold foil on navy enamel. Everything is scoped to .ttk-certificate.
    ═══════════════════════════════════════ */
 
 .ttk-certificate {
@@ -495,7 +495,6 @@ body {
   --cert-gold-deep: #a07c26;
   --cert-violet: #7a45d0;
   --cert-muted: #5b6478;
-  --cert-stamp: #4a1fa0;
 
   margin: 0 auto;
   position: relative;
@@ -835,17 +834,18 @@ body {
   color: var(--cert-muted);
 }
 
-/* The seal: the company stamp in purple ink, tilted a little as a stamp is pressed by hand. */
+/* The seal: the company stamp's wording on a gold foil seal, pressed on straight like a sticker. The soft shadow
+   lifts it off the paper. Its colours are SVG attributes (see CertificateFoilSeal); only the typeface is set here. */
 
 .ttk-certificate .seal {
   position: absolute;
-  top: 642px;
+  top: 636px;
   left: 50%;
-  margin-left: -60px;
-  width: 120px;
-  height: 120px;
+  margin-left: -64px;
+  width: 128px;
+  height: 128px;
   z-index: 5;
-  transform: rotate(-8deg);
+  filter: drop-shadow(0 1.2px 1.4px rgba(15, 27, 61, 0.28));
   font-family: var(--font-poppins);
 }
 
