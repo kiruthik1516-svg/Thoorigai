@@ -9,7 +9,7 @@ import { useAllSignatories } from '@/lib/hooks/useSignatories'
 import { useTeam } from '@/lib/hooks/useTeam'
 import { roleLabels } from '@/lib/auth/permissions'
 import { pdfName } from '@/lib/pdf-name'
-import { signatureOf } from '@/lib/signatories'
+import { logSheetSignature } from '@/lib/signatories'
 import { authorizedSigners } from '@/lib/team'
 import { AttendanceLogSheet, type AttendanceLogSheetProps } from './AttendanceLogSheet'
 
@@ -75,7 +75,8 @@ function AttendanceLogDialog({
 
   // Anyone on the team can be the mentor (the person exporting is preselected). Only an admin can be the authorized
   // signatory: the exporting admin is preselected, else an admin whose signature is on file. '' leaves a name off.
-  // Each prints their signature when one is on file under their name (invoice signature first, then certificate).
+  // Each prints the signature they saved in their settings (when an admin allowed it on log sheets), else an older
+  // one on file under their name (invoice signature first, then certificate).
   const team = useTeam()
   const admins = authorizedSigners(team.people)
   const signatories = useAllSignatories(canSign)
@@ -85,12 +86,14 @@ function AttendanceLogDialog({
   const mentorId = pickedMentor ?? team.people.find((p) => p.id === team.me)?.id ?? ''
   const authorizerId =
     pickedAuthorizer ??
-    (admins.find((p) => p.id === team.me) ?? admins.find((p) => signatureOf(signatories, p.name)))?.id ??
+    (admins.find((p) => p.id === team.me) ?? admins.find((p) => logSheetSignature(signatories, p)))?.id ??
     ''
-  const mentorName = team.people.find((p) => p.id === mentorId)?.name
-  const authorizedName = admins.find((p) => p.id === authorizerId)?.name
-  const mentorSignature = signatureOf(signatories, mentorName)
-  const authorizedSignature = signatureOf(signatories, authorizedName)
+  const mentor = team.people.find((p) => p.id === mentorId)
+  const authorizer = admins.find((p) => p.id === authorizerId)
+  const mentorName = mentor?.name
+  const authorizedName = authorizer?.name
+  const mentorSignature = logSheetSignature(signatories, mentor)
+  const authorizedSignature = logSheetSignature(signatories, authorizer)
 
   // The preview shrinks the sheet to fit a narrow window; printing is unaffected.
   const frameRef = useRef<HTMLDivElement>(null)

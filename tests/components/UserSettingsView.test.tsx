@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 
@@ -9,7 +9,19 @@ vi.mock('@/lib/ThemeContext', () => ({ useTheme: () => ({ theme: 'dark', openSet
 
 import { UserSettingsView } from '@/modules/settings/components/UserSettingsView'
 
-afterEach(cleanup)
+// The Signature card asks for the person's own signature (and an admin's list asks for the team's) when it opens.
+beforeEach(() => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) =>
+      Response.json({ data: url === '/api/admin/signatures' ? { signatures: [] } : { signature: null } }),
+    ),
+  )
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
 const profile = {
   id: 'u1',
@@ -29,6 +41,7 @@ describe('UserSettingsView', () => {
       'Account',
       'Contact',
       'Work details',
+      'Signature',
       'Appearance',
       'Security',
     ])
@@ -49,6 +62,16 @@ describe('UserSettingsView', () => {
     expect(screen.getByText(/Right now: dark/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /open theme settings/i }))
     expect(openSettings).toHaveBeenCalledTimes(1)
+  })
+
+  it('has a Signature section for everyone, with the team approvals only for an admin', async () => {
+    const { unmount } = render(<UserSettingsView initialProfile={profile} />)
+    expect(screen.getByRole('heading', { name: 'Signature' })).toBeInTheDocument()
+    expect(screen.getByText('Your signature')).toBeInTheDocument()
+    expect(screen.queryByText('Team signatures')).not.toBeInTheDocument()
+    unmount()
+    render(<UserSettingsView initialProfile={{ ...profile, role: 'admin' }} />)
+    expect(await screen.findByText('Team signatures')).toBeInTheDocument()
   })
 
   it('groups the password and sessions cards under one Security heading', () => {

@@ -31,6 +31,8 @@ import { Tag } from '@/components/ui/Tag'
 import { apiErrorMessage } from '@/lib/api/error-message'
 import { SignOutEverywhere } from '@/components/SignOutEverywhere'
 import { ChangePasswordCard } from './ChangePasswordCard'
+import { SignatureApprovals } from './SignatureApprovals'
+import { SignatureCard } from './SignatureCard'
 import {
   COMMON_TIMEZONES,
   type ContactKey,
@@ -94,6 +96,7 @@ const SECTIONS = [
   { id: 'account', label: 'Account' },
   { id: 'contact', label: 'Contact' },
   { id: 'work', label: 'Work details' },
+  { id: 'signature', label: 'Signature' },
   { id: 'appearance', label: 'Appearance' },
   { id: 'security', label: 'Security' },
 ] as const
@@ -702,6 +705,21 @@ export function UserSettingsView({ initialProfile }: UserSettingsViewProps) {
               </div>
             </div>
           </form>
+
+          <section id="signature" aria-labelledby="signature-heading" className={`${JUMP_OFFSET} space-y-3`}>
+            <div>
+              <h2 id="signature-heading" className="text-base font-bold text-[var(--ink)]">
+                Signature
+              </h2>
+              <p className="text-xs text-[var(--mute)]">
+                {initialProfile.role === 'admin'
+                  ? 'Yours, and the ones your team saved.'
+                  : 'Used on the documents an admin allows it on.'}
+              </p>
+            </div>
+            <SignatureCard isAdmin={initialProfile.role === 'admin'} />
+            {initialProfile.role === 'admin' && <SignatureApprovals />}
+          </section>
 
           <AppearanceCard />
 
