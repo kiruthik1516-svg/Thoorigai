@@ -2,10 +2,10 @@ import Link from 'next/link'
 import { CalendarDays, CalendarRange, NotebookPen } from 'lucide-react'
 import type { DailyActivity, DailyUpdate, TeamMemberDay, TeamMemberWeek } from '../types'
 import { MyDayEditor } from './MyDayEditor'
+import { MyHistory } from './MyHistory'
 import { MyWeek } from './MyWeek'
 import { TeamDayView } from './TeamDayView'
 import { TeamWeekView } from './TeamWeekView'
-import { UpdateCard } from './UpdateCard'
 import { GlideHighlight } from '@/components/shared/GlideHighlight'
 
 export type DailyUpdatesViewProps = {
@@ -94,27 +94,7 @@ export function DailyUpdatesView(props: DailyUpdatesViewProps) {
                 activity: props.activityYesterday,
               }}
             />
-            <section aria-labelledby="history-heading" className="min-w-0 space-y-3">
-              <h2 id="history-heading" className="text-base font-bold text-[var(--text-heading)]">
-                Your history
-              </h2>
-              {mine.length === 0 ? (
-                <div className="rounded-[22px] border border-dashed border-[var(--border)] p-8 text-center">
-                  <NotebookPen size={22} aria-hidden="true" className="mx-auto text-[var(--mute)]" />
-                  <p className="mt-2 text-sm text-[var(--mute)]">
-                    Your posted updates, and any replies, will appear here.
-                  </p>
-                </div>
-              ) : (
-                <ul className="space-y-3" aria-label="Your history">
-                  {mine.map((u) => (
-                    <li key={u.id}>
-                      <UpdateCard update={u} compact />
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
+            <MyHistory updates={mine} />
           </div>
         </>
       )}

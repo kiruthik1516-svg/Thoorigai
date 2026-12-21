@@ -6,6 +6,9 @@ import type { TeamMemberDay } from './types'
  * Nobody is reminded or counted as missing on a Sunday (decision 2026-12-05), though an update can still be posted.
  */
 
+/** How many of a person's own updates "Your history" loads: about five months of a Monday to Saturday week. */
+export const HISTORY_LIMIT = 120
+
 /** The 6 pm reminder (pg_cron, 12:30 UTC). After this hour, today's missing updates count as missing. */
 export const REMINDER_HOUR = 18
 
