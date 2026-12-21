@@ -86,3 +86,57 @@ export function signatureFor(signatories: readonly Signatory[], name: string | n
   if (!name?.trim()) return undefined
   return signatories.find((s) => normalizeName(s.name) === normalizeName(name))?.image
 }
+
+/**
+ * A person whose signature is kept by name (Settings > Signature > Signatures by name): somebody who does not sign
+ * in, or an older signature that was loaded for a team member. One entry for each person, with the documents they
+ * sign (an older signature holds one row for each document).
+ */
+export type SignatoryPerson = {
+  name: string
+  /** A PNG data URL: the picture of the person's first row. */
+  image: string
+  forInvoice: boolean
+  forCertificate: boolean
+  /** A team member with this name can sign in (their account is not disabled or removed). */
+  hasAccount: boolean
+  /** The documents on which this person's own approved signature is used instead of this one. */
+  replacedOn: ('invoice' | 'certificate')[]
+}
+
+/**
+ * The older, name-kept signatures grouped by person, in name order. `older` is in the order the pickers show them
+ * (the first picture found for a person is the one shown), `accounts` are the team members' approved signatures, and
+ * `accountNames` the names of the active team members.
+ */
+export function signatoryPeople(
+  older: readonly Signatory[],
+  accounts: readonly AccountSignature[],
+  accountNames: readonly string[],
+): SignatoryPerson[] {
+  const people = new Map<string, SignatoryPerson>()
+  for (const row of older) {
+    if (row.document !== 'invoice' && row.document !== 'certificate') continue
+    const key = normalizeName(row.name)
+    const person = people.get(key) ?? {
+      name: row.name.trim().replace(/\s+/g, ' '),
+      image: row.image,
+      forInvoice: false,
+      forCertificate: false,
+      hasAccount: false,
+      replacedOn: [],
+    }
+    if (row.document === 'invoice') person.forInvoice = true
+    else person.forCertificate = true
+    people.set(key, person)
+  }
+
+  const named = new Set(accountNames.map(normalizeName))
+  for (const [key, person] of people) {
+    person.hasAccount = named.has(key)
+    const own = accounts.filter((a) => normalizeName(a.name) === key)
+    if (person.forInvoice && own.some((a) => a.forInvoice)) person.replacedOn.push('invoice')
+    if (person.forCertificate && own.some((a) => a.forCertificate)) person.replacedOn.push('certificate')
+  }
+  return [...people.values()].sort((a, b) => a.name.localeCompare(b.name))
+}

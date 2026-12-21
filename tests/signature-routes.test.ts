@@ -33,6 +33,7 @@ vi.mock('@sentry/nextjs', () => ({ withScope: vi.fn(), captureException: vi.fn()
 import { GET as listSignatures } from '@/app/api/signatures/route'
 import { DELETE as removeOwn, GET as getOwn, PUT as saveOwn } from '@/app/api/user/signature/route'
 import { DELETE as removeAny, GET as listForAdmin, PATCH as approve } from '@/app/api/admin/signatures/route'
+import { DELETE as removePerson, GET as listPeople, PUT as savePerson } from '@/app/api/admin/signatories/route'
 import { encodePngDataUrl } from '@/lib/signature/encode'
 
 type Route = ((context: Record<string, unknown>) => Promise<Response>) & {
@@ -280,6 +281,144 @@ describe('/api/admin/signatures', () => {
   it('a non-admin refused by the database is a 403', async () => {
     state.rpcError = { code: '42501', message: 'Admin access is required' }
     expect((await route(removeAny)({ ...asUser, body: { profileId: id } })).status).toBe(403)
+  })
+})
+
+describe('/api/admin/signatories', () => {
+  it('is admin only, and changes need a recent code and are rate limited', () => {
+    for (const handler of [listPeople, savePerson, removePerson])
+      expect(route(handler).options.roles).toEqual(['admin'])
+    expect(route(savePerson).options).toMatchObject({ recentMfa: true, userRateLimit: { limit: 20 } })
+    expect(route(removePerson).options).toMatchObject({ recentMfa: true, userRateLimit: { limit: 20 } })
+  })
+
+  it('GET groups the older signatures by person, and says who has an account and whose own signature replaces them', async () => {
+    state.tables.signatories = [
+      { name: 'Selva Prakash', document: 'invoice', image: 'data:image/png;base64,selva' },
+      { name: 'Kokila M', document: 'invoice', image: 'data:image/png;base64,kokila' },
+      { name: 'Kokila  M', document: 'certificate', image: 'data:image/png;base64,kokila2' },
+    ]
+    state.tables.user_signatures = [
+      {
+        profile_id: 'p1',
+        image: 'data:image/png;base64,own',
+        for_invoice: true,
+        for_certificate: false,
+        for_log_sheet: true,
+        profiles: { full_name: ' Kokila M ' },
+      },
+    ]
+    state.tables.profiles = [{ full_name: 'Kokila M' }, { full_name: null }, { full_name: 'Someone Else' }]
+    const { people } = (await (await route(listPeople)(asUser)).json()).data
+    expect(people).toEqual([
+      {
+        name: 'Kokila M',
+        image: 'data:image/png;base64,kokila',
+        forInvoice: true,
+        forCertificate: true,
+        hasAccount: true,
+        replacedOn: ['invoice'],
+      },
+      {
+        name: 'Selva Prakash',
+        image: 'data:image/png;base64,selva',
+        forInvoice: true,
+        forCertificate: false,
+        hasAccount: false,
+        replacedOn: [],
+      },
+    ])
+  })
+
+  it('GET is an empty list when nobody is kept by name, and fails without leaking the database error', async () => {
+    expect((await (await route(listPeople)(asUser)).json()).data).toEqual({ people: [] })
+    for (const table of ['signatories', 'user_signatures', 'profiles']) {
+      state.failTable = table
+      const res = await route(listPeople)(asUser)
+      expect(res.status).toBe(500)
+      expect(JSON.stringify(await res.json())).not.toContain('exploded')
+    }
+  })
+
+  it('PUT stores the cleaned picture for the person, with the documents chosen', async () => {
+    const image = await pngDataUrl(120, 40)
+    const res = await route(savePerson)({
+      ...asUser,
+      body: { name: 'Christy Jenisha', image, forInvoice: false, forCertificate: true },
+    })
+    expect(res.status).toBe(200)
+    expect(state.rpcCalls).toEqual([
+      {
+        fn: 'save_signatory',
+        args: { p_name: 'Christy Jenisha', p_for_invoice: false, p_for_certificate: true, p_image: image },
+      },
+    ])
+  })
+
+  it('PUT with no picture only changes the documents, and leaves the picture out of the call', async () => {
+    await route(savePerson)({
+      ...asUser,
+      body: { name: 'Christy Jenisha', forInvoice: true, forCertificate: true },
+    })
+    expect(state.rpcCalls).toEqual([
+      { fn: 'save_signatory', args: { p_name: 'Christy Jenisha', p_for_invoice: true, p_for_certificate: true } },
+    ])
+  })
+
+  it('PUT rebuilds the file, and refuses what is not a signature picture without calling the database', async () => {
+    const image = await pngDataUrl()
+    await route(savePerson)({ ...asUser, body: { name: 'A B', image, forInvoice: true, forCertificate: false } })
+    expect((state.rpcCalls[0].args as { p_image: string }).p_image).toBe(image)
+    state.rpcCalls = []
+    for (const bad of ['data:image/jpeg;base64,/9j/4AAQ', 'hello', 'data:image/png;base64,AAAA']) {
+      const res = await route(savePerson)({
+        ...asUser,
+        body: { name: 'A B', image: bad, forInvoice: true, forCertificate: false },
+      })
+      expect(res.status).toBe(400)
+    }
+    expect(state.rpcCalls).toHaveLength(0)
+  })
+
+  it('PUT and DELETE need a name, tidy it, and PUT needs both switches', () => {
+    const save = route(savePerson).options.body!
+    const parsed = save.safeParse({ name: '  Ada   Lovelace ', forInvoice: true, forCertificate: false }) as {
+      success: boolean
+      data: { name: string }
+    }
+    expect(parsed.success).toBe(true)
+    expect(parsed.data.name).toBe('Ada Lovelace')
+    expect(save.safeParse({ name: '   ', forInvoice: true, forCertificate: false }).success).toBe(false)
+    expect(save.safeParse({ name: 'x'.repeat(101), forInvoice: true, forCertificate: false }).success).toBe(false)
+    expect(save.safeParse({ name: 'Ada', forInvoice: true }).success).toBe(false)
+    expect(save.safeParse({ name: 'Ada', forInvoice: 'yes', forCertificate: false }).success).toBe(false)
+    const remove = route(removePerson).options.body!
+    expect(remove.safeParse({ name: 'Ada' }).success).toBe(true)
+    expect(remove.safeParse({ name: '' }).success).toBe(false)
+    expect(remove.safeParse({}).success).toBe(false)
+  })
+
+  it('answers what the database said, without its wording of unexpected errors', async () => {
+    const body = { name: 'Ada', forInvoice: true, forCertificate: false }
+    state.rpcError = { code: '22023', message: 'Choose a picture of the signature' }
+    const refused = await route(savePerson)({ ...asUser, body })
+    expect(refused.status).toBe(400)
+    expect(JSON.stringify(await refused.json())).toContain('Choose a picture of the signature')
+    state.rpcError = { code: '42501', message: 'permission denied for table signatories' }
+    const forbidden = await route(savePerson)({ ...asUser, body })
+    expect(forbidden.status).toBe(403)
+    expect(JSON.stringify(await forbidden.json())).not.toContain('signatories')
+    state.rpcError = { code: 'XX000', message: 'relation exploded' }
+    const broken = await route(savePerson)({ ...asUser, body })
+    expect(broken.status).toBe(500)
+    expect(JSON.stringify(await broken.json())).not.toContain('exploded')
+  })
+
+  it('DELETE removes the person, and a missing one is a 404', async () => {
+    expect((await route(removePerson)({ ...asUser, body: { name: 'Ada' } })).status).toBe(200)
+    expect(state.rpcCalls).toEqual([{ fn: 'remove_signatory', args: { p_name: 'Ada' } }])
+    state.rpcError = { code: 'P0002', message: 'Signature not found' }
+    expect((await route(removePerson)({ ...asUser, body: { name: 'Ada' } })).status).toBe(404)
   })
 })
 
