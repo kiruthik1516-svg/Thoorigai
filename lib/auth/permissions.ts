@@ -30,6 +30,10 @@ export const resources = [
   // Daily updates (the team work log). Everyone reads and writes their own; managers read all and
   // acknowledge (`manage`). The database decides whose rows (supabase/migrations/20261207120000_daily_updates.sql).
   'updates',
+  // Approving the signatures team members save, choosing the documents they appear on, and the ones kept by name.
+  // Admins only; everyone manages their own signature in User settings. The database functions that write them
+  // (approve_signature, remove_signature, save_signatory, remove_signatory) already require an active admin.
+  'signatures',
 ] as const
 
 export type Resource = (typeof resources)[number]

@@ -1,4 +1,4 @@
-import { Building2, Layers, Settings, Tags, UserCog, Users, type LucideIcon } from 'lucide-react'
+import { Building2, Layers, PenLine, Settings, Tags, UserCog, Users, type LucideIcon } from 'lucide-react'
 import { can } from '@/lib/auth/permissions'
 import type { Role } from '@/lib/types'
 
@@ -28,6 +28,7 @@ export function settingsGroups(role: Role): SettingsGroup[] {
           href: '/settings/trainers',
           Icon: Users,
         },
+        can(role, 'signatures', 'manage') && { label: 'Signatures', href: '/settings/signatures', Icon: PenLine },
       ],
     },
     {

@@ -15,7 +15,7 @@ describe('navEntries', () => {
       'Team',
       'Settings',
     ])
-    expect(entries.flatMap((entry) => entry.children)).toHaveLength(18)
+    expect(entries.flatMap((entry) => entry.children)).toHaveLength(19)
   })
 
   it('lists each page once', () => {

@@ -15,6 +15,7 @@ const adminOnlyPages = [
   ['/courses', 'Courses'],
   ['/certificates', 'Certificates'],
   ['/settings/brand', 'Brand information'],
+  ['/settings/signatures', 'Signatures'],
 ] as const
 
 for (const [path, heading] of staffPages) {

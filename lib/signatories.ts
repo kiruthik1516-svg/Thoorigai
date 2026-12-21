@@ -88,7 +88,7 @@ export function signatureFor(signatories: readonly Signatory[], name: string | n
 }
 
 /**
- * A person whose signature is kept by name (Settings > Signature > Signatures by name): somebody who does not sign
+ * A person whose signature is kept by name (Settings > Signatures > Signatures by name): somebody who does not sign
  * in, or an older signature that was loaded for a team member. One entry for each person, with the documents they
  * sign (an older signature holds one row for each document).
  */
