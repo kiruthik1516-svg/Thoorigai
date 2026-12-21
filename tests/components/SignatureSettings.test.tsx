@@ -21,10 +21,9 @@ vi.mock('@/lib/signature/browser', async () => {
 })
 
 import { SignatureCard } from '@/modules/settings/components/SignatureCard'
-import { SignatureApprovals } from '@/modules/settings/components/SignatureApprovals'
 import { PhotoError } from '@/lib/signature/browser'
 import { sanitizeSignaturePng } from '@/lib/security/png'
-import type { OwnSignature, ReviewedSignature } from '@/lib/signature/api'
+import type { OwnSignature } from '@/lib/signature/api'
 import { fakePhotoSource, paperWithInk, type FakePhoto } from '../helpers/fake-photo'
 
 /** A pen stroke across a 480 x 240 sheet, as a camera would see a signature (or a blank sheet). */
@@ -383,106 +382,5 @@ describe('SignatureCard framing', { timeout: 30_000 }, () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save signature' }))
     await screen.findByText(/an admin has to approve it before it is used/i)
     await waitFor(() => expect(opened.close).toHaveBeenCalledTimes(1))
-  })
-})
-
-describe('SignatureApprovals', () => {
-  const review = (over: Partial<ReviewedSignature>): ReviewedSignature => ({
-    ...own(),
-    profileId: '33333333-3333-4333-8333-333333333333',
-    name: 'Pravin Kumar',
-    role: 'moderator',
-    olderDocuments: [],
-    ...over,
-  })
-
-  it('lists what is waiting with the switches the person started with', async () => {
-    answer('GET', '/api/admin/signatures', {
-      data: {
-        signatures: [
-          review({ status: 'pending', name: 'Anita Roy', role: 'staff', profileId: 'a' }),
-          review({ name: 'Zara Ali', profileId: 'z', forInvoice: true, forLogSheet: false }),
-        ],
-      },
-    })
-    render(<SignatureApprovals />)
-    expect(await screen.findByAltText("Anita Roy's signature")).toBeInTheDocument()
-    expect(screen.getByText('1 waiting for you.', { exact: false })).toBeInTheDocument()
-    const items = screen.getAllByRole('listitem')
-    const anita = within(items[0])
-    expect(anita.getByText('Waiting')).toBeInTheDocument()
-    expect(anita.getByLabelText('Attendance log sheets')).toBeChecked()
-    expect(anita.getByLabelText('Invoices')).not.toBeChecked()
-    const zara = within(items[1])
-    expect(zara.getByText('Approved')).toBeInTheDocument()
-    expect(zara.getByLabelText('Invoices')).toBeChecked()
-    expect(zara.getByLabelText('Attendance log sheets')).not.toBeChecked()
-    // Nothing changed yet, so an approved one has nothing to save.
-    expect(zara.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
-  })
-
-  it('approves a waiting signature for the documents the admin switches on', async () => {
-    const waiting = review({ status: 'pending', profileId: 'a', name: 'Anita Roy', role: 'staff' })
-    answer('GET', '/api/admin/signatures', { data: { signatures: [waiting] } })
-    answer('PATCH', '/api/admin/signatures', { data: { approved: true } })
-    render(<SignatureApprovals />)
-    await screen.findByAltText("Anita Roy's signature")
-    answer('GET', '/api/admin/signatures', {
-      data: { signatures: [{ ...waiting, status: 'approved', forCertificate: true }] },
-    })
-
-    fireEvent.click(screen.getByLabelText('Certificates'))
-    fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
-    expect(await screen.findByText("Approved Anita Roy's signature.")).toBeInTheDocument()
-    expect(calls.find((call) => call.method === 'PATCH')!.body).toEqual({
-      profileId: 'a',
-      forInvoice: false,
-      forCertificate: true,
-      forLogSheet: true,
-    })
-    expect(screen.getByText('Approved')).toBeInTheDocument()
-  })
-
-  it('offers Save only after a switch of an approved signature is changed', async () => {
-    answer('GET', '/api/admin/signatures', { data: { signatures: [review({ profileId: 'a', name: 'Anita Roy' })] } })
-    render(<SignatureApprovals />)
-    await screen.findByAltText("Anita Roy's signature")
-    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByLabelText('Invoices'))
-    expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
-    fireEvent.click(screen.getByLabelText('Invoices'))
-    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
-  })
-
-  it('points out the older signature a new one replaces', async () => {
-    answer('GET', '/api/admin/signatures', {
-      data: { signatures: [review({ status: 'pending', olderDocuments: ['certificate'] })] },
-    })
-    render(<SignatureApprovals />)
-    await screen.findByAltText("Pravin Kumar's signature")
-    expect(screen.getAllByText(/has an older one on file/i)).toHaveLength(1)
-    expect(screen.getByLabelText(/Certificates/)).toBeInTheDocument()
-  })
-
-  it('declines after a confirmation', async () => {
-    answer('GET', '/api/admin/signatures', { data: { signatures: [review({ status: 'pending', profileId: 'a' })] } })
-    answer('DELETE', '/api/admin/signatures', { data: { removed: true } })
-    render(<SignatureApprovals />)
-    await screen.findByAltText("Pravin Kumar's signature")
-    answer('GET', '/api/admin/signatures', { data: { signatures: [] } })
-    fireEvent.click(screen.getByRole('button', { name: 'Decline' }))
-    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Decline' }))
-    expect(await screen.findByText("Removed Pravin Kumar's signature.")).toBeInTheDocument()
-    expect(calls.find((call) => call.method === 'DELETE')!.body).toEqual({ profileId: 'a' })
-    expect(await screen.findByText('Nobody has saved a signature yet.')).toBeInTheDocument()
-  })
-
-  it('shows the server’s reason when something fails', async () => {
-    answer('GET', '/api/admin/signatures', { data: { signatures: [review({ status: 'pending', profileId: 'a' })] } })
-    answer('PATCH', '/api/admin/signatures', { error: { message: 'That signature was not found.' } }, 404)
-    render(<SignatureApprovals />)
-    await screen.findByAltText("Pravin Kumar's signature")
-    fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('That signature was not found.')
   })
 })

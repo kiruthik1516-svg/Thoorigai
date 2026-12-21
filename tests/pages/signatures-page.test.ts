@@ -13,8 +13,7 @@ vi.mock('@/lib/auth/current-profile', () => ({
     return { role: state.role }
   },
 }))
-vi.mock('@/modules/settings/components/SignatureApprovals', () => ({ SignatureApprovals: () => null }))
-vi.mock('@/modules/settings/components/NamedSignatures', () => ({ NamedSignatures: () => null }))
+vi.mock('@/modules/settings/components/SignaturePeople', () => ({ SignaturePeople: () => null }))
 
 const { default: SignaturesSettingsPage } = await import('@/app/(dashboard)/settings/signatures/page')
 

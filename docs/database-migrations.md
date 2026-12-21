@@ -45,7 +45,7 @@ The older migration files include corrections made before the reported push. Do 
 
 ## Signature images
 
-`20261225120000_signatories.sql` holds the signatures printed on invoices and certificates for people who do not sign in. Admins and moderators can read them; nothing signed in can write the table directly. Admins add, replace and remove them in Settings > Signatures > Signatures by name (see `20261229120000_signatory_admin.sql` below). The images are not kept in the repository.
+`20261225120000_signatories.sql` holds the signatures printed on invoices and certificates for people who do not sign in. Admins and moderators can read them; nothing signed in can write the table directly. Admins add, replace and remove them in Settings > Signatures (the row for that person) (see `20261229120000_signatory_admin.sql` below). The images are not kept in the repository.
 
 `20261228120000_user_signatures.sql` holds the signatures team members save themselves (User settings > Signature), one per account; admins review them in Settings > Signatures. They are written only by `save_my_signature`, `approve_signature` and `remove_signature`: an admin's goes live at once, anyone else's waits for an admin, who also chooses the documents (invoice, certificate, attendance log sheet) it may appear on. The photo is cleaned in the browser and never uploaded; the server re-checks and rebuilds the PNG (`lib/security/png.ts`). `GET /api/signatures` merges the approved ones with the older `signatories` rows, and an account signature replaces an older one of the same name for the same document. The `signatories` table stays for people without an account.
 
