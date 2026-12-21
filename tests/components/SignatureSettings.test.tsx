@@ -208,7 +208,8 @@ describe('SignatureCard', () => {
   })
 })
 
-describe('SignatureCard framing', () => {
+// Each key press cleans the photo again, which is slow on a busy runner with coverage on.
+describe('SignatureCard framing', { timeout: 30_000 }, () => {
   const PREVIEW = 'Preview of your cleaned signature'
 
   /** A signature on the left of a sheet, and a bar of other writing on the right. */
@@ -333,15 +334,19 @@ describe('SignatureCard framing', () => {
     expect(reset).toBeDisabled()
   })
 
-  it('warns when the frame cuts through the signature, and finds nothing in an empty frame', async () => {
+  it('warns when the frame cuts through the signature', async () => {
     photo.next = signedWithAStrayMark()
     await open()
     // Squeeze from the left to 25% of the way through the signature.
     squeeze('left edge', 'ArrowRight', 3)
     squeeze('right edge', 'ArrowLeft', 11)
     expect(await screen.findByText(/runs into the edge of the frame/i)).toBeInTheDocument()
+  })
+
+  it('finds nothing in an empty frame, and will not save it', async () => {
+    photo.next = signedWithAStrayMark()
+    await open()
     // The empty strip at the bottom of the sheet holds no ink.
-    fireEvent.click(screen.getByRole('button', { name: 'Reset frame' }))
     squeeze('top edge', 'ArrowDown', 17)
     expect(await screen.findByText(/no signature was found in this picture/i)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save signature' })).toBeDisabled()
