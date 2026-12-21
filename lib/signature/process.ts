@@ -405,11 +405,13 @@ export function processSignature(
   }
   const inkWidth = maxX - minX + 1
   const inkHeight = maxY - minY + 1
+  // The room is kept even where the picture ends close to the ink (a tight frame): it is transparent there. So the
+  // result does not depend on how loosely the signature was framed.
   const pad = Math.max(4, Math.round(0.04 * Math.max(inkWidth, inkHeight)))
-  const left = Math.max(0, minX - pad)
-  const top = Math.max(0, minY - pad)
-  const cropW = Math.min(width, maxX + pad + 1) - left
-  const cropH = Math.min(height, maxY + pad + 1) - top
+  const left = minX - pad
+  const top = minY - pad
+  const cropW = maxX + pad + 1 - left
+  const cropH = maxY + pad + 1 - top
 
   // 5. The ink's colour. The paper's own tint and shadow are divided out; a pixel is then paper blended with ink,
   //    and the blend is undone to get the ink alone. Faint edge pixels borrow the average ink colour.
@@ -421,10 +423,13 @@ export function processSignature(
   const pure = new Uint8ClampedArray(cropW * cropH * 4)
   for (let y = 0; y < cropH; y++) {
     for (let x = 0; x < cropW; x++) {
-      const i = (top + y) * width + (left + x)
+      const p = (y * cropW + x) * 4
+      const px = left + x
+      const py = top + y
+      if (px < 0 || py < 0 || px >= width || py >= height) continue // beyond the picture: stays transparent
+      const i = py * width + px
       const o = i * 4
       const a = alpha[i]
-      const p = (y * cropW + x) * 4
       if (a > 0.01) {
         pure[p] = clampByte((normal(o, i, 0) - (1 - a) * 255) / a)
         pure[p + 1] = clampByte((normal(o, i, 1) - (1 - a) * 255) / a)
