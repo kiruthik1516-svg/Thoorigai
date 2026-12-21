@@ -14,7 +14,6 @@ import {
   IdCard,
   Mail,
   MapPin,
-  Palette,
   Phone,
   Plus,
   RotateCcw,
@@ -48,7 +47,6 @@ import {
   validateForm,
 } from '../user-settings-form'
 import { can, roleLabels } from '@/lib/auth/permissions'
-import { useTheme } from '@/lib/ThemeContext'
 import { formatIndiaDate } from '@/lib/dates'
 
 type SavedProfile = {
@@ -98,7 +96,6 @@ const SECTIONS = [
   { id: 'contact', label: 'Contact' },
   { id: 'work', label: 'Work details' },
   { id: 'signature', label: 'Signature' },
-  { id: 'appearance', label: 'Appearance' },
   { id: 'security', label: 'Security' },
 ] as const
 
@@ -192,25 +189,6 @@ function SectionHeader({ icon, title, description }: { icon: React.ReactNode; ti
         <p className="text-xs text-[var(--mute)]">{description}</p>
       </div>
     </div>
-  )
-}
-
-/** Theme and accent live in the theme panel; this is the way in from here. */
-function AppearanceCard() {
-  const { theme, openSettings } = useTheme()
-  return (
-    <Card id="appearance" className={`${JUMP_OFFSET} p-6 sm:p-7`}>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <SectionHeader
-          icon={<Palette size={16} />}
-          title="Appearance"
-          description={`Light or dark, accent colour and background. Right now: ${theme === 'dark' ? 'dark' : 'light'}.`}
-        />
-        <PillButton type="button" variant="secondary" size="sm" onClick={openSettings} icon={<Palette size={13} />}>
-          Open theme settings
-        </PillButton>
-      </div>
-    </Card>
   )
 }
 
@@ -722,8 +700,6 @@ export function UserSettingsView({ initialProfile }: UserSettingsViewProps) {
             {initialProfile.role === 'admin' && <SignatureApprovals />}
             {initialProfile.role === 'admin' && <NamedSignatures />}
           </section>
-
-          <AppearanceCard />
 
           <section id="security" aria-labelledby="security-heading" className={`${JUMP_OFFSET} space-y-3`}>
             <div>
