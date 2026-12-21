@@ -47,6 +47,8 @@ The older migration files include corrections made before the reported push. Do 
 
 `20261225120000_signatories.sql` holds the signatures printed on invoices and certificates. Admins and moderators can read them; only the server key can change them. Add or replace one with `node --env-file=.env.local scripts/upload-signatures.mjs <folder>` (the folder's layout is described at the top of the script). The images are not kept in the repository.
 
+`20261228120000_user_signatures.sql` holds the signatures team members save themselves (User settings > Signature), one per account. They are written only by `save_my_signature`, `approve_signature` and `remove_signature`: an admin's goes live at once, anyone else's waits for an admin, who also chooses the documents (invoice, certificate, attendance log sheet) it may appear on. The photo is cleaned in the browser and never uploaded; the server re-checks and rebuilds the PNG (`lib/security/png.ts`). `GET /api/signatures` merges the approved ones with the older `signatories` rows, and an account signature replaces an older one of the same name for the same document. The `signatories` table and upload script stay for people without an account.
+
 ## Local development and CI
 
 1. Use Node.js 22, pnpm 12.3.4, and Docker Desktop's Linux engine.
