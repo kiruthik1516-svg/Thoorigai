@@ -212,6 +212,27 @@ describe('AttendanceLogSheet', () => {
     expect(screen.queryByText(/Internship – Internship/)).not.toBeInTheDocument()
   })
 
+  it('prints the last recorded session as the date of completion when it is after the batch end', () => {
+    // The batch ends 17 Dec, but the student is marked present on 18 and 19 Dec.
+    const dec = (d: number) => ({ sessionDate: `2026-12-${String(d).padStart(2, '0')}`, status: 'Present' })
+    render(
+      <AttendanceLogSheet
+        {...intern}
+        attendance={[...sampleAttendance(), dec(18), dec(19)]}
+        student={{ ...intern.student, batchEndDate: '2026-12-17' }}
+      />,
+    )
+    const completion = screen.getByText('Date of Completion').nextElementSibling as HTMLElement
+    expect(completion).toHaveTextContent('19/12/2026')
+    expect(screen.queryByText('17/12/2026')).not.toBeInTheDocument()
+  })
+
+  it('keeps the batch end as the date of completion when nothing is recorded after it', () => {
+    render(<AttendanceLogSheet {...intern} student={{ ...intern.student, batchEndDate: '2026-12-31' }} />)
+    const completion = screen.getByText('Date of Completion').nextElementSibling as HTMLElement
+    expect(completion).toHaveTextContent('31/12/2026')
+  })
+
   it('shows a dash for what is not known instead of inventing it', () => {
     render(
       <AttendanceLogSheet

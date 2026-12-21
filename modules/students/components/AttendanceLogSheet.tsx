@@ -7,6 +7,7 @@ import { batchSchedule } from '@/lib/batch-schedule'
 import { LOW_ATTENDANCE_PERCENT } from '@/lib/attendance'
 import {
   buildAttendanceLog,
+  completionDate,
   formatLogPercent,
   formatSlashDate,
   type LogCellKind,
@@ -94,7 +95,8 @@ export function AttendanceLogSheet({
   const duration = courseDuration && courseDuration !== 'null' ? courseDuration : undefined
   const schedule = batchSchedule(student.batchStartDate, duration, today, student.batchEndDate, student.classDays)
   const startDate = student.batchStartDate ?? null
-  const endDate = schedule?.endDate ?? student.batchEndDate ?? null
+  // The completion date is never before the last recorded session (see completionDate).
+  const endDate = completionDate(schedule?.endDate ?? student.batchEndDate ?? null, attendance)
 
   const log = buildAttendanceLog({
     records: attendance,
