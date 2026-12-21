@@ -323,12 +323,34 @@
   color: #b91c1c;
 }
 
+/* Two short lines with the company stamp pressed between them. */
 .alog-signatures {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 22mm;
-  padding: 0 6mm;
+  grid-template-columns: 78mm 36mm 78mm;
+  justify-content: center;
+  align-items: end;
+  column-gap: 6mm;
   margin-bottom: 4mm;
+}
+
+/*
+ * The stamp's slot is as tall as the signature block beside it (the 13 mm signing space, then the name and caption).
+ * The block's bottom edge is fixed on the page, so the stamp hangs from the bottom: it sits at the same height with
+ * or without names, rising 2.5 mm clear of the caption row so it does not crowd the footer line.
+ */
+.alog-seal-slot {
+  position: relative;
+  align-self: stretch;
+}
+
+.alog-seal {
+  position: absolute;
+  left: 50%;
+  bottom: 2.5mm;
+  width: 30mm;
+  height: 30mm;
+  transform: translateX(-50%) rotate(-8deg);
+  font-family: var(--font-poppins);
 }
 
 .alog-line {

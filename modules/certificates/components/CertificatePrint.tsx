@@ -11,6 +11,7 @@ import { EARLIEST_CERTIFICATE_DATE } from '@/lib/validation'
 import { signatureFor } from '@/lib/signatories'
 import { useSignatories } from '@/lib/hooks/useSignatories'
 import { CertificateArtwork, DEFAULT_CERTIFICATE_SKILLS } from './CertificateArtwork'
+import { CERTIFICATE_QR_OPTIONS } from '../qr'
 
 const CERT_W = 620
 const CERT_H = 877
@@ -177,10 +178,7 @@ export function CertificatePrint({
         if (verificationCode) {
           const verificationUrl = `${brand.verifyBaseUrl}/verify/${verificationCode}`
           const QRCode = (await import('qrcode')).default
-          const qrCodeDataUrl = await QRCode.toDataURL(verificationUrl, {
-            width: 120,
-            margin: 1,
-          })
+          const qrCodeDataUrl = await QRCode.toDataURL(verificationUrl, CERTIFICATE_QR_OPTIONS)
           setQrCode(qrCodeDataUrl)
         } else {
           setQrCode(null)

@@ -113,6 +113,8 @@
   --font-inter: var(--font-inter-local, 'Inter');
   --font-playfair: var(--font-playfair-local, 'Playfair Display');
   --font-greatvibes: var(--font-greatvibes-local, 'Great Vibes');
+  --font-poppins: var(--font-poppins-local, 'Poppins'), system-ui, sans-serif;
+  --font-garamond: var(--font-garamond-local, 'EB Garamond'), Georgia, serif;
   --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, monospace;
 
   /* Typography Scale */
@@ -481,147 +483,51 @@ body {
   }
 }
 
-/* Verification QR: small, between the certificate ID and the issue date. */
-
-.ttk-certificate .cert-qr {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-}
-
-.ttk-certificate .cert-qr img,
-.ttk-certificate .cert-qr .cert-qr-blank {
-  width: 56px;
-  height: 56px;
-  display: block;
-}
-
-.ttk-certificate .cert-qr span {
-  font-size: 8px;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  font-weight: 600;
-  color: var(--ttk-muted);
-}
+/* ═══════════════════════════════════════
+   CERTIFICATE: a 620 x 877 px design (A4 portrait), drawn by CertificateArtwork.
+   Colour comes from one hue wheel (the logo's rainbow, in CertificateBackdrop); navy is for text, gold for lines,
+   the stamp's purple for the seal. Everything is scoped to .ttk-certificate.
+   ═══════════════════════════════════════ */
 
 .ttk-certificate {
-  --ttk-navy: #0e1c3d;
-  --ttk-navy-deep: #081227;
-  --ttk-gold: #d4af37;
-  --ttk-gold-light: #f2d375;
-  --ttk-gold-deep: #a9822a;
-  --ttk-cream: #fffdf8;
-  --ttk-ink: #1c2540;
-  --ttk-muted: #6b7280;
-  --ttk-line: #e6e2d6;
+  --cert-navy: #0f1b3d;
+  --cert-gold: #c9a24a;
+  --cert-gold-deep: #a07c26;
+  --cert-violet: #7a45d0;
+  --cert-muted: #5b6478;
+  --cert-stamp: #4a1fa0;
 
   margin: 0 auto;
-  background: var(--ttk-cream);
   position: relative;
   overflow: hidden;
-  font-family: var(--font-poppins), sans-serif;
-  color: var(--ttk-navy);
-  box-shadow: 0 20px 50px rgba(14, 28, 61, 0.15);
+  flex-shrink: 0;
   width: 620px;
   height: 877px;
-  flex-shrink: 0;
-  box-sizing: content-box;
+  background: radial-gradient(ellipse at 50% 40%, #fffefb 0%, #fffdf8 52%, #f9f2e2 100%);
+  color: var(--cert-navy);
+  font-family: var(--font-garamond);
+  box-shadow: 0 20px 50px rgba(15, 27, 61, 0.15);
 }
 
-/* Corner triangles (navy gradient) */
+.ttk-certificate,
+.ttk-certificate *,
+.ttk-certificate *::before,
+.ttk-certificate *::after {
+  box-sizing: border-box;
+}
 
-.ttk-certificate .corner-tri {
+.ttk-certificate .cert-shards {
   position: absolute;
-  width: 150px;
-  height: 150px;
-  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
-.ttk-certificate .corner-tri.tl {
-  top: 0;
-  left: 0;
-  clip-path: polygon(0 0, 100% 0, 0 100%);
-  background: linear-gradient(135deg, var(--ttk-navy-deep), var(--ttk-navy));
-}
-
-.ttk-certificate .corner-tri.tr {
-  top: 0;
-  right: 0;
-  clip-path: polygon(0 0, 100% 0, 100% 100%);
-  background: linear-gradient(225deg, var(--ttk-navy-deep), var(--ttk-navy));
-}
-
-.ttk-certificate .corner-tri.bl {
-  bottom: 0;
-  left: 0;
-  clip-path: polygon(0 0, 0 100%, 100% 100%);
-  background: linear-gradient(45deg, var(--ttk-navy-deep), var(--ttk-navy));
-}
-
-.ttk-certificate .corner-tri.br {
-  bottom: 0;
-  right: 0;
-  clip-path: polygon(100% 0, 0 100%, 100% 100%);
-  background: linear-gradient(315deg, var(--ttk-navy-deep), var(--ttk-navy));
-}
-
-/* Gold corner accents */
-
-.ttk-certificate .corner-gold {
-  position: absolute;
-  width: 150px;
-  height: 150px;
-  z-index: 2;
-  pointer-events: none;
-}
-
-.ttk-certificate .corner-gold.tl {
-  top: 0;
-  left: 0;
-  background: linear-gradient(135deg, transparent 46%, var(--ttk-gold) 47%, var(--ttk-gold) 49.5%, transparent 50.5%);
-}
-
-.ttk-certificate .corner-gold.tr {
-  top: 0;
-  right: 0;
-  background: linear-gradient(225deg, transparent 46%, var(--ttk-gold) 47%, var(--ttk-gold) 49.5%, transparent 50.5%);
-}
-
-.ttk-certificate .corner-gold.bl {
-  bottom: 0;
-  left: 0;
-  background: linear-gradient(45deg, transparent 46%, var(--ttk-gold) 47%, var(--ttk-gold) 49.5%, transparent 50.5%);
-}
-
-.ttk-certificate .corner-gold.br {
-  bottom: 0;
-  right: 0;
-  background: linear-gradient(315deg, transparent 46%, var(--ttk-gold) 47%, var(--ttk-gold) 49.5%, transparent 50.5%);
-}
-
-/* Frames */
-
-.ttk-certificate .frame-border {
-  position: absolute;
-  inset: 26px;
-  border: 2.5px solid var(--ttk-navy);
-  z-index: 3;
-}
-
-.ttk-certificate .frame-gold {
-  position: absolute;
-  inset: 34px;
-  border: 1.5px solid var(--ttk-gold);
-  z-index: 3;
-}
-
-/* Inner content */
+/* The words: everything from the logo to the competencies box, above the signatures. */
 
 .ttk-certificate .cert-inner {
   position: absolute;
-  inset: 56px;
-  z-index: 4;
+  inset: 0 0 236px 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -629,220 +535,370 @@ body {
 }
 
 .ttk-certificate .cert-logo {
-  margin-top: 6px;
-  width: 128px;
-  height: auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  margin-top: 24px;
+  width: 123px;
+  height: 148px;
 }
 
 .ttk-certificate .cert-logo img {
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: contain;
   display: block;
 }
 
-.ttk-certificate .cert-title {
-  margin-top: 16px;
-  font-family: var(--font-playfair), Georgia, serif;
-  font-weight: 800;
-  font-size: 33px;
-  line-height: 1.15;
-  color: var(--ttk-navy);
-  letter-spacing: 0.5px;
-}
-
-.ttk-certificate .divider {
-  margin-top: 10px;
+.ttk-certificate .cert-kicker {
+  margin-top: 18px;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 16px;
+  padding-left: 4.5px;
+  font-family: var(--font-playfair), Georgia, serif;
+  font-weight: 600;
+  font-size: 21px;
+  letter-spacing: 4.5px;
+  line-height: 1.1;
 }
 
-.ttk-certificate .divider .ln {
-  width: 70px;
-  height: 1px;
-  background: var(--ttk-gold-deep);
+.ttk-certificate .cert-kicker::before,
+.ttk-certificate .cert-kicker::after {
+  content: '';
+  width: 40px;
+  height: 1.2px;
+  background: var(--cert-gold);
 }
 
-.ttk-certificate .divider .star {
-  color: var(--ttk-gold-deep);
-  font-size: 14px;
+/* COMPLETION: navy letters with a gold outline. */
+.ttk-certificate .cert-title {
+  margin-top: 3px;
+  font-family: var(--font-playfair), Georgia, serif;
+  font-weight: 700;
+  font-size: 59px;
+  letter-spacing: 1px;
+  line-height: 1;
+  color: var(--cert-navy);
+  -webkit-text-stroke: 1.8px var(--cert-gold);
+  paint-order: stroke fill;
+  text-shadow: 0 2px 3px rgba(15, 27, 61, 0.14);
+}
+
+/* Name, sentence and box share what is left, so a short certificate sits in the middle of it. */
+.ttk-certificate .cert-mid {
+  margin: auto 0;
+  padding-top: 10px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .ttk-certificate .cert-lead {
-  margin-top: 20px;
-  font-size: 13.5px;
-  color: #4a5568;
+  font-family: var(--font-greatvibes), cursive;
+  font-size: 30px;
+  line-height: 1.1;
+  color: var(--cert-violet);
 }
 
 .ttk-certificate .cert-name {
   margin-top: 8px;
-  font-family: var(--font-greatvibes), cursive !important;
+  padding: 0 40px;
+  font-family: var(--font-playfair), Georgia, serif;
+  font-weight: 800;
   font-size: 44px;
-  font-weight: 400;
-  color: var(--ttk-navy);
-  line-height: 1;
-  padding: 0 20px;
-  min-height: 52px;
+  letter-spacing: 1px;
+  line-height: 1.1;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
 }
 
 .ttk-certificate .cert-name-rule {
-  margin-top: 4px;
-  width: 62%;
-  max-width: 340px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(14, 28, 61, 0.4) 20%, rgba(14, 28, 61, 0.4) 80%, transparent);
+  margin-top: 7px;
+  width: 78%;
+  height: 2px;
+  border-radius: 1px;
+  background: linear-gradient(90deg, transparent, #e0267a, #f7871f, #f9b928, #28ae6b, #2f7ced, #7a45d0, transparent);
 }
 
 .ttk-certificate .cert-body {
-  margin-top: 16px;
-  font-size: 13px;
-  line-height: 1.6;
-  color: #2d3748;
-  max-width: 460px;
+  margin-top: 14px;
+  max-width: 490px;
+  font-size: 17px;
+  font-weight: 450;
+  line-height: 1.4;
 }
 
 .ttk-certificate .cert-body b {
-  color: var(--ttk-navy);
+  font-weight: 700;
+}
+
+/* The company name and the dates stay in one piece when the sentence wraps. */
+.ttk-certificate .cert-body b.nb {
+  white-space: nowrap;
+}
+
+/* The competencies box: a double gold line with scooped corners, drawn as one 9-slice image. */
+.ttk-certificate .cert-box {
+  margin-top: 16px;
+  width: 470px;
+  padding: 10px 20px 9px;
+  border: 14px solid transparent;
+  border-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2060%2060%22%20width%3D%2260%22%20height%3D%2260%22%3E%3Cpath%20d%3D%22M11%2C1%20H49%20A10%2C10%200%200%200%2059%2C11%20V49%20A10%2C10%200%200%200%2049%2C59%20H11%20A10%2C10%200%200%200%201%2C49%20V11%20A10%2C10%200%200%200%2011%2C1%20Z%22%20fill%3D%22rgba(255%2C255%2C255%2C0.66)%22%2F%3E%3Cpath%20d%3D%22M11%2C1%20H49%20A10%2C10%200%200%200%2059%2C11%20V49%20A10%2C10%200%200%200%2049%2C59%20H11%20A10%2C10%200%200%200%201%2C49%20V11%20A10%2C10%200%200%200%2011%2C1%20Z%22%20fill%3D%22none%22%20stroke%3D%22%23c9a24a%22%20stroke-width%3D%221.5%22%2F%3E%3Cpath%20d%3D%22M11.6%2C4.6%20H48.4%20A7%2C7%200%200%200%2055.4%2C11.6%20V48.4%20A7%2C7%200%200%200%2048.4%2C55.4%20H11.6%20A7%2C7%200%200%200%204.6%2C48.4%20V11.6%20A7%2C7%200%200%200%2011.6%2C4.6%20Z%22%20fill%3D%22none%22%20stroke%3D%22%23c9a24a%22%20stroke-width%3D%220.8%22%2F%3E%3C%2Fsvg%3E')
+    14 fill / 14px stretch;
 }
 
 .ttk-certificate .cert-note {
-  margin-top: 14px;
-  font-size: 12px;
-  line-height: 1.55;
-  color: #374151;
-  max-width: 460px;
+  font-size: 12.8px;
+  font-weight: 450;
+  line-height: 1.38;
 }
 
 .ttk-certificate .skills-list {
-  margin-top: 12px;
-  list-style: none;
+  margin: 8px 0 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  align-items: flex-start;
+  list-style: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 24px;
+  row-gap: 3px;
+  text-align: center;
 }
 
 .ttk-certificate .skills-list li {
-  font-size: 12px;
-  color: var(--ttk-navy);
-  position: relative;
-  padding-left: 16px;
+  font-size: 16px;
+  font-weight: 450;
 }
 
-.ttk-certificate .skills-list li::before {
-  content: '•';
-  color: var(--ttk-gold-deep);
+/* An odd last skill takes the whole row, so it sits in the middle. */
+.ttk-certificate .skills-list li:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+/* A long name, course or list of skills: the same design, set smaller, so it still ends above the signatures.
+   (certificateDensity in CertificateArtwork.tsx picks the level.) Level 1 is for a line or so over: only the
+   sentence, box and skills shrink a little, the title, logo and name stay as they are. */
+.ttk-certificate[data-density='1'] .cert-body {
+  margin-top: 12px;
+  font-size: 16px;
+  line-height: 1.36;
+}
+.ttk-certificate[data-density='1'] .cert-box {
+  margin-top: 13px;
+  padding: 8px 20px 7px;
+}
+.ttk-certificate[data-density='1'] .cert-note {
+  font-size: 12.2px;
+}
+.ttk-certificate[data-density='1'] .skills-list {
+  margin-top: 6px;
+  row-gap: 2px;
+}
+.ttk-certificate[data-density='1'] .skills-list li {
+  font-size: 15px;
+}
+
+/* Level 2: a long name or course, or many skills. */
+.ttk-certificate[data-density='2'] .cert-logo {
+  width: 103px;
+  height: 124px;
+  margin-top: 22px;
+}
+.ttk-certificate[data-density='2'] .cert-kicker {
+  margin-top: 12px;
+}
+.ttk-certificate[data-density='2'] .cert-title {
+  font-size: 52px;
+}
+.ttk-certificate[data-density='2'] .cert-lead {
+  font-size: 25px;
+}
+.ttk-certificate[data-density='2'] .cert-name {
+  margin-top: 4px;
+  font-size: 33px;
+}
+.ttk-certificate[data-density='2'] .cert-body {
+  margin-top: 10px;
+  font-size: 15px;
+  line-height: 1.36;
+}
+.ttk-certificate[data-density='2'] .cert-box {
+  margin-top: 12px;
+  padding: 7px 18px 6px;
+}
+.ttk-certificate[data-density='2'] .cert-note {
+  font-size: 11.8px;
+}
+.ttk-certificate[data-density='2'] .skills-list {
+  margin-top: 5px;
+  row-gap: 1px;
+}
+.ttk-certificate[data-density='2'] .skills-list li {
+  font-size: 14.4px;
+}
+
+/* The longest names, courses and skill lists: smaller again. */
+.ttk-certificate[data-density='3'] .cert-logo {
+  width: 84px;
+  height: 101px;
+  margin-top: 20px;
+}
+.ttk-certificate[data-density='3'] .cert-kicker {
+  margin-top: 8px;
+  font-size: 18px;
+}
+.ttk-certificate[data-density='3'] .cert-title {
+  font-size: 44px;
+}
+.ttk-certificate[data-density='3'] .cert-lead {
+  font-size: 21px;
+}
+.ttk-certificate[data-density='3'] .cert-name {
+  margin-top: 2px;
+  padding: 0 30px;
+  font-size: 28px;
+}
+.ttk-certificate[data-density='3'] .cert-name-rule {
+  margin-top: 5px;
+}
+.ttk-certificate[data-density='3'] .cert-body {
+  margin-top: 7px;
+  max-width: 520px;
+  font-size: 13px;
+  line-height: 1.3;
+}
+.ttk-certificate[data-density='3'] .cert-box {
+  margin-top: 9px;
+  width: 500px;
+  padding: 5px 16px 4px;
+}
+.ttk-certificate[data-density='3'] .cert-note {
+  font-size: 10.6px;
+}
+.ttk-certificate[data-density='3'] .skills-list {
+  margin-top: 4px;
+  column-gap: 18px;
+  row-gap: 0;
+}
+.ttk-certificate[data-density='3'] .skills-list li {
+  font-size: 12.6px;
+}
+
+/* Signatures sit on the plain paper, with no box behind them. */
+
+.ttk-certificate .cert-sigs {
   position: absolute;
-  left: 0;
-  font-size: 14px;
-  top: -1px;
-}
-
-/* Footer */
-
-.ttk-certificate .cert-footer-strip {
-  margin-top: auto;
-  width: 100%;
-  padding-top: 14px;
-}
-
-.ttk-certificate .idrow {
+  top: 648px;
+  left: 80px;
+  right: 80px;
   display: flex;
   justify-content: space-between;
-  align-items: flex-end;
-  width: 100%;
-}
-
-.ttk-certificate .id-block {
-  text-align: left;
-  font-size: 10px;
-  color: var(--ttk-muted);
-}
-
-.ttk-certificate .id-block .lbl {
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  font-weight: 600;
-  font-size: 9px;
-  color: var(--ttk-muted);
-}
-
-.ttk-certificate .id-block .val {
-  font-family: ui-monospace, 'SF Mono', monospace;
-  font-size: 12px;
-  color: var(--ttk-navy);
-  font-weight: 700;
-  margin-top: 2px;
-}
-
-.ttk-certificate .sig-row {
-  margin-top: 16px;
-  width: 100%;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: end;
-  gap: 14px;
 }
 
 .ttk-certificate .sig-block {
+  width: 150px;
   text-align: center;
 }
 
 .ttk-certificate .sig-mark {
-  font-family: var(--font-greatvibes), cursive;
-  font-size: 26px;
-  color: var(--ttk-navy);
-  height: 30px;
-  line-height: 1;
+  height: 46px;
   display: flex;
   align-items: flex-end;
   justify-content: center;
 }
 
-/* A signature image may rise a little above its space, without moving anything on the page. */
 .ttk-certificate .sig-mark img {
+  height: 42px;
   max-width: 100%;
-  height: 40px;
   object-fit: contain;
   object-position: bottom;
   flex-shrink: 0;
 }
 
 .ttk-certificate .sig-line {
-  height: 1px;
-  background: var(--ttk-navy);
-  margin: 4px 0 5px;
+  height: 1.5px;
+  margin-top: 3px;
+  background: var(--cert-gold-deep);
 }
 
 .ttk-certificate .sig-name {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--ttk-navy);
-  letter-spacing: 0.4px;
-  text-transform: uppercase;
+  margin-top: 7px;
+  font-family: var(--font-poppins);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.25;
 }
 
 .ttk-certificate .sig-role {
-  font-size: 9px;
-  color: var(--ttk-muted);
-  letter-spacing: 1px;
-  text-transform: uppercase;
   margin-top: 1px;
+  font-family: var(--font-poppins);
+  font-size: 10.5px;
+  font-weight: 400;
+  color: var(--cert-muted);
 }
+
+/* The seal: the company stamp in purple ink, tilted a little as a stamp is pressed by hand. */
 
 .ttk-certificate .seal {
-  width: 78px;
-  height: 78px;
-  position: relative;
+  position: absolute;
+  top: 642px;
+  left: 50%;
+  margin-left: -60px;
+  width: 120px;
+  height: 120px;
+  z-index: 5;
+  transform: rotate(-8deg);
+  font-family: var(--font-poppins);
 }
 
-.ttk-certificate .seal svg {
-  width: 100%;
-  height: 100%;
+/* The bottom row: certificate number, verification QR in the middle, issue date. The QR sits straight on the
+   paper, with no tile behind it, and the row is centred between the seal and the bottom edge. */
+
+.ttk-certificate .cert-meta {
+  position: absolute;
+  top: 783px;
+  left: 80px;
+  right: 80px;
+  height: 72px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-poppins);
+}
+
+.ttk-certificate .meta-block {
+  text-align: center;
+}
+
+.ttk-certificate .meta-block .lbl {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--cert-muted);
+}
+
+.ttk-certificate .meta-block .val {
+  margin-top: 2px;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  font-variant-numeric: tabular-nums;
+  color: var(--cert-navy);
+}
+
+.ttk-certificate .cert-qr {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ttk-certificate .cert-qr img,
+.ttk-certificate .cert-qr .cert-qr-blank {
+  width: 72px;
+  height: 72px;
+  display: block;
 }
 
 @media print {

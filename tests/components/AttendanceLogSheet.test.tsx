@@ -143,6 +143,39 @@ describe('AttendanceLogSheet', () => {
     expect(screen.getByText('Mentor Signatory').parentElement?.parentElement).not.toHaveClass('has-names')
   })
 
+  it('presses the company stamp between the two signature lines', () => {
+    const { container } = render(<AttendanceLogSheet {...intern} />)
+    const signatures = container.querySelector('.alog-signatures') as HTMLElement
+    const [mentor, stamp, authorized] = Array.from(signatures.children)
+    expect(mentor).toHaveTextContent('Mentor Signatory')
+    expect(stamp).toHaveClass('alog-seal-slot')
+    expect(authorized).toHaveTextContent('Authorized Signatory')
+    // It is the same stamp the certificate carries, and it is decoration: screen readers skip it.
+    expect(stamp).toHaveAttribute('aria-hidden', 'true')
+    expect(stamp.querySelector('svg.seal.alog-seal')).not.toBeNull()
+    expect(stamp.textContent).toContain('THOORIGAI INFOTECH LLP')
+    expect(stamp.textContent).toContain('THOOTHUKKUDI-628002')
+  })
+
+  it('stamps the sheet that is signed, not the ones that continue', () => {
+    const { container } = render(
+      <AttendanceLogSheet
+        {...intern}
+        attendance={[]}
+        student={{ ...intern.student, batchStartDate: '2026-01-05', batchEndDate: '2026-10-30' }}
+      />,
+    )
+    const sheets = screen.getAllByRole('article')
+    expect(sheets[0].querySelector('.alog-seal')).toBeNull()
+    expect(sheets[1].querySelector('.alog-seal')).not.toBeNull()
+    expect(container.querySelectorAll('.alog-seal')).toHaveLength(1)
+  })
+
+  it('stamps an unnamed, unsigned sheet too: the stamp does not depend on the names', () => {
+    const { container } = render(<AttendanceLogSheet {...intern} />)
+    expect(container.querySelector('.alog-signatures:not(.has-names) .alog-seal')).not.toBeNull()
+  })
+
   it('grows the month rows on a short course and keeps them compact on a long one', () => {
     const { unmount } = render(<AttendanceLogSheet {...intern} />)
     expect(screen.getByRole('table')).toHaveStyle('--alog-row: 11mm') // two months

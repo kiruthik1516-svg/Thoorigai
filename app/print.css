@@ -138,36 +138,6 @@
     color: #0e1c3d !important;
     padding: 0 !important;
   }
-  .preview-page .ttk-certificate .corner-tri {
-    width: 150px !important;
-    height: 150px !important;
-  }
-  .preview-page .ttk-certificate .corner-gold {
-    width: 150px !important;
-    height: 150px !important;
-  }
-  .preview-page .ttk-certificate .frame-border {
-    inset: 26px !important;
-  }
-  .preview-page .ttk-certificate .frame-gold {
-    inset: 34px !important;
-  }
-  .preview-page .ttk-certificate .cert-inner {
-    inset: 56px !important;
-  }
-  .preview-page .ttk-certificate .cert-logo {
-    width: 164px !important;
-  }
-  .preview-page .ttk-certificate .cert-title {
-    font-size: 33px !important;
-  }
-  .preview-page .ttk-certificate .cert-name {
-    font-size: 44px !important;
-  }
-  .preview-page .ttk-certificate .seal {
-    width: 78px !important;
-    height: 78px !important;
-  }
   .ttk-invoice-paper {
     width: 210mm !important;
     box-shadow: none !important;

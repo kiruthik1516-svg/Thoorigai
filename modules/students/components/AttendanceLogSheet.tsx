@@ -12,6 +12,7 @@ import {
   type LogCellKind,
   type LogMonth,
 } from '@/lib/attendance-log'
+import { CertificateSeal } from '@/modules/certificates/components/CertificateSeal'
 import { courseLabel } from '@/modules/students/course-label'
 
 export interface AttendanceLogSheetProps {
@@ -222,6 +223,10 @@ export function AttendanceLogSheet({
               {last && (
                 <div className={`alog-signatures${mentorName || authorizedName ? ' has-names' : ''}`}>
                   <Signatory caption="Mentor Signatory" name={mentorName} signature={mentorSignature} />
+                  {/* The company's stamp, pressed between the two signatures. */}
+                  <div className="alog-seal-slot" aria-hidden="true">
+                    <CertificateSeal className="alog-seal" />
+                  </div>
                   <Signatory caption="Authorized Signatory" name={authorizedName} signature={authorizedSignature} />
                 </div>
               )}
