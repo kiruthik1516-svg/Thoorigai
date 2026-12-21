@@ -19,3 +19,4 @@
 | catalog      | read, create, update, delete, issue, grade, export, manage | read, create, update, delete | —                            | —       |
 | brand        | read, create, update, delete, issue, grade, export, manage | —                            | —                            | —       |
 | updates      | read, create, update, delete, issue, grade, export, manage | read, create, manage         | read, create                 | —       |
+| signatures   | read, create, update, delete, issue, grade, export, manage | —                            | —                            | —       |
