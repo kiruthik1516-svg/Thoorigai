@@ -1,11 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 
-const openSettings = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), replace: vi.fn(), push: vi.fn() }) }))
-vi.mock('@/lib/ThemeContext', () => ({ useTheme: () => ({ theme: 'dark', openSettings }) }))
 
 import { UserSettingsView } from '@/modules/settings/components/UserSettingsView'
 
@@ -42,7 +40,6 @@ describe('UserSettingsView', () => {
       'Contact',
       'Work details',
       'Signature',
-      'Appearance',
       'Security',
     ])
     for (const link of links) {
@@ -57,11 +54,10 @@ describe('UserSettingsView', () => {
     expect(screen.getByRole('link', { name: 'Manage roles' })).toHaveAttribute('href', '/settings/users')
   })
 
-  it('opens the theme panel from the appearance section and names the current theme', () => {
-    render(<UserSettingsView initialProfile={profile} />)
-    expect(screen.getByText(/Right now: dark/)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /open theme settings/i }))
-    expect(openSettings).toHaveBeenCalledTimes(1)
+  it('has no Appearance section: the theme panel is opened from the top bar', () => {
+    const { container } = render(<UserSettingsView initialProfile={profile} />)
+    expect(container.querySelector('#appearance')).toBeNull()
+    expect(screen.queryByRole('button', { name: /open theme settings/i })).not.toBeInTheDocument()
   })
 
   it('has a Signature section for everyone, with the team approvals only for an admin', async () => {
