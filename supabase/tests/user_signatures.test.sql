@@ -11,8 +11,8 @@ values
   ('00000000-0000-4000-8000-0000000008a5', 'us-wait@example.test', '{"role":"pending"}', '{"full_name":"US Pending"}', 'authenticated', 'authenticated');
 
 -- Staff Two has an authenticator app: a session that has not entered its code (aal1) is refused.
-insert into auth.mfa_factors (user_id, status, factor_type)
-values ('00000000-0000-4000-8000-0000000008a4', 'verified', 'totp');
+insert into auth.mfa_factors (id, user_id, factor_type, status, created_at, updated_at, secret)
+values ('00000000-0000-4000-8000-0000000008f1', '00000000-0000-4000-8000-0000000008a4', 'totp', 'verified', now(), now(), 'test');
 
 set local role authenticated;
 
