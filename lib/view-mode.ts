@@ -6,6 +6,7 @@ export type ViewMode = 'table' | 'grid'
 
 /** Cookie names, one per list that remembers its view. */
 export const MATERIALS_VIEW_COOKIE = 'materials-view'
+export const RECORD_PAYMENT_VIEW_COOKIE = 'record-payment-view'
 
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365
 
