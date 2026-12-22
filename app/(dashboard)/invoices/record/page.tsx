@@ -1,9 +1,11 @@
 import type { Metadata } from 'next'
+import { cookies } from 'next/headers'
 import { requirePermission } from '@/lib/auth/current-profile'
 import { getCachedCourseOptions } from '@/modules/courses/service'
 import { getCachedGstCalculationSettings } from '@/modules/gst/service'
 import { getStudentDetail, listStudentsForPayment } from '@/modules/students/service'
 import { RecordPaymentForm, type StudentPaymentCandidate } from '@/modules/payments/components/RecordPaymentForm'
+import { RECORD_PAYMENT_VIEW_COOKIE, parseViewMode } from '@/lib/view-mode'
 
 export const metadata: Metadata = { title: 'Record payment' }
 
@@ -43,9 +45,13 @@ export default async function RecordPaymentPage({
     initialStudent = students.find((s) => s.registerId === studentId) ?? null
   }
 
+  // The student list's table/cards choice from an earlier visit, so it renders that way on the first paint.
+  const initialPickerView = parseViewMode((await cookies()).get(RECORD_PAYMENT_VIEW_COOKIE)?.value)
+
   return (
     <RecordPaymentForm
       initialStudent={initialStudent}
+      initialPickerView={initialPickerView}
       students={students}
       courses={courseOptions}
       gstRate={gstSettings?.enabled ? gstSettings.rate : 0}

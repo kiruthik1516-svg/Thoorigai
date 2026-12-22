@@ -22,14 +22,17 @@ import {
 import { Button } from '@/components/ui/button'
 import { CategoryBadge } from '@/components/CategoryBadge'
 import { knownPhone, money } from '@/lib/formatters'
-import { PAYMENT_TYPES, type Course } from '@/lib/types'
+import type { Course } from '@/lib/types'
 import { calculateGstForRupees, differenceRupees, percentageOfRupees } from '@/lib/money'
 import { useRecordPaymentMutation } from '@/lib/query/mutations'
 import { formatIndiaDate, indiaToday } from '@/lib/dates'
 import { balanceLast, splitParts, splitSummary, startSplit, type SplitRow } from '@/lib/payment-split'
 import { PaymentWaysSwitch, SplitPaymentRows } from './SplitPaymentRows'
+import { StudentPickerTable } from './StudentPickerTable'
 import { PAYMENT_METHOD_OPTIONS, paymentMethodOption } from '../payment-method-options'
 import { EARLIEST_PAYMENT_DATE } from '@/lib/validation'
+import { RECORD_PAYMENT_VIEW_COOKIE, serializeViewMode, type ViewMode } from '@/lib/view-mode'
+import { ViewModeToggle } from '@/components/shared/ViewModeToggle'
 
 export interface StudentPaymentCandidate {
   id: string
@@ -44,19 +47,32 @@ export interface StudentPaymentCandidate {
 }
 
 interface RecordPaymentFormProps {
+  /** The table/cards choice for the student list, saved from an earlier visit, if any. */
+  initialPickerView?: ViewMode | null
   initialStudent?: StudentPaymentCandidate | null
   students: StudentPaymentCandidate[]
   courses: Course[]
   gstRate?: number
 }
 
-export function RecordPaymentForm({ initialStudent = null, students, courses, gstRate = 18 }: RecordPaymentFormProps) {
+export function RecordPaymentForm({
+  initialPickerView = null,
+  initialStudent = null,
+  students,
+  courses,
+  gstRate = 18,
+}: RecordPaymentFormProps) {
   const router = useRouter()
 
   const [selectedStudent, setSelectedStudent] = useState<StudentPaymentCandidate | null>(initialStudent)
   const [studentSearch, setStudentSearch] = useState('')
   const [filterDueOnly, setFilterDueOnly] = useState(true)
   const [isPickerOpen, setIsPickerOpen] = useState(!initialStudent)
+  const [pickerView, setPickerView] = useState<ViewMode>(initialPickerView ?? 'grid')
+  const choosePickerView = (next: ViewMode) => {
+    setPickerView(next)
+    document.cookie = serializeViewMode(RECORD_PAYMENT_VIEW_COOKIE, next, window.location.protocol === 'https:')
+  }
 
   const [amount, setAmount] = useState<string>(() => {
     if (initialStudent) {
@@ -71,7 +87,6 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
   const [date, setDate] = useState<string>(() => indiaToday())
   const [transactionId, setTransactionId] = useState<string>('')
   const [customNote, setCustomNote] = useState<string>('')
-  const [paymentType, setPaymentType] = useState<string>('')
   // The GST breakdown is derived from the amount, so it stays folded away until someone wants it.
   const [showGst, setShowGst] = useState(false)
   // Picking a student moves the cursor to the amount, the next thing to fill in.
@@ -143,9 +158,6 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
     const bal = differenceRupees(student.total, student.paid)
     setAmount(bal > 0 ? String(bal) : '')
     setSplitRows(null)
-
-    // Empty = automatic: the server labels it with the next instalment number (F-16).
-    setPaymentType('')
   }
 
   // Live tax breakdown. The balance already includes GST, so GST is taken out of the amount
@@ -209,7 +221,6 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
         studentId: selectedStudent.registerId,
         amount: numAmount,
         date: date || indiaToday(),
-        paymentType: paymentType || undefined,
         customNote: customNote.trim() || undefined,
       }
       // Paid in more than one way: each way carries its own reference, so none goes on the payment itself.
@@ -413,6 +424,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                 >
                   All students
                 </button>
+                <ViewModeToggle value={pickerView} onChange={choosePickerView} />
                 {selectedStudent && (
                   <Button
                     type="button"
@@ -431,70 +443,82 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
             {/* Student Search Results Responsive Grid */}
             <div className="border border-slate-200/80 rounded-xl p-3 bg-slate-50/50">
               {filteredStudents.length > 0 ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-                  {filteredStudents.map((s) => {
-                    const sBalance = differenceRupees(s.total, s.paid)
-                    const isCurrent = selectedStudent?.registerId === s.registerId
-                    return (
-                      <button
-                        key={s.id}
-                        type="button"
-                        onClick={() => handleSelectStudent(s)}
-                        className={`w-full text-left p-3.5 rounded-xl border transition-all flex flex-col justify-between gap-3 group cursor-pointer ${
-                          isCurrent
-                            ? 'bg-emerald-50 border-emerald-300 ring-2 ring-emerald-500/20 shadow-xs'
-                            : 'bg-white border-slate-200/90 hover:border-emerald-300 hover:bg-emerald-50/30 hover:shadow-xs'
-                        }`}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-emerald-100 group-hover:text-emerald-700 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0 transition-colors">
-                              {s.name.slice(0, 2).toUpperCase()}
+                pickerView === 'table' ? (
+                  <StudentPickerTable
+                    students={filteredStudents}
+                    selectedRegisterId={selectedStudent?.registerId}
+                    onSelect={handleSelectStudent}
+                  />
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                    {filteredStudents.map((s) => {
+                      const sBalance = differenceRupees(s.total, s.paid)
+                      const isCurrent = selectedStudent?.registerId === s.registerId
+                      return (
+                        <button
+                          key={s.id}
+                          type="button"
+                          onClick={() => handleSelectStudent(s)}
+                          className={`w-full text-left p-3.5 rounded-xl border transition-all flex flex-col justify-between gap-3 group cursor-pointer ${
+                            isCurrent
+                              ? 'bg-emerald-50 border-emerald-300 ring-2 ring-emerald-500/20 shadow-xs'
+                              : 'bg-white border-slate-200/90 hover:border-emerald-300 hover:bg-emerald-50/30 hover:shadow-xs'
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <div className="w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-emerald-100 group-hover:text-emerald-700 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0 transition-colors">
+                                {s.name.slice(0, 2).toUpperCase()}
+                              </div>
+                              <div className="min-w-0">
+                                <strong className="text-xs font-bold text-slate-900 group-hover:text-emerald-950 truncate block">
+                                  {s.name}
+                                </strong>
+                                <span className="font-mono text-[11px] text-slate-500 font-semibold block">
+                                  TAI-{s.registerId}
+                                </span>
+                              </div>
                             </div>
-                            <div className="min-w-0">
-                              <strong className="text-xs font-bold text-slate-900 group-hover:text-emerald-950 truncate block">
-                                {s.name}
-                              </strong>
-                              <span className="font-mono text-[11px] text-slate-500 font-semibold block">
-                                TAI-{s.registerId}
+
+                            <span
+                              className={`text-[11px] font-bold shrink-0 ${
+                                sBalance > 0 ? 'text-amber-800' : 'text-emerald-800'
+                              }`}
+                            >
+                              {sBalance > 0 ? `Due: ${money(sBalance)}` : 'Fully Paid'}
+                            </span>
+                          </div>
+
+                          <div className="text-[11px] text-slate-500 space-y-0.5">
+                            <p className="truncate font-medium text-slate-700">{s.course}</p>
+                            <div className="flex items-center justify-between text-[11px]">
+                              <span>Batch: {s.batch}</span>
+                              <span className="font-semibold text-slate-700">
+                                Collected {money(s.paid)} / {money(s.total)}
                               </span>
                             </div>
                           </div>
 
-                          <span
-                            className={`text-[11px] font-bold shrink-0 ${
-                              sBalance > 0 ? 'text-amber-800' : 'text-emerald-800'
-                            }`}
-                          >
-                            {sBalance > 0 ? `Due: ${money(sBalance)}` : 'Fully Paid'}
-                          </span>
-                        </div>
-
-                        <div className="text-[11px] text-slate-500 space-y-0.5">
-                          <p className="truncate font-medium text-slate-700">{s.course}</p>
-                          <div className="flex items-center justify-between text-[11px]">
-                            <span>Batch: {s.batch}</span>
-                            <span className="font-semibold text-slate-700">
-                              Collected {money(s.paid)} / {money(s.total)}
-                            </span>
+                          <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                            <div
+                              className={`h-full rounded-full transition-all duration-300 ${
+                                sBalance > 0 ? 'bg-amber-500' : 'bg-emerald-500'
+                              }`}
+                              style={{ width: `${percentageOfRupees(s.paid, s.total)}%` }}
+                            />
                           </div>
-                        </div>
-
-                        <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-                          <div
-                            className={`h-full rounded-full transition-all duration-300 ${
-                              sBalance > 0 ? 'bg-amber-500' : 'bg-emerald-500'
-                            }`}
-                            style={{ width: `${percentageOfRupees(s.paid, s.total)}%` }}
-                          />
-                        </div>
-                      </button>
-                    )
-                  })}
-                </div>
+                        </button>
+                      )
+                    })}
+                  </div>
+                )
               ) : (
                 <div className="text-center py-8 text-slate-400 text-xs">
-                  No students found matching &ldquo;{studentSearch}&rdquo;.
+                  {studentSearch.trim()
+                    ? `No students found matching “${studentSearch}”.`
+                    : filterDueOnly
+                      ? 'No students have a balance due.'
+                      : 'There are no students yet.'}
                 </div>
               )}
             </div>
@@ -515,7 +539,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                   </div>
                   <div>
                     <h2 className="text-sm font-bold text-slate-900">Payment Details</h2>
-                    <p className="text-xs text-slate-500">Amount, instalment milestone, and how it was paid</p>
+                    <p className="text-xs text-slate-500">Amount and how it was paid</p>
                   </div>
                 </div>
                 <span className="text-[11px] text-slate-400 font-medium">All amounts in INR (₹)</span>
@@ -583,66 +607,31 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                     Quick Presets:
                   </span>
                   {balance > 0 && (
-                    <button
-                      type="button"
+                    <PresetChip
+                      label={`Full Balance (${money(balance)})`}
+                      active={numAmount === balance}
                       onClick={() => changeAmount(String(balance))}
-                      className="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-emerald-100 transition-colors cursor-pointer"
-                    >
-                      Full Balance ({money(balance)})
-                    </button>
+                    />
                   )}
                   {balance > 2000 && (
-                    <button
-                      type="button"
+                    <PresetChip
+                      label={`50% Balance (${money(Math.round(balance / 2))})`}
+                      active={numAmount === Math.round(balance / 2)}
                       onClick={() => changeAmount(String(Math.round(balance / 2)))}
-                      className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors cursor-pointer"
-                    >
-                      50% Balance ({money(Math.round(balance / 2))})
-                    </button>
+                    />
                   )}
                   {[5000, 10000, 15000, 20000].map((preset) => {
                     if (preset > balance && balance > 0) return null
                     return (
-                      <button
+                      <PresetChip
                         key={preset}
-                        type="button"
+                        label={money(preset)}
+                        active={numAmount === preset}
                         onClick={() => changeAmount(String(preset))}
-                        className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors cursor-pointer"
-                      >
-                        {money(preset)}
-                      </button>
+                      />
                     )
                   })}
                 </div>
-              </div>
-
-              {/* Payment Milestone / Tier */}
-              <div>
-                <label htmlFor="payment-type" className="block text-xs font-bold text-slate-800 mb-1.5">
-                  Instalment milestone <span className="text-slate-400 font-normal">(Optional)</span>
-                </label>
-                <div className="relative">
-                  <select
-                    id="payment-type"
-                    value={paymentType}
-                    onChange={(e) => setPaymentType(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 appearance-none shadow-2xs"
-                  >
-                    <option value="">Automatic (next instalment)</option>
-                    {PAYMENT_TYPES.map((type) => (
-                      <option key={type} value={type}>
-                        {type}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown
-                    size={14}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
-                  />
-                </div>
-                <p className="text-[11px] text-slate-500 mt-1">
-                  Prints on the official GST invoice and determines milestone progress in reports.
-                </p>
               </div>
 
               {/* How it was paid: one method, or a split across several */}
@@ -706,8 +695,8 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                 )}
               </div>
 
-              {/* Two Column Grid: Date & Reference */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Date, with the reference beside it; a split keeps references on its own rows, so the date takes the full width */}
+              <div className={`grid grid-cols-1 gap-4 ${splitRows ? '' : 'sm:grid-cols-2'}`}>
                 <div>
                   <label htmlFor="payment-date" className="block text-xs font-bold text-slate-800 mb-1.5">
                     Payment date
@@ -830,10 +819,6 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                   <dd className="min-w-0 truncate text-right font-semibold text-slate-900">{selectedStudent.course}</dd>
                 </div>
                 <div className="flex justify-between gap-4 text-slate-600">
-                  <dt>Instalment</dt>
-                  <dd className="text-right font-semibold text-emerald-700">{paymentType || 'Next one (automatic)'}</dd>
-                </div>
-                <div className="flex justify-between gap-4 text-slate-600">
                   <dt>Date</dt>
                   <dd className="text-right font-semibold text-slate-900">{formatIndiaDate(date || indiaToday())}</dd>
                 </div>
@@ -889,8 +874,8 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
               </div>
 
               {/* Compliance Callout */}
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-[11px] text-slate-500 flex items-start gap-2">
-                <ShieldCheck size={16} className="text-emerald-600 shrink-0 mt-0.5" />
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-[11px] text-slate-500 flex items-center gap-2.5">
+                <ShieldCheck size={16} className="text-emerald-600 shrink-0" />
                 <p>
                   Committing updates student balances, issues an immutable GST invoice, and redirects directly to their
                   profile.
@@ -964,11 +949,6 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                 <div className="flex justify-between items-center pb-2 border-b border-slate-200">
                   <span className="text-slate-500">Course</span>
                   <span className="font-medium text-slate-800">{selectedStudent.course}</span>
-                </div>
-
-                <div className="flex justify-between items-center pb-2 border-b border-slate-200">
-                  <span className="text-slate-500">Instalment</span>
-                  <span className="font-bold text-emerald-700">{paymentType || 'Next instalment (automatic)'}</span>
                 </div>
 
                 <div className="flex justify-between items-center pb-2 border-b border-slate-200">
@@ -1054,5 +1034,23 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
         </div>
       )}
     </div>
+  )
+}
+
+/** A quick-fill amount. It reads as chosen only while the amount box holds exactly that figure. */
+function PresetChip({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={`px-3 py-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
+        active
+          ? 'font-bold bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-emerald-100'
+          : 'font-semibold bg-slate-100 text-slate-700 border border-transparent hover:bg-slate-200'
+      }`}
+    >
+      {label}
+    </button>
   )
 }

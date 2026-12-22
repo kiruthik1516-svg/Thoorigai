@@ -251,3 +251,125 @@ describe('RecordPaymentForm: the page around the amount', () => {
     expect(screen.getByLabelText(/Payment Amount/)).toHaveFocus()
   })
 })
+
+describe('RecordPaymentForm: choosing the student', () => {
+  const paidUp = { ...bala, id: 's2', registerId: 1002, name: 'Chitra', course: 'Design', total: 1000, paid: 1000 }
+
+  function renderPicker(props: Partial<React.ComponentProps<typeof RecordPaymentForm>> = {}) {
+    mocks.record.mockResolvedValue({ data: {} })
+    return render(<RecordPaymentForm students={[bala, paidUp]} courses={[]} gstRate={18} {...props} />)
+  }
+
+  afterEach(() => {
+    document.cookie = 'record-payment-view=; path=/; max-age=0'
+  })
+
+  it('lists the students as cards until the table is chosen, and remembers the choice', async () => {
+    const user = userEvent.setup()
+    renderPicker()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Bala/ })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Table view' }))
+    expect(screen.getByRole('table')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Table view' })).toHaveAttribute('aria-pressed', 'true')
+    expect(document.cookie).toContain('record-payment-view=table')
+
+    await user.click(screen.getByRole('button', { name: 'Card view' }))
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(document.cookie).toContain('record-payment-view=grid')
+  })
+
+  it('starts as a table when the saved choice says so', () => {
+    renderPicker({ initialPickerView: 'table' })
+    expect(screen.getByRole('table')).toBeInTheDocument()
+  })
+
+  it('shows each student with what they have paid and what is due', () => {
+    renderPicker({ initialPickerView: 'table' })
+    const row = screen.getByRole('row', { name: /Bala/ })
+    expect(row).toHaveTextContent('TAI-1001')
+    expect(row).toHaveTextContent('Web')
+    expect(row).toHaveTextContent('₹0 / ₹6,000')
+    expect(row).toHaveTextContent('₹6,000')
+  })
+
+  it('picks the student from a click anywhere on the row, and from the keyboard', async () => {
+    const user = userEvent.setup()
+    renderPicker({ initialPickerView: 'table' })
+    await user.click(screen.getByRole('cell', { name: 'Web' }))
+    expect(screen.getByLabelText(/Payment Amount/)).toHaveValue(6000)
+    cleanup()
+
+    renderPicker({ initialPickerView: 'table' })
+    screen.getByRole('button', { name: /Bala/ }).focus()
+    await user.keyboard('{Enter}')
+    expect(screen.getByLabelText(/Payment Amount/)).toHaveValue(6000)
+  })
+
+  it('applies the same filters to the table: dues only, all students, and the search', async () => {
+    const user = userEvent.setup()
+    renderPicker({ initialPickerView: 'table' })
+    // Only students with dues to begin with.
+    expect(screen.getByRole('row', { name: /Bala/ })).toBeInTheDocument()
+    expect(screen.queryByRole('row', { name: /Chitra/ })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'All students' }))
+    expect(screen.getByRole('row', { name: /Chitra/ })).toHaveTextContent('Fully paid')
+
+    await user.type(screen.getByLabelText(/Search by student name/), 'chit')
+    expect(screen.queryByRole('row', { name: /Bala/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('row', { name: /Chitra/ })).toBeInTheDocument()
+  })
+
+  it('says so when nothing matches, in either view', async () => {
+    const user = userEvent.setup()
+    renderPicker({ initialPickerView: 'table' })
+    await user.type(screen.getByLabelText(/Search by student name/), 'zzz')
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.getByText('No students found matching \u201czzz\u201d.')).toBeInTheDocument()
+  })
+
+  it('says nobody owes anything, instead of an empty search, when the dues list is empty', () => {
+    renderPicker({ students: [paidUp] })
+    expect(screen.getByText('No students have a balance due.')).toBeInTheDocument()
+  })
+})
+
+describe('RecordPaymentForm: the instalment and the quick amounts', () => {
+  it('never asks which instalment this is, and sends none, so the server numbers it', async () => {
+    const user = userEvent.setup()
+    renderForm()
+    expect(screen.queryByLabelText(/Instalment milestone/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Next one \(automatic\)/)).not.toBeInTheDocument()
+
+    await confirmPayment(user)
+    expect(sentBody()).not.toHaveProperty('paymentType')
+  })
+
+  it('shows Full Balance as chosen only while the amount is the full balance', async () => {
+    const user = userEvent.setup()
+    renderForm()
+    const full = screen.getByRole('button', { name: /Full Balance/ })
+    const half = screen.getByRole('button', { name: /50% Balance/ })
+    // The amount starts at the whole balance.
+    expect(full).toHaveAttribute('aria-pressed', 'true')
+    expect(half).toHaveAttribute('aria-pressed', 'false')
+
+    // Part of it, such as 3,000 of 6,000 owed: that is the 50% share, not the full payment.
+    await user.click(half)
+    expect(half).toHaveAttribute('aria-pressed', 'true')
+    expect(full).toHaveAttribute('aria-pressed', 'false')
+
+    // An amount that is none of the presets leaves them all unchosen.
+    await user.clear(screen.getByLabelText(/Payment Amount/))
+    await user.type(screen.getByLabelText(/Payment Amount/), '4000')
+    expect(full).toHaveAttribute('aria-pressed', 'false')
+    expect(half).toHaveAttribute('aria-pressed', 'false')
+
+    await user.click(full)
+    expect(screen.getByLabelText(/Payment Amount/)).toHaveValue(6000)
+    expect(full).toHaveAttribute('aria-pressed', 'true')
+  })
+})
