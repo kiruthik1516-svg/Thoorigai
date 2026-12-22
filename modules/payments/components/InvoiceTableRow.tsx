@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import type { Payment } from '@/lib/types'
 import { money } from '@/lib/formatters'
+import { paymentMethodLabel } from '@/lib/payment-parts'
 import { CategoryBadge } from '@/components/CategoryBadge'
 import { InvoiceLink, invoiceHref } from '@/components/shared/InvoiceLink'
 
@@ -37,7 +38,7 @@ export function InvoiceTableRow({
         </Link>
         {/* Phones: the course, date and method columns are hidden, so they show here. */}
         <div className="sm:hidden text-[11px] text-[var(--mute)] leading-snug">
-          {courseName} · <span className="tabular-nums">{payment.date}</span> · {payment.method}
+          {courseName} · <span className="tabular-nums">{payment.date}</span> · {paymentMethodLabel(payment)}
         </div>
         <div className="hidden sm:block md:hidden text-[11px] text-[var(--mute)] leading-snug">{courseName}</div>
       </td>
@@ -47,7 +48,9 @@ export function InvoiceTableRow({
       </td>
       <td className="py-3 px-4 hidden sm:table-cell text-[var(--mute)] tabular-nums">{payment.date}</td>
       <td className="py-3 px-4 hidden sm:table-cell">
-        <span className="inline-flex items-center text-xs text-[var(--mute)] font-semibold">{payment.method}</span>
+        <span className="inline-flex items-center text-xs text-[var(--mute)] font-semibold">
+          {paymentMethodLabel(payment)}
+        </span>
       </td>
       <td className="py-3 px-4 text-right font-bold text-[var(--text)] whitespace-nowrap">
         {payment.cancelledAt ? (

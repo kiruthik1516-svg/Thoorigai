@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Payment, Student } from '@/lib/types'
+import type { Payment, PaymentPart, Student } from '@/lib/types'
 import { captureError } from '@/lib/errorReporting'
 import { normalizeJoined } from '@/lib/supabase/relations'
 import { pagePagination } from '@/lib/pagination'
@@ -69,6 +69,25 @@ function joinedStudentCourse(students: unknown): string | undefined {
   return course ? String(course) : undefined
 }
 
+/**
+ * The embedded `payment_parts(position, method, amount, transaction_id)` of a payment row, in order, amounts
+ * in rupees. Undefined when the row was selected without them.
+ */
+function partsFromRow(raw: unknown): PaymentPart[] | undefined {
+  if (!Array.isArray(raw) || raw.length === 0) return undefined
+  return raw
+    .filter((part): part is Record<string, unknown> => Boolean(part) && typeof part === 'object')
+    .sort((a, b) => Number(a.position ?? 0) - Number(b.position ?? 0))
+    .map((part) => ({
+      method: String(part.method),
+      amount: paiseToRupees(Number(part.amount ?? 0)),
+      ...(part.transaction_id ? { transactionId: String(part.transaction_id) } : {}),
+    }))
+}
+
+/** What a payment select must ask for to know how it was paid. */
+export const PAYMENT_PARTS_SELECT = 'payment_parts ( position, method, amount, transaction_id )'
+
 export function paymentFromRow(row: Record<string, unknown>): Payment {
   const amount = paiseToRupees(Number(row.amount ?? 0))
   const cgst = paiseToRupees(Number(row.cgst ?? 0))
@@ -89,6 +108,7 @@ export function paymentFromRow(row: Record<string, unknown>): Payment {
     id: String(row.id),
     student: String(row.student_name ?? row.student ?? ''),
     method: String(row.method),
+    parts: partsFromRow(row.payment_parts),
     date: formatIndiaDate((row.payment_date ?? row.date) ? String(row.payment_date ?? row.date) : new Date()),
     // ISO date (YYYY-MM-DD) for forms and printing; `date` above is the display form.
     paymentDate: row.payment_date ? String(row.payment_date).slice(0, 10) : undefined,
@@ -299,7 +319,8 @@ export async function listPayments(
       id, student_id, student_register_id, method, amount, invoice, payment_date,
       transaction_id, custom_note, payment_type, instance_number, gst_rate, cgst, sgst,
       gst_inclusive, taxable_value, grand_total, cancelled_at, cancel_reason,
-      students!payments_student_id_fkey ( id, name, course )
+      students!payments_student_id_fkey ( id, name, course ),
+      ${PAYMENT_PARTS_SELECT}
     `,
     options.keyset ? undefined : { count: 'exact' },
   )

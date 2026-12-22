@@ -89,6 +89,12 @@ function studentWriteError(error: { code?: string; message?: string }): never {
     throw new ValidationError('Paid amount cannot exceed total fees.')
   if (message.includes('PAYMENT_DATE_IN_FUTURE')) throw new ValidationError('The payment date cannot be in the future.')
   if (message.includes('INVALID_PAYMENT_METHOD')) throw new ValidationError('Choose a payment method from the list.')
+  if (message.includes('PAYMENT_PARTS_MISMATCH'))
+    throw new ValidationError('The payment methods must add up to the initial payment.')
+  if (message.includes('INVALID_PAYMENT_PARTS'))
+    throw new ValidationError(
+      'Check the payment methods: up to 5, each above ₹0, with references of 100 characters or fewer.',
+    )
   throw error
 }
 

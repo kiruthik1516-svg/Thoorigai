@@ -36,7 +36,11 @@ vi.mock('@/lib/supabase/server', () => ({
     },
   }),
 }))
-vi.mock('@/lib/server-data', () => ({ listPayments: mocks.listPayments, paymentFromRow: mocks.paymentFromRow }))
+vi.mock('@/lib/server-data', () => ({
+  listPayments: mocks.listPayments,
+  paymentFromRow: mocks.paymentFromRow,
+  PAYMENT_PARTS_SELECT: 'payment_parts ( position, method, amount, transaction_id )',
+}))
 vi.mock('./repository', () => ({ recordPaymentAtomic: mocks.recordPaymentAtomic }))
 vi.mock('@/lib/auth/current-profile', () => ({ getCurrentProfile: mocks.getCurrentProfile }))
 vi.mock('@/modules/notifications/service', () => ({ createNotification: mocks.createNotification }))
@@ -135,6 +139,66 @@ describe('payment service', () => {
     expect(mocks.recordPaymentAtomic.mock.calls.at(-1)?.[1]).toMatchObject({ paymentType: null })
     await createPayment({ ...input, paymentType: 'Registration Fees' }, 'payment-test-3')
     expect(mocks.recordPaymentAtomic.mock.calls.at(-1)?.[1]).toMatchObject({ paymentType: 'Registration Fees' })
+  })
+
+  it('sends 3,000 cash and 3,000 UPI as one payment and returns both parts', async () => {
+    mocks.recordPaymentAtomic.mockResolvedValueOnce({
+      ...stored,
+      payment: { ...stored.payment, method: 'Split', amount: 600000 },
+      parts: [
+        { position: 1, method: 'Cash', amount: 300000, transaction_id: null },
+        { position: 2, method: 'UPI', amount: 300000, transaction_id: 'UTR-1' },
+      ],
+    })
+    const payment = await createPayment(
+      {
+        studentId: 7,
+        amount: 6000,
+        parts: [
+          { method: 'Cash', amount: 3000 },
+          { method: 'UPI', amount: 3000, transactionId: ' UTR-1 ' },
+        ],
+      },
+      'payment-split-1',
+    )
+    // One database call, in paise, with the references trimmed; the database decides the method.
+    expect(mocks.recordPaymentAtomic).toHaveBeenCalledTimes(1)
+    expect(mocks.recordPaymentAtomic).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        amountPaise: 600000,
+        method: 'Split',
+        transactionId: null,
+        parts: [
+          { method: 'Cash', amount: 300000, transaction_id: null },
+          { method: 'UPI', amount: 300000, transaction_id: 'UTR-1' },
+        ],
+      }),
+    )
+    expect(payment).toMatchObject({ method: 'Split', amount: 6000 })
+    expect(payment?.parts).toEqual([
+      { method: 'Cash', amount: 3000, transactionId: undefined },
+      { method: 'UPI', amount: 3000, transactionId: 'UTR-1' },
+    ])
+  })
+
+  it('sends no parts for an ordinary payment, and a different request is a different idempotency hash', async () => {
+    await createPayment(input, 'payment-single-1')
+    expect(mocks.recordPaymentAtomic.mock.calls.at(-1)?.[1]).toMatchObject({ method: 'UPI', parts: undefined })
+    await createPayment({ studentId: 7, amount: 100, parts: [{ method: 'UPI', amount: 100 }] }, 'payment-single-2')
+    expect(mocks.recordPaymentAtomic.mock.calls.at(-2)?.[1].hash).not.toBe(
+      mocks.recordPaymentAtomic.mock.calls.at(-1)?.[1].hash,
+    )
+  })
+
+  it.each([
+    ['PAYMENT_PARTS_MISMATCH: the parts add up to 5 but the payment is 6', 'must add up'],
+    ['INVALID_PAYMENT_PARTS: send between 1 and 5 parts', 'Check the payment methods'],
+  ])('turns the database error %s into a clear message', async (message, expected) => {
+    mocks.recordPaymentAtomic.mockRejectedValueOnce(new Error(message))
+    await expect(createPayment(input, 'payment-split-err')).rejects.toBeInstanceOf(ValidationError)
+    mocks.recordPaymentAtomic.mockRejectedValueOnce(new Error(message))
+    await expect(createPayment(input, 'payment-split-err')).rejects.toThrow(expected)
   })
 
   it.each([

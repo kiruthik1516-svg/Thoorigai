@@ -7,11 +7,11 @@ import { money } from '@/lib/formatters'
 import { useEffect, useRef, useState } from 'react'
 import { brand } from '@/lib/brand'
 import { formatIndiaDate } from '@/lib/dates'
-import { ALL_PAYMENT_METHODS, normalizePaymentMethod } from '@/lib/payment-methods'
+import { ALL_PAYMENT_METHODS } from '@/lib/payment-methods'
 import { invoicePdfName } from '@/lib/invoice-number'
 import { useSignatories } from '@/lib/hooks/useSignatories'
 import { InvoiceCopy } from './InvoiceCopy'
-import { PAYMENT_TYPES, invoiceAmounts, type InvoiceFormState } from '../invoice-document'
+import { PAYMENT_TYPES, invoiceAmounts, invoicePaymentFields, type InvoiceFormState } from '../invoice-document'
 
 const INVOICE_W = 794
 const INVOICE_H = 562
@@ -94,8 +94,7 @@ export function InvoicePrint({
       paymentType: payment.paymentType || PAYMENT_TYPES[0],
       grossAmount: String(payment.amount),
       // The recorded method and reference print as stored (an unknown method used to print as UPI).
-      paymentMode: normalizePaymentMethod(payment.method),
-      transactionId: payment.transactionId ?? '',
+      ...invoicePaymentFields(payment),
     }
   }
   const [form, setForm] = useState<InvoiceFormState>(recordedForm)
@@ -367,32 +366,49 @@ export function InvoicePrint({
                   </div>
                 </div>
               )}
-              <div className="edit-row2">
-                <label className="edit-label">
-                  Payment mode
-                  <select
-                    value={form.paymentMode}
-                    onChange={(e) => set('paymentMode', e.target.value)}
-                    className="edit-input edit-input-light"
-                  >
-                    {PAYMENT_MODES.map((m) => (
-                      <option key={m} value={m}>
-                        {m}
-                      </option>
+              {form.paymentParts && form.paymentParts.length > 1 ? (
+                <div className="edit-label">
+                  Paid by
+                  <div className="edit-amount-display edit-amount-inline">
+                    {form.paymentParts.map((part, index) => (
+                      <div className="edit-amount-row" key={`${part.method}-${index}`}>
+                        <span>
+                          {part.method}
+                          {part.transactionId ? ` · ${part.transactionId}` : ''}
+                        </span>
+                        <span>{money(part.amount)}</span>
+                      </div>
                     ))}
-                  </select>
-                </label>
-                <label className="edit-label">
-                  Transaction ID
-                  <input
-                    type="text"
-                    placeholder="(optional)"
-                    value={form.transactionId}
-                    onChange={(e) => set('transactionId', e.target.value)}
-                    className="edit-input edit-input-light"
-                  />
-                </label>
-              </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="edit-row2">
+                  <label className="edit-label">
+                    Payment mode
+                    <select
+                      value={form.paymentMode}
+                      onChange={(e) => set('paymentMode', e.target.value)}
+                      className="edit-input edit-input-light"
+                    >
+                      {PAYMENT_MODES.map((m) => (
+                        <option key={m} value={m}>
+                          {m}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="edit-label">
+                    Transaction ID
+                    <input
+                      type="text"
+                      placeholder="(optional)"
+                      value={form.transactionId}
+                      onChange={(e) => set('transactionId', e.target.value)}
+                      className="edit-input edit-input-light"
+                    />
+                  </label>
+                </div>
+              )}
               {signatories.length > 0 && !payment.cancelledAt && (
                 <label className="edit-label">
                   Signed by

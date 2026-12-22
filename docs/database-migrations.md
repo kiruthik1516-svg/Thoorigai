@@ -51,6 +51,19 @@ The older migration files include corrections made before the reported push. Do 
 
 `20261229120000_signatory_admin.sql` adds `save_signatory` and `remove_signatory`, the only way a signed-in user changes `signatories`. Both need an active admin with a recent sign-in code, take one lock per person, and write an audit row that never holds the image. A person is a name (case and extra spaces ignored); each document they sign (invoice, certificate) is one row, so the two switches in the screen add or delete rows, and a new picture replaces it on every row. `PUT/DELETE /api/admin/signatories` rebuild the PNG with `lib/security/png.ts` before calling them. This replaced `scripts/upload-signatures.mjs`, which loaded rows with the server key.
 
+## Payments made in more than one way
+
+`20261230120000_split_payments.sql` lets one payment be made in several ways (6,000 as 3,000 cash and 3,000 by GPay): one payment, one invoice, one instalment, with GST worked out on the whole amount. The ways of paying are rows in `payment_parts` (method, amount in paise, optional reference). Admins and moderators read them like payments; nothing signed in writes them, only `record_payment` does.
+
+- Every payment has at least one part and its parts add up to its amount. The check runs when the transaction commits (a deferred constraint trigger), so no write path can break it. A payment written without parts (the seed files, a manual insert) gets its single part from a trigger, and correcting a one-part payment's method, amount or reference by hand corrects its part too. Correcting a payment with several parts means correcting its parts in the same transaction.
+- `payments.method` is the method for one part and `Split` for several. `payments.transaction_id` is the reference for one part and empty for a split; each part keeps its own. Read the parts, not these two columns, to report on how money was received.
+- `record_payment` and `record_payment_idempotent` take an optional `p_parts` list (`[{"method": "Cash", "amount": 300000, "transaction_id": null}, ...]`, paise, 1 to 5 parts, the same method may appear twice). The old signatures are replaced, not kept beside the new ones, because PostgREST cannot choose between overloads that differ by a defaulted argument; builds that send no parts keep working. The app only sends `p_parts` for a split payment.
+- Cancelling an invoice cancels the whole payment. Its parts stay.
+- Enrolment with a first payment made in several ways: `create_student_with_payment` passes `p_student->'payment_parts'` (same shape as above) to `record_payment`; without it the first payment is one method as before.
+- The public verify page (`public_verify_invoice`) returns each part's position, method and amount in `payment.payment_parts`, never its reference, so the printed copy lists the ways of paying without publishing UTR numbers.
+- Where the app reads them: every payment select embeds `payment_parts` (`PAYMENT_PARTS_SELECT` in `lib/server-data.ts`), `paymentFromRow` turns them into `Payment.parts`, and `lib/payment-parts.ts` is the one place that turns a payment into its parts, a label ("Cash + UPI") or the lines printed on an invoice. The reports chart adds each part to its own method.
+- The migration copied every existing payment into one part (exact copies, no audit rows). To undo it, follow the rollback notes at the top of the file.
+
 ## Local development and CI
 
 1. Use Node.js 22, pnpm 12.3.4, and Docker Desktop's Linux engine.

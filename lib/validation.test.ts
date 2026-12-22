@@ -121,6 +121,156 @@ describe('validation schemas', () => {
     )
   })
 
+  describe('a first payment made in several ways', () => {
+    const enrol = { name: 'Asha', phone: '9876543210', course: 'Web', total: 25000, paid: 6000 }
+    const cash = { method: 'Cash', amount: 3000 }
+    const upi = { method: 'UPI', amount: 3000, transactionId: ' UTR-1 ' }
+
+    it('accepts parts that add up to the initial payment', () => {
+      const parsed = studentSchema.parse({ ...enrol, paymentParts: [cash, upi] })
+      expect(parsed.paymentParts).toEqual([cash, { ...upi, transactionId: 'UTR-1' }])
+    })
+
+    it('refuses parts that do not add up, naming both sums', () => {
+      const result = studentSchema.safeParse({ ...enrol, paymentParts: [cash, { ...upi, amount: 2000 }] })
+      expect(result.success).toBe(false)
+      expect(result.error?.issues[0]?.message).toBe(
+        'The payment methods add up to ₹5000 but the initial payment is ₹6000.',
+      )
+    })
+
+    it('adds up in paise, not in floating point', () => {
+      const parts = [
+        { method: 'Cash', amount: 0.1 },
+        { method: 'UPI', amount: 0.2 },
+      ]
+      expect(studentSchema.safeParse({ ...enrol, paid: 3, paymentParts: parts }).success).toBe(false)
+      // 5000.1 + 999.9 is 6000 in paise even where doubles disagree.
+      const exact = [
+        { method: 'Cash', amount: 5000.1 },
+        { method: 'UPI', amount: 999.9 },
+      ]
+      expect(studentSchema.safeParse({ ...enrol, paymentParts: exact }).success).toBe(true)
+    })
+
+    it('allows at most five parts and no unknown method', () => {
+      const many = Array.from({ length: 6 }, () => ({ method: 'Cash', amount: 1000 }))
+      expect(studentSchema.safeParse({ ...enrol, paymentParts: many }).success).toBe(false)
+      expect(studentSchema.safeParse({ ...enrol, paymentParts: [{ method: 'Barter', amount: 6000 }] }).success).toBe(
+        false,
+      )
+    })
+  })
+
+  describe('a payment made in several ways', () => {
+    const base = { studentId: 1, amount: 6000 }
+    const cashAndUpi = [
+      { method: 'Cash', amount: 3000 },
+      { method: 'gpay', amount: 3000, transactionId: ' UTR-4231 ' },
+    ]
+    const issues = (input: unknown) => {
+      const result = paymentSchema.safeParse(input)
+      return result.success ? [] : result.error.issues.map((issue) => issue.message)
+    }
+
+    it('takes parts that add up and names each by its canonical method', () => {
+      const parsed = paymentSchema.parse({ ...base, parts: cashAndUpi })
+      expect(parsed.method).toBeUndefined()
+      expect(parsed.parts).toEqual([
+        { method: 'Cash', amount: 3000 },
+        { method: 'UPI', amount: 3000, transactionId: 'UTR-4231' },
+      ])
+    })
+
+    it('adds the parts up in paise, so 0.1 + 0.2 is 0.3', () => {
+      const parts = [
+        { method: 'Cash', amount: 0.1 },
+        { method: 'UPI', amount: 0.2 },
+      ]
+      expect(paymentSchema.safeParse({ studentId: 1, amount: 0.3, parts }).success).toBe(true)
+    })
+
+    it('refuses parts that do not add up, and says by how much they fall short', () => {
+      expect(
+        issues({
+          ...base,
+          parts: [
+            { method: 'Cash', amount: 3000 },
+            { method: 'UPI', amount: 2000 },
+          ],
+        }),
+      ).toEqual(['The payment methods add up to ₹5000 but the payment is ₹6000.'])
+      expect(
+        paymentSchema.safeParse({
+          ...base,
+          parts: [
+            { method: 'Cash', amount: 4000 },
+            { method: 'UPI', amount: 3000 },
+          ],
+        }).success,
+      ).toBe(false)
+    })
+
+    it('allows one to five parts, each of at least a paisa and a listed method', () => {
+      const cash = { method: 'Cash', amount: 1000 }
+      expect(paymentSchema.safeParse({ ...base, parts: [] }).success).toBe(false)
+      expect(paymentSchema.safeParse({ ...base, parts: [{ method: 'Cash', amount: 6000 }] }).success).toBe(true)
+      expect(paymentSchema.safeParse({ ...base, parts: Array(5).fill({ method: 'Cash', amount: 1200 }) }).success).toBe(
+        true,
+      )
+      expect(paymentSchema.safeParse({ ...base, parts: Array(6).fill(cash) }).success).toBe(false)
+      expect(
+        paymentSchema.safeParse({
+          ...base,
+          parts: [
+            { method: 'Cash', amount: 0 },
+            { method: 'UPI', amount: 6000 },
+          ],
+        }).success,
+      ).toBe(false)
+      expect(
+        paymentSchema.safeParse({
+          ...base,
+          parts: [
+            { method: 'Cash', amount: -1 },
+            { method: 'UPI', amount: 6001 },
+          ],
+        }).success,
+      ).toBe(false)
+      expect(
+        paymentSchema.safeParse({ studentId: 1, amount: 0.001, parts: [{ method: 'Cash', amount: 0.001 }] }).success,
+      ).toBe(false)
+      expect(paymentSchema.safeParse({ ...base, parts: [{ method: 'Barter', amount: 6000 }] }).success).toBe(false)
+      // Split describes a whole payment; it is never one of its parts.
+      expect(paymentSchema.safeParse({ ...base, parts: [{ method: 'Split', amount: 6000 }] }).success).toBe(false)
+    })
+
+    it('may use the same method twice (two UPI transfers, two references)', () => {
+      const parts = [
+        { method: 'UPI', amount: 2500, transactionId: 'A1' },
+        { method: 'UPI', amount: 3500, transactionId: 'B2' },
+      ]
+      expect(paymentSchema.safeParse({ ...base, parts }).success).toBe(true)
+    })
+
+    it('needs a method when there are no parts, and keeps its reference when there are none', () => {
+      expect(issues(base)).toEqual(['Method is required'])
+      expect(paymentSchema.parse({ ...base, method: 'UPI', transactionId: 'UTR-1' }).transactionId).toBe('UTR-1')
+    })
+
+    it('puts references on the parts, not on the payment', () => {
+      expect(issues({ ...base, parts: cashAndUpi, transactionId: 'UTR-1' })).toEqual([
+        'Put each reference on the payment method it belongs to.',
+      ])
+      expect(paymentSchema.safeParse({ ...base, parts: cashAndUpi, transactionId: '  ' }).success).toBe(true)
+      expect(paymentSchema.safeParse({ ...base, parts: cashAndUpi, transactionId: null }).success).toBe(true)
+      expect(
+        paymentSchema.safeParse({ ...base, parts: [{ method: 'Cash', amount: 6000, transactionId: 'x'.repeat(101) }] })
+          .success,
+      ).toBe(false)
+    })
+  })
+
   it('accepts only the supported attendance statuses and ISO session dates', () => {
     const base = { studentId: 1, courseId: 'CRS-01', sessionDate: '2026-03-31' }
     expect(attendanceSchema.safeParse({ ...base, status: 'Exempt' }).success).toBe(true)

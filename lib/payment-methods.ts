@@ -7,6 +7,15 @@ export const PAYMENT_METHODS = ['UPI', 'Bank Transfer', 'Cash', 'Card', 'Cheque'
 export const OTHER_PAYMENT_METHOD = 'Other'
 export const ALL_PAYMENT_METHODS = [...PAYMENT_METHODS, OTHER_PAYMENT_METHOD] as const
 
+/**
+ * What `payments.method` says when one payment was made in more than one way (3,000 cash and 3,000
+ * GPay). It is never a method you pick: the ways of paying are the payment's parts.
+ */
+export const SPLIT_PAYMENT_METHOD = 'Split'
+
+/** The most ways one payment can be made in (the database enforces the same limit). */
+export const MAX_PAYMENT_PARTS = 5
+
 export type PaymentMethodName = (typeof ALL_PAYMENT_METHODS)[number]
 
 const ALIASES: Record<string, PaymentMethodName> = {

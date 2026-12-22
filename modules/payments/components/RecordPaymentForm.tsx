@@ -32,6 +32,8 @@ import { calculateGstForRupees, differenceRupees, percentageOfRupees } from '@/l
 import { useRecordPaymentMutation } from '@/lib/query/mutations'
 import { indiaToday } from '@/lib/dates'
 import { PAYMENT_METHODS } from '@/lib/payment-methods'
+import { balanceLast, splitParts, splitSummary, startSplit, type SplitRow } from '@/lib/payment-split'
+import { SplitPaymentRows, SplitPaymentToggle } from './SplitPaymentRows'
 import { EARLIEST_PAYMENT_DATE } from '@/lib/validation'
 
 export interface StudentPaymentCandidate {
@@ -83,6 +85,8 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
     return ''
   })
   const [method, setMethod] = useState<string>('UPI')
+  // Set when the money was paid in more than one way (3,000 cash + 3,000 UPI): one payment, one invoice.
+  const [splitRows, setSplitRows] = useState<SplitRow[] | null>(null)
   const [date, setDate] = useState<string>(() => indiaToday())
   const [transactionId, setTransactionId] = useState<string>('')
   const [customNote, setCustomNote] = useState<string>('')
@@ -124,6 +128,13 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
     })
   }, [students, studentSearch, filterDueOnly])
 
+  // Every way of changing the amount (typing, presets, picking a student) keeps a split adding up:
+  // the last method takes what the others leave.
+  const changeAmount = (text: string) => {
+    setAmount(text)
+    setSplitRows((rows) => (rows ? balanceLast(rows, Number(text) || 0) : rows))
+  }
+
   const handleSelectStudent = (student: StudentPaymentCandidate) => {
     setSelectedStudent(student)
     setIsPickerOpen(false)
@@ -131,11 +142,8 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
     setFormError(null)
 
     const bal = differenceRupees(student.total, student.paid)
-    if (bal > 0) {
-      setAmount(String(bal))
-    } else {
-      setAmount('')
-    }
+    setAmount(bal > 0 ? String(bal) : '')
+    setSplitRows(null)
 
     // Empty = automatic: the server labels it with the next instalment number (F-16).
     setPaymentType('')
@@ -152,6 +160,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
   }, [numAmount, gstRate])
 
   const remainingAfterPayment = Math.max(0, balance - numAmount)
+  const methodLabel = splitRows ? [...new Set(splitRows.map((row) => row.method))].join(' + ') : method
 
   const handleValidateAndReview = () => {
     setFormError(null)
@@ -171,6 +180,11 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
       setFormError('Please select a payment method.')
       return
     }
+    const split = splitRows ? splitSummary(splitRows, numAmount) : null
+    if (split?.error) {
+      setFormError(split.error)
+      return
+    }
     if (date && date < EARLIEST_PAYMENT_DATE) {
       setFormError('The payment date cannot be before 2020. Check the year.')
       return
@@ -187,15 +201,17 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
     try {
       // GST is computed by the server from the GST settings and the course (F-08); the
       // breakdown shown on this page is a preview only.
-      const payload = {
+      const common = {
         studentId: selectedStudent.registerId,
         amount: numAmount,
-        method,
         date: date || indiaToday(),
         paymentType: paymentType || undefined,
-        transactionId: transactionId.trim() || undefined,
         customNote: customNote.trim() || undefined,
       }
+      // Paid in more than one way: each way carries its own reference, so none goes on the payment itself.
+      const payload = splitRows
+        ? { ...common, parts: splitParts(splitRows) }
+        : { ...common, method, transactionId: transactionId.trim() || undefined }
       const signature = JSON.stringify(payload)
       if (idempotencyRef.current?.signature !== signature) {
         idempotencyRef.current = { key: crypto.randomUUID(), signature }
@@ -516,7 +532,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                     min="1"
                     max={balance > 0 ? balance : undefined}
                     value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
+                    onChange={(e) => changeAmount(e.target.value)}
                     placeholder="Enter amount (e.g. 10000)"
                     className="w-full pl-9 pr-4 py-3 rounded-xl border border-slate-300 text-lg font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 shadow-2xs"
                   />
@@ -531,7 +547,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                   {balance > 0 && (
                     <button
                       type="button"
-                      onClick={() => setAmount(String(balance))}
+                      onClick={() => changeAmount(String(balance))}
                       className="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-emerald-100 transition-colors cursor-pointer"
                     >
                       Full Balance ({money(balance)})
@@ -540,7 +556,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                   {balance > 2000 && (
                     <button
                       type="button"
-                      onClick={() => setAmount(String(Math.round(balance / 2)))}
+                      onClick={() => changeAmount(String(Math.round(balance / 2)))}
                       className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors cursor-pointer"
                     >
                       50% Balance ({money(Math.round(balance / 2))})
@@ -552,7 +568,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                       <button
                         key={preset}
                         type="button"
-                        onClick={() => setAmount(String(preset))}
+                        onClick={() => changeAmount(String(preset))}
                         className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors cursor-pointer"
                       >
                         {money(preset)}
@@ -608,37 +624,53 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
               {/* Payment Method Selector Grid */}
               <div>
                 <label className="block text-xs font-bold text-slate-800 mb-2">Payment Collection Method*</label>
-                <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2.5">
-                  {PAYMENT_METHOD_OPTIONS.map((item) => {
-                    const Icon = item.icon
-                    const isSelected = method === item.id
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => setMethod(item.id)}
-                        className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
-                          isSelected
-                            ? 'bg-emerald-50/80 border-emerald-500 ring-2 ring-emerald-500/20 shadow-xs'
-                            : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/60'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between mb-2">
-                          <Icon size={18} className={isSelected ? 'text-emerald-700' : 'text-slate-500'} />
-                          {isSelected && <CheckCircle2 size={15} className="text-emerald-600 shrink-0" />}
-                        </div>
-                        <div>
-                          <strong
-                            className={`text-xs block font-bold ${isSelected ? 'text-emerald-950' : 'text-slate-900'}`}
-                          >
-                            {item.label}
-                          </strong>
-                          <span className="text-[11px] text-slate-500 block mt-0.5">{item.desc}</span>
-                        </div>
-                      </button>
-                    )
-                  })}
+                <div className="mb-3">
+                  <SplitPaymentToggle
+                    id="payment-split"
+                    checked={splitRows !== null}
+                    onChange={(on) => setSplitRows(on ? startSplit(numAmount, method) : null)}
+                  />
                 </div>
+                {splitRows ? (
+                  <SplitPaymentRows
+                    rows={splitRows}
+                    total={numAmount}
+                    onChange={setSplitRows}
+                    idPrefix="payment-split"
+                  />
+                ) : (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2.5">
+                    {PAYMENT_METHOD_OPTIONS.map((item) => {
+                      const Icon = item.icon
+                      const isSelected = method === item.id
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setMethod(item.id)}
+                          className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
+                            isSelected
+                              ? 'bg-emerald-50/80 border-emerald-500 ring-2 ring-emerald-500/20 shadow-xs'
+                              : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/60'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between mb-2">
+                            <Icon size={18} className={isSelected ? 'text-emerald-700' : 'text-slate-500'} />
+                            {isSelected && <CheckCircle2 size={15} className="text-emerald-600 shrink-0" />}
+                          </div>
+                          <div>
+                            <strong
+                              className={`text-xs block font-bold ${isSelected ? 'text-emerald-950' : 'text-slate-900'}`}
+                            >
+                              {item.label}
+                            </strong>
+                            <span className="text-[11px] text-slate-500 block mt-0.5">{item.desc}</span>
+                          </div>
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
               </div>
 
               {/* Two Column Grid: Date & Reference */}
@@ -660,19 +692,21 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                   </div>
                 </div>
 
-                <div>
-                  <label htmlFor="transaction-id" className="block text-xs font-bold text-slate-800 mb-1.5">
-                    UTR / Reference Number <span className="text-slate-400 font-normal">(Optional)</span>
-                  </label>
-                  <input
-                    id="transaction-id"
-                    type="text"
-                    value={transactionId}
-                    onChange={(e) => setTransactionId(e.target.value)}
-                    placeholder="e.g. UPI Ref / UTR / Cheque No."
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 shadow-2xs"
-                  />
-                </div>
+                {!splitRows && (
+                  <div>
+                    <label htmlFor="transaction-id" className="block text-xs font-bold text-slate-800 mb-1.5">
+                      UTR / Reference Number <span className="text-slate-400 font-normal">(Optional)</span>
+                    </label>
+                    <input
+                      id="transaction-id"
+                      type="text"
+                      value={transactionId}
+                      onChange={(e) => setTransactionId(e.target.value)}
+                      placeholder="e.g. UPI Ref / UTR / Cheque No."
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 shadow-2xs"
+                    />
+                  </div>
+                )}
               </div>
 
               {/* Internal Notes */}
@@ -762,7 +796,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                       {money(gstBreakdown.totalAmount)}
                     </strong>
                   </div>
-                  <span className="text-[11px] font-bold uppercase text-emerald-800">{method}</span>
+                  <span className="text-[11px] font-bold uppercase text-emerald-800">{methodLabel}</span>
                 </div>
               </div>
 
@@ -854,10 +888,31 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                   <span className="text-base font-extrabold text-emerald-700">{money(numAmount)}</span>
                 </div>
 
-                <div className="flex justify-between items-center pb-2 border-b border-slate-200">
-                  <span className="text-slate-500">Payment Method</span>
-                  <span className="font-semibold text-slate-800">{method}</span>
-                </div>
+                {splitRows ? (
+                  <div className="pb-2 border-b border-slate-200">
+                    <span className="text-slate-500 block mb-1">Paid by</span>
+                    <ul className="space-y-1">
+                      {splitRows.map((row) => (
+                        <li key={row.key} className="flex justify-between items-baseline gap-3">
+                          <span className="font-semibold text-slate-800">
+                            {row.method}
+                            {row.reference.trim() && (
+                              <span className="ml-1.5 font-mono text-[11px] font-normal text-slate-500">
+                                {row.reference.trim()}
+                              </span>
+                            )}
+                          </span>
+                          <span className="font-bold text-slate-900">{money(Number(row.amount))}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : (
+                  <div className="flex justify-between items-center pb-2 border-b border-slate-200">
+                    <span className="text-slate-500">Payment Method</span>
+                    <span className="font-semibold text-slate-800">{method}</span>
+                  </div>
+                )}
 
                 <div className="flex justify-between items-center pt-1 text-slate-600">
                   <span>Balance Impact</span>

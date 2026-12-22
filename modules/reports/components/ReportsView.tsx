@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import type { Payment, Student, Course, CourseCategory } from '@/lib/types'
 import { money } from '@/lib/formatters'
+import { isSplitPayment, paymentMethodLabel, paymentPartLines } from '@/lib/payment-parts'
 import { toCsv } from '@/lib/csv'
 import { PaymentsTable } from '@/components/shared/PaymentsTable'
 import { KpiCard } from '@/components/ui/KpiCard'
@@ -71,13 +72,14 @@ function downloadReportCsv(metrics: ReportMetrics, range: ReportDateRange) {
       student.studentSource || '-',
     ]),
     [],
-    ['Invoice', 'Date', 'Student', 'Register ID', 'Method', 'Amount', 'CGST', 'SGST'],
+    ['Invoice', 'Date', 'Student', 'Register ID', 'Method', 'Paid by', 'Amount', 'CGST', 'SGST'],
     ...metrics.periodPayments.map((p) => [
       p.invoice,
       p.paymentDate ?? p.date,
       p.student,
       'TAI-' + p.studentId,
-      p.method,
+      paymentMethodLabel(p),
+      isSplitPayment(p) ? paymentPartLines(p, String).join(' + ') : '',
       String(p.amount),
       String(p.cgst ?? 0),
       String(p.sgst ?? 0),

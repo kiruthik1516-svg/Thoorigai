@@ -3,6 +3,7 @@ import type { Course, CourseCategory, Payment, Student } from '@/lib/types'
 import { paiseToRupees, rupeesToPaise } from '@/lib/money'
 import { isoDateInIndia } from '@/lib/dates'
 import { ALL_PAYMENT_METHODS, PAYMENT_METHODS, normalizePaymentMethod } from '@/lib/payment-methods'
+import { paymentParts } from '@/lib/payment-parts'
 
 const MONTHS: Record<string, number> = {
   jan: 0,
@@ -133,12 +134,22 @@ export function computeReportMetrics({
 
   // Every method is listed (₹0 when unused in the period) so the chart always shows all the ways
   // a fee can be paid; legacy spellings such as "Online Transfer" fold into their method.
-  const methodTotals = countBy(
-    periodPayments,
-    (p) => normalizePaymentMethod(p.method),
-    (p) => p.amount,
+  // A payment made in more than one way counts each way for its own amount (3,000 cash + 3,000 UPI adds
+  // 3,000 to each), and once per method it used in the count. Sums are in paise.
+  const methodPaise: Record<string, number> = {}
+  const methodCounts: Record<string, number> = {}
+  for (const payment of periodPayments) {
+    const methods = new Set<string>()
+    for (const part of paymentParts(payment)) {
+      const method = normalizePaymentMethod(part.method)
+      methodPaise[method] = (methodPaise[method] ?? 0) + rupeesToPaise(part.amount)
+      methods.add(method)
+    }
+    for (const method of methods) methodCounts[method] = (methodCounts[method] ?? 0) + 1
+  }
+  const methodTotals = Object.fromEntries(
+    Object.entries(methodPaise).map(([method, paise]) => [method, paiseToRupees(paise)]),
   )
-  const methodCounts = countBy(periodPayments, (p) => normalizePaymentMethod(p.method))
   const listedMethods: string[] = [...PAYMENT_METHODS]
   if (methodTotals.Other) listedMethods.push('Other')
   const paymentChartData = listedMethods

@@ -97,7 +97,7 @@ paths:
         '200': { $ref: '#/components/responses/ListResult' }
     post:
       operationId: recordPayment
-      summary: Record a payment transactionally
+      summary: Record a payment transactionally (one `method`, or `parts` when it was paid in several ways)
       parameters:
         - name: Idempotency-Key
           in: header

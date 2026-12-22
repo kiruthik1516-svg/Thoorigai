@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { NextResponse } from 'next/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { paymentFromRow, studentFromRow } from '@/lib/server-data'
+import { paymentFromRow, studentFromRow, PAYMENT_PARTS_SELECT } from '@/lib/server-data'
 import { selectStudents } from '@/lib/supabase/students'
 import { unexpectedApiError } from '@/lib/api-response'
 import QRCode from 'qrcode'
@@ -18,12 +18,13 @@ import { getSupabaseAdminClient } from '@/lib/supabase/admin'
 import { balanceAfterPayment } from '@/modules/payments/balance'
 import { logger } from '@/lib/logger'
 import { isOpeningBalanceReceipt } from '@/lib/invoice-number'
+import { isSplitPayment, paymentPartLines } from '@/lib/payment-parts'
 
 export const runtime = 'nodejs'
 export const maxDuration = 15
 
 // F-33: bump whenever the PDF layout or tax presentation changes, so cached copies are regenerated.
-const INVOICE_TEMPLATE_VERSION = '2026-12-16.1'
+const INVOICE_TEMPLATE_VERSION = '2026-12-22.1'
 
 async function getCachedPdf(cachePath: string): Promise<Uint8Array | null> {
   try {
@@ -63,7 +64,7 @@ async function getInvoicePdf(supabase: SupabaseClient, context: { params: Promis
 
   const { data: paymentRow, error: paymentError } = await supabase
     .from('payments')
-    .select('*')
+    .select(`*, ${PAYMENT_PARTS_SELECT}`)
     .eq('invoice', decodedInvoice)
     .maybeSingle()
   if (paymentError) return unexpectedApiError(paymentError, 'Failed to load invoice payment')
@@ -194,6 +195,13 @@ async function getInvoicePdf(supabase: SupabaseClient, context: { params: Promis
     color: gold,
   })
   page.drawLine({ start: { x: 48, y: 740 }, end: { x: 547, y: 740 }, thickness: 1.5, color: navy })
+  // Money paid in more than one way lists each way under the label, one line each.
+  const paymentModeRows = isSplitPayment(payment)
+    ? paymentPartLines(payment, (rupees) => money(rupeesToPaise(rupees))).map((line, index) => [
+        index === 0 ? 'Payment mode' : '',
+        line,
+      ])
+    : [['Payment mode', payment.method]]
   const rows = [
     [isReceipt ? 'Reference' : 'Invoice', payment.invoice],
     ['Receipt', payment.id],
@@ -201,7 +209,7 @@ async function getInvoicePdf(supabase: SupabaseClient, context: { params: Promis
     ['Student', student?.name ?? payment.student],
     ['Student ID', `TAI-${payment.studentId}`],
     ['Course', student?.course ?? 'Course fee payment'],
-    ['Payment mode', payment.method],
+    ...paymentModeRows,
   ]
   // Verification QR at the right of the details block (the rows end before x = 450), clear of the table.
   if (qrCodeImage) {
@@ -211,7 +219,7 @@ async function getInvoicePdf(supabase: SupabaseClient, context: { params: Promis
 
   let y = 700
   for (const [label, value] of rows) {
-    page.drawText(`${label}:`, { x: 55, y, size: 10, font: bold, color: navy })
+    if (label) page.drawText(`${label}:`, { x: 55, y, size: 10, font: bold, color: navy })
     page.drawText(value, { x: 170, y, size: 10, font: regular })
     y -= 23
   }

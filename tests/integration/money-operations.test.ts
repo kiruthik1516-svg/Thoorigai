@@ -127,6 +127,62 @@ describe.skipIf(shouldSkip)('atomic money operations (local Supabase)', () => {
     expect(count).toBe(1)
   })
 
+  it('records money paid in two ways as one payment with two parts, and refuses parts that do not add up', async () => {
+    const registerId = await createStudent(10_000, `test-${crypto.randomUUID()}`)
+    const split = (key: string, amount: number, parts: unknown) => {
+      idempotencyKeys.push(key)
+      return userClient.rpc('record_payment_idempotent', {
+        p_idempotency_key: key,
+        p_request_hash: 'd'.repeat(64),
+        p_student_register_id: registerId,
+        p_amount: amount,
+        p_method: 'Split',
+        p_payment_date: '2026-09-28',
+        p_transaction_id: null,
+        p_custom_note: null,
+        p_payment_type: null,
+        p_verification_code: crypto.randomUUID(),
+        p_parts: parts,
+      })
+    }
+
+    const { data, error } = await split(crypto.randomUUID(), 6_000, [
+      { method: 'Cash', amount: 2_500 },
+      { method: 'UPI', amount: 3_500, transaction_id: 'UTR-1' },
+    ])
+    if (error) throw error
+    const result = data as { payment: { id: string; method: string }; parts: Array<{ method: string; amount: number }> }
+    expect(result.payment.method).toBe('Split')
+    expect(result.parts.map((part) => [part.method, part.amount])).toEqual([
+      ['Cash', 2_500],
+      ['UPI', 3_500],
+    ])
+
+    const { data: stored, error: storedError } = await userClient
+      .from('payment_parts')
+      .select('method, amount, transaction_id')
+      .eq('payment_id', result.payment.id)
+      .order('position')
+    if (storedError) throw storedError
+    expect(stored).toEqual([
+      { method: 'Cash', amount: 2_500, transaction_id: null },
+      { method: 'UPI', amount: 3_500, transaction_id: 'UTR-1' },
+    ])
+
+    // The parts add up to 3,000 but the payment is 4,000: refused, and nothing is written.
+    const mismatch = await split(crypto.randomUUID(), 4_000, [
+      { method: 'Cash', amount: 1_000 },
+      { method: 'UPI', amount: 2_000 },
+    ])
+    expect(mismatch.error?.message).toContain('PAYMENT_PARTS_MISMATCH')
+    const { count, error: countError } = await userClient
+      .from('payments')
+      .select('id', { count: 'exact', head: true })
+      .eq('student_register_id', registerId)
+    if (countError) throw countError
+    expect(count).toBe(1)
+  })
+
   it('rolls back student and payment rows if the invoice verification insert fails', async () => {
     const duplicateCode = `rollback-${crypto.randomUUID()}`
     // Verification records are written only by the payment workflows, so the clashing code comes from a
