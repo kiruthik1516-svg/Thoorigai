@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useDialog } from '@/lib/hooks/useDialog'
 import { createPortal } from 'react-dom'
-import { useRouter, useSearchParams } from 'next/navigation'
-import { ArrowLeft, CheckCircle2, FileCheck2, FileText, Pencil, Printer, Receipt, Trash2, X } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { ArrowLeft, FileCheck2, FileText, Pencil, Printer, Trash2, X } from 'lucide-react'
 import { apiErrorMessage } from '@/lib/api/error-message'
 import { EditStudentModal } from './student-detail/EditStudentModal'
 import Link from 'next/link'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { invoiceHref } from '@/components/shared/InvoiceLink'
 import type { Course, Payment, Receipt as ReceiptType, Student, Role } from '@/lib/types'
 import { differenceRupees } from '@/lib/money'
 import { StudentPrintDossier } from './StudentPrintDossier'
+import { PaymentRecordedBanner, useRecordedPaymentNotice } from './PaymentRecordedBanner'
 import type { AssessmentRecord, AttendanceRecord } from './student-detail/model'
 import { StudentProfileHero } from './student-detail/StudentProfileHero'
 import { StudentFeeSummary } from './student-detail/StudentFeeSummary'
@@ -57,10 +57,11 @@ export function StudentDetail({
   // Payments arrive newest first; the history reads from the first instalment to the last.
   const history = payments.filter((p) => p.studentId === student.registerId).reverse()
 
-  // Celebration banner when redirected from /invoices/record
-  const searchParams = useSearchParams()
-  const isPaymentSuccess = searchParams?.get('paymentSuccess') === 'true'
-  const successInvoice = searchParams?.get('invoice')
+  // The "payment recorded" banner, when sent here from /invoices/record.
+  const recordedNotice = useRecordedPaymentNotice()
+  const recordedPayment = recordedNotice?.invoice
+    ? history.find((p) => p.invoice === recordedNotice.invoice)
+    : undefined
   const [showSuccessBanner, setShowSuccessBanner] = useState(true)
 
   const matchedCourse = courses?.find(
@@ -203,46 +204,15 @@ export function StudentDetail({
           </div>
         </div>
 
-        {/* Payment Success Celebration Banner */}
-        {isPaymentSuccess && showSuccessBanner && (
-          <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs animate-in fade-in duration-200">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl bg-emerald-100 text-emerald-700 shrink-0">
-                <CheckCircle2 size={20} />
-              </div>
-              <div>
-                <strong className="text-xs font-bold block text-emerald-950">Payment Recorded Successfully!</strong>
-                <p className="text-xs text-emerald-800">
-                  {successInvoice
-                    ? `Tax invoice #${successInvoice} has been issued.`
-                    : 'Fee installment has been successfully credited to this student account.'}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              {successInvoice && (
-                <Link
-                  href={invoiceHref(successInvoice)}
-                  className={buttonVariants({
-                    variant: 'default',
-                    size: 'sm',
-                    className: 'text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white',
-                  })}
-                >
-                  <Receipt size={14} className="mr-1.5" />
-                  <span>Open invoice</span>
-                </Link>
-              )}
-              <button
-                type="button"
-                onClick={() => setShowSuccessBanner(false)}
-                className="p-1 rounded-lg hover:bg-emerald-100 text-emerald-600 cursor-pointer"
-                aria-label="Dismiss banner"
-              >
-                <X size={16} />
-              </button>
-            </div>
-          </div>
+        {recordedNotice && showSuccessBanner && (
+          <PaymentRecordedBanner
+            invoice={recordedNotice.invoice}
+            payment={recordedPayment}
+            registerId={student.registerId}
+            balance={balance}
+            canRecordAnother={canRecordPayment}
+            onDismiss={() => setShowSuccessBanner(false)}
+          />
         )}
 
         <StudentProfileHero
