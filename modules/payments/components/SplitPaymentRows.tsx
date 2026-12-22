@@ -2,32 +2,60 @@
 
 import { Plus, X } from 'lucide-react'
 import { money } from '@/lib/formatters'
-import { paiseToRupees } from '@/lib/money'
-import { MAX_PAYMENT_PARTS, PAYMENT_METHODS } from '@/lib/payment-methods'
-import { addRow, editAmount, editRow, removeRow, shareEvenly, splitSummary, type SplitRow } from '@/lib/payment-split'
+import { paiseToRupees, rupeesToPaise } from '@/lib/money'
+import { MAX_PAYMENT_PARTS } from '@/lib/payment-methods'
+import { pillClass, pillStyle, useSlidingPill } from '@/lib/hooks/useSlidingPill'
+import {
+  addRow,
+  editAmount,
+  editRow,
+  paiseOf,
+  removeRow,
+  shareEvenly,
+  splitSummary,
+  type SplitRow,
+} from '@/lib/payment-split'
+import { PAYMENT_METHOD_OPTIONS, paymentMethodOption } from '../payment-method-options'
 
 const CONTROL =
   'w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 shadow-2xs focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500'
 
-type SplitPaymentToggleProps = {
-  id: string
-  checked: boolean
-  onChange: (checked: boolean) => void
+/** One colour per row, so a row and its share of the allocation bar are easy to match up. */
+const ROW_COLORS = ['bg-emerald-500', 'bg-sky-500', 'bg-amber-500', 'bg-violet-500', 'bg-rose-500']
+
+type PaymentWaysSwitchProps = {
+  split: boolean
+  onChange: (split: boolean) => void
 }
 
-/** "Paid in more than one way" switch, shown under the single method picker. */
-export function SplitPaymentToggle({ id, checked, onChange }: SplitPaymentToggleProps) {
+/** "One method | Split": whether the money was paid one way or in several (part cash, part UPI). */
+export function PaymentWaysSwitch({ split, onChange }: PaymentWaysSwitchProps) {
+  const { ref, pill } = useSlidingPill<HTMLDivElement>(split ? 'split' : 'one')
+  const button = (isSplit: boolean, label: string) => (
+    <button
+      type="button"
+      aria-pressed={split === isSplit}
+      onClick={() => onChange(isSplit)}
+      className={`relative cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+        split === isSplit
+          ? `text-white ${pill.measured ? '' : 'bg-[var(--g1)] shadow-xs'}`
+          : 'text-[var(--mute)] hover:text-[var(--text)]'
+      }`}
+    >
+      {label}
+    </button>
+  )
   return (
-    <label htmlFor={id} className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700">
-      <input
-        id={id}
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        className="h-4 w-4 rounded border-slate-300 accent-emerald-700"
-      />
-      <span>Paid in more than one way (for example part cash, part UPI)</span>
-    </label>
+    <div
+      ref={ref}
+      role="group"
+      aria-label="Paid one way or split across several"
+      className="relative inline-flex shrink-0 items-center rounded-full border border-[var(--border)] bg-[var(--card)] p-1 shadow-xs"
+    >
+      <span aria-hidden="true" className={pillClass(pill)} style={pillStyle(pill)} />
+      {button(false, 'One method')}
+      {button(true, 'Split')}
+    </div>
   )
 }
 
@@ -42,81 +70,99 @@ type SplitPaymentRowsProps = {
 
 /**
  * The ways one payment was made: a method, an amount and an optional reference per row. The last row
- * takes whatever the others leave, so for a half-and-half payment one number is enough.
+ * takes whatever the others leave, so for a half-and-half payment one number is enough. A bar under the
+ * rows shows how the amount is divided and what is still left.
  */
 export function SplitPaymentRows({ rows, total, onChange, idPrefix = 'split' }: SplitPaymentRowsProps) {
   const summary = splitSummary(rows, total)
   const balanced = summary.error === null
-  const tone = balanced
-    ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-    : summary.remainingPaise < 0
-      ? 'border-rose-200 bg-rose-50 text-rose-800'
-      : 'border-amber-200 bg-amber-50 text-amber-800'
+  const over = summary.remainingPaise < 0
+  // The bar is the payment when the rows fall short, and the rows when they overshoot, so it never overflows.
+  const scale = Math.max(rupeesToPaise(total), summary.allocatedPaise)
 
+  // The rows lay out by the width of this box, not the screen: the same editor sits in a wide form and in the
+  // narrow enrolment sidebar.
   return (
-    <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
-      {rows.map((row, index) => {
-        const number = index + 1
-        return (
-          <div key={row.key} className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_9rem_minmax(0,1.2fr)_auto]">
-            <select
-              id={`${idPrefix}-method-${number}`}
-              aria-label={`Payment method ${number}`}
-              value={row.method}
-              onChange={(e) => onChange(editRow(rows, index, { method: e.target.value }))}
-              className={CONTROL}
+    <div className="@container space-y-3">
+      <ul className="space-y-2.5" aria-label="Ways of paying">
+        {rows.map((row, index) => {
+          const number = index + 1
+          const Icon = paymentMethodOption(row.method).icon
+          return (
+            <li
+              key={row.key}
+              className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-2xs @xl:grid-cols-[minmax(0,1.1fr)_9.5rem_minmax(0,1.2fr)_auto] @xl:items-center"
             >
-              {PAYMENT_METHODS.map((method) => (
-                <option key={method} value={method}>
-                  {method}
-                </option>
-              ))}
-            </select>
-            <div className="relative">
-              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
-                ₹
-              </span>
+              <div className="relative">
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute left-3 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full ${ROW_COLORS[index % ROW_COLORS.length]}`}
+                />
+                <Icon
+                  size={15}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-7 top-1/2 -translate-y-1/2 text-slate-500"
+                />
+                <select
+                  id={`${idPrefix}-method-${number}`}
+                  aria-label={`Payment method ${number}`}
+                  value={row.method}
+                  onChange={(e) => onChange(editRow(rows, index, { method: e.target.value }))}
+                  className={`${CONTROL} pl-12`}
+                >
+                  {PAYMENT_METHOD_OPTIONS.map((option) => (
+                    <option key={option.id} value={option.id}>
+                      {option.id}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="relative col-span-2 @xl:col-span-1">
+                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
+                  ₹
+                </span>
+                <input
+                  id={`${idPrefix}-amount-${number}`}
+                  aria-label={`Amount for payment method ${number}`}
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="0.01"
+                  value={row.amount}
+                  onChange={(e) => onChange(editAmount(rows, index, e.target.value, total))}
+                  className={`${CONTROL} pl-7`}
+                />
+              </div>
               <input
-                id={`${idPrefix}-amount-${number}`}
-                aria-label={`Amount for payment method ${number}`}
-                type="number"
-                inputMode="decimal"
-                min="0"
-                step="0.01"
-                value={row.amount}
-                onChange={(e) => onChange(editAmount(rows, index, e.target.value, total))}
-                className={`${CONTROL} pl-7`}
+                id={`${idPrefix}-reference-${number}`}
+                aria-label={`Reference for payment method ${number}`}
+                type="text"
+                maxLength={100}
+                placeholder="Reference (optional)"
+                value={row.reference}
+                onChange={(e) => onChange(editRow(rows, index, { reference: e.target.value }))}
+                className={`${CONTROL} col-span-2 @xl:col-span-1`}
               />
-            </div>
-            <input
-              id={`${idPrefix}-reference-${number}`}
-              aria-label={`Reference for payment method ${number}`}
-              type="text"
-              maxLength={100}
-              placeholder="Reference (optional)"
-              value={row.reference}
-              onChange={(e) => onChange(editRow(rows, index, { reference: e.target.value }))}
-              className={CONTROL}
-            />
-            <button
-              type="button"
-              aria-label={`Remove payment method ${number}`}
-              disabled={rows.length <= 2}
-              onClick={() => onChange(removeRow(rows, index, total))}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <X size={14} />
-            </button>
-          </div>
-        )
-      })}
+              <button
+                type="button"
+                aria-label={`Remove payment method ${number}`}
+                disabled={rows.length <= 2}
+                onClick={() => onChange(removeRow(rows, index, total))}
+                className="col-start-2 row-start-1 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 @xl:col-start-auto @xl:row-start-auto"
+              >
+                <X size={14} />
+              </button>
+            </li>
+          )
+        })}
+      </ul>
 
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           disabled={rows.length >= MAX_PAYMENT_PARTS}
           onClick={() => onChange(addRow(rows, total))}
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Plus size={13} />
           Add another method
@@ -124,15 +170,37 @@ export function SplitPaymentRows({ rows, total, onChange, idPrefix = 'split' }: 
         <button
           type="button"
           onClick={() => onChange(shareEvenly(rows, total))}
-          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+          className="cursor-pointer rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
         >
           Split evenly
         </button>
       </div>
 
-      <p className={`rounded-lg border px-3 py-2 text-xs font-semibold ${tone}`}>
-        {summary.error ?? `${money(paiseToRupees(summary.allocatedPaise))} of ${money(total)} allocated`}
-      </p>
+      <div className="space-y-1.5">
+        <div className="flex h-2 w-full overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
+          {rows.map((row, index) => {
+            const paise = paiseOf(row.amount)
+            const share = scale > 0 && Number.isFinite(paise) ? (paise / scale) * 100 : 0
+            return (
+              <span
+                key={row.key}
+                className={`h-full ${ROW_COLORS[index % ROW_COLORS.length]}`}
+                style={{ width: `${share}%` }}
+              />
+            )
+          })}
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-xs">
+          <span className="font-semibold text-slate-700">
+            {`${money(paiseToRupees(summary.allocatedPaise))} of ${money(total)} allocated`}
+          </span>
+          <span
+            className={`font-semibold ${balanced ? 'text-emerald-700' : over ? 'text-rose-700' : 'text-amber-700'}`}
+          >
+            {summary.error ?? 'Adds up'}
+          </span>
+        </div>
+      </div>
     </div>
   )
 }

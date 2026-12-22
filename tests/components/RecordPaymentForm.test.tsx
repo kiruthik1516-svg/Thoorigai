@@ -55,7 +55,7 @@ describe('RecordPaymentForm: a payment made in more than one way', () => {
   it('starts half and half, and sends one payment with a part per method', async () => {
     const user = userEvent.setup()
     renderForm()
-    await user.click(screen.getByLabelText(/Paid in more than one way/))
+    await user.click(screen.getByRole('button', { name: 'Split' }))
 
     expect(screen.getByLabelText('Amount for payment method 1')).toHaveValue(3000)
     expect(screen.getByLabelText('Amount for payment method 2')).toHaveValue(3000)
@@ -82,7 +82,7 @@ describe('RecordPaymentForm: a payment made in more than one way', () => {
   it('lets the last method take what the others leave', async () => {
     const user = userEvent.setup()
     renderForm()
-    await user.click(screen.getByLabelText(/Paid in more than one way/))
+    await user.click(screen.getByRole('button', { name: 'Split' }))
 
     const first = screen.getByLabelText('Amount for payment method 1')
     await user.clear(first)
@@ -100,7 +100,7 @@ describe('RecordPaymentForm: a payment made in more than one way', () => {
   it('does not review a split that does not add up, and says what is missing', async () => {
     const user = userEvent.setup()
     renderForm()
-    await user.click(screen.getByLabelText(/Paid in more than one way/))
+    await user.click(screen.getByRole('button', { name: 'Split' }))
 
     const last = screen.getByLabelText('Amount for payment method 2')
     await user.clear(last)
@@ -112,10 +112,26 @@ describe('RecordPaymentForm: a payment made in more than one way', () => {
     expect(mocks.record).not.toHaveBeenCalled()
   })
 
+  it('shows the share left, and how much too much, as the methods are changed', async () => {
+    const user = userEvent.setup()
+    renderForm()
+    await user.click(screen.getByRole('button', { name: 'Split' }))
+    const last = screen.getByLabelText('Amount for payment method 2')
+    await user.clear(last)
+    await user.type(last, '3500')
+
+    expect(screen.getByText('₹6,500 of ₹6,000 allocated')).toBeInTheDocument()
+    expect(screen.getByText('The methods add up to ₹500 more than the payment.')).toBeInTheDocument()
+
+    await user.clear(last)
+    await user.type(last, '3000')
+    expect(screen.getByText('Adds up')).toBeInTheDocument()
+  })
+
   it('adds a method up to five, removes down to two, and lists each way when confirming', async () => {
     const user = userEvent.setup()
     renderForm()
-    await user.click(screen.getByLabelText(/Paid in more than one way/))
+    await user.click(screen.getByRole('button', { name: 'Split' }))
 
     const add = screen.getByRole('button', { name: /Add another method/ })
     await user.click(add)
@@ -140,13 +156,98 @@ describe('RecordPaymentForm: a payment made in more than one way', () => {
   it('goes back to one method when the split is turned off', async () => {
     const user = userEvent.setup()
     renderForm()
-    const toggle = screen.getByLabelText(/Paid in more than one way/)
-    await user.click(toggle)
-    await user.click(toggle)
+    await user.click(screen.getByRole('button', { name: 'Split' }))
+    expect(screen.getByLabelText('Payment method 1')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'One method' }))
 
     expect(screen.queryByLabelText('Payment method 1')).not.toBeInTheDocument()
     await confirmPayment(user)
     expect(sentBody()).toMatchObject({ method: 'UPI', amount: 6000 })
     expect(sentBody()).not.toHaveProperty('parts')
+  })
+})
+
+describe('RecordPaymentForm: the page around the amount', () => {
+  it('says what the payment does to the balance, where the amount is typed', async () => {
+    const user = userEvent.setup()
+    renderForm()
+    const amount = screen.getByLabelText(/Payment Amount/)
+
+    // Starts at the full balance, which clears it.
+    expect(screen.getByText('This clears the balance in full.')).toBeInTheDocument()
+    await user.clear(amount)
+    expect(screen.getByText('₹6,000 is due.')).toBeInTheDocument()
+    await user.type(amount, '2500')
+    expect(screen.getByText('₹3,500 will be left to pay after this.')).toBeInTheDocument()
+    await user.clear(amount)
+    await user.type(amount, '7000')
+    expect(screen.getByText('That is more than the ₹6,000 due.')).toBeInTheDocument()
+    expect(amount).toBeInvalid()
+    // The sidebar says how far over, not "Cleared".
+    expect(screen.getByText('Balance', { selector: 'dt' }).nextElementSibling).toHaveTextContent('Over by ₹1,000')
+  })
+
+  it('opens the review on Enter in the amount, and not for a missing amount', async () => {
+    const user = userEvent.setup()
+    renderForm()
+    const amount = screen.getByLabelText(/Payment Amount/)
+    await user.clear(amount)
+    await user.type(amount, '{Enter}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    await user.type(amount, '1500{Enter}')
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Confirm Fee Payment Recording')
+  })
+
+  it('shows what is being recorded first and keeps the GST rows folded until asked', async () => {
+    const user = userEvent.setup()
+    renderForm()
+    // The sidebar leads with the total, the student and the balance left.
+    expect(screen.getByText('GST 18% included')).toBeInTheDocument()
+    expect(screen.getByText('Student', { selector: 'dt' }).nextElementSibling).toHaveTextContent('Bala TAI-1001')
+    expect(screen.getByText('Cleared')).toBeInTheDocument()
+    expect(screen.queryByText('Taxable base value')).not.toBeInTheDocument()
+
+    const gst = screen.getByRole('button', { name: 'GST details' })
+    expect(gst).toHaveAttribute('aria-expanded', 'false')
+    await user.click(gst)
+    expect(gst).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText('Taxable base value')).toBeInTheDocument()
+    expect(screen.getByText('CGST (9%)')).toBeInTheDocument()
+  })
+
+  it('lists each way of a split in the sidebar, with its amount', async () => {
+    const user = userEvent.setup()
+    renderForm()
+    await user.click(screen.getByRole('button', { name: 'Split' }))
+    const first = screen.getByLabelText('Amount for payment method 1')
+    await user.clear(first)
+    await user.type(first, '2500')
+
+    const paidBy = screen.getByText('Paid by').closest('div') as HTMLElement
+    expect(paidBy).toHaveTextContent('UPI')
+    expect(paidBy).toHaveTextContent('₹2,500')
+    expect(paidBy).toHaveTextContent('Cash')
+    expect(paidBy).toHaveTextContent('₹3,500')
+  })
+
+  it('marks the chosen method card, so it is not only a colour', async () => {
+    const user = userEvent.setup()
+    renderForm()
+    const upi = screen.getByRole('button', { name: /UPI \/ QR/ })
+    const cash = screen.getByRole('button', { name: /Cash in Counter/ })
+    expect(upi).toHaveAttribute('aria-pressed', 'true')
+    expect(cash).toHaveAttribute('aria-pressed', 'false')
+    await user.click(cash)
+    expect(cash).toHaveAttribute('aria-pressed', 'true')
+    expect(upi).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('puts the cursor in the amount after a student is picked', async () => {
+    const user = userEvent.setup()
+    mocks.record.mockResolvedValue({ data: {} })
+    render(<RecordPaymentForm students={[bala]} courses={[]} gstRate={18} />)
+    await user.click(screen.getByRole('button', { name: /Bala/ }))
+    expect(screen.getByLabelText(/Payment Amount/)).toHaveFocus()
   })
 })
