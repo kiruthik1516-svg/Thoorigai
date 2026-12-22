@@ -373,3 +373,36 @@ describe('RecordPaymentForm: the instalment and the quick amounts', () => {
     expect(full).toHaveAttribute('aria-pressed', 'true')
   })
 })
+
+describe('RecordPaymentForm: the student header', () => {
+  const partPaid = { ...bala, paid: 4000 }
+  const paidUp = { ...bala, paid: 6000 }
+
+  it('puts Change student beside Student profile, and it opens the student list', async () => {
+    const user = userEvent.setup()
+    mocks.record.mockResolvedValue({ data: {} })
+    render(<RecordPaymentForm initialStudent={partPaid} students={[partPaid]} courses={[]} gstRate={18} />)
+    const change = screen.getByRole('button', { name: 'Change student' })
+    const profile = screen.getByRole('link', { name: 'Student profile' })
+    expect(change.parentElement).toBe(profile.parentElement)
+
+    await user.click(change)
+    expect(screen.getByLabelText(/Search by student name/)).toBeInTheDocument()
+    // Choosing is under way, so there is nothing more to change.
+    expect(screen.queryByRole('button', { name: 'Change student' })).not.toBeInTheDocument()
+  })
+
+  it('shows what is still unpaid in amber, and no amber once it is all paid', () => {
+    mocks.record.mockResolvedValue({ data: {} })
+    render(<RecordPaymentForm initialStudent={partPaid} students={[partPaid]} courses={[]} gstRate={18} />)
+    const bar = screen.getByRole('progressbar', { name: 'Fees collected' })
+    expect(bar).toHaveAttribute('aria-valuenow', '67')
+    expect(bar).toHaveClass('bg-amber-400')
+    cleanup()
+
+    render(<RecordPaymentForm initialStudent={paidUp} students={[paidUp]} courses={[]} gstRate={18} />)
+    const done = screen.getByRole('progressbar', { name: 'Fees collected' })
+    expect(done).toHaveAttribute('aria-valuenow', '100')
+    expect(done).not.toHaveClass('bg-amber-400')
+  })
+})

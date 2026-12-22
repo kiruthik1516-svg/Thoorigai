@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation'
 import {
   AlertCircle,
   ArrowLeft,
+  ArrowLeftRight,
   ArrowRight,
   Banknote,
   CheckCircle2,
@@ -273,7 +274,17 @@ export function RecordPaymentForm({
           </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {selectedStudent && !isPickerOpen && (
+            <button
+              type="button"
+              onClick={() => setIsPickerOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-2xs transition-colors cursor-pointer"
+            >
+              <ArrowLeftRight size={14} className="text-slate-500" />
+              <span>Change student</span>
+            </button>
+          )}
           {selectedStudent && (
             <Link
               href={`/students/${selectedStudent.registerId}`}
@@ -298,18 +309,6 @@ export function RecordPaymentForm({
               <p className="text-xs text-slate-500">Selected enrollee receiving this fee credit</p>
             </div>
           </div>
-
-          {selectedStudent && !isPickerOpen && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setIsPickerOpen(true)}
-              className="text-xs font-semibold"
-            >
-              Change Student
-            </Button>
-          )}
         </div>
 
         {selectedStudent && !isPickerOpen ? (
@@ -368,12 +367,20 @@ export function RecordPaymentForm({
 
               <div className="h-9 w-px bg-slate-200" />
 
-              <div className="w-24">
-                <div className="flex justify-between text-[11px] text-slate-500 font-bold mb-1">
+              <div className="w-24 shrink-0">
+                <div className="flex justify-between gap-2 text-[11px] text-slate-500 font-bold mb-1">
                   <span>Progress</span>
                   <span>{percentageOfRupees(selectedStudent.paid, selectedStudent.total)}%</span>
                 </div>
-                <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+                {/* The part still unpaid shows amber, so a part-paid account reads as owing at a glance. */}
+                <div
+                  role="progressbar"
+                  aria-label="Fees collected"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={percentageOfRupees(selectedStudent.paid, selectedStudent.total)}
+                  className={`h-2 w-full rounded-full overflow-hidden ${balance > 0 ? 'bg-amber-400' : 'bg-slate-100'}`}
+                >
                   <div
                     className="h-full bg-emerald-500 rounded-full transition-all duration-500"
                     style={{
