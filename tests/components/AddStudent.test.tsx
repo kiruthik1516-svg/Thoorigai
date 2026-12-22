@@ -56,7 +56,7 @@ describe('AddStudent', () => {
     await user.type(screen.getByLabelText(/^Mobile Number/i), '9876543210')
     await user.type(screen.getByLabelText(/Tuition Fee/), '25000')
     await user.type(screen.getByLabelText(/Initial Payment/), '6000')
-    await user.click(screen.getByLabelText(/Paid in more than one way/))
+    await user.click(screen.getByRole('button', { name: 'Split' }))
 
     // Half and half to start; the method picker for one method is replaced by the rows.
     expect(screen.queryByLabelText('Paid by')).not.toBeInTheDocument()
@@ -83,7 +83,7 @@ describe('AddStudent', () => {
     await user.type(screen.getByLabelText(/^Mobile Number/i), '9876543210')
     await user.type(screen.getByLabelText(/Tuition Fee/), '25000')
     await user.type(screen.getByLabelText(/Initial Payment/), '6000')
-    await user.click(screen.getByLabelText(/Paid in more than one way/))
+    await user.click(screen.getByRole('button', { name: 'Split' }))
     const last = screen.getByLabelText('Amount for payment method 2')
     await user.clear(last)
     await user.type(last, '1000')

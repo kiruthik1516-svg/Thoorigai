@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useState, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useState, useMemo, useRef } from 'react'
 import { useDialog } from '@/lib/hooks/useDialog'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -9,19 +9,14 @@ import {
   ArrowLeft,
   ArrowRight,
   Banknote,
-  Calendar,
   CheckCircle2,
   ChevronDown,
   CircleDollarSign,
-  CreditCard,
-  FileText,
-  Landmark,
   Receipt,
   Search,
   ShieldCheck,
   Sparkles,
   User,
-  Wallet,
   X,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -30,10 +25,10 @@ import { knownPhone, money } from '@/lib/formatters'
 import { PAYMENT_TYPES, type Course } from '@/lib/types'
 import { calculateGstForRupees, differenceRupees, percentageOfRupees } from '@/lib/money'
 import { useRecordPaymentMutation } from '@/lib/query/mutations'
-import { indiaToday } from '@/lib/dates'
-import { PAYMENT_METHODS } from '@/lib/payment-methods'
+import { formatIndiaDate, indiaToday } from '@/lib/dates'
 import { balanceLast, splitParts, splitSummary, startSplit, type SplitRow } from '@/lib/payment-split'
-import { SplitPaymentRows, SplitPaymentToggle } from './SplitPaymentRows'
+import { PaymentWaysSwitch, SplitPaymentRows } from './SplitPaymentRows'
+import { PAYMENT_METHOD_OPTIONS, paymentMethodOption } from '../payment-method-options'
 import { EARLIEST_PAYMENT_DATE } from '@/lib/validation'
 
 export interface StudentPaymentCandidate {
@@ -54,20 +49,6 @@ interface RecordPaymentFormProps {
   courses: Course[]
   gstRate?: number
 }
-
-// Same methods, same order as lib/payment-methods (the reports chart and the server use that list).
-const PAYMENT_METHOD_OPTIONS: Array<{
-  id: (typeof PAYMENT_METHODS)[number]
-  label: string
-  desc: string
-  icon: typeof Wallet
-}> = [
-  { id: 'UPI', label: 'UPI / QR', desc: 'GPay, PhonePe, Paytm', icon: Wallet },
-  { id: 'Bank Transfer', label: 'Bank Transfer', desc: 'NEFT / RTGS / IMPS', icon: Landmark },
-  { id: 'Cash', label: 'Cash in Counter', desc: 'Front desk receipt', icon: Banknote },
-  { id: 'Card', label: 'Debit / Credit', desc: 'POS Terminal', icon: CreditCard },
-  { id: 'Cheque', label: 'Cheque / DD', desc: 'Bank clearance', icon: FileText },
-]
 
 export function RecordPaymentForm({ initialStudent = null, students, courses, gstRate = 18 }: RecordPaymentFormProps) {
   const router = useRouter()
@@ -91,6 +72,12 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
   const [transactionId, setTransactionId] = useState<string>('')
   const [customNote, setCustomNote] = useState<string>('')
   const [paymentType, setPaymentType] = useState<string>('')
+  // The GST breakdown is derived from the amount, so it stays folded away until someone wants it.
+  const [showGst, setShowGst] = useState(false)
+  // Picking a student moves the cursor to the amount, the next thing to fill in.
+  const amountRef = useRef<HTMLInputElement>(null)
+  const errorRef = useRef<HTMLDivElement>(null)
+  const focusAmountNext = useRef(false)
 
   const [isSubmitting, setIsSubmitting] = useState(false)
   const recordPayment = useRecordPaymentMutation(selectedStudent?.registerId)
@@ -135,7 +122,19 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
     setSplitRows((rows) => (rows ? balanceLast(rows, Number(text) || 0) : rows))
   }
 
+  // Review is pressed in the sidebar; a problem found there is shown under the form, so bring it into view.
+  useEffect(() => {
+    if (formError && !showConfirmModal) errorRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
+  }, [formError, showConfirmModal])
+
+  useEffect(() => {
+    if (!focusAmountNext.current || !selectedStudent || isPickerOpen) return
+    focusAmountNext.current = false
+    amountRef.current?.focus()
+  }, [selectedStudent, isPickerOpen])
+
   const handleSelectStudent = (student: StudentPaymentCandidate) => {
+    focusAmountNext.current = true
     setSelectedStudent(student)
     setIsPickerOpen(false)
     setStudentSearch('')
@@ -161,6 +160,11 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
 
   const remainingAfterPayment = Math.max(0, balance - numAmount)
   const methodLabel = splitRows ? [...new Set(splitRows.map((row) => row.method))].join(' + ') : method
+  const overBalance = balance > 0 && numAmount > balance
+  // The ways of paying with an amount typed, for the sidebar and the confirmation.
+  const waysOfPaying = splitRows
+    ? splitRows.map((row) => ({ key: row.key, method: row.method, amount: Number(row.amount) || 0 }))
+    : [{ key: method, method, amount: numAmount }]
 
   const handleValidateAndReview = () => {
     setFormError(null)
@@ -511,7 +515,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                   </div>
                   <div>
                     <h2 className="text-sm font-bold text-slate-900">Payment Details</h2>
-                    <p className="text-xs text-slate-500">Installment amount, milestone tier, and collection channel</p>
+                    <p className="text-xs text-slate-500">Amount, instalment milestone, and how it was paid</p>
                   </div>
                 </div>
                 <span className="text-[11px] text-slate-400 font-medium">All amounts in INR (₹)</span>
@@ -520,7 +524,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
               {/* Amount Input with Hero Typography */}
               <div>
                 <label htmlFor="payment-amount" className="block text-xs font-bold text-slate-800 mb-1.5">
-                  Payment Amount*
+                  Payment Amount<span aria-hidden="true">*</span>
                 </label>
                 <div className="relative">
                   <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-extrabold text-xl">
@@ -528,15 +532,49 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                   </span>
                   <input
                     id="payment-amount"
+                    ref={amountRef}
                     type="number"
                     min="1"
                     max={balance > 0 ? balance : undefined}
                     value={amount}
                     onChange={(e) => changeAmount(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        handleValidateAndReview()
+                      }
+                    }}
+                    aria-invalid={overBalance}
+                    aria-describedby="payment-amount-note"
                     placeholder="Enter amount (e.g. 10000)"
-                    className="w-full pl-9 pr-4 py-3 rounded-xl border border-slate-300 text-lg font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 shadow-2xs"
+                    className={`w-full pl-9 pr-4 py-3 rounded-xl border text-lg font-bold text-slate-900 focus:outline-none focus:ring-2 shadow-2xs ${
+                      overBalance
+                        ? 'border-rose-400 focus:ring-rose-500 focus:border-rose-500'
+                        : 'border-slate-300 focus:ring-emerald-500 focus:border-emerald-500'
+                    }`}
                   />
                 </div>
+                {/* What this payment does to the balance, where the amount is typed. */}
+                <p
+                  id="payment-amount-note"
+                  className={`mt-2 text-xs font-medium ${
+                    overBalance
+                      ? 'text-rose-700'
+                      : remainingAfterPayment === 0 && numAmount > 0
+                        ? 'text-emerald-700'
+                        : 'text-slate-600'
+                  }`}
+                >
+                  {numAmount <= 0
+                    ? balance > 0
+                      ? `${money(balance)} is due.`
+                      : 'Nothing is due on this account.'
+                    : overBalance
+                      ? `That is more than the ${money(balance)} due.`
+                      : remainingAfterPayment === 0
+                        ? 'This clears the balance in full.'
+                        : `${money(remainingAfterPayment)} will be left to pay after this.`}
+                </p>
 
                 {/* Quick Fill Settlement Chips */}
                 <div className="flex items-center flex-wrap gap-2 mt-3">
@@ -576,26 +614,12 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                     )
                   })}
                 </div>
-
-                {/* Live Real-Time Ledger Balance Impact */}
-                {numAmount > 0 && (
-                  <div className="mt-3.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200/90 flex items-center justify-between text-xs">
-                    <span className="text-slate-600 font-medium">New Account Balance after recording:</span>
-                    <strong
-                      className={`text-sm font-extrabold ${
-                        remainingAfterPayment === 0 ? 'text-emerald-700' : 'text-slate-900'
-                      }`}
-                    >
-                      {remainingAfterPayment === 0 ? '₹0 · Fully Cleared' : money(remainingAfterPayment)}
-                    </strong>
-                  </div>
-                )}
               </div>
 
               {/* Payment Milestone / Tier */}
               <div>
                 <label htmlFor="payment-type" className="block text-xs font-bold text-slate-800 mb-1.5">
-                  Installment Milestone / Fee Tier*
+                  Instalment milestone <span className="text-slate-400 font-normal">(Optional)</span>
                 </label>
                 <div className="relative">
                   <select
@@ -621,13 +645,21 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                 </p>
               </div>
 
-              {/* Payment Method Selector Grid */}
-              <div>
-                <label className="block text-xs font-bold text-slate-800 mb-2">Payment Collection Method*</label>
-                <div className="mb-3">
-                  <SplitPaymentToggle
-                    id="payment-split"
-                    checked={splitRows !== null}
+              {/* How it was paid: one method, or a split across several */}
+              <div role="group" aria-labelledby="payment-method-heading">
+                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                  <div>
+                    <span id="payment-method-heading" className="block text-xs font-bold text-slate-800">
+                      Payment method
+                    </span>
+                    <span className="block text-[11px] text-slate-500">
+                      {splitRows
+                        ? 'Add each way the money came in; they must add up to the amount.'
+                        : 'Part cash, part UPI? Switch to Split.'}
+                    </span>
+                  </div>
+                  <PaymentWaysSwitch
+                    split={splitRows !== null}
                     onChange={(on) => setSplitRows(on ? startSplit(numAmount, method) : null)}
                   />
                 </div>
@@ -647,6 +679,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                         <button
                           key={item.id}
                           type="button"
+                          aria-pressed={isSelected}
                           onClick={() => setMethod(item.id)}
                           className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
                             isSelected
@@ -677,7 +710,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="payment-date" className="block text-xs font-bold text-slate-800 mb-1.5">
-                    Payment Date*
+                    Payment date
                   </label>
                   <div className="relative">
                     <input
@@ -719,13 +752,16 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                   type="text"
                   value={customNote}
                   onChange={(e) => setCustomNote(e.target.value)}
-                  placeholder="Additional audit or ledger remarks for this installment..."
+                  placeholder="Additional audit or ledger remarks for this instalment..."
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 shadow-2xs"
                 />
               </div>
 
               {formError && (
-                <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2.5">
+                <div
+                  ref={errorRef}
+                  className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2.5"
+                >
                   <AlertCircle size={16} className="text-rose-600 shrink-0" />
                   <span className="font-semibold">{formError}</span>
                 </div>
@@ -739,65 +775,117 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
               <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
                 <Receipt size={18} className="text-emerald-600" />
                 <div>
-                  <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Tax Invoice Preview</h3>
-                  <p className="text-[11px] text-slate-500">Live GST & ledger distribution</p>
+                  <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Invoice preview</h3>
+                  <p className="text-[11px] text-slate-500">Updates as you type</p>
                 </div>
               </div>
 
-              <div className="space-y-3 text-xs">
-                <div className="flex justify-between items-center text-slate-600">
-                  <span>Enrolled Course</span>
-                  <span className="font-semibold text-slate-900 text-right truncate max-w-[170px]">
-                    {selectedStudent.course}
-                  </span>
-                </div>
-
-                <div className="flex justify-between items-center text-slate-600">
-                  <span>Milestone Tier</span>
-                  <span className="font-semibold text-emerald-700">{paymentType || 'Next instalment (automatic)'}</span>
-                </div>
-
-                <div className="flex justify-between items-center text-slate-600">
-                  <span>GST Rate</span>
-                  <span className="font-semibold text-slate-900">
-                    {gstRate > 0 ? `${gstRate}%` : 'Exempt'}
-                    {gstRate > 0 && <span className="text-[11px] text-emerald-600 font-medium ml-1">(Included)</span>}
-                  </span>
-                </div>
-
-                <div className="h-px bg-slate-100 my-1" />
-
-                <div className="flex justify-between items-center text-slate-600">
-                  <span>Taxable Base Value</span>
-                  <span className="font-medium text-slate-900">{money(gstBreakdown.taxableAmount)}</span>
-                </div>
-
-                {gstRate > 0 && (
-                  <>
-                    <div className="flex justify-between items-center text-slate-600">
-                      <span>CGST ({gstRate / 2}%)</span>
-                      <span className="font-medium text-slate-900">{money(gstBreakdown.cgstAmount)}</span>
-                    </div>
-                    <div className="flex justify-between items-center text-slate-600">
-                      <span>SGST ({gstRate / 2}%)</span>
-                      <span className="font-medium text-slate-900">{money(gstBreakdown.sgstAmount)}</span>
-                    </div>
-                  </>
-                )}
-
-                <div className="h-px bg-slate-200 my-2" />
-
-                <div className="flex justify-between items-center bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+              {/* What is about to be recorded, before the tax detail */}
+              <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-4">
+                <div className="flex items-start justify-between gap-3">
                   <div>
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
-                      Total Invoice
+                    <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      Total invoice
                     </span>
-                    <strong className="text-xl font-extrabold text-emerald-700 block">
+                    <strong className="block text-2xl font-extrabold leading-tight text-emerald-700">
                       {money(gstBreakdown.totalAmount)}
                     </strong>
                   </div>
-                  <span className="text-[11px] font-bold uppercase text-emerald-800">{methodLabel}</span>
+                  <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600">
+                    {gstRate > 0 ? `GST ${gstRate}% included` : 'No GST'}
+                  </span>
                 </div>
+
+                <div className="mt-3 border-t border-slate-200/80 pt-3">
+                  <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    Paid by
+                  </span>
+                  <ul className="space-y-1.5">
+                    {waysOfPaying.map((way) => {
+                      const Icon = paymentMethodOption(way.method).icon
+                      return (
+                        <li key={way.key} className="flex items-center justify-between gap-3 text-xs">
+                          <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800">
+                            <Icon size={14} className="text-slate-500" aria-hidden="true" />
+                            {way.method}
+                          </span>
+                          {splitRows && <span className="font-bold text-slate-900">{money(way.amount)}</span>}
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </div>
+              </div>
+
+              <dl className="space-y-2.5 text-xs">
+                <div className="flex justify-between gap-4 text-slate-600">
+                  <dt>Student</dt>
+                  <dd className="min-w-0 truncate text-right font-semibold text-slate-900">
+                    {selectedStudent.name}{' '}
+                    <span className="font-mono text-slate-500">TAI-{selectedStudent.registerId}</span>
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4 text-slate-600">
+                  <dt>Course</dt>
+                  <dd className="min-w-0 truncate text-right font-semibold text-slate-900">{selectedStudent.course}</dd>
+                </div>
+                <div className="flex justify-between gap-4 text-slate-600">
+                  <dt>Instalment</dt>
+                  <dd className="text-right font-semibold text-emerald-700">{paymentType || 'Next one (automatic)'}</dd>
+                </div>
+                <div className="flex justify-between gap-4 text-slate-600">
+                  <dt>Date</dt>
+                  <dd className="text-right font-semibold text-slate-900">{formatIndiaDate(date || indiaToday())}</dd>
+                </div>
+                <div className="flex justify-between gap-4 text-slate-600">
+                  <dt>Balance</dt>
+                  <dd className="text-right font-semibold text-slate-900">
+                    {overBalance ? (
+                      <span className="text-rose-700">Over by {money(differenceRupees(numAmount, balance))}</span>
+                    ) : (
+                      <>
+                        <span className="mr-1.5 text-slate-400 line-through">{money(balance)}</span>
+                        {remainingAfterPayment === 0 ? 'Cleared' : money(remainingAfterPayment)}
+                      </>
+                    )}
+                  </dd>
+                </div>
+              </dl>
+
+              <div className="rounded-xl border border-slate-200/80">
+                <button
+                  type="button"
+                  aria-expanded={showGst}
+                  aria-controls="gst-details"
+                  onClick={() => setShowGst((open) => !open)}
+                  className="flex w-full cursor-pointer items-center justify-between px-3.5 py-2.5 text-xs font-semibold text-slate-700"
+                >
+                  GST details
+                  <ChevronDown
+                    size={14}
+                    className={`text-slate-400 transition-transform ${showGst ? 'rotate-180' : ''}`}
+                  />
+                </button>
+                {showGst && (
+                  <div id="gst-details" className="space-y-2 border-t border-slate-200/80 px-3.5 py-3 text-xs">
+                    <div className="flex justify-between text-slate-600">
+                      <span>Taxable base value</span>
+                      <span className="font-medium text-slate-900">{money(gstBreakdown.taxableAmount)}</span>
+                    </div>
+                    {gstRate > 0 && (
+                      <>
+                        <div className="flex justify-between text-slate-600">
+                          <span>CGST ({gstRate / 2}%)</span>
+                          <span className="font-medium text-slate-900">{money(gstBreakdown.cgstAmount)}</span>
+                        </div>
+                        <div className="flex justify-between text-slate-600">
+                          <span>SGST ({gstRate / 2}%)</span>
+                          <span className="font-medium text-slate-900">{money(gstBreakdown.sgstAmount)}</span>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Compliance Callout */}
@@ -879,7 +967,7 @@ export function RecordPaymentForm({ initialStudent = null, students, courses, gs
                 </div>
 
                 <div className="flex justify-between items-center pb-2 border-b border-slate-200">
-                  <span className="text-slate-500">Installment Tier</span>
+                  <span className="text-slate-500">Instalment</span>
                   <span className="font-bold text-emerald-700">{paymentType || 'Next instalment (automatic)'}</span>
                 </div>
 

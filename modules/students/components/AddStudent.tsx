@@ -10,7 +10,7 @@ import { indiaToday, formatIndiaDate } from '@/lib/dates'
 import { can } from '@/lib/auth/permissions'
 import { PAYMENT_METHODS } from '@/lib/payment-methods'
 import { balanceLast, splitParts, splitSummary, startSplit, type SplitRow } from '@/lib/payment-split'
-import { SplitPaymentRows, SplitPaymentToggle } from '@/modules/payments/components/SplitPaymentRows'
+import { PaymentWaysSwitch, SplitPaymentRows } from '@/modules/payments/components/SplitPaymentRows'
 import { allInCourseFee } from '@/lib/course-fee'
 import {
   DEFAULT_CLASS_DAYS,
@@ -832,37 +832,36 @@ export function AddStudent({
                   className={CONTROL}
                 />
                 <p className="mt-1 text-[11px] text-slate-500">Generates invoice immediately</p>
-                {Number(paid) > 0 && !splitRows && (
-                  <label className="mt-3 block text-xs font-semibold text-slate-700">
-                    Paid by
-                    <select
-                      id="student-payment-method"
-                      value={paymentMethod}
-                      onChange={(e) => setPaymentMethod(e.target.value as (typeof PAYMENT_METHODS)[number])}
-                      className={`${CONTROL} mt-1.5 font-normal`}
-                    >
-                      {PAYMENT_METHODS.map((m) => (
-                        <option key={m} value={m}>
-                          {m}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
                 {Number(paid) > 0 && (
                   <div className="mt-3 space-y-3">
-                    <SplitPaymentToggle
-                      id="student-payment-split"
-                      checked={splitRows !== null}
-                      onChange={(on) => setSplitRows(on ? startSplit(Number(paid), paymentMethod) : null)}
-                    />
-                    {splitRows && (
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                      <span className="text-xs font-semibold text-slate-700">Payment method</span>
+                      <PaymentWaysSwitch
+                        split={splitRows !== null}
+                        onChange={(on) => setSplitRows(on ? startSplit(Number(paid), paymentMethod) : null)}
+                      />
+                    </div>
+                    {splitRows ? (
                       <SplitPaymentRows
                         rows={splitRows}
                         total={Number(paid)}
                         onChange={setSplitRows}
                         idPrefix="student-split"
                       />
+                    ) : (
+                      <select
+                        id="student-payment-method"
+                        aria-label="Paid by"
+                        value={paymentMethod}
+                        onChange={(e) => setPaymentMethod(e.target.value as (typeof PAYMENT_METHODS)[number])}
+                        className={`${CONTROL} font-normal`}
+                      >
+                        {PAYMENT_METHODS.map((m) => (
+                          <option key={m} value={m}>
+                            {m}
+                          </option>
+                        ))}
+                      </select>
                     )}
                   </div>
                 )}
