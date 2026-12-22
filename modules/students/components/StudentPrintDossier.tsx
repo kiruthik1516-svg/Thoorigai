@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Payment, Student } from '@/lib/types'
 import { knownPhone, money } from '@/lib/formatters'
+import { paymentMethodLabel, paymentReferenceLines } from '@/lib/payment-parts'
 import { formatIndiaDate, indiaToday } from '@/lib/dates'
 import { brand } from '@/lib/brand'
 import { batchSchedule } from '@/lib/batch-schedule'
@@ -218,8 +219,10 @@ export function StudentPrintDossier({
                       <td className="py-1.5 pr-3 font-mono font-bold text-slate-900">{p.invoice || '—'}</td>
                       <td className="py-1.5 pr-3 text-slate-700">{shortDate(p.date)}</td>
                       <td className="py-1.5 pr-3 text-slate-800">{p.paymentType || '—'}</td>
-                      <td className="py-1.5 pr-3 text-slate-700">{p.method || '—'}</td>
-                      <td className="py-1.5 pr-3 font-mono text-[9px] text-slate-600">{p.transactionId || '—'}</td>
+                      <td className="py-1.5 pr-3 text-slate-700">{paymentMethodLabel(p) || '—'}</td>
+                      <td className="py-1.5 pr-3 font-mono text-[9px] text-slate-600">
+                        {paymentReferenceLines(p).join(', ') || '—'}
+                      </td>
                       <td className="py-1.5 text-right font-mono font-bold text-slate-900">{money(p.amount)}</td>
                     </tr>
                   ))}

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { addDaysIso, indiaToday, isIsoDate } from '@/lib/dates'
-import { isKnownPaymentMethod, normalizePaymentMethod } from '@/lib/payment-methods'
+import { MAX_PAYMENT_PARTS, isKnownPaymentMethod, normalizePaymentMethod } from '@/lib/payment-methods'
+import { paiseToRupees, rupeesToPaise } from '@/lib/money'
 import { parseCourseDuration } from '@/lib/batch-schedule'
 import { tidyPersonName } from '@/lib/person-name'
 
@@ -104,23 +105,49 @@ const studentProfileFields = {
   comments: optionalText(2000),
 }
 
-export const studentSchema = z.object({
-  ...studentProfileFields,
-  // No default: enrolment must name an existing course (the database rejects unknown names).
-  course: z.string().trim().min(1, { message: 'Course is required' }),
-  batch: z
-    .string()
-    .trim()
-    .min(1)
-    .max(50)
-    .default(() => indiaToday()),
-  // Staff enrol at the course fee, which the database sets; they send 0. Admins must send a fee.
-  total: z.number().int().nonnegative({ message: 'Total must be a positive number' }).default(0),
-  paid: z.number().int().nonnegative({ message: 'Paid must be a non-negative number' }).default(0),
-  /** How the initial payment (if any) was made. */
-  paymentMethod: paymentMethodSchema.optional(),
-  knowledgeTags: z.array(z.string().trim().min(1).max(60)).max(30).default([]),
+/** One way a payment was made: "3,000 in cash", or "3,000 by UPI, reference 4231…". */
+export const paymentPartSchema = z.object({
+  method: paymentMethodSchema,
+  /** Rupees. */
+  amount: z
+    .number()
+    .positive({ message: 'Each amount must be above ₹0.' })
+    .refine((value) => rupeesToPaise(value) >= 1, { message: 'Each amount must be at least ₹0.01.' }),
+  /** UTR, UPI reference or cheque number for this part. */
+  transactionId: z.union([z.string().trim().max(100), z.null()]).optional(),
 })
+
+export const studentSchema = z
+  .object({
+    ...studentProfileFields,
+    // No default: enrolment must name an existing course (the database rejects unknown names).
+    course: z.string().trim().min(1, { message: 'Course is required' }),
+    batch: z
+      .string()
+      .trim()
+      .min(1)
+      .max(50)
+      .default(() => indiaToday()),
+    // Staff enrol at the course fee, which the database sets; they send 0. Admins must send a fee.
+    total: z.number().int().nonnegative({ message: 'Total must be a positive number' }).default(0),
+    paid: z.number().int().nonnegative({ message: 'Paid must be a non-negative number' }).default(0),
+    /** How the initial payment (if any) was made. */
+    paymentMethod: paymentMethodSchema.optional(),
+    /** The ways the initial payment was made when it was not just one; they must add up to `paid`. */
+    paymentParts: z.array(paymentPartSchema).min(1).max(MAX_PAYMENT_PARTS).optional(),
+    knowledgeTags: z.array(z.string().trim().min(1).max(60)).max(30).default([]),
+  })
+  .superRefine((value, ctx) => {
+    if (!value.paymentParts) return
+    const parts = value.paymentParts.reduce((sum, part) => sum + rupeesToPaise(part.amount), 0)
+    if (parts !== rupeesToPaise(value.paid)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['paymentParts'],
+        message: `The payment methods add up to ₹${paiseToRupees(parts)} but the initial payment is ₹${value.paid}.`,
+      })
+    }
+  })
 
 /** PATCH /api/students: any subset of fields. Only admins may send `total`. */
 export const studentUpdateSchema = z
@@ -137,17 +164,43 @@ export const studentUpdateSchema = z
 /** What the enrolment form sends to POST /api/students (before schema defaults are applied). */
 export type StudentFormValues = z.input<typeof studentSchema>
 
-export const paymentSchema = z.object({
-  studentId: z.number().int().positive({ message: 'Student ID must be a positive integer' }),
-  amount: z.number().positive({ message: 'Amount must be a positive number' }),
-  method: paymentMethodSchema,
-  date: paymentDateSchema.optional(),
-  transactionId: z.union([z.string().max(100), z.null()]).optional(),
-  customNote: z.union([z.string().max(500), z.null()]).optional(),
-  paymentType: z.union([z.string().max(100), z.null()]).optional(),
-  // GST rate, CGST/SGST, invoice number and instalment number are decided by the database
-  // (F-07, F-08, F-16). Unknown keys such as cgst are stripped, so older clients still work.
-})
+export const paymentSchema = z
+  .object({
+    studentId: z.number().int().positive({ message: 'Student ID must be a positive integer' }),
+    amount: z.number().positive({ message: 'Amount must be a positive number' }),
+    /** Required unless the payment is made in several ways (then `parts` says how). */
+    method: paymentMethodSchema.optional(),
+    /** The ways a payment was made when it was not just one: they must add up to `amount`. */
+    parts: z.array(paymentPartSchema).min(1).max(MAX_PAYMENT_PARTS).optional(),
+    date: paymentDateSchema.optional(),
+    transactionId: z.union([z.string().max(100), z.null()]).optional(),
+    customNote: z.union([z.string().max(500), z.null()]).optional(),
+    paymentType: z.union([z.string().max(100), z.null()]).optional(),
+    // GST rate, CGST/SGST, invoice number and instalment number are decided by the database
+    // (F-07, F-08, F-16). Unknown keys such as cgst are stripped, so older clients still work.
+  })
+  .superRefine((value, ctx) => {
+    if (!value.parts) {
+      if (!value.method) ctx.addIssue({ code: 'custom', path: ['method'], message: 'Method is required' })
+      return
+    }
+    // Compared in paise so 0.1 + 0.2 style rounding never decides whether a payment adds up.
+    const total = value.parts.reduce((sum, part) => sum + rupeesToPaise(part.amount), 0)
+    if (total !== rupeesToPaise(value.amount)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['parts'],
+        message: `The payment methods add up to ₹${paiseToRupees(total)} but the payment is ₹${value.amount}.`,
+      })
+    }
+    if (value.transactionId?.trim()) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['transactionId'],
+        message: 'Put each reference on the payment method it belongs to.',
+      })
+    }
+  })
 
 export const courseCategorySchema = z.object({
   name: z.string().min(1, { message: 'Category name is required' }).max(100),

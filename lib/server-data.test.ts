@@ -142,6 +142,30 @@ describe('server data mapping and pagination', () => {
     })
   })
 
+  it('reads the ways a payment was made, in order, amounts in rupees', () => {
+    const split = paymentFromRow({
+      id: 3,
+      method: 'Split',
+      amount: 600000,
+      payment_date: '2026-01-01',
+      student_register_id: 7,
+      payment_parts: [
+        { position: 2, method: 'UPI', amount: 300000, transaction_id: 'UTR-900' },
+        { position: 1, method: 'Cash', amount: 300000, transaction_id: null },
+      ],
+    })
+    expect(split.method).toBe('Split')
+    expect(split.parts).toEqual([
+      { method: 'Cash', amount: 3000 },
+      { method: 'UPI', amount: 3000, transactionId: 'UTR-900' },
+    ])
+    // Selected without the parts (or none stored): nothing to read.
+    expect(paymentFromRow({ id: 4, method: 'Cash', amount: 100, student_register_id: 7 }).parts).toBeUndefined()
+    expect(
+      paymentFromRow({ id: 5, method: 'Cash', amount: 100, student_register_id: 7, payment_parts: [] }).parts,
+    ).toBe(undefined)
+  })
+
   it('lists and searches students with pagination, sanitization and numeric register IDs', async () => {
     const fixture = clientWith({
       students: [

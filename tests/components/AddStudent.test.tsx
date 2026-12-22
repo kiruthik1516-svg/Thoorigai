@@ -48,6 +48,51 @@ describe('AddStudent', () => {
     )
   })
 
+  it('sends the first payment as parts when it was made in more than one way', async () => {
+    const user = userEvent.setup()
+    const onSave = vi.fn()
+    render(<AddStudent onClose={vi.fn()} onSave={onSave} />)
+    await user.type(screen.getByLabelText(/Student Name/), 'Asha Kumar')
+    await user.type(screen.getByLabelText(/^Mobile Number/i), '9876543210')
+    await user.type(screen.getByLabelText(/Tuition Fee/), '25000')
+    await user.type(screen.getByLabelText(/Initial Payment/), '6000')
+    await user.click(screen.getByLabelText(/Paid in more than one way/))
+
+    // Half and half to start; the method picker for one method is replaced by the rows.
+    expect(screen.queryByLabelText('Paid by')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Amount for payment method 1')).toHaveValue(3000)
+    expect(screen.getByLabelText('Amount for payment method 2')).toHaveValue(3000)
+
+    await user.click(screen.getByRole('button', { name: 'Register Student' }))
+    const saved = onSave.mock.calls[0][0]
+    expect(saved).toMatchObject({
+      paid: 6000,
+      paymentParts: [
+        { method: 'UPI', amount: 3000 },
+        { method: 'Cash', amount: 3000 },
+      ],
+    })
+    expect(saved).not.toHaveProperty('paymentMethod')
+  })
+
+  it('does not save a split that does not add up to the initial payment', async () => {
+    const user = userEvent.setup()
+    const onSave = vi.fn()
+    render(<AddStudent onClose={vi.fn()} onSave={onSave} />)
+    await user.type(screen.getByLabelText(/Student Name/), 'Asha Kumar')
+    await user.type(screen.getByLabelText(/^Mobile Number/i), '9876543210')
+    await user.type(screen.getByLabelText(/Tuition Fee/), '25000')
+    await user.type(screen.getByLabelText(/Initial Payment/), '6000')
+    await user.click(screen.getByLabelText(/Paid in more than one way/))
+    const last = screen.getByLabelText('Amount for payment method 2')
+    await user.clear(last)
+    await user.type(last, '1000')
+    await user.click(screen.getByRole('button', { name: 'Register Student' }))
+
+    expect(onSave).not.toHaveBeenCalled()
+    expect(screen.getAllByText('₹2,000 is still to be allocated.').length).toBeGreaterThan(0)
+  })
+
   it('shows the estimated end date from the batch start date and the course length', async () => {
     const courses = [
       { id: 'intern', name: 'Internship', fee: 10000, gstInclusive: true, duration: '3 Months' },

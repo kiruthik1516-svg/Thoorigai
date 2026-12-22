@@ -9,6 +9,8 @@ import { latestBatchStartDate, type StudentFormValues } from '@/lib/validation'
 import { indiaToday, formatIndiaDate } from '@/lib/dates'
 import { can } from '@/lib/auth/permissions'
 import { PAYMENT_METHODS } from '@/lib/payment-methods'
+import { balanceLast, splitParts, splitSummary, startSplit, type SplitRow } from '@/lib/payment-split'
+import { SplitPaymentRows, SplitPaymentToggle } from '@/modules/payments/components/SplitPaymentRows'
 import { allInCourseFee } from '@/lib/course-fee'
 import {
   DEFAULT_CLASS_DAYS,
@@ -169,6 +171,12 @@ export function AddStudent({
   const [total, setTotal] = useState(initialFee ? String(initialFee) : '')
   const [paid, setPaid] = useState('')
   const [paymentMethod, setPaymentMethod] = useState<(typeof PAYMENT_METHODS)[number]>('UPI')
+  // Set when the first payment was made in more than one way (part cash, part UPI): still one invoice.
+  const [splitRows, setSplitRows] = useState<SplitRow[] | null>(null)
+  const changePaid = (text: string) => {
+    setPaid(text)
+    setSplitRows((rows) => (rows ? balanceLast(rows, Number(text) || 0) : rows))
+  }
   const [error, setError] = useState('')
 
   // Student demographic and enrollment fields
@@ -262,6 +270,13 @@ export function AddStudent({
         return
       }
     }
+    // Several ways of paying only mean something with a payment to split.
+    const split = paidNum > 0 ? splitRows : null
+    const splitProblem = split ? splitSummary(split, paidNum).error : null
+    if (splitProblem) {
+      setError(splitProblem)
+      return
+    }
 
     setError('')
     onSave({
@@ -273,7 +288,7 @@ export function AddStudent({
       ...(customEnd ? { batchEndDate: customEnd } : {}),
       classDays,
       total: totalNum,
-      ...(paidNum > 0 ? { paymentMethod } : {}),
+      ...(split ? { paymentParts: splitParts(split) } : paidNum > 0 ? { paymentMethod } : {}),
       paid: paidNum,
       gender,
       dob: dob || undefined,
@@ -813,11 +828,11 @@ export function AddStudent({
                   min="0"
                   placeholder="e.g. 20000"
                   value={paid}
-                  onChange={(e) => setPaid(e.target.value)}
+                  onChange={(e) => changePaid(e.target.value)}
                   className={CONTROL}
                 />
                 <p className="mt-1 text-[11px] text-slate-500">Generates invoice immediately</p>
-                {Number(paid) > 0 && (
+                {Number(paid) > 0 && !splitRows && (
                   <label className="mt-3 block text-xs font-semibold text-slate-700">
                     Paid by
                     <select
@@ -833,6 +848,23 @@ export function AddStudent({
                       ))}
                     </select>
                   </label>
+                )}
+                {Number(paid) > 0 && (
+                  <div className="mt-3 space-y-3">
+                    <SplitPaymentToggle
+                      id="student-payment-split"
+                      checked={splitRows !== null}
+                      onChange={(on) => setSplitRows(on ? startSplit(Number(paid), paymentMethod) : null)}
+                    />
+                    {splitRows && (
+                      <SplitPaymentRows
+                        rows={splitRows}
+                        total={Number(paid)}
+                        onChange={setSplitRows}
+                        idPrefix="student-split"
+                      />
+                    )}
+                  </div>
                 )}
               </div>
 

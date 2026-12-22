@@ -226,6 +226,16 @@
   margin-bottom: 12px;
 }
 
+/* Money paid in more than one way: one line per way, then the next heading. */
+.ttk-payment-aside strong.ttk-payment-part {
+  font-size: 11px;
+  margin-bottom: 3px;
+}
+
+.ttk-payment-aside strong.ttk-payment-part + span {
+  margin-top: 10px;
+}
+
 .ttk-amount-words {
   color: #0f172a;
   font-size: 10px;

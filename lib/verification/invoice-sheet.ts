@@ -1,5 +1,9 @@
-import { invoiceAmounts, PAYMENT_TYPES, type InvoiceFormState } from '@/modules/payments/invoice-document'
-import { normalizePaymentMethod } from '@/lib/payment-methods'
+import {
+  invoiceAmounts,
+  invoicePaymentFields,
+  PAYMENT_TYPES,
+  type InvoiceFormState,
+} from '@/modules/payments/invoice-document'
 import { paiseToRupees } from '@/lib/money'
 import { paymentFromRow } from '@/lib/server-data'
 
@@ -31,8 +35,7 @@ export function invoiceSheetFromRow(code: string, row: InvoiceRow) {
     courseCustom: '',
     paymentType: payment.paymentType || PAYMENT_TYPES[0]!,
     grossAmount: String(payment.amount),
-    paymentMode: normalizePaymentMethod(payment.method),
-    transactionId: payment.transactionId ?? '',
+    ...invoicePaymentFields(payment),
   }
   const amounts = invoiceAmounts(payment, form.grossAmount, Number(row.current_gst_rate))
   return { form, ...amounts, gstin: row.gstin, balanceAfter: paiseToRupees(Number(row.balance_after)) }

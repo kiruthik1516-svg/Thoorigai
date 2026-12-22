@@ -41,3 +41,28 @@ it('fills the invoice from the stored payment, in rupees', () => {
   // The payment's own tax is used, not today's GST setting.
   expect(sheet).toMatchObject({ gstRate: 18, taxableValue: 4237.29, grandTotal: 5000, balanceAfter: 3000 })
 })
+
+it('prints each way a split payment was made, from the public verify result', () => {
+  const sheet = invoiceSheetFromRow('code', {
+    ...row,
+    payment: {
+      ...row.payment,
+      method: 'Split',
+      transaction_id: null,
+      // The public page returns each part's method and amount, never its reference.
+      payment_parts: [
+        { position: 1, method: 'Cash', amount: 300000 },
+        { position: 2, method: 'UPI', amount: 200000 },
+      ],
+    },
+  })
+
+  expect(sheet.form).toMatchObject({
+    paymentMode: 'Split',
+    transactionId: '',
+    paymentParts: [
+      { method: 'Cash', amount: 3000 },
+      { method: 'UPI', amount: 2000 },
+    ],
+  })
+})

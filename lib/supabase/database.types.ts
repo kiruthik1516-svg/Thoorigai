@@ -875,6 +875,44 @@ export type Database = {
           },
         ]
       }
+      payment_parts: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          method: string
+          payment_id: string
+          position: number
+          transaction_id: string | null
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          method: string
+          payment_id: string
+          position: number
+          transaction_id?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          method?: string
+          payment_id?: string
+          position?: number
+          transaction_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_parts_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payments: {
         Row: {
           amount: number
@@ -1413,6 +1451,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      assert_payment_parts_balance: {
+        Args: { p_payment_id: string }
+        Returns: undefined
+      }
       batch_end_for: {
         Args: { p_class_days?: number[]; p_duration: string; p_start: string }
         Returns: string
@@ -1594,6 +1636,7 @@ export type Database = {
           p_amount: number
           p_custom_note: string
           p_method: string
+          p_parts?: Json
           p_payment_date: string
           p_payment_type: string
           p_student_register_id: number
@@ -1608,6 +1651,7 @@ export type Database = {
           p_custom_note: string
           p_idempotency_key: string
           p_method: string
+          p_parts?: Json
           p_payment_date: string
           p_payment_type: string
           p_request_hash: string

@@ -1,5 +1,7 @@
 import { calculateGstExclusive, calculateGstInclusive, paiseToRupees, rupeesToPaise } from '@/lib/money'
-import type { Payment } from '@/lib/types'
+import type { Payment, PaymentPart } from '@/lib/types'
+import { normalizePaymentMethod } from '@/lib/payment-methods'
+import { paymentParts } from '@/lib/payment-parts'
 
 /** What a printed invoice says, and the sums on it. Shared by the invoice editor and the public verification page. */
 
@@ -25,6 +27,20 @@ export type InvoiceFormState = {
   grossAmount: string
   paymentMode: string
   transactionId: string
+  /** The ways it was paid, when more than one: the copy lists each. Empty or missing for an ordinary payment. */
+  paymentParts?: PaymentPart[]
+}
+
+/**
+ * How a recorded payment prints: the method and reference as stored, or, for money paid in more than one
+ * way, each way with its amount (the references of a split stay with their part).
+ */
+export function invoicePaymentFields(
+  payment: Payment,
+): Pick<InvoiceFormState, 'paymentMode' | 'transactionId' | 'paymentParts'> {
+  const parts = paymentParts(payment)
+  if (parts.length > 1) return { paymentMode: 'Split', transactionId: '', paymentParts: parts }
+  return { paymentMode: normalizePaymentMethod(payment.method), transactionId: payment.transactionId ?? '' }
 }
 
 /** `grossAmount` is the amount as shown on the invoice, which the editor can change for one printout. */

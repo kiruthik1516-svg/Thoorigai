@@ -3,7 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { normalizeJoined } from '@/lib/supabase/relations'
 import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { selectStudents } from '@/lib/supabase/students'
-import { studentFromRow, paymentFromRow, withoutMoney } from '@/lib/server-data'
+import { studentFromRow, paymentFromRow, withoutMoney, PAYMENT_PARTS_SELECT } from '@/lib/server-data'
 import { getCurrentProfile } from '@/lib/auth/current-profile'
 import { can } from '@/lib/auth/permissions'
 import type { Student, Payment } from '@/lib/types'
@@ -31,7 +31,8 @@ export async function getAllPayments(): Promise<Payment[]> {
           id, student_id, student_register_id, method, amount, invoice, payment_date,
           transaction_id, custom_note, payment_type, instance_number, gst_rate, cgst, sgst,
           gst_inclusive, taxable_value, grand_total, cancelled_at,
-          students!payments_student_id_fkey ( id, name, course )
+          students!payments_student_id_fkey ( id, name, course ),
+          ${PAYMENT_PARTS_SELECT}
         `,
       )
       .is('cancelled_at', null)

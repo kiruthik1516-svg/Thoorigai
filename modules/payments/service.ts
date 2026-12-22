@@ -1,7 +1,7 @@
 import 'server-only'
 import { createClient } from '@/lib/supabase/server'
 import { selectStudents } from '@/lib/supabase/students'
-import { paymentFromRow } from '@/lib/server-data'
+import { paymentFromRow, PAYMENT_PARTS_SELECT } from '@/lib/server-data'
 import { balanceAfterPayment } from './balance'
 import { listPayments } from '@/lib/server-data'
 import { paiseToRupees } from '@/lib/money'
@@ -16,6 +16,7 @@ import { recordPaymentAtomic } from './repository'
 import { getCurrentProfile } from '@/lib/auth/current-profile'
 import { createNotification } from '@/modules/notifications/service'
 import { formatIndiaDate, indiaToday } from '@/lib/dates'
+import { MAX_PAYMENT_PARTS, SPLIT_PAYMENT_METHOD } from '@/lib/payment-methods'
 
 function authorizePayment(role: Role, action: 'read' | 'create') {
   if (!can(role, 'payments', action)) throw new ForbiddenError()
@@ -32,6 +33,12 @@ function paymentRpcError(error: unknown): never {
   if (message.includes('payments_payment_date_from_2020'))
     throw new ValidationError('The payment date cannot be before 2020. Check the year.')
   if (message.includes('INVALID_PAYMENT_METHOD')) throw new ValidationError('Choose a payment method from the list.')
+  if (message.includes('PAYMENT_PARTS_MISMATCH'))
+    throw new ValidationError('The payment methods must add up to the payment amount.')
+  if (message.includes('INVALID_PAYMENT_PARTS'))
+    throw new ValidationError(
+      `Check the payment methods: up to ${MAX_PAYMENT_PARTS}, each above ₹0, with references of 100 characters or fewer.`,
+    )
   if (message.includes('PAYMENT_NOT_FOUND')) throw new NotFoundError('Payment not found.')
   if (message.includes('CERTIFICATE_ISSUED'))
     throw new ConflictError('This student has a certificate. Revoke the certificate first, then cancel the payment.')
@@ -84,13 +91,21 @@ export async function createPayment(input: RecordPaymentInput, idempotencyKey: s
   const client = await createClient()
   const payload = JSON.stringify(input)
   const hash = createHash('sha256').update(payload).digest('hex')
+  // Several ways of paying (3,000 cash + 3,000 UPI) are one payment: the database writes one invoice.
+  const parts = input.parts?.map((part) => ({
+    method: part.method,
+    amount: rupeesToPaise(part.amount),
+    transaction_id: part.transactionId?.trim() || null,
+  }))
   try {
     const result = await recordPaymentAtomic(client, {
       key: key.data,
       hash,
       studentRegisterId: input.studentId,
       amountPaise: rupeesToPaise(input.amount),
-      method: input.method,
+      // The database ignores this when parts are sent; it sets 'Split' itself when there are several.
+      method: input.method ?? SPLIT_PAYMENT_METHOD,
+      parts,
       date: input.date ?? indiaToday(),
       transactionId: input.transactionId ?? null,
       customNote: input.customNote ?? null,
@@ -116,6 +131,11 @@ export async function createPayment(input: RecordPaymentInput, idempotencyKey: s
       transactionId: result.payment.transaction_id ? String(result.payment.transaction_id) : null,
       customNote: result.payment.custom_note ? String(result.payment.custom_note) : null,
       paymentType: result.payment.payment_type ? String(result.payment.payment_type) : undefined,
+      parts: result.parts?.map((part) => ({
+        method: String(part.method),
+        amount: paiseToRupees(Number(part.amount)),
+        transactionId: part.transaction_id ? String(part.transaction_id) : undefined,
+      })),
       instanceNumber,
       instance: instanceNumber,
       gstRate: Number(result.payment.gst_rate ?? 0),
@@ -149,7 +169,7 @@ export async function getPaymentByInvoice(invoice: string) {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('payments')
-    .select('*,students!payments_student_id_fkey(id,register_id,name,phone,course,batch)')
+    .select(`*,students!payments_student_id_fkey(id,register_id,name,phone,course,batch),${PAYMENT_PARTS_SELECT}`)
     .eq('invoice', invoice)
     .maybeSingle()
   if (error) throw error

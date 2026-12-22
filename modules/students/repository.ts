@@ -39,6 +39,17 @@ export async function createStudentWithPaymentAtomic(
       comments: student.comments ?? null,
       knowledge_tags: student.knowledgeTags ?? [],
       payment_method: student.paymentMethod ?? null,
+      // Only when the first payment was made in more than one way (amounts in paise); the database
+      // then ignores payment_method and checks that the parts add up to the amount.
+      ...(student.paymentParts?.length
+        ? {
+            payment_parts: student.paymentParts.map((part) => ({
+              method: part.method,
+              amount: rupeesToPaise(part.amount),
+              transaction_id: part.transactionId?.trim() || null,
+            })),
+          }
+        : {}),
     },
     p_initial_payment_amount: initialPaymentPaise,
     p_initial_payment_date: paymentDate,

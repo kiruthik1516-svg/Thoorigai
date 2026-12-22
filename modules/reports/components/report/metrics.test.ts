@@ -126,6 +126,42 @@ describe('computeReportMetrics', () => {
     expect(mixed.revenue).toBe(200)
   })
 
+  it('counts each way of a split payment for its own amount, once per method', () => {
+    const metrics = computeReportMetrics({
+      students,
+      payments: [
+        payment(1, 600, '2026-01-02', {
+          method: 'Split',
+          parts: [
+            { method: 'Cash', amount: 200.5 },
+            { method: 'UPI', amount: 399.5 },
+          ],
+        }),
+        // Two UPI parts of one payment are one payment for the count.
+        payment(2, 300, '2026-01-03', {
+          method: 'Split',
+          parts: [
+            { method: 'UPI', amount: 100 },
+            { method: 'UPI', amount: 200 },
+          ],
+        }),
+        payment(2, 50, '2026-01-04', { method: 'Cash' }),
+      ],
+      categories,
+      courses,
+      startDate: '2026-01-01',
+      endDate: '2026-01-31',
+    })
+    expect(metrics.revenue).toBe(950)
+    expect(metrics.paymentChartData.map((d) => [d.method, d.amount, d.count])).toEqual([
+      ['UPI', 699.5, 2],
+      ['Cash', 250.5, 2],
+      ['Bank Transfer', 0, 0],
+      ['Card', 0, 0],
+      ['Cheque', 0, 0],
+    ])
+  })
+
   it('compares payment dates as calendar days, including the first and last day', () => {
     const edges = computeReportMetrics({
       students,

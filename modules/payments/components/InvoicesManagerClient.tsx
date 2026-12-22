@@ -8,6 +8,7 @@ import { SlidingTabList, tabState } from '@/components/shared/SlidingTabList'
 import { Receipt, Banknote, Search, Calendar, X, ChevronLeft, ChevronRight } from 'lucide-react'
 import { ViewModeToggle } from '@/components/shared/ViewModeToggle'
 import { money } from '@/lib/formatters'
+import { paymentMethodLabel } from '@/lib/payment-parts'
 import { CategoryBadge } from '@/components/CategoryBadge'
 import { InvoiceTableRow } from './InvoiceTableRow'
 import { InvoiceLink } from '@/components/shared/InvoiceLink'
@@ -400,7 +401,7 @@ export function InvoicesManagerClient({
                     <div className="text-2xl font-extrabold text-[var(--text)]">
                       {p.cancelledAt ? <s className="text-[var(--mute)]">{money(p.amount)}</s> : money(p.amount)}
                     </div>
-                    <span className="text-[11px] font-semibold text-[var(--mute)]">{p.method}</span>
+                    <span className="text-[11px] font-semibold text-[var(--mute)]">{paymentMethodLabel(p)}</span>
                   </div>
 
                   <div className="pt-2.5 border-t border-[var(--border)]">
