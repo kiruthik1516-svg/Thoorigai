@@ -43,10 +43,8 @@ function Bar({ part }: { part: BarPart }) {
       {label && <KindShape kind={item.kind} size={8} />}
       {label && (
         <span className="min-w-0 truncate">
-          <span className="font-extrabold opacity-80">{prefix}</span>
-          <span aria-hidden="true" className="opacity-60">
-            {' · '}
-          </span>
+          <span className="font-extrabold">{prefix}</span>
+          <span aria-hidden="true">{' · '}</span>
           {name}
         </span>
       )}
@@ -206,7 +204,9 @@ export function MonthGrid({
                         ? `${MONTH_NAMES[Number(day.slice(5, 7)) - 1].slice(0, 3)} 1`
                         : dayNumber}
                     </span>
-                    {tag && <span className="hidden text-[11px] font-bold text-[var(--mute)] sm:inline">{tag}</span>}
+                    {tag && (
+                      <span className="hidden text-[11px] font-bold text-[var(--cal-mute)] sm:inline">{tag}</span>
+                    )}
                   </span>
 
                   {/* Wider screens: the bars, each keeping its row across the days. */}
@@ -224,7 +224,7 @@ export function MonthGrid({
                       ),
                     )}
                     {bars.more > 0 && (
-                      <span className="pl-1.5 text-[11.5px] font-bold text-[var(--mute)]">+{bars.more} more</span>
+                      <span className="pl-1.5 text-[11.5px] font-bold text-[var(--cal-mute)]">+{bars.more} more</span>
                     )}
                   </span>
                   {/* Phones: a shape for each kind of entry; tap the day for the names. */}
@@ -234,7 +234,7 @@ export function MonthGrid({
                         <KindShape key={kind} kind={kind} size={9} />
                       ))}
                       {here.length > 1 && (
-                        <span className="text-[10px] font-bold text-[var(--mute)]">{here.length}</span>
+                        <span className="text-[10px] font-bold text-[var(--cal-mute)]">{here.length}</span>
                       )}
                     </span>
                   )}

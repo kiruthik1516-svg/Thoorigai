@@ -6,7 +6,9 @@
  *   panel   the main surfaces: the month, the side panels and a working day
  *   card    raised: buttons, the pills in the header, rows and the date blocks inside a panel
  *   select  the selected day, and the header of the side panel that shows it
- * Light mode keeps the app's own tokens, so it looks as it did.
+ * Light mode keeps the app's own tokens, so it looks as it did, except for --cal-mute: the app's muted grey is
+ * 4.2 to 4.4 : 1 on the tinted days (the selected day, a day off), under the 4.5 : 1 the accessibility check asks
+ * for, so small text on those days uses a darker slate.
  */
 .cal-root {
   --cal-canvas: var(--panel);
@@ -17,6 +19,7 @@
   --cal-select: var(--g4);
   --cal-select-line: var(--g1);
   --cal-off: #fdf2f8;
+  --cal-mute: #475569;
 }
 
 [data-theme='dark'] .cal-root {
@@ -28,6 +31,7 @@
   --cal-select: #1d2531;
   --cal-select-line: rgba(148, 163, 184, 0.45);
   --cal-off: #19141a;
+  --cal-mute: var(--mute);
 }
 
 /* The page itself is the canvas. Only the area behind the calendar changes; the sidebar and top bar keep their own. */

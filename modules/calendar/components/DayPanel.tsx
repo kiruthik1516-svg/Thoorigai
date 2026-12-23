@@ -53,7 +53,7 @@ export function DayPanel({
     <section aria-labelledby="day-panel-title" className={`${PANEL} flex flex-col gap-4`}>
       {/* The same lifted, outlined surface as the selected day in the month, so the two read as one thing. */}
       <div className="-mx-1 -mt-1 rounded-xl bg-[var(--cal-select)] px-3.5 py-3 shadow-[inset_0_0_0_1px_var(--cal-select-line)]">
-        <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[var(--mute)]">
+        <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[var(--cal-mute)]">
           {date === today && <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-[var(--g1)]" />}
           {date === today ? 'Today' : 'Selected day'}
         </p>
