@@ -1607,6 +1607,10 @@ export type Database = {
         Args: { p_end_date: string; p_start_date: string }
         Returns: Json
       }
+      get_working_calendar: {
+        Args: { p_from: string; p_to: string }
+        Returns: Json
+      }
       idempotency_begin: {
         Args: { p_actor: string; p_hash: string; p_key: string }
         Returns: Json
@@ -1619,6 +1623,7 @@ export type Database = {
       is_current_user_admin: { Args: never; Returns: boolean }
       is_current_user_manager: { Args: never; Returns: boolean }
       is_current_user_team_member: { Args: never; Returns: boolean }
+      is_working_day: { Args: { p_date: string }; Returns: boolean }
       issue_certificate: {
         Args: {
           p_custom_note: string

@@ -56,3 +56,19 @@ test('the keyboard moves through the days and the heading follows the month', as
   await page.keyboard.press('Shift+PageUp')
   await expect(page.getByRole('heading', { level: 2, name: 'May 2030' })).toBeVisible()
 })
+
+test('the whole calendar fits one desktop screen, with nothing to scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/calendar')
+  const grid = page.getByRole('grid')
+  await expect(grid).toBeVisible()
+
+  // The page is as tall as the window: the area that would scroll has no more to show than it holds,
+  // and the last week of the month ends inside the window.
+  await expect
+    .poll(() => page.locator('#main-content').evaluate((main) => main.scrollHeight - main.clientHeight))
+    .toBeLessThanOrEqual(1)
+  const box = await grid.boundingBox()
+  expect(box).not.toBeNull()
+  expect(box!.y + box!.height).toBeLessThanOrEqual(900)
+})

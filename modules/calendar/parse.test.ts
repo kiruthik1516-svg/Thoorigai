@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseCalendar } from './parse'
+import { parseCalendar, parseWorkingCalendar } from './parse'
 
 const sample = {
   weeklyOff: [{ weekday: 7, weeks: null }],
@@ -38,5 +38,41 @@ describe('parseCalendar', () => {
     expect(() => parseCalendar({ ...sample, events: [{ ...sample.events[0], kind: 'party' }] })).toThrow()
     expect(() => parseCalendar({ ...sample, leave: [{ userId: 'u1', date: 'soon' }] })).toThrow()
     expect(() => parseCalendar(null)).toThrow()
+  })
+})
+
+describe('parseWorkingCalendar', () => {
+  const raw = {
+    offDays: [
+      { date: '2027-01-14', reason: 'holiday', title: 'Pongal' },
+      { date: '2027-01-17', reason: 'weekly-off', title: null },
+    ],
+    leave: [
+      { userId: 'u1', date: '2027-02-08' },
+      { userId: 'u2', date: '2027-02-08' },
+      { userId: 'u1', date: '2027-02-09' },
+    ],
+  }
+
+  it('keys the days off, and the people on leave, by date', () => {
+    expect(parseWorkingCalendar(raw)).toEqual({
+      offDays: {
+        '2027-01-14': { reason: 'holiday', title: 'Pongal' },
+        '2027-01-17': { reason: 'weekly-off', title: null },
+      },
+      leave: { '2027-02-08': ['u1', 'u2'], '2027-02-09': ['u1'] },
+    })
+  })
+
+  it('reads an empty answer', () => {
+    expect(parseWorkingCalendar({ offDays: [], leave: [] })).toEqual({ offDays: {}, leave: {} })
+  })
+
+  it('refuses a shape it does not know', () => {
+    expect(() =>
+      parseWorkingCalendar({ ...raw, offDays: [{ date: '2027-01-14', reason: 'party', title: null }] }),
+    ).toThrow()
+    expect(() => parseWorkingCalendar({ offDays: [] })).toThrow()
+    expect(() => parseWorkingCalendar(null)).toThrow()
   })
 })

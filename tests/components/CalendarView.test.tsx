@@ -8,6 +8,7 @@ const nav = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => nav }))
 
 import { CalendarView } from '@/modules/calendar/components/CalendarView'
+import { lanesThatFit } from '@/modules/calendar/components/MonthGrid'
 import type { CalendarData, CalendarEvent } from '@/modules/calendar/types'
 
 const event = (over: Partial<CalendarEvent> & { id: string }): CalendarEvent => ({
@@ -73,6 +74,25 @@ beforeEach(() => vi.clearAllMocks())
 afterEach(cleanup)
 
 const day = (iso: string) => document.querySelector<HTMLElement>(`[data-date="${iso}"]`)!
+
+describe('fitting the month on one screen', () => {
+  it('shows as many rows of bars as the height of a day allows, between one and four', () => {
+    expect(lanesThatFit(138)).toBe(3) // a day on a 1080p screen
+    expect(lanesThatFit(158)).toBe(4)
+    expect(lanesThatFit(157)).toBe(3)
+    expect(lanesThatFit(100)).toBe(1)
+    expect(lanesThatFit(40)).toBe(1) // never none: the day still shows something
+    expect(lanesThatFit(600)).toBe(4)
+  })
+
+  it('points the grid at the keyboard help, which is in the page even when there is no room to show it', () => {
+    setup()
+    const help = document.getElementById('calendar-keys')
+    expect(help).not.toBeNull()
+    expect(screen.getByRole('grid')).toHaveAttribute('aria-describedby', 'calendar-keys')
+    expect(help).toHaveTextContent('arrow keys move by day or week')
+  })
+})
 
 describe('the month grid', () => {
   it('has one tab stop, on the selected day, and names each day with what is on it', () => {

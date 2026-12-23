@@ -140,7 +140,7 @@ export function effectsOf(form: EventForm, personName: string): string[] {
     return [
       `Shown to the whole team as ${personName || 'their'} leave.`,
       'The note is seen only by admins, moderators and the person.',
-      'Daily updates are not changed: they can still mark the day as leave themselves.',
+      'No daily-update reminder goes to them on these days, and they are not counted as missing.',
     ]
   }
   if (isDayOffKind(form.kind)) {
@@ -149,7 +149,9 @@ export function effectsOf(form: EventForm, personName: string): string[] {
       form.halfDay || !form.closesClasses
         ? 'Student classes are marked as running.'
         : 'Student classes are marked as closed.',
-      'Reminders, attendance and batch end dates do not follow the calendar yet.',
+      form.halfDay
+        ? 'Daily-update reminders still go out. Attendance and batch end dates do not follow the calendar yet.'
+        : 'Daily-update reminders skip it, and nobody is counted as missing. Attendance and batch end dates do not follow the calendar yet.',
     ]
   }
   return ['Shown on the calendar only.', 'Working days and reminders are unchanged.']

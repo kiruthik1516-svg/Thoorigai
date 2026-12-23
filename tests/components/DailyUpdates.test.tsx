@@ -11,6 +11,7 @@ import { TeamWeekView } from '@/modules/daily-updates/components/TeamWeekView'
 import { DailyUpdatePrompt } from '@/modules/daily-updates/components/DailyUpdatePrompt'
 import { parseActivity } from '@/modules/daily-updates/draft'
 import type { DailyUpdate, TeamMemberDay, TeamMemberWeek } from '@/modules/daily-updates/types'
+import type { WorkingCalendar } from '@/modules/calendar/working'
 
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh }) }))
@@ -403,6 +404,65 @@ describe('TeamDayView', () => {
   })
 })
 
+describe('TeamDayView on a day off, and with leave from the calendar', () => {
+  const member = (name: string, saved: DailyUpdate | null, userId = name): TeamMemberDay => ({
+    userId,
+    name,
+    role: 'staff',
+    update: saved,
+  })
+
+  it('does not wait on someone the calendar has on leave', () => {
+    render(
+      <TeamDayView
+        date="2026-12-03"
+        today="2026-12-04"
+        currentUserId="me"
+        members={[member('Anu', null, 'u-anu'), member('Bala', update())]}
+        onLeaveIds={['u-anu']}
+      />,
+    )
+    expect(screen.getByText(/1 posted · 1 on leave · 0 not posted/)).toBeInTheDocument()
+    expect(screen.getByText(/On leave on the calendar:/)).toBeInTheDocument()
+    expect(screen.getByText('Anu', { selector: 'span.font-semibold' })).toBeInTheDocument()
+    expect(screen.getByText('Everyone has checked in')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: /Waiting on/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('progressbar', { name: 'Team checked in' })).toHaveAttribute('aria-valuenow', '2')
+  })
+
+  it('says a holiday is a day off and waits on nobody', () => {
+    render(
+      <TeamDayView
+        date="2026-12-08"
+        today="2026-12-10"
+        currentUserId="me"
+        members={[member('Anu', null)]}
+        offDay={{ reason: 'holiday', title: 'Local festival' }}
+      />,
+    )
+    expect(screen.getByText(/Holiday: Local festival · 0 posted · 0 on leave/)).toBeInTheDocument()
+    expect(screen.getByText(/Nobody is expected to post an update/)).toBeInTheDocument()
+    expect(screen.getByText('Nobody is expected to post today')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: /Waiting on/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+    expect(screen.getByText('No updates are expected on a day off.')).toBeInTheDocument()
+  })
+
+  it('still shows an update someone posted on a holiday', () => {
+    render(
+      <TeamDayView
+        date="2026-12-08"
+        today="2026-12-10"
+        currentUserId="me"
+        members={[member('Anu', update({ id: 'x', workDate: '2026-12-08' }))]}
+        offDay={{ reason: 'closed', title: 'Water cut' }}
+      />,
+    )
+    expect(screen.getByText(/Office closed: Water cut · 1 posted · 0 on leave/)).toBeInTheDocument()
+    expect(within(screen.getByRole('list', { name: 'Team updates' })).getAllByRole('listitem')).toHaveLength(1)
+  })
+})
+
 describe('TeamWeekView', () => {
   const days = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12']
   const members: TeamMemberWeek[] = [
@@ -465,6 +525,106 @@ describe('TeamWeekView', () => {
   })
 })
 
+describe('TeamWeekView with holidays and leave from the calendar', () => {
+  const days = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12']
+  const members: TeamMemberWeek[] = [
+    {
+      userId: 'user-1',
+      name: 'Asha',
+      role: 'staff',
+      updates: {
+        '2026-12-07': update({ workDate: '2026-12-07' }),
+        '2026-12-08': update({ workDate: '2026-12-08', blockers: 'Projector broken' }),
+      },
+    },
+    {
+      userId: 'user-2',
+      name: 'Ravi',
+      role: 'moderator',
+      updates: { '2026-12-07': update({ userId: 'user-2', status: 'leave', done: '' }) },
+    },
+  ]
+  const working: WorkingCalendar = {
+    offDays: { '2026-12-08': { reason: 'holiday', title: 'Local festival' } },
+    leave: { '2026-12-09': ['user-2'] },
+  }
+
+  it('marks the holiday column, and counts nobody missing on it or while on leave', () => {
+    render(<TeamWeekView days={days} today="2026-12-10" members={members} working={working} />)
+    expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual([
+      'Person',
+      'Mon 72 of 2',
+      'Tue 8Holiday',
+      'Wed 90 of 1', // Ravi is on leave, so one person is expected
+      'Thu 100 of 2',
+      'Fri 11—',
+      'Sat 12—',
+    ])
+    expect(screen.getByRole('link', { name: 'Ravi, Tue 8: Holiday: Local festival' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ravi, Wed 9: On leave' })).toBeInTheDocument()
+    // Someone who posted on the holiday still shows as posted.
+    expect(screen.getByRole('link', { name: 'Asha, Tue 8: Posted, with a blocker' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Asha, Wed 9: Not posted' })).toBeInTheDocument()
+    // Days owed: Ravi owes Monday and Thursday only, and wrote Monday's.
+    expect(screen.getByText(/Moderator · 1 of 2/)).toBeInTheDocument()
+    expect(screen.getByText(/Staff · 1 of 3/)).toBeInTheDocument()
+  })
+
+  it('lists a day off in the key', () => {
+    render(<TeamWeekView days={days} today="2026-12-10" members={members} working={working} />)
+    expect(within(screen.getByRole('list', { name: 'Key' })).getByText('Day off')).toBeInTheDocument()
+  })
+})
+
+describe('MyWeek with holidays and leave from the calendar', () => {
+  const updates = [update({ id: 'mon', workDate: '2026-12-07' })]
+
+  it('does not owe an update for a holiday, or for a day the calendar has you on leave', () => {
+    render(
+      <MyWeek
+        today="2026-12-10"
+        userId="user-1"
+        updates={updates}
+        working={{
+          offDays: { '2026-12-08': { reason: 'holiday', title: 'Local festival' } },
+          leave: { '2026-12-09': ['user-1', 'someone-else'] },
+        }}
+      />,
+    )
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'Mon 7Posted',
+      'Tue 8Holiday: Local festival',
+      'Wed 9Leave',
+      'Thu 10To post',
+      'Fri 11Ahead',
+      'Sat 12Ahead',
+    ])
+    expect(screen.getByText('1 of 2 days in')).toBeInTheDocument()
+  })
+
+  it('does not count someone else’s leave, and calls a closure a closure', () => {
+    render(
+      <MyWeek
+        today="2026-12-10"
+        userId="user-1"
+        updates={updates}
+        working={{
+          offDays: { '2026-12-11': { reason: 'closed', title: null } },
+          leave: { '2026-12-09': ['someone-else'] },
+        }}
+      />,
+    )
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'Mon 7Posted',
+      'Tue 8Missed',
+      'Wed 9Missed',
+      'Thu 10To post',
+      'Fri 11Office closed',
+      'Sat 12Ahead',
+    ])
+  })
+})
+
 describe('DailyUpdatePrompt', () => {
   it('asks for a missing update from yesterday, while it can still be posted', () => {
     render(<DailyUpdatePrompt prompt={{ kind: 'yesterday', date: '2026-12-05' }} />)
@@ -487,6 +647,7 @@ describe('MyWeek', () => {
     render(
       <MyWeek
         today="2026-12-10"
+        userId="user-1"
         updates={[
           update({ id: 'mon', workDate: '2026-12-07' }),
           update({ id: 'tue', workDate: '2026-12-08', status: 'leave', done: '' }),

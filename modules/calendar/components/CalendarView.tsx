@@ -152,35 +152,34 @@ export function CalendarView({
   }
 
   return (
-    <div className="w-full min-w-0 max-w-[1400px] space-y-5 pb-10">
-      <header className="flex flex-wrap items-end justify-between gap-4">
+    // On a wide screen (1280 and up) the page is exactly as tall as the area under the top bar, so the month, the
+    // tiles and the side panel are all in view with no scrolling. On narrower or very short screens it scrolls as usual.
+    <div className="flex w-full min-w-0 max-w-[1400px] flex-col gap-4 pb-10 xl:h-full xl:min-h-[34rem] xl:gap-3 xl:pb-0">
+      <header className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 2xl:grid-cols-[minmax(14rem,22rem)_minmax(0,1fr)_auto] 2xl:gap-x-6">
         <div className="min-w-0">
           <h1 className="text-3xl font-extrabold tracking-tight text-[var(--text-heading)]">Calendar</h1>
-          <p className="mt-1 text-sm text-[var(--mute)]">
+          <p className="mt-1 text-balance text-sm text-[var(--mute)]">
             Public holidays, closures, leave and events for the whole team.
-          </p>
-          <p className="mt-0.5 text-xs text-[var(--mute)]">
-            For now this is a reference: reminders, attendance and batch end dates do not follow it yet.
           </p>
         </div>
         {canEdit && (
-          <button type="button" className="btn-primary min-h-11" onClick={() => setForm(blankForm(date))}>
+          <button type="button" className="btn-primary min-h-11 2xl:order-3" onClick={() => setForm(blankForm(date))}>
             <Plus size={16} aria-hidden="true" /> Add to calendar
           </button>
         )}
+        {/* Under the title on most screens; between the title and the button where there is room. */}
+        <GlanceTiles tiles={tiles} today={today} className="order-last col-span-full 2xl:order-none 2xl:col-span-1" />
       </header>
 
-      <GlanceTiles tiles={tiles} today={today} />
-
       {removeError && (
-        <p role="alert" className="rounded-xl border px-3 py-2 text-sm font-semibold">
+        <p role="alert" className="shrink-0 rounded-xl border px-3 py-2 text-sm font-semibold">
           {removeError}
         </p>
       )}
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <section aria-label="Calendar" className={`${CARD} min-w-0 overflow-hidden`}>
-          <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 sm:p-4">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px] xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,1fr)_320px] xl:grid-rows-[minmax(0,1fr)] xl:items-stretch">
+        <section aria-label="Calendar" className={`${CARD} flex min-h-0 min-w-0 flex-col overflow-hidden`}>
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 p-3.5 sm:p-4 xl:py-3">
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
@@ -235,7 +234,11 @@ export function CalendarView({
           </div>
 
           {view !== 'year' && (
-            <div role="group" aria-label="Show on calendar" className="flex flex-wrap gap-2 px-3.5 pb-3.5 sm:px-4">
+            <div
+              role="group"
+              aria-label="Show on calendar"
+              className="flex shrink-0 flex-wrap gap-2 px-3.5 pb-3.5 sm:px-4 xl:pb-3"
+            >
               {KIND_ORDER.map((kind) => {
                 const style = KINDS[kind]
                 const on = layers[kind]
@@ -267,28 +270,37 @@ export function CalendarView({
                 onSelect={(day) => moveTo(day)}
                 onMove={(next) => moveTo(next, true)}
               />
-              <p className="hidden border-t border-[var(--border)] px-4 py-2.5 text-xs text-[var(--mute)] sm:block">
+              {/* Always in the page for the grid to point at; shown when there is room for it. */}
+              <p
+                id="calendar-keys"
+                className="hidden shrink-0 border-t border-[var(--border)] px-4 py-2.5 text-xs text-[var(--mute)] sm:block xl:hidden xl:[@media(min-height:900px)]:block"
+              >
                 Keyboard: arrow keys move by day or week, Home and End jump to the ends of the week, Page Up and Page
                 Down change month, and Shift with those changes year.
               </p>
             </>
           )}
           {view === 'agenda' && (
-            <AgendaList date={date} today={today} items={visible} onSelect={(day) => moveTo(day)} />
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <AgendaList date={date} today={today} items={visible} onSelect={(day) => moveTo(day)} />
+            </div>
           )}
           {view === 'year' && (
-            <YearGrid
-              year={Number(date.slice(0, 4))}
-              today={today}
-              selected={date}
-              rules={data.weeklyOff}
-              events={data.events}
-              onPickMonth={pickMonth}
-            />
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <YearGrid
+                year={Number(date.slice(0, 4))}
+                today={today}
+                selected={date}
+                rules={data.weeklyOff}
+                events={data.events}
+                onPickMonth={pickMonth}
+              />
+            </div>
           )}
         </section>
 
-        <aside aria-label="Selected day" className="flex min-w-0 flex-col gap-4">
+        {/* If a day has a lot on it, this column scrolls on its own; the page never does. */}
+        <aside aria-label="Selected day" className="flex min-w-0 flex-col gap-3 xl:min-h-0 xl:overflow-y-auto">
           <DayPanel
             date={date}
             today={today}

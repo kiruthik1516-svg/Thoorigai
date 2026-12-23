@@ -9,7 +9,7 @@ vi.mock('server-only', () => ({}))
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({ rpc: mocks.rpc, from: mocks.from }) }))
 vi.mock('@/lib/auth/current-profile', () => ({ getCurrentProfile: async () => mocks.profile }))
 
-import { deleteCalendarEvent, getCalendar, listLeavePeople, saveCalendarEvent } from './service'
+import { deleteCalendarEvent, getCalendar, getWorkingCalendar, listLeavePeople, saveCalendarEvent } from './service'
 import type { CalendarEventInput } from './types'
 
 const input = (over: Partial<CalendarEventInput> = {}): CalendarEventInput => ({
@@ -41,6 +41,32 @@ describe('getCalendar', () => {
     await expect(getCalendar('2027-01-01', '2027-12-31')).rejects.toThrow('Could not load the calendar.')
     mocks.rpc.mockResolvedValue({ data: { events: 'nope' }, error: null })
     await expect(getCalendar('2027-01-01', '2027-12-31')).rejects.toThrow('shape this version does not understand')
+  })
+})
+
+describe('getWorkingCalendar', () => {
+  it('asks for the days and returns them keyed by date', async () => {
+    mocks.rpc.mockResolvedValue({
+      data: {
+        offDays: [{ date: '2027-01-14', reason: 'holiday', title: 'Pongal' }],
+        leave: [{ userId: 'u1', date: '2027-01-12' }],
+      },
+      error: null,
+    })
+    expect(await getWorkingCalendar('2027-01-11', '2027-01-16')).toEqual({
+      offDays: { '2027-01-14': { reason: 'holiday', title: 'Pongal' } },
+      leave: { '2027-01-12': ['u1'] },
+    })
+    expect(mocks.rpc).toHaveBeenCalledWith('get_working_calendar', { p_from: '2027-01-11', p_to: '2027-01-16' })
+  })
+
+  it('fails with a plain message, so a page can fall back to Sunday only', async () => {
+    mocks.rpc.mockResolvedValue({ data: null, error: { message: 'boom', code: 'XX000' } })
+    await expect(getWorkingCalendar('2027-01-11', '2027-01-16')).rejects.toThrow('Could not load the working days.')
+    mocks.rpc.mockResolvedValue({ data: { offDays: 'nope' }, error: null })
+    await expect(getWorkingCalendar('2027-01-11', '2027-01-16')).rejects.toThrow(
+      'shape this version does not understand',
+    )
   })
 })
 
