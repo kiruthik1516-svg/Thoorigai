@@ -21,16 +21,16 @@ export function AgendaList({
 
   if (days.length === 0) {
     return (
-      <p className="border-t border-[var(--border)] px-4 py-12 text-center text-sm text-[var(--mute)]">
+      <p className="border-t border-[var(--cal-line)] px-4 py-12 text-center text-sm text-[var(--mute)]">
         Nothing on the calendar this month.
       </p>
     )
   }
 
   return (
-    <ol className="border-t border-[var(--border)]">
+    <ol className="border-t border-[var(--cal-line)]">
       {days.map(({ day, rows }) => (
-        <li key={day} className="flex gap-4 border-b border-[var(--border)] px-4 py-3 last:border-b-0">
+        <li key={day} className="flex gap-4 border-b border-[var(--cal-line)] px-4 py-3 last:border-b-0">
           <button
             type="button"
             onClick={() => onSelect(day)}

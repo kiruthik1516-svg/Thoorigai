@@ -3,10 +3,10 @@ import type { GlanceTile } from '../items'
 import { KindShape } from './KindShape'
 import type { CalendarItemKind } from '../types'
 
-const TILE =
-  'flex min-w-0 flex-1 basis-56 items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] px-3.5 py-2.5 shadow-xs'
+const PILL =
+  'flex min-w-0 max-w-full items-center gap-2 rounded-full border border-[var(--cal-line)] bg-[var(--cal-card)] py-1 pl-1.5 pr-3.5'
 
-function Tile({
+function Pill({
   eyebrow,
   value,
   sub,
@@ -22,21 +22,19 @@ function Tile({
   dotClass?: string
 }) {
   return (
-    <div className={TILE}>
-      <span aria-hidden="true" className={`grid size-9 shrink-0 place-items-center rounded-xl ${tone}`}>
-        <KindShape kind={kind} size={14} dotClass={dotClass} />
+    // The line under the answer is the tooltip (and is read out), so the pill stays one line high.
+    <li className={PILL} title={`${eyebrow}: ${value}. ${sub}`}>
+      <span aria-hidden="true" className={`grid size-6 shrink-0 place-items-center rounded-full ${tone}`}>
+        <KindShape kind={kind} size={10} dotClass={dotClass} />
       </span>
-      <div className="min-w-0">
-        <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--mute)]">{eyebrow}</p>
-        <p className="truncate text-[15px] font-extrabold text-[var(--text-heading)]">{value}</p>
-        {/* On a short screen the line under the answer goes, so the calendar keeps the room. */}
-        <p className="truncate text-xs text-[var(--mute)] [@media(max-height:800px)]:hidden">{sub}</p>
-      </div>
-    </div>
+      <span className="shrink-0 text-[11px] font-bold uppercase tracking-wide text-[var(--mute)]">{eyebrow}</span>
+      <span className="truncate text-[13px] font-extrabold text-[var(--text-heading)]">{value}</span>
+      <span className="sr-only">. {sub}</span>
+    </li>
   )
 }
 
-/** Three answers people open the calendar for: when the next day off is, who is away today, how much work is left. */
+/** Three answers people open the calendar for, as compact pills: when the next day off is, who is away today, how much work is left. */
 export function GlanceTiles({
   tiles,
   today,
@@ -47,11 +45,12 @@ export function GlanceTiles({
   className?: string
 }) {
   return (
-    <div className={`flex flex-wrap gap-3 ${className}`}>
+    // One line where there is room (the long names shorten, and the tooltip has them all); wraps on a narrow page.
+    <ul aria-label="At a glance" className={`flex min-w-0 flex-wrap items-center gap-2 2xl:flex-nowrap ${className}`}>
       {tiles.map((tile) => {
         if (tile.id === 'next-holiday') {
           return (
-            <Tile
+            <Pill
               key={tile.id}
               eyebrow="Next day off"
               kind="holiday"
@@ -63,7 +62,7 @@ export function GlanceTiles({
         }
         if (tile.id === 'out-today') {
           return (
-            <Tile
+            <Pill
               key={tile.id}
               eyebrow="Out today"
               kind="leave"
@@ -74,7 +73,7 @@ export function GlanceTiles({
           )
         }
         return (
-          <Tile
+          <Pill
             key={tile.id}
             eyebrow="This month"
             kind="batch"
@@ -85,6 +84,6 @@ export function GlanceTiles({
           />
         )
       })}
-    </div>
+    </ul>
   )
 }

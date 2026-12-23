@@ -15,19 +15,21 @@ Everything is drawn with a shape as well as a colour (diamond, square, circle, t
 
 Month, Agenda and Year share the same entries. The server loads one whole year at a time, so moving between months and views is instant; going past New Year loads the next year.
 
-- **Month**: a grid of days. A multi-day entry is one bar that keeps its row across the days. A day shows as many entries as fit (about three on a tall screen) and then says "+n more"; select the day for the full list. On a phone each day shows a few shapes; tap it for the names.
+- **Month**: a grid of days. A multi-day entry is one bar that keeps its row across the days. Each bar starts with a short word for what it is and then a concise name ("Holiday · Republic Day", "Leave · Priya", "Ends · Elite"); a name that is still too long for the bar is cut, and hovering the bar shows the whole title, what it is and when. A day shows as many entries as fit (about three on a tall screen) and then says "+n more"; select the day for the full list. On a phone each day shows a few shapes; tap it for the names.
 - **Agenda**: the month as a list of the days that have something on them.
 - **Year**: twelve small months with the days off marked. This is the page to print or share as the yearly holiday list. Each month's name opens that month.
 
-The three tiles above the calendar answer the questions people open it for: the next day off, who is away today, and how many working days are left this month. The day panel on the right shows the selected day, whether the team works that day, and everything on it.
+The three pills above the calendar answer the questions people open it for: the next day off, who is away today, and how many working days are left this month. The day panel on the right shows the selected day, whether the team works that day, and everything on it. Today and the selected day look different: today is the number with an accent ring and dot, the selected day is the lifted, outlined cell, and the day panel's header uses the same lifted surface. "Coming up" lists the next six things; batches of one course that start or end on the same day are one line with a count ("Elite Course ends · 2 batches").
+
+In dark mode the calendar uses its own layered slate surfaces (page, panels, raised cards and the selected day, each a step lighter). They are set in one place, `modules/calendar/calendar.css`, and light mode is unchanged.
 
 ### On one screen
 
-On a screen 1280 pixels wide or more, the whole page fits the window with no scrolling: the tiles, the month with all its weeks, and the side panel. The weeks share the height equally and each day shows as many entries as fit. If the selected day has a lot on it, the side panel scrolls on its own; the page never does. On a narrower or very short screen the page scrolls as usual, and on a very short screen "Coming up" gives way to the selected day.
+On a screen 1280 pixels wide or more, the whole page fits the window with no scrolling: the pills, the month with all its weeks, and the side panel. The weeks share the height equally and each day shows as many entries as fit. If the selected day has a lot on it, the side panel scrolls on its own; the page never does. On a narrower or very short screen the page scrolls as usual, and on a very short screen "Coming up" gives way to the selected day.
 
 ### Keyboard
 
-The month grid follows the W3C date grid pattern: one tab stop, and the arrow keys move by a day or a week. Home and End go to the ends of the week, Page Up and Page Down change month, and Shift with those changes year. The month heading is a polite live region, so a screen reader hears the month change. Each day's name lists what is on it ("Tuesday, 26 January, Republic Day").
+The month grid follows the W3C date grid pattern: one tab stop, and the arrow keys move by a day or a week. Home and End go to the ends of the week, Page Up and Page Down change month, and Shift with those changes year. The shortcuts are also listed in a popover opened by the keyboard button in the toolbar (Escape or a click elsewhere closes it); the grid itself is described to a screen reader whether or not the popover is open. The month heading is a polite live region, so a screen reader hears the month change. Each day's name lists what is on it ("Tuesday, 26 January, Republic Day").
 
 ## Who can do what
 

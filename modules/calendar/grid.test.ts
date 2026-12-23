@@ -5,7 +5,6 @@ import type { CalendarItem } from './types'
 const item = (over: Partial<CalendarItem> & { key: string }): CalendarItem => ({
   kind: 'event',
   title: over.key,
-  chip: over.key,
   start: '2027-01-12',
   end: '2027-01-12',
   halfDay: false,

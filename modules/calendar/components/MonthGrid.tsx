@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { assignLanes, barsOn, itemsOn, keyTarget, monthGrid, type BarPart } from '../grid'
 import { longDay, MONTH_NAMES, monthLabel, WEEKDAY_FULL, WEEKDAY_SHORT } from '../format'
+import { chipParts } from '../items'
 import { KINDS } from '../kinds'
 import type { DayStatus } from '../off-days'
 import type { CalendarItem } from '../types'
@@ -25,9 +26,12 @@ export function lanesThatFit(cellHeight: number): number {
 
 function Bar({ part }: { part: BarPart }) {
   const { item, label, joinsLeft, joinsRight } = part
+  const { prefix, name, tooltip } = chipParts(item)
   const radius = joinsLeft && joinsRight ? '0' : joinsLeft ? '0 6px 6px 0' : joinsRight ? '6px 0 0 6px' : '6px'
   return (
     <span
+      // The whole title, what it is and when, for a bar too narrow to say it.
+      title={tooltip}
       className={`flex items-center gap-1.5 overflow-hidden whitespace-nowrap border px-1.5 text-[11.5px] font-semibold ${KINDS[item.kind].chip}`}
       style={{
         height: BAR_HEIGHT,
@@ -37,7 +41,13 @@ function Bar({ part }: { part: BarPart }) {
       }}
     >
       {label && <KindShape kind={item.kind} size={8} />}
-      {label && <span className="truncate">{item.chip}</span>}
+      {label && (
+        <span className="min-w-0 truncate">
+          <span className="font-extrabold">{prefix}</span>
+          <span aria-hidden="true">{' · '}</span>
+          {name}
+        </span>
+      )}
     </span>
   )
 }
@@ -114,7 +124,7 @@ export function MonthGrid({
       role="grid"
       aria-label={monthLabel(date)}
       aria-describedby="calendar-keys"
-      className="border-t border-[var(--border)] xl:flex xl:min-h-0 xl:flex-1 xl:flex-col"
+      className="border-t border-[var(--cal-line)] xl:flex xl:min-h-0 xl:flex-1 xl:flex-col"
     >
       <div role="row" className="grid shrink-0 grid-cols-7">
         {WEEKDAY_SHORT.map((short, index) => (
@@ -122,7 +132,7 @@ export function MonthGrid({
             key={short}
             role="columnheader"
             aria-label={WEEKDAY_FULL[index]}
-            className="border-r border-[var(--border)] px-1 py-2 text-center text-[11px] font-bold uppercase tracking-wide text-[var(--mute)] last:border-r-0 sm:px-2.5 sm:text-left sm:text-xs"
+            className="border-r border-[var(--cal-line)] px-1 py-2 text-center text-[11px] font-bold uppercase tracking-wide text-[var(--mute)] last:border-r-0 sm:px-2.5 sm:text-left sm:text-xs"
           >
             <span aria-hidden="true">{short}</span>
           </div>
@@ -139,15 +149,17 @@ export function MonthGrid({
             const isToday = day === today
             const off = inMonth && (status.state === 'holiday' || status.state === 'closed')
             const tag = cellTag(status, inMonth)
+            // Layers, deepest first: days outside the month and the weekly off sit back, working days are the panel,
+            // a day off the team has a rose wash, and the selected day is lifted and outlined.
             const tint = !inMonth
-              ? 'bg-[var(--panel)]'
+              ? 'bg-[var(--cal-canvas)]'
               : selected
-                ? 'bg-[var(--g4)]'
+                ? 'bg-[var(--cal-select)] shadow-[inset_0_0_0_1px_var(--cal-select-line)]'
                 : off
-                  ? 'bg-pink-50'
+                  ? 'bg-[var(--cal-off)]'
                   : status.state === 'weekly-off'
-                    ? 'bg-[var(--panel)]'
-                    : 'bg-[var(--card)]'
+                    ? 'bg-[var(--cal-canvas)]'
+                    : 'bg-[var(--cal-panel)]'
             const titles = inMonth ? here.map((item) => item.title) : []
             const label = [
               longDay(day),
@@ -169,19 +181,32 @@ export function MonthGrid({
                   aria-current={isToday ? 'date' : undefined}
                   onClick={() => onSelect(day)}
                   onKeyDown={onKeyDown}
-                  className={`flex min-h-14 min-w-0 flex-1 cursor-pointer flex-col items-stretch gap-1 border-r border-t border-[var(--border)] p-1 text-left text-[var(--text)] last:border-r-0 hover:bg-[var(--g4)] focus-visible:outline-2 focus-visible:-outline-offset-3 focus-visible:outline-[var(--g1)] sm:min-h-28 sm:p-1.5 xl:min-h-0 xl:overflow-hidden ${tint} ${selected ? 'ring-2 ring-inset ring-[var(--g1)]' : ''}`}
+                  className={`flex min-h-14 min-w-0 flex-1 cursor-pointer flex-col items-stretch gap-1 border-r border-t border-[var(--cal-line)] p-1 text-left text-[var(--text)] last:border-r-0 hover:bg-[var(--cal-hover)] focus-visible:outline-2 focus-visible:-outline-offset-3 focus-visible:outline-[var(--g1)] sm:min-h-28 sm:p-1.5 xl:min-h-0 xl:overflow-hidden ${tint}`}
                 >
                   <span className="flex items-center justify-between gap-1">
+                    {/* Today is the accent ring and dot on the number. The selected day is the lifted, outlined cell. */}
                     <span
-                      className={`grid h-6 min-w-6 place-items-center rounded-full px-1 text-[13px] font-bold ${
-                        isToday ? 'bg-[var(--g1)] text-white' : inMonth ? '' : 'text-[var(--mute)]'
+                      className={`relative grid h-6 min-w-6 place-items-center rounded-full px-1 text-[13px] font-bold ${
+                        isToday
+                          ? 'text-[var(--text-heading)] ring-2 ring-inset ring-[var(--g1)]'
+                          : inMonth
+                            ? ''
+                            : 'text-[var(--mute)]'
                       }`}
                     >
+                      {isToday && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute -right-0.5 -top-0.5 size-2 rounded-full bg-[var(--g1)] ring-2 ring-[var(--cal-panel)]"
+                        />
+                      )}
                       {dayNumber === 1 && !inMonth
                         ? `${MONTH_NAMES[Number(day.slice(5, 7)) - 1].slice(0, 3)} 1`
                         : dayNumber}
                     </span>
-                    {tag && <span className="hidden text-[11px] font-bold text-[var(--mute)] sm:inline">{tag}</span>}
+                    {tag && (
+                      <span className="hidden text-[11px] font-bold text-[var(--cal-mute)] sm:inline">{tag}</span>
+                    )}
                   </span>
 
                   {/* Wider screens: the bars, each keeping its row across the days. */}
@@ -199,7 +224,7 @@ export function MonthGrid({
                       ),
                     )}
                     {bars.more > 0 && (
-                      <span className="pl-1.5 text-[11.5px] font-bold text-[var(--mute)]">+{bars.more} more</span>
+                      <span className="pl-1.5 text-[11.5px] font-bold text-[var(--cal-mute)]">+{bars.more} more</span>
                     )}
                   </span>
                   {/* Phones: a shape for each kind of entry; tap the day for the names. */}
@@ -209,7 +234,7 @@ export function MonthGrid({
                         <KindShape key={kind} kind={kind} size={9} />
                       ))}
                       {here.length > 1 && (
-                        <span className="text-[10px] font-bold text-[var(--mute)]">{here.length}</span>
+                        <span className="text-[10px] font-bold text-[var(--cal-mute)]">{here.length}</span>
                       )}
                     </span>
                   )}

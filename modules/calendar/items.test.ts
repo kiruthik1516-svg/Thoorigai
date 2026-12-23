@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildItems, comingUp, glanceTiles } from './items'
+import { buildItems, chipParts, comingUp, glanceTiles } from './items'
 import type { CalendarData, CalendarEvent } from './types'
 
 const event = (over: Partial<CalendarEvent> & { id: string }): CalendarEvent => ({
@@ -43,7 +43,7 @@ describe('items from stored events', () => {
       }),
     )
     const byId = Object.fromEntries(items.map((i) => [i.eventId, i]))
-    expect(byId.l).toMatchObject({ title: 'Priya Raman on leave', chip: 'Priya on leave', detail: 'Leave' })
+    expect(byId.l).toMatchObject({ title: 'Priya Raman on leave', detail: 'Leave' })
     expect(byId.h.detail).toBe('Public holiday · classes closed')
     expect(byId.r.detail).toBe('Public holiday · classes run')
     expect(byId.half.detail).toBe('Office closed · half day')
@@ -169,6 +169,97 @@ describe('coming up', () => {
         event({ id: 'old', kind: 'holiday', title: 'Old', startDate: '2026-12-01', endDate: '2026-12-01' }),
       ],
     })
-    expect(comingUp(buildItems(d), '2026-12-23').map((i) => i.title)).toEqual(['Christmas', 'Review'])
+    expect(comingUp(buildItems(d), '2026-12-23').map((e) => e.item.title)).toEqual(['Christmas', 'Review'])
+  })
+
+  it('makes one line of the same thing on the same day, with how many there are', () => {
+    // Two batches of one course end on 31 Dec; another course ends the same day, and one starts the next day.
+    const d = data({
+      batches: [
+        { kind: 'end', date: '2026-12-31', course: 'Elite Course', batch: 'B1', students: 4 },
+        { kind: 'end', date: '2026-12-31', course: 'Elite Course', batch: 'B2', students: 3 },
+        { kind: 'end', date: '2026-12-31', course: 'Python', batch: null, students: 5 },
+        { kind: 'start', date: '2027-01-02', course: 'Elite Course', batch: 'B3', students: 6 },
+      ],
+    })
+    const entries = comingUp(buildItems(d), '2026-12-23')
+    expect(entries.map((e) => [e.item.title, e.count])).toEqual([
+      ['Elite Course ends', 2],
+      ['Python ends', 1],
+      ['Elite Course starts', 1],
+    ])
+  })
+
+  it('lets the limit count lines, not the entries inside them', () => {
+    const batches = Array.from({ length: 8 }, (_, i) => ({
+      kind: 'end' as const,
+      date: '2026-12-31',
+      course: 'Elite Course',
+      batch: `B${i}`,
+      students: 2,
+    }))
+    const d = data({
+      batches,
+      events: [event({ id: 'r', kind: 'event', title: 'Review', startDate: '2027-01-05', endDate: '2027-01-05' })],
+    })
+    expect(comingUp(buildItems(d), '2026-12-23', 2).map((e) => e.item.title)).toEqual(['Elite Course ends', 'Review'])
+  })
+})
+
+describe('the words on a month-cell bar', () => {
+  const parts = (over: Partial<CalendarEvent> & { id: string }) =>
+    chipParts(buildItems(data({ events: [event(over)] }))[0])
+
+  it('puts a short word for the kind in front of a name, and keeps the whole title for the tooltip', () => {
+    expect(parts({ id: 'h', kind: 'holiday', title: 'Republic Day', closesClasses: true })).toEqual({
+      prefix: 'Holiday',
+      name: 'Republic Day',
+      tooltip: 'Republic Day · Public holiday · classes closed',
+    })
+    expect(parts({ id: 'e', kind: 'event', title: 'Year-end review' })).toMatchObject({
+      prefix: 'Event',
+      name: 'Year-end review',
+    })
+    expect(
+      parts({
+        id: 'l',
+        kind: 'leave',
+        userId: 'u1',
+        personName: 'Priya Raman',
+        startDate: '2027-01-12',
+        endDate: '2027-01-14',
+      }),
+    ).toEqual({ prefix: 'Leave', name: 'Priya', tooltip: 'Priya Raman on leave · 12–14 Jan' })
+  })
+
+  it('says Closed for an office closure without repeating it, and Half day for a half day', () => {
+    expect(parts({ id: 'c', kind: 'closed', title: 'Office closed for maintenance' })).toMatchObject({
+      prefix: 'Closed',
+      name: 'maintenance',
+    })
+    expect(parts({ id: 'c2', kind: 'closed', title: 'Water cut' })).toMatchObject({
+      prefix: 'Closed',
+      name: 'Water cut',
+    })
+    expect(parts({ id: 'c3', kind: 'closed', title: 'Closes at 1 pm', halfDay: true })).toMatchObject({
+      prefix: 'Half day',
+      name: 'Closes at 1 pm',
+    })
+  })
+
+  it('shortens a course name and says whether the batch starts or ends', () => {
+    const d = data({
+      batches: [
+        { kind: 'end', date: '2026-12-31', course: 'Professional Course', batch: 'B1', students: 4 },
+        { kind: 'start', date: '2027-01-02', course: 'Gen-AI', batch: null, students: 1 },
+      ],
+    })
+    const [ends, starts] = buildItems(d).map(chipParts)
+    expect(ends).toEqual({
+      prefix: 'Ends',
+      name: 'Professional',
+      tooltip: 'Professional Course ends · 4 students · B1',
+    })
+    expect(starts).toEqual({ prefix: 'Starts', name: 'Gen-AI', tooltip: 'Gen-AI starts · 1 student' })
   })
 })
