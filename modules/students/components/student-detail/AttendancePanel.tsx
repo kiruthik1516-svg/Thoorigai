@@ -14,6 +14,7 @@ export function AttendancePanel({
   attendance,
   categoryName,
   courseDuration,
+  closedDays,
   canSign,
 }: {
   student: Student
@@ -21,6 +22,8 @@ export function AttendancePanel({
   /** The student's course category and length, for the log sheet's wording and its end date. */
   categoryName?: string | null
   courseDuration?: string | null
+  /** The days the calendar closes student classes, which the log sheet marks (YYYY-MM-DD). */
+  closedDays?: readonly string[]
   /** The viewer may read signatures (not staff), so the log sheet can carry the authorized signature. */
   canSign?: boolean
 }) {
@@ -63,6 +66,7 @@ export function AttendancePanel({
               attendance={attendance}
               categoryName={categoryName}
               courseDuration={courseDuration}
+              closedDays={closedDays}
               canSign={canSign}
             />
             <Link

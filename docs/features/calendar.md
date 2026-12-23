@@ -49,7 +49,7 @@ The note on a leave entry is a private reason. The database function `get_calend
 
 - **Tap to fill** offers the fixed-date national days (New Year's Day, Republic Day, Independence Day, Gandhi Jayanti, Christmas) with their date, and Pongal and Deepavali with the name only. Dates that move every year are never filled in for you: check them against the government list.
 - **Heads-up** warns, without blocking, about things worth a second look: leave on a holiday, someone else already off, a holiday on a weekly off, a second holiday on the same day, a batch starting or ending on a day classes close.
-- **What this changes** says in plain words what saving does: that it is shown on the calendar, that daily-update reminders skip a day off (and leave), and that attendance and batch end dates do not follow it yet.
+- **What this changes** says in plain words what saving does: that it is shown on the calendar, that daily-update reminders skip a day off (and leave), and, when classes close, that only an admin can mark attendance that day and automatic batch end dates move to the last day before it.
 
 ## Working days for the team
 
@@ -66,21 +66,28 @@ What follows the rule today:
 
 If the calendar cannot be read, these screens fall back to treating only Sunday as a day off, so a calendar problem never blocks the page.
 
-## What does not follow the calendar yet
+## Student classes
 
-Attendance (the roster, the log sheet and the percentages) and batch end dates do not follow the calendar yet. The saved choices (a holiday, and whether classes close) are stored so the next part can use them, and the form warns when a holiday lands on a batch start or end. Those notes come out when the rule is wired in.
+Student classes are a separate question from the team's days off. A whole-day holiday or closure closes classes unless its **classes closed** switch is turned off; a half day never does. The team's Sunday does not close classes: each student's own class days decide which weekdays they attend. What follows a closed day:
+
+- **Batch end dates.** An automatic end date never lands on a closed day. Like a weekend, the closed day is skipped and the date moves **earlier**, to the last day the batch meets. It never moves later, so a batch does not run longer than it was promised. A date typed in by hand stays exactly as typed, and a batch that has already ended keeps its date. Adding, moving or removing a closing entry works the dates of the batches that have not ended out again, and each change is an ordinary update of the student, so it is in the audit log. A closure in the middle of a batch changes nothing; only one on the last day (or the days just before it) does. The registration form and the edit form show the same date the database will save, and say why when a holiday moved it.
+- **Attendance.** On a closed day the roster says why nobody is expected ("Classes are closed on Friday 15 Aug: Independence Day") and leaves unmarked students off the list. Marks that are already there stay on the list. Only an admin can mark attendance for a new student that day: **Mark anyway** shows the full roster for a make-up class, and anything saved then counts like any other session. The database enforces this, so the API answers 403 `CLASSES_CLOSED` to anyone else. Changing or clearing a mark that already exists is never blocked, and scripts with no signed-in person (backfills, the database's own jobs) are not held to it.
+- **The log sheet** prints **H** (holiday, no class) on a closed class day with no record, with a legend entry. A day with a record keeps it.
+- **Percentages** need no change: they are worked out from the sessions that were marked, so a closed day nobody marked never counted against anyone. A make-up class an admin marked was held, so it counts.
+
+If the calendar cannot be read, the attendance page treats the day as open and the forms leave holidays out of the estimate, so a calendar problem never blocks marking or registering.
 
 ## Data and API
 
 - Tables `calendar_events` and `calendar_weekly_off` (Sunday every week). Nothing signed in reads or writes them directly: the page reads through `get_calendar(from, to)` (at most 400 days, so the page asks for a year plus a week either side) and writes through `save_calendar_event` and `delete_calendar_event`, which need an admin or moderator with a confirmed sign-in code. Every change is in the audit log.
+- The student pages read `get_class_closures(from, to)` (team members, at most 2000 days): the days classes are closed, each with the name of its entry. The registration page, the student page (log sheet and edit form) and the attendance page use it. `classes_closed_on(date)`, `refresh_automatic_batch_ends()` and `batch_end_for(...)` are for the database's own triggers and are not callable by signed-in users.
 - The daily updates pages and the dashboard read `get_working_calendar(from, to)` (team members, at most 62 days): the days the team does not work, with the reason and the holiday's name, and the days people are on leave. `is_working_day(date)` is the same rule for the database's own jobs (the reminder) and is not callable by signed-in users.
 - `POST /api/calendar` adds an entry (201), `PUT /api/calendar` changes one (with its `id`), `DELETE /api/calendar?id=` removes one. Answers: 400 for a bad date, name, person or note (with the database's message), 404 when the entry is already gone, 409 when the same thing is already on the calendar for that day, 403 for staff.
 - Permission resource `calendar` in `lib/auth/permissions.ts`: read for all three roles; create, update and delete for admins and moderators.
-- Code: `modules/calendar/` (pure logic in `grid.ts`, `off-days.ts`, `working.ts`, `items.ts` and `form.ts`; screens in `components/`), the page `app/(dashboard)/calendar/page.tsx` and the route `app/api/calendar/route.ts`.
+- Code: `modules/calendar/` (pure logic in `grid.ts`, `off-days.ts`, `working.ts`, `closures.ts`, `items.ts` and `form.ts`; screens in `components/`), the page `app/(dashboard)/calendar/page.tsx` and the route `app/api/calendar/route.ts`.
 
 ## Still to come
 
-1. Attendance closes on holidays, the log sheet and percentages skip closed days, and batch end dates avoid holidays.
-2. Later: a holiday-only calendar feed and a student-facing holiday list. Leave is never put in a feed.
+- Later: a holiday-only calendar feed and a student-facing holiday list. Leave is never put in a feed.
 
 There is no Settings screen for the weekly off: the team's Saturdays are all working days and Sunday is always off, so nothing needs changing. The `calendar_weekly_off` table can still be edited in the database if that ever changes, and the rule honours it.

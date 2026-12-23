@@ -6,6 +6,9 @@ import { getCachedGstCalculationSettings } from '@/modules/gst/service'
 import { StudentDetailClient } from '@/modules/students/components/StudentDetailClient'
 import { can } from '@/lib/auth/permissions'
 import { getCachedCourseOptions } from '@/modules/courses/service'
+import { getClassClosures } from '@/modules/calendar/service'
+import { closureDates, closureWindow } from '@/modules/calendar/closures'
+import { indiaToday } from '@/lib/dates'
 
 export const metadata: Metadata = { title: 'Student record' }
 
@@ -17,11 +20,15 @@ export default async function StudentPage({ params }: PageProps<'/students/[regi
 
   const isStaff = !can(profile.role, 'payments', 'read')
 
-  const [result, gst, courses, academicHistory] = await Promise.all([
+  const closureRange = closureWindow(indiaToday())
+  const [result, gst, courses, academicHistory, closures] = await Promise.all([
     getStudentDetail(registerId),
     getCachedGstCalculationSettings(),
     getCachedCourseOptions(),
     getStudentAcademicHistory(registerId),
+    // The days classes were closed: the log sheet marks them and the edit form works out the end date with them.
+    // Without them the page still works; a closed day just is not marked.
+    getClassClosures(closureRange.from, closureRange.to).catch(() => []),
   ])
   if (!result) notFound()
 
@@ -38,6 +45,7 @@ export default async function StudentPage({ params }: PageProps<'/students/[regi
       certificateVerificationCode={result.certificateVerificationCode}
       hasCertificate={result.hasCertificate}
       courseCertificateId={result.courseCertificateId}
+      closedDays={closureDates(closures)}
     />
   )
 }

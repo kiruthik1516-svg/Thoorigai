@@ -6,9 +6,10 @@ import { isExemptStatus } from '@/lib/attendance'
  * What one day of the attendance log sheet shows.
  * - present / late / absent / exempt: a recorded session (late counts as attended, exempt is left out of the totals);
  * - sunday / off: nothing is held that day (off = another weekly day off, shown as W: Saturday on a Monday–Friday batch);
+ * - closed: a class day the calendar closes classes on (a holiday or closure), with no record: shown as H;
  * - none: a class day with no record; void: a day the month does not have (31 November).
  */
-export type LogCellKind = 'present' | 'late' | 'absent' | 'exempt' | 'sunday' | 'off' | 'none' | 'void'
+export type LogCellKind = 'present' | 'late' | 'absent' | 'exempt' | 'sunday' | 'off' | 'closed' | 'none' | 'void'
 
 export type LogCell = { day: number; kind: LogCellKind }
 
@@ -41,7 +42,7 @@ const MAX_MONTHS = 36
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
-const LEGEND_ORDER: LogCellKind[] = ['present', 'late', 'absent', 'exempt', 'sunday', 'off']
+const LEGEND_ORDER: LogCellKind[] = ['present', 'late', 'absent', 'exempt', 'sunday', 'off', 'closed']
 
 function daysInMonth(year: number, month: number): number {
   return new Date(Date.UTC(year, month, 0)).getUTCDate()
@@ -101,10 +102,16 @@ export function buildAttendanceLog(input: {
   endDate?: string | null
   /** The weekdays the student attends (1 = Monday … 7 = Sunday); Monday–Friday when not known. */
   classDays?: readonly number[] | null
+  /**
+   * The days the calendar closes student classes (YYYY-MM-DD). A class day on this list with no record shows as closed
+   * (H) instead of blank. A day with a record keeps its record: a make-up class an admin marked was held, and counts.
+   */
+  closedDays?: ReadonlySet<string> | readonly string[] | null
   /** Today (YYYY-MM-DD): the month shown when there is nothing else to go by. */
   today: string
 }): AttendanceLog {
   const classDays = normalizeClassDays(input.classDays)
+  const closedDays = input.closedDays instanceof Set ? input.closedDays : new Set(input.closedDays ?? [])
 
   // One status per day. Records arrive newest first, so the first one seen is kept.
   const statusByDate = new Map<string, string>()
@@ -159,6 +166,8 @@ export function buildAttendanceLog(input: {
         if (kind === 'absent') absent += 1
       } else if (!isClassDay(iso, classDays)) {
         kind = isSunday(year, month, day) ? 'sunday' : 'off'
+      } else if (closedDays.has(iso)) {
+        kind = 'closed'
       } else {
         kind = 'none'
       }

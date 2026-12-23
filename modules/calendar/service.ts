@@ -3,7 +3,8 @@ import { createClient } from '@/lib/supabase/server'
 import { getCurrentProfile } from '@/lib/auth/current-profile'
 import { can } from '@/lib/auth/permissions'
 import { ConflictError, ForbiddenError, InternalError, NotFoundError, ValidationError } from '@/lib/http/errors'
-import { parseCalendar, parseWorkingCalendar } from './parse'
+import type { ClassClosure } from './closures'
+import { parseCalendar, parseClassClosures, parseWorkingCalendar } from './parse'
 import type { CalendarData, CalendarEventInput, CalendarPerson } from './types'
 import type { WorkingCalendar } from './working'
 
@@ -49,6 +50,23 @@ export async function getWorkingCalendar(from: string, to: string): Promise<Work
     return parseWorkingCalendar(data)
   } catch {
     throw new InternalError('The working days came back in a shape this version does not understand.')
+  }
+}
+
+/**
+ * The days student classes are closed between two days (at most 2000), each with the name of the holiday or closure.
+ * The registration and student pages use it to work out the same end date the database does, the attendance page to
+ * say why a day cannot be marked, and the log sheet to mark the day. Callers that can do without it catch the error
+ * and fall back to NO_CLASS_CLOSURES.
+ */
+export async function getClassClosures(from: string, to: string): Promise<ClassClosure[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('get_class_closures', { p_from: from, p_to: to })
+  if (error) throw new InternalError('Could not load the days classes are closed.')
+  try {
+    return parseClassClosures(data)
+  } catch {
+    throw new InternalError('The closed days came back in a shape this version does not understand.')
   }
 }
 

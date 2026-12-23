@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseCalendar, parseWorkingCalendar } from './parse'
+import { parseCalendar, parseClassClosures, parseWorkingCalendar } from './parse'
 
 const sample = {
   weeklyOff: [{ weekday: 7, weeks: null }],
@@ -74,5 +74,20 @@ describe('parseWorkingCalendar', () => {
     ).toThrow()
     expect(() => parseWorkingCalendar({ offDays: [] })).toThrow()
     expect(() => parseWorkingCalendar(null)).toThrow()
+  })
+})
+
+describe('parseClassClosures', () => {
+  it('reads the closed days with their names', () => {
+    expect(parseClassClosures([{ date: '2027-01-14', title: 'Pongal' }])).toEqual([
+      { date: '2027-01-14', title: 'Pongal' },
+    ])
+    expect(parseClassClosures([])).toEqual([])
+  })
+
+  it('refuses a shape it does not know, so a mismatch is loud', () => {
+    expect(() => parseClassClosures({ date: '2027-01-14' })).toThrow()
+    expect(() => parseClassClosures([{ date: '14/01/2027', title: 'Pongal' }])).toThrow()
+    expect(() => parseClassClosures([{ date: '2027-01-14' }])).toThrow()
   })
 })

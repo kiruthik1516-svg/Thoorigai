@@ -110,6 +110,31 @@ describe('AddStudent', () => {
     expect(screen.getByTestId('estimated-batch-end')).toHaveTextContent('Estimated end date: 21 Jun 2027 (Mon)')
   })
 
+  it('skips the days the calendar closes classes and says why', () => {
+    const courses = [
+      { id: 'intern', name: 'Internship', fee: 10000, gstInclusive: true, duration: '3 Months' },
+    ] as Course[]
+    // Fri 19 Mar 2027 is a closed day: the Sunday 21 Mar end moves back past the weekend and past the holiday.
+    render(<AddStudent courses={courses} onClose={vi.fn()} onSave={vi.fn()} closedDays={['2027-03-19']} />)
+    fireEvent.change(screen.getByLabelText(/Batch Start Date/), { target: { value: '2026-12-21' } })
+    const note = screen.getByTestId('estimated-batch-end')
+    expect(note).toHaveTextContent('Estimated end date: 18 Mar 2027 (Thu)')
+    expect(note).toHaveTextContent('21 Mar 2027 is a Sun')
+    expect(note).toHaveTextContent('skipping the days classes are closed')
+  })
+
+  it('names a closed day when the course length itself lands on one', () => {
+    const courses = [
+      { id: 'pro', name: 'Professional Course', fee: 42000, gstInclusive: true, duration: '6 Months' },
+    ] as Course[]
+    // 21 Jun 2027 is a Monday that is closed: the end is the Friday before.
+    render(<AddStudent courses={courses} onClose={vi.fn()} onSave={vi.fn()} closedDays={['2027-06-21']} />)
+    fireEvent.change(screen.getByLabelText(/Batch Start Date/), { target: { value: '2026-12-21' } })
+    const note = screen.getByTestId('estimated-batch-end')
+    expect(note).toHaveTextContent('Estimated end date: 18 Jun 2027 (Fri)')
+    expect(note).toHaveTextContent('21 Jun 2027 is a day classes are closed, so it moves back to the last class day')
+  })
+
   it('says the end date waits for the course length when it is not known', () => {
     const courses = [{ id: 'x', name: 'Flexible', fee: 1000, gstInclusive: true, duration: 'Flexible' }] as Course[]
     render(<AddStudent courses={courses} onClose={vi.fn()} onSave={vi.fn()} />)

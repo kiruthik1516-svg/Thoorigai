@@ -189,6 +189,54 @@ describe('buildAttendanceLog', () => {
   })
 })
 
+describe('days the calendar closes classes', () => {
+  const base = {
+    startDate: '2026-12-01',
+    endDate: '2026-12-31',
+    classDays: [1, 2, 3, 4, 5],
+    today: '2026-12-31',
+  }
+
+  it('shows a closed class day with no record as H, and counts nothing for it', () => {
+    // Fri 25 Dec 2026 is a class day for a Monday-to-Friday batch.
+    const log = buildAttendanceLog({
+      ...base,
+      records: [rec('2026-12-24', 'Present'), rec('2026-12-28', 'Absent')],
+      closedDays: ['2026-12-25'],
+    })
+    const dec = kinds(log, 0)
+    expect(dec[25]).toBe('closed')
+    expect(dec[24]).toBe('present')
+    expect(log.workingDays).toBe(2)
+    expect(log.percent).toBe(50)
+    expect(log.legend).toContain('closed')
+  })
+
+  it('keeps a record made on a closed day: a make-up class that was held counts', () => {
+    const log = buildAttendanceLog({ ...base, records: [rec('2026-12-25', 'Present')], closedDays: ['2026-12-25'] })
+    expect(kinds(log, 0)[25]).toBe('present')
+    expect(log.present).toBe(1)
+    expect(log.legend).not.toContain('closed')
+  })
+
+  it('leaves Sundays and weekly offs as they are when they are also closed', () => {
+    // Sun 27 Dec and Sat 26 Dec are not class days for this batch.
+    const log = buildAttendanceLog({ ...base, records: [], closedDays: ['2026-12-26', '2026-12-27'] })
+    expect(kinds(log, 0)[26]).toBe('off')
+    expect(kinds(log, 0)[27]).toBe('sunday')
+    expect(log.legend).not.toContain('closed')
+  })
+
+  it('takes a set or a list, and none at all', () => {
+    const a = buildAttendanceLog({ ...base, records: [], closedDays: new Set(['2026-12-25']) })
+    const b = buildAttendanceLog({ ...base, records: [], closedDays: ['2026-12-25'] })
+    const c = buildAttendanceLog({ ...base, records: [], closedDays: null })
+    expect(kinds(a, 0)[25]).toBe('closed')
+    expect(kinds(b, 0)[25]).toBe('closed')
+    expect(kinds(c, 0)[25]).toBe('none')
+  })
+})
+
 describe('completionDate', () => {
   const day = (sessionDate: string) => ({ sessionDate })
 

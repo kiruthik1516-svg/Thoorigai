@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { AlertCircle, UserRound, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -8,7 +8,7 @@ import { useDialog } from '@/lib/hooks/useDialog'
 import { apiErrorMessage } from '@/lib/api/error-message'
 import type { Course, Student } from '@/lib/types'
 import { allInCourseFee } from '@/lib/course-fee'
-import { batchEndDate, normalizeClassDays } from '@/lib/batch-schedule'
+import { batchEndDate, closedDaysOf, normalizeClassDays } from '@/lib/batch-schedule'
 import { ClassDaysPicker } from '../ClassDaysPicker'
 import { money } from '@/lib/formatters'
 import { latestBatchStartDate } from '@/lib/validation'
@@ -89,6 +89,7 @@ export function EditStudentModal({
   canEditFee,
   gstRate = 18,
   hasCertificate = false,
+  closedDays,
   onClose,
 }: {
   student: Student
@@ -97,6 +98,8 @@ export function EditStudentModal({
   gstRate?: number
   /** The student holds a certificate that has not been revoked. */
   hasCertificate?: boolean
+  /** The days the calendar closes student classes (YYYY-MM-DD): the automatic end date skips them, as the database does. */
+  closedDays?: readonly string[]
   onClose: () => void
 }) {
   const router = useRouter()
@@ -122,12 +125,13 @@ export function EditStudentModal({
   const newCourseFee = newCourse ? allInCourseFee(newCourse, gstRate) : 0
 
   const courseDuration = courses.find((c) => sameCourse(c.name, values.course))?.duration
-  const estimatedEnd = batchEndDate(values.batchStartDate, courseDuration, classDays)
+  const closed = useMemo(() => closedDaysOf(closedDays), [closedDays])
+  const estimatedEnd = batchEndDate(values.batchStartDate, courseDuration, classDays, closed)
   // New class days move the end date only when it is still the automatic one (the database leaves a hand-set date alone).
   const originalDuration = courses.find((c) => sameCourse(c.name, student.course ?? ''))?.duration
   const endWasAutomatic =
     Boolean(student.batchEndDate) &&
-    student.batchEndDate === batchEndDate(student.batchStartDate, originalDuration, originalClassDays)
+    student.batchEndDate === batchEndDate(student.batchStartDate, originalDuration, originalClassDays, closed)
   const scheduleMoved =
     values.batchStartDate !== (student.batchStartDate ?? '') || courseChanged || (classDaysChanged && endWasAutomatic)
   const shownEnd = endTouched ? values.batchEndDate : scheduleMoved ? (estimatedEnd ?? '') : values.batchEndDate

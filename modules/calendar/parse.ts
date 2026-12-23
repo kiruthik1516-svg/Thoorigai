@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { ClassClosure } from './closures'
 import type { CalendarData } from './types'
 import type { WorkingCalendar } from './working'
 
@@ -55,4 +56,11 @@ export function parseWorkingCalendar(raw: unknown): WorkingCalendar {
   const leave: WorkingCalendar['leave'] = {}
   for (const row of parsed.leave) (leave[row.date] ??= []).push(row.userId)
   return { offDays, leave }
+}
+
+const closuresSchema = z.array(z.object({ date, title: z.string() }))
+
+/** What get_class_closures() returned, checked. */
+export function parseClassClosures(raw: unknown): ClassClosure[] {
+  return closuresSchema.parse(raw)
 }

@@ -21,6 +21,7 @@ export function StudentDetailClient({
   certificateVerificationCode = null,
   hasCertificate = false,
   courseCertificateId = null,
+  closedDays = [],
 }: {
   student: Student
   payments: Payment[]
@@ -43,6 +44,8 @@ export function StudentDetailClient({
   /** The student holds a certificate that has not been revoked. */
   hasCertificate?: boolean
   courseCertificateId?: string | null
+  /** The days the calendar closes student classes (YYYY-MM-DD). */
+  closedDays?: string[]
 }) {
   const router = useRouter()
   const recordPayment = useRecordPaymentMutation(student.registerId)
@@ -60,6 +63,7 @@ export function StudentDetailClient({
       certificateVerificationCode={certificateVerificationCode}
       hasCertificate={hasCertificate}
       courseCertificateId={courseCertificateId}
+      closedDays={closedDays}
       onBack={() => router.back()}
       onCertificate={() => router.push(`/students/${student.registerId}/certificate`)}
       onPayment={async (amount, method, paymentType): Promise<Receipt | string> => {

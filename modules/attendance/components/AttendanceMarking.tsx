@@ -15,6 +15,7 @@ import {
   Sparkles,
   AlertCircle,
   CalendarDays,
+  CalendarOff,
   GraduationCap,
   Filter,
 } from 'lucide-react'
@@ -47,6 +48,12 @@ interface AttendanceMarkingProps {
   offDayHidden?: number
   /** The weekday of the session ("Saturday"). */
   offDayName?: string
+  /** Set when the calendar closes classes on this date: nobody is expected, and only an admin can mark anyway. */
+  closure?: { title: string; canMarkAnyway: boolean; markingAnyway: boolean } | null
+  /** Students left off the roster because classes are closed and nobody marked them. */
+  closedHidden?: number
+  /** Switches "Mark anyway" (a make-up class on a closed day) on or off. */
+  onToggleAnyway?: () => void
   showEnded?: boolean
   onToggleEnded?: () => void
   courseName?: string
@@ -84,6 +91,9 @@ export function AttendanceMarking({
   endedHidden = 0,
   offDayHidden = 0,
   offDayName = 'this day',
+  closure = null,
+  closedHidden = 0,
+  onToggleAnyway,
   showEnded = false,
   onToggleEnded,
   courseName,
@@ -300,8 +310,52 @@ export function AttendanceMarking({
       </span>
     )
 
+  // A day classes are closed: the notice says why, and with nobody marked there is nothing else to show.
+  const closedNotice = closure ? (
+    <section
+      aria-label="Classes closed"
+      data-testid="classes-closed-notice"
+      className="flex flex-col gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950 sm:flex-row sm:items-center sm:justify-between"
+    >
+      <div className="flex items-start gap-3">
+        <CalendarOff size={20} className="mt-0.5 shrink-0 text-amber-700" aria-hidden="true" />
+        <div className="space-y-0.5">
+          <p className="text-sm font-bold">
+            Classes are closed on {formatSessionDate(sessionDate)}: {closure.title}
+          </p>
+          <p className="text-xs sm:text-sm text-amber-900">
+            {closure.markingAnyway
+              ? 'You are marking a make-up class. What you save counts in attendance, like any other session.'
+              : closedHidden > 0
+                ? `Nobody is expected, so ${closedHidden} ${closedHidden === 1 ? 'student is' : 'students are'} left off the list.${
+                    closure.canMarkAnyway ? '' : ' Only an admin can mark attendance on a closed day.'
+                  }`
+                : closure.canMarkAnyway
+                  ? 'Nobody is expected.'
+                  : 'Nobody is expected. Only an admin can mark attendance on a closed day.'}
+          </p>
+        </div>
+      </div>
+      {closure.canMarkAnyway && onToggleAnyway && (
+        <button
+          type="button"
+          onClick={onToggleAnyway}
+          className="min-h-10 shrink-0 cursor-pointer rounded-xl border border-amber-400 bg-white px-4 py-1.5 text-xs font-semibold text-amber-900 shadow-2xs transition-all hover:bg-amber-100 sm:text-sm"
+          data-testid="mark-anyway"
+        >
+          {closure.markingAnyway ? 'Stop marking this day' : 'Mark anyway'}
+        </button>
+      )}
+    </section>
+  ) : null
+
+  if (closure && !closure.markingAnyway && rows.length === 0) {
+    return <div className="mt-6 pt-6 border-t border-slate-200/80 space-y-6">{closedNotice}</div>
+  }
+
   return (
     <div className="mt-6 pt-6 border-t border-slate-200/80 space-y-6">
+      {closedNotice}
       {/* 1. Active Session Header & Progress Overview */}
       <div className="p-5 rounded-2xl bg-gradient-to-br from-white via-[var(--g4)] to-slate-50 border border-slate-200/90 shadow-2xs">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">

@@ -82,6 +82,10 @@ interface AttendanceClientViewProps {
   offDayHidden?: number
   /** The session's weekday ("Saturday"), for the wording about students who do not attend on it. */
   offDayName?: string
+  /** Set when the calendar closes classes on the session date; only an admin can mark anyway. */
+  closure?: { title: string; canMarkAnyway: boolean; markingAnyway: boolean } | null
+  /** Students left off the roster because classes are closed that day and nobody marked them. */
+  closedHidden?: number
   /** Whether the hidden students (ended or not in class that day) are listed. */
   showEnded?: boolean
   courseReports: CourseSummaryRow[]
@@ -109,6 +113,8 @@ export function AttendanceClientView({
   notStarted,
   endedHidden = 0,
   offDayHidden = 0,
+  closure = null,
+  closedHidden = 0,
   offDayName,
   showEnded = false,
   courseReports,
@@ -270,6 +276,8 @@ export function AttendanceClientView({
 
     if (d) params.set('date', d)
     else params.delete('date')
+    // "Mark anyway" is for the one closed day it was chosen on.
+    params.delete('anyway')
 
     params.set('tab', activeTab)
 
@@ -282,6 +290,16 @@ export function AttendanceClientView({
     const params = new URLSearchParams(searchParams.toString())
     if (showEnded) params.delete('ended')
     else params.set('ended', '1')
+    params.set('tab', activeTab)
+    startTransition(() => {
+      router.push(`/attendance?${params.toString()}`)
+    })
+  }
+
+  const toggleAnyway = () => {
+    const params = new URLSearchParams(searchParams.toString())
+    if (closure?.markingAnyway) params.delete('anyway')
+    else params.set('anyway', '1')
     params.set('tab', activeTab)
     startTransition(() => {
       router.push(`/attendance?${params.toString()}`)
@@ -719,7 +737,10 @@ export function AttendanceClientView({
             {/* Attendance Marking Table */}
             {selectedCourseId && selectedDate ? (
               <AttendanceMarking
-                key={`${selectedCourseId}|${selectedDate}|${showEnded}`}
+                key={`${selectedCourseId}|${selectedDate}|${showEnded}|${closure?.markingAnyway ?? false}`}
+                closure={closure}
+                closedHidden={closedHidden}
+                onToggleAnyway={toggleAnyway}
                 endedHidden={endedHidden}
                 offDayHidden={offDayHidden}
                 offDayName={offDayName}

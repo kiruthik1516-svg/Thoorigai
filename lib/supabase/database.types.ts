@@ -1561,6 +1561,7 @@ export type Database = {
         Args: { p_object_name: string }
         Returns: boolean
       }
+      classes_closed_on: { Args: { p_date: string }; Returns: boolean }
       compute_payment_tax: {
         Args: { p_amount: number; p_inclusive: boolean; p_rate: number }
         Returns: {
@@ -1602,6 +1603,10 @@ export type Database = {
         }[]
       }
       get_calendar: { Args: { p_from: string; p_to: string }; Returns: Json }
+      get_class_closures: {
+        Args: { p_from: string; p_to: string }
+        Returns: Json
+      }
       get_dashboard_summary: { Args: never; Returns: Json }
       get_dashboard_summary_for_period: {
         Args: { p_end_date: string; p_start_date: string }
@@ -1761,6 +1766,7 @@ export type Database = {
         Args: { p_code: string; p_email: string; p_user_id: string }
         Returns: string
       }
+      refresh_automatic_batch_ends: { Args: never; Returns: number }
       remove_signatory: { Args: { p_name: string }; Returns: undefined }
       remove_signature: { Args: { p_profile_id: string }; Returns: undefined }
       save_calendar_event: {

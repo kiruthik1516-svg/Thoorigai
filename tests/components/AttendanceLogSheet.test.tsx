@@ -90,6 +90,26 @@ describe('AttendanceLogSheet', () => {
     expect(dec[25]).toHaveTextContent('W') // 26 Dec is a Saturday with no session
   })
 
+  it('prints H for a day classes were closed and explains it in the legend', () => {
+    // Fri 25 Dec 2026: a class day for Monday-to-Friday, with no session recorded.
+    render(
+      <AttendanceLogSheet
+        {...intern}
+        student={{ ...intern.student, classDays: [1, 2, 3, 4, 5] }}
+        closedDays={['2026-12-25']}
+      />,
+    )
+    expect(screen.getByText('H = Holiday (no class)')).toBeInTheDocument()
+    const dec = within(screen.getAllByRole('row')[2]).getAllByRole('cell')
+    expect(dec[24]).toHaveTextContent('H')
+    expect(dec[24]).toHaveAttribute('title', 'Holiday: classes closed')
+  })
+
+  it('has no holiday line in the legend when nothing was closed', () => {
+    render(<AttendanceLogSheet {...intern} />)
+    expect(screen.queryByText(/Holiday \(no class\)/)).not.toBeInTheDocument()
+  })
+
   it('puts the authorized signature on the authorized line, not the mentor line', () => {
     render(<AttendanceLogSheet {...intern} authorizedSignature="data:image/png;base64,sig" />)
     const image = screen.getByAltText('Authorized signature')

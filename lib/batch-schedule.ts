@@ -73,15 +73,34 @@ export function isClassDay(isoDate: string, classDays: readonly number[] | null 
   return classDays.includes(isoWeekday(isoDate))
 }
 
-/** Moves an end date back to the last class day on or before it, never earlier than the start. No class days means every day counts. */
+/** Days student classes are closed on the calendar (a holiday or closure that closes classes), as YYYY-MM-DD dates. */
+export type ClosedDays = ReadonlySet<string>
+
+/** The same steps the database takes (batch_end_for): more than the longest closure plus a week, so it always ends on a real day. */
+const MOST_STEPS_BACK = 400
+
+/** A set of closed days from a list of dates; empty when none are known. */
+export function closedDaysOf(dates: readonly string[] | null | undefined): ClosedDays {
+  return new Set(dates ?? [])
+}
+
+/**
+ * Moves an end date back to the last day the batch meets on or before it, never earlier than the start: a class day
+ * that is not closed on the calendar. No class days means every weekday counts, but a closed day still does not.
+ * The database does the same when it works out an automatic end date (batch_end_for), so the two agree.
+ */
 export function lastClassDayOnOrBefore(
   endDate: string,
   startDate: string,
   classDays: readonly number[] | null | undefined,
+  closedDays?: ClosedDays | null,
 ): string {
-  if (!classDays || classDays.length === 0) return endDate
+  const hasClassDays = Boolean(classDays && classDays.length > 0)
+  if (!hasClassDays && !closedDays?.size) return endDate
   let day = endDate
-  for (let step = 0; step < 7 && day > startDate && !classDays.includes(isoWeekday(day)); step += 1) {
+  for (let step = 0; step < MOST_STEPS_BACK && day > startDate; step += 1) {
+    const offWeekday = hasClassDays && !(classDays as readonly number[]).includes(isoWeekday(day))
+    if (!offWeekday && !closedDays?.has(day)) break
     day = addDaysIso(day, -1)
   }
   return day
@@ -108,6 +127,7 @@ export function customBatchEnd(
   amount: number,
   unit: CustomLengthUnit,
   classDays?: readonly number[] | null,
+  closedDays?: ClosedDays | null,
 ): string | null {
   if (!startDate || !isIsoDate(startDate) || !Number.isInteger(amount) || amount < 1 || amount > 1000) return null
   const calendarEnd =
@@ -116,20 +136,22 @@ export function customBatchEnd(
       : unit === 'weeks'
         ? addDaysIso(startDate, amount * 7)
         : addMonthsIso(startDate, amount)
-  return lastClassDayOnOrBefore(calendarEnd, startDate, classDays)
+  return lastClassDayOnOrBefore(calendarEnd, startDate, classDays, closedDays)
 }
 
 /**
  * The day a batch ends when it starts on `startDate` and the course runs for `duration`; null when either is unknown.
- * With `classDays` the calendar end moves back to the last class day (a Sunday end becomes Friday on a Monday–Friday course).
+ * With `classDays` the calendar end moves back to the last class day (a Sunday end becomes Friday on a Monday–Friday course),
+ * and with `closedDays` it also skips the days the calendar closes classes (a Friday holiday makes it Thursday).
  */
 export function batchEndDate(
   startDate: string | null | undefined,
   duration: string | null | undefined,
   classDays?: readonly number[] | null,
+  closedDays?: ClosedDays | null,
 ): string | null {
   if (!startDate || !isIsoDate(startDate)) return null
-  return endOf(startDate, parseCourseDuration(duration), classDays)
+  return endOf(startDate, parseCourseDuration(duration), classDays, closedDays)
 }
 
 export type BatchSchedule = {
@@ -156,10 +178,11 @@ export function batchSchedule(
   today: string,
   storedEnd?: string | null,
   classDays?: readonly number[] | null,
+  closedDays?: ClosedDays | null,
 ): BatchSchedule | null {
   if (!startDate || !isIsoDate(startDate) || !isIsoDate(today)) return null
   const parsed = parseCourseDuration(duration)
-  const computedEnd = endOf(startDate, parsed, classDays)
+  const computedEnd = endOf(startDate, parsed, classDays, closedDays)
   const knownEnd = storedEnd && isIsoDate(storedEnd) && storedEnd >= startDate ? storedEnd : computedEnd
 
   if (today < startDate) {
@@ -209,6 +232,7 @@ function endOf(
   startDate: string,
   parsed: ReturnType<typeof parseCourseDuration>,
   classDays?: readonly number[] | null,
+  closedDays?: ClosedDays | null,
 ): string | null {
   if (!parsed) return null
   let calendarEnd: string
@@ -219,5 +243,5 @@ function endOf(
     const partDays = Math.round((parsed.amount - wholeMonths) * 30)
     calendarEnd = addDaysIso(addMonthsIso(startDate, wholeMonths), partDays)
   }
-  return lastClassDayOnOrBefore(calendarEnd, startDate, classDays)
+  return lastClassDayOnOrBefore(calendarEnd, startDate, classDays, closedDays)
 }

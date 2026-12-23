@@ -127,7 +127,11 @@ export function headsUp(
     }
     if (!form.halfDay && form.closesClasses) {
       for (const item of hits.filter((i) => i.kind === 'batch')) {
-        out.push(`${item.title} on ${shortDay(item.start)}. Batch dates do not follow the calendar yet.`)
+        out.push(
+          item.key.startsWith('batch:end:')
+            ? `${item.title} on ${shortDay(item.start)}: unless its end date was set by hand, it moves to the last day before this.`
+            : `${item.title} on ${shortDay(item.start)}: no class that day, so its first class is the next class day.`,
+        )
       }
     }
   }
@@ -148,10 +152,10 @@ export function effectsOf(form: EventForm, personName: string): string[] {
       form.halfDay ? 'Shown as a half day. It stays a working day.' : 'Shown as a day off for the whole team.',
       form.halfDay || !form.closesClasses
         ? 'Student classes are marked as running.'
-        : 'Student classes are marked as closed.',
+        : 'Student classes are closed: only an admin can mark attendance that day, and automatic batch end dates move to the last day before it.',
       form.halfDay
-        ? 'Daily-update reminders still go out. Attendance and batch end dates do not follow the calendar yet.'
-        : 'Daily-update reminders skip it, and nobody is counted as missing. Attendance and batch end dates do not follow the calendar yet.',
+        ? 'Daily-update reminders still go out.'
+        : 'Daily-update reminders skip it, and nobody is counted as missing.',
     ]
   }
   return ['Shown on the calendar only.', 'Working days and reminders are unchanged.']

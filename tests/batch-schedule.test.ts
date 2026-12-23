@@ -3,6 +3,7 @@ import {
   BATCH_GRACE_DAYS,
   batchEndDate,
   batchSchedule,
+  closedDaysOf,
   customBatchEnd,
   endedBefore,
   formatClassDays,
@@ -234,5 +235,55 @@ describe('class days', () => {
     expect(isClassDay('not-a-date', [1])).toBe(true)
     expect(fullWeekdayName('2026-12-12')).toBe('Saturday')
     expect(fullWeekdayName('nope')).toBe('')
+  })
+})
+
+describe('days classes are closed on the calendar', () => {
+  const monToFri = [1, 2, 3, 4, 5]
+  const monToSat = [1, 2, 3, 4, 5, 6]
+  // 2027: 19 Mar is a Friday, 20 Mar a Saturday, 21 Mar a Sunday (the 3-month end of a batch that starts on 21 Dec).
+  const friClosed = closedDaysOf(['2027-03-19'])
+
+  it('moves the end date earlier, to the last day the batch meets', () => {
+    expect(batchEndDate('2026-12-21', '3 Months', monToFri, friClosed)).toBe('2027-03-18')
+    // Saturday classes: the Saturday is the end, so a closed Friday changes nothing...
+    expect(batchEndDate('2026-12-21', '3 Months', monToSat, friClosed)).toBe('2027-03-20')
+    // ...and a closed Saturday moves it to Friday, then to Thursday when Friday is closed too.
+    expect(batchEndDate('2026-12-21', '3 Months', monToSat, closedDaysOf(['2027-03-20']))).toBe('2027-03-19')
+    expect(batchEndDate('2026-12-21', '3 Months', monToSat, closedDaysOf(['2027-03-20', '2027-03-19']))).toBe(
+      '2027-03-18',
+    )
+  })
+
+  it('never moves later, and a closure in the middle of the batch changes nothing', () => {
+    expect(batchEndDate('2026-12-21', '3 Months', monToFri, closedDaysOf(['2027-02-10']))).toBe('2027-03-19')
+    expect(batchEndDate('2026-12-21', '3 Months', monToFri, closedDaysOf([]))).toBe('2027-03-19')
+    expect(batchEndDate('2026-12-21', '3 Months', monToFri, null)).toBe('2027-03-19')
+  })
+
+  it('walks back through a closure that runs over the weekend', () => {
+    const week = closedDaysOf(['2027-03-17', '2027-03-18', '2027-03-19', '2027-03-20', '2027-03-21'])
+    expect(batchEndDate('2026-12-21', '3 Months', monToFri, week)).toBe('2027-03-16')
+  })
+
+  it('still skips closed days when no class days are known, but not weekends', () => {
+    expect(batchEndDate('2026-12-21', '3 Months', null, friClosed)).toBe('2027-03-21')
+    expect(batchEndDate('2026-12-21', '3 Months', null, closedDaysOf(['2027-03-21']))).toBe('2027-03-20')
+    expect(batchEndDate('2026-12-21', '3 Months', [], closedDaysOf(['2027-03-21', '2027-03-20']))).toBe('2027-03-19')
+  })
+
+  it('never goes before the start date, however long the closure', () => {
+    const everyDay = closedDaysOf(Array.from({ length: 40 }, (_, i) => `2027-06-${String(i + 1).padStart(2, '0')}`))
+    expect(lastClassDayOnOrBefore('2027-06-30', '2027-06-01', null, everyDay)).toBe('2027-06-01')
+  })
+
+  it('applies to a custom length and to the schedule worked out from the course', () => {
+    // 20 days after Monday 21 Dec is Sunday 10 Jan; Friday 8 Jan closed -> Thursday 7 Jan.
+    expect(customBatchEnd('2026-12-21', 20, 'days', monToFri, closedDaysOf(['2027-01-08']))).toBe('2027-01-07')
+    expect(batchSchedule('2026-12-21', '3 Months', '2027-01-10', null, monToFri, friClosed)?.endDate).toBe('2027-03-18')
+    // A saved end date still wins over the course length.
+    expect(batchSchedule('2026-12-21', '3 Months', '2027-01-10', '2027-03-19', monToFri, friClosed)?.endDate).toBe(
+      '2027-03-19',
+    )
   })
 })

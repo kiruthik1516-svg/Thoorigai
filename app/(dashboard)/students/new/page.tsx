@@ -3,12 +3,22 @@ import { requirePermission } from '@/lib/auth/current-profile'
 import { NewStudentForm } from '@/modules/students/components/NewStudentForm'
 import { getCachedGstCalculationSettings } from '@/modules/gst/service'
 import { getCachedCourseOptions } from '@/modules/courses/service'
+import { getClassClosures } from '@/modules/calendar/service'
+import { closureDates, closureWindow } from '@/modules/calendar/closures'
+import { indiaToday } from '@/lib/dates'
 
 export const metadata: Metadata = { title: 'New student' }
 
 export default async function NewStudentPage() {
   const profile = await requirePermission('students', 'create')
-  const [courses, gst] = await Promise.all([getCachedCourseOptions(), getCachedGstCalculationSettings()])
+  const closureRange = closureWindow(indiaToday())
+  const [courses, gst, closures] = await Promise.all([
+    getCachedCourseOptions(),
+    getCachedGstCalculationSettings(),
+    // The end date skips the days the calendar closes classes, as the database does when it saves the student.
+    // Without them the form still works; the estimate just ignores holidays.
+    getClassClosures(closureRange.from, closureRange.to).catch(() => []),
+  ])
   return (
     <>
       <div className="page-heading">
@@ -22,7 +32,12 @@ export default async function NewStudentPage() {
           </p>
         </div>
       </div>
-      <NewStudentForm courses={courses} gstRate={gst?.enabled ? gst.rate : 0} role={profile.role} />
+      <NewStudentForm
+        courses={courses}
+        gstRate={gst?.enabled ? gst.rate : 0}
+        role={profile.role}
+        closedDays={closureDates(closures)}
+      />
     </>
   )
 }

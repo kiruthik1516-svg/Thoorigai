@@ -33,6 +33,7 @@ export function StudentDetail({
   certificateVerificationCode = null,
   hasCertificate = false,
   courseCertificateId = null,
+  closedDays = [],
 }: {
   student: Student
   payments: Payment[]
@@ -51,6 +52,8 @@ export function StudentDetail({
   hasCertificate?: boolean
   /** The number of the certificate already issued for the student's current course. */
   courseCertificateId?: string | null
+  /** The days the calendar closes student classes (YYYY-MM-DD). */
+  closedDays?: string[]
 }) {
   const isStaff = !can(role, 'payments', 'read') || Boolean(student.moneyHidden)
   const balance = differenceRupees(student.total, student.paid)
@@ -245,6 +248,7 @@ export function StudentDetail({
             canEditFee={can(role, 'payments', 'update') && !student.moneyHidden}
             gstRate={gstRate}
             hasCertificate={hasCertificate}
+            closedDays={closedDays}
             onClose={() => setEditing(false)}
           />
         )}
@@ -255,6 +259,7 @@ export function StudentDetail({
           attendance={attendance}
           categoryName={categoryName}
           courseDuration={courseDuration}
+          closedDays={closedDays}
           canSign={can(role, 'payments', 'read')}
         />
 

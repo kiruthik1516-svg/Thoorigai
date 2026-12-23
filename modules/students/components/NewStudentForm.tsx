@@ -24,10 +24,13 @@ export function NewStudentForm({
   courses,
   gstRate,
   role = 'admin',
+  closedDays,
 }: {
   courses: Course[]
   gstRate: number
   role?: Role
+  /** The days the calendar closes student classes (YYYY-MM-DD). */
+  closedDays?: string[]
 }) {
   const router = useRouter()
   const createStudent = useCreateStudentMutation()
@@ -39,6 +42,7 @@ export function NewStudentForm({
       courses={courses}
       gstRate={gstRate}
       role={role}
+      closedDays={closedDays}
       onClose={() => router.back()}
       onSave={async (student) => {
         if (busyRef.current) return

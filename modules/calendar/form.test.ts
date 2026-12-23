@@ -135,9 +135,22 @@ describe('heads-up', () => {
       closesClasses: false,
     })
     expect(headsUp(twice, [starts], SUNDAY, '')).toEqual([
-      'Python starts on 26 Jan. Batch dates do not follow the calendar yet.',
+      'Python starts on 26 Jan: no class that day, so its first class is the next class day.',
     ])
     expect(headsUp({ ...twice, closesClasses: false }, [starts], SUNDAY, '')).toEqual([])
+
+    const ends = item({
+      key: 'batch:end:2027-01-26:Python:',
+      kind: 'batch',
+      title: 'Python ends',
+      start: '2027-01-26',
+      end: '2027-01-26',
+      eventId: null,
+      closesClasses: false,
+    })
+    expect(headsUp(twice, [ends], SUNDAY, '')).toEqual([
+      'Python ends on 26 Jan: unless its end date was set by hand, it moves to the last day before this.',
+    ])
   })
 
   it('stays quiet for an event, and while the dates are unusable', () => {
@@ -149,10 +162,16 @@ describe('heads-up', () => {
 })
 
 describe('what saving does', () => {
-  it('says what follows the calendar and does not promise what is not built yet', () => {
+  it('says what follows the calendar: reminders, attendance and batch end dates', () => {
     const text = effectsOf({ ...blankForm('2027-01-26'), title: 'Republic Day' }, '').join(' ')
     expect(text).toContain('Daily-update reminders skip it, and nobody is counted as missing.')
-    expect(text).toContain('Attendance and batch end dates do not follow the calendar yet.')
+    expect(text).toContain(
+      'only an admin can mark attendance that day, and automatic batch end dates move to the last day before it',
+    )
+    expect(text).not.toContain('do not follow the calendar yet')
+    expect(
+      effectsOf({ ...blankForm('2027-01-26'), title: 'Staff only', closesClasses: false }, '').join(' '),
+    ).toContain('Student classes are marked as running.')
     expect(effectsOf({ ...blankForm('2027-01-27'), halfDay: true, title: 'x' }, '').join(' ')).toContain(
       'Daily-update reminders still go out.',
     )
