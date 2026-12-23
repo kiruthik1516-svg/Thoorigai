@@ -226,6 +226,17 @@ async function postAttendance(
       .select()
       .single()
     if (attendanceError) {
+      if (String(attendanceError.message).includes('CLASSES_CLOSED')) {
+        return NextResponse.json(
+          {
+            error: {
+              code: 'CLASSES_CLOSED',
+              message: 'Classes are closed on this day. Only an admin can mark attendance for it.',
+            },
+          },
+          { status: 403 },
+        )
+      }
       if (String(attendanceError.message).includes('ATTENDANCE_DATE_IN_FUTURE')) {
         return NextResponse.json(
           { error: { message: 'Attendance cannot be marked for a future date.' } },

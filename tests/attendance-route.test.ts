@@ -15,6 +15,7 @@ type Handler = (context: Record<string, unknown>) => Promise<Response>
 
 const rows: Record<string, Record<string, unknown> | null> = {}
 const upsert = vi.fn()
+let saveError: { message: string } | null = null
 const remove = vi.fn()
 const supabase = {
   from: (table: string) => {
@@ -22,7 +23,8 @@ const supabase = {
       select: () => query,
       eq: () => query,
       maybeSingle: async () => ({ data: rows[table] ?? null, error: null }),
-      single: async () => ({ data: { id: 'a1', marked_by: 'me' }, error: null }),
+      single: async () =>
+        saveError ? { data: null, error: saveError } : { data: { id: 'a1', marked_by: 'me' }, error: null },
       upsert: (values: unknown) => {
         upsert(values)
         return query
@@ -55,6 +57,7 @@ const clear = (query: Record<string, unknown>) =>
 describe('/api/attendance', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    saveError = null
     rows.students = { id: 's1', register_id: 42, name: 'Asha', course: 'Web', batch_start_date: '2026-12-01' }
     rows.courses = { id: 'CRS-01', name: 'Web' }
     rows.attendance = null
@@ -66,6 +69,18 @@ describe('/api/attendance', () => {
     expect(response.status).toBe(400)
     expect((await response.json()).error.message).toContain("Asha's batch starts on 1 Dec 2026")
     expect(upsert).not.toHaveBeenCalled()
+  })
+
+  it('explains that classes are closed when the database refuses a new mark on a closed day', async () => {
+    saveError = { message: 'CLASSES_CLOSED: classes are closed on that day. Only an admin can mark attendance for it.' }
+    const response = await mark({})
+    expect(response.status).toBe(403)
+    await expect(response.json()).resolves.toEqual({
+      error: {
+        code: 'CLASSES_CLOSED',
+        message: 'Classes are closed on this day. Only an admin can mark attendance for it.',
+      },
+    })
   })
 
   it('does not change another person’s mark until they confirm', async () => {

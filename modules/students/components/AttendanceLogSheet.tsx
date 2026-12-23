@@ -25,6 +25,8 @@ export interface AttendanceLogSheetProps {
   /** The course's category; an Internship category gives the sheet its internship wording. */
   categoryName?: string | null
   courseDuration?: string | null
+  /** The days the calendar closes student classes (YYYY-MM-DD); a class day on the list with no record prints as H. */
+  closedDays?: readonly string[]
   /** Who mentors the student: any team member. Printed under the mentor's line. */
   mentorName?: string
   /** The mentor's signature, a PNG data URL. Without one the line is left for signing by hand. */
@@ -52,6 +54,7 @@ const SYMBOL: Record<LogCellKind, string> = {
   exempt: 'E',
   sunday: 'S',
   off: 'W',
+  closed: 'H',
   none: '',
   void: '',
 }
@@ -61,6 +64,7 @@ const CELL_TITLE: Partial<Record<LogCellKind, string>> = {
   late: 'Late',
   absent: 'Absent',
   exempt: 'Exempt',
+  closed: 'Holiday: classes closed',
 }
 
 const LEGEND_TEXT: Partial<Record<LogCellKind, string>> = {
@@ -70,6 +74,7 @@ const LEGEND_TEXT: Partial<Record<LogCellKind, string>> = {
   exempt: 'E = Exempt (not counted)',
   sunday: 'S = Sunday',
   off: 'W = Weekly off',
+  closed: 'H = Holiday (no class)',
 }
 
 const DAYS = Array.from({ length: 31 }, (_, i) => i + 1)
@@ -86,6 +91,7 @@ export function AttendanceLogSheet({
   attendance,
   categoryName,
   courseDuration,
+  closedDays,
   mentorName,
   mentorSignature,
   authorizedName,
@@ -93,7 +99,15 @@ export function AttendanceLogSheet({
 }: AttendanceLogSheetProps) {
   const today = indiaToday()
   const duration = courseDuration && courseDuration !== 'null' ? courseDuration : undefined
-  const schedule = batchSchedule(student.batchStartDate, duration, today, student.batchEndDate, student.classDays)
+  const closed = new Set(closedDays ?? [])
+  const schedule = batchSchedule(
+    student.batchStartDate,
+    duration,
+    today,
+    student.batchEndDate,
+    student.classDays,
+    closed,
+  )
   const startDate = student.batchStartDate ?? null
   // The completion date is never before the last recorded session (see completionDate).
   const endDate = completionDate(schedule?.endDate ?? student.batchEndDate ?? null, attendance)
@@ -103,6 +117,7 @@ export function AttendanceLogSheet({
     startDate,
     endDate,
     classDays: student.classDays,
+    closedDays: closed,
     today,
   })
 

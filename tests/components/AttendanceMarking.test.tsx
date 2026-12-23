@@ -296,4 +296,82 @@ describe('AttendanceMarking', () => {
     )
     expect(screen.getByTestId('toggle-ended-students')).toHaveTextContent('Show 5 hidden students')
   })
+
+  describe('on a day the calendar closes classes', () => {
+    const closed = { title: 'Pongal', canMarkAnyway: false, markingAnyway: false }
+
+    it('says why nobody is listed and offers nothing to mark', () => {
+      render(
+        <AttendanceMarking courseId="CRS-01" sessionDate="2027-01-14" roster={[]} closure={closed} closedHidden={3} />,
+      )
+      const notice = screen.getByTestId('classes-closed-notice')
+      expect(notice).toHaveTextContent('Classes are closed on')
+      expect(notice).toHaveTextContent('Pongal')
+      expect(notice).toHaveTextContent('3 students are left off the list')
+      expect(notice).toHaveTextContent('Only an admin can mark attendance on a closed day.')
+      expect(screen.queryByRole('button', { name: 'Mark anyway' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Mark all present' })).not.toBeInTheDocument()
+    })
+
+    it('lets an admin mark anyway, and asks the page to switch', async () => {
+      const onToggleAnyway = vi.fn()
+      render(
+        <AttendanceMarking
+          courseId="CRS-01"
+          sessionDate="2027-01-14"
+          roster={[]}
+          closure={{ ...closed, canMarkAnyway: true }}
+          closedHidden={1}
+          onToggleAnyway={onToggleAnyway}
+        />,
+      )
+      expect(screen.getByTestId('classes-closed-notice')).toHaveTextContent('1 student is left off the list')
+      expect(screen.getByTestId('classes-closed-notice')).not.toHaveTextContent('Only an admin')
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Mark anyway' }))
+      expect(onToggleAnyway).toHaveBeenCalledOnce()
+    })
+
+    it('shows the roster for a make-up class, with a way back', () => {
+      render(
+        <AttendanceMarking
+          courseId="CRS-01"
+          sessionDate="2027-01-14"
+          roster={[{ registerId: 42, name: 'Asha', status: null }]}
+          closure={{ title: 'Pongal', canMarkAnyway: true, markingAnyway: true }}
+          onToggleAnyway={vi.fn()}
+        />,
+      )
+      expect(screen.getByTestId('classes-closed-notice')).toHaveTextContent('You are marking a make-up class')
+      expect(screen.getByRole('button', { name: 'Stop marking this day' })).toBeInTheDocument()
+      expect(within(screen.getByRole('table')).getByRole('button', { name: 'Present for Asha' })).toBeInTheDocument()
+    })
+
+    it('keeps a mark that was already there on the list', () => {
+      render(
+        <AttendanceMarking
+          courseId="CRS-01"
+          sessionDate="2027-01-14"
+          roster={[{ registerId: 42, name: 'Asha', status: 'Present' }]}
+          closure={closed}
+          closedHidden={2}
+        />,
+      )
+      expect(screen.getByTestId('classes-closed-notice')).toBeInTheDocument()
+      expect(within(screen.getByRole('table')).getByRole('button', { name: 'Present for Asha' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      )
+    })
+
+    it('has no notice on an ordinary day', () => {
+      render(
+        <AttendanceMarking
+          courseId="CRS-01"
+          sessionDate="2027-01-13"
+          roster={[{ registerId: 42, name: 'Asha', status: null }]}
+        />,
+      )
+      expect(screen.queryByTestId('classes-closed-notice')).not.toBeInTheDocument()
+    })
+  })
 })

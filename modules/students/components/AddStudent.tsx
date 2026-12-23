@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { AlertCircle, CalendarDays, Check } from 'lucide-react'
 import type { Course, Role } from '@/lib/types'
 import { money } from '@/lib/formatters'
@@ -15,8 +15,10 @@ import { allInCourseFee } from '@/lib/course-fee'
 import {
   DEFAULT_CLASS_DAYS,
   batchEndDate,
+  closedDaysOf,
   customBatchEnd,
   formatClassDays,
+  isClassDay,
   weekdayName,
   type CustomLengthUnit,
 } from '@/lib/batch-schedule'
@@ -134,12 +136,15 @@ export function AddStudent({
   onSave,
   gstRate = 18,
   role = 'admin',
+  closedDays,
 }: {
   courses?: Course[]
   onClose: () => void
   onSave: (student: StudentFormValues) => void
   gstRate?: number
   role?: Role
+  /** The days the calendar closes student classes (YYYY-MM-DD): the end date skips them. */
+  closedDays?: string[]
 }) {
   // Admins and moderators set the fee and can take a first payment; staff enrol at the course fee.
   const setsFees = can(role, 'payments', 'create')
@@ -157,6 +162,7 @@ export function AddStudent({
   const [batch, setBatch] = useState(indiaToday())
   // The weekdays the student attends: the end date counts back to the last of them.
   const [classDays, setClassDays] = useState<number[]>([...DEFAULT_CLASS_DAYS])
+  const closed = useMemo(() => closedDaysOf(closedDays), [closedDays])
   // A batch of a different length from its course (same fee): a length from the start date, or an end date.
   const [customEndOn, setCustomEndOn] = useState(false)
   const [endBy, setEndBy] = useState<'length' | 'date'>('length')
@@ -166,7 +172,7 @@ export function AddStudent({
   const customEnd = !customEndOn
     ? null
     : endBy === 'length'
-      ? customBatchEnd(batch, Number(lengthAmount), lengthUnit, classDays)
+      ? customBatchEnd(batch, Number(lengthAmount), lengthUnit, classDays, closed)
       : endDateInput || null
   const [total, setTotal] = useState(initialFee ? String(initialFee) : '')
   const [paid, setPaid] = useState('')
@@ -309,9 +315,20 @@ export function AddStudent({
   const isGstInclusive = Boolean(selectedCourseObj?.gstInclusive)
   const duration = selectedCourseObj?.duration
   // The end date counts back to the last class day; `calendarEnd` is where the course length lands before that.
-  const standardEnd = batchEndDate(batch, duration, classDays)
+  const standardEnd = batchEndDate(batch, duration, classDays, closed)
   const calendarEnd = batchEndDate(batch, duration)
   const finalEnd = customEndOn ? customEnd : standardEnd
+  // Why the date moved back: the length lands on a day the student does not attend, or on a day classes are closed.
+  const endMovedBecause =
+    calendarEnd && standardEnd && calendarEnd !== standardEnd
+      ? `${formatIndiaDate(calendarEnd)} is ${
+          isClassDay(calendarEnd, classDays) ? 'a day classes are closed' : `a ${weekdayName(calendarEnd)}`
+        }, so it moves back to the last class day${
+          !isClassDay(calendarEnd, classDays) && [...closed].some((day) => day > standardEnd && day <= calendarEnd)
+            ? ', skipping the days classes are closed'
+            : ''
+        }`
+      : ''
 
   const enteredTotal = Number(total) || 0
   // The entered fee already includes GST, so the summary takes GST out of it.
@@ -620,10 +637,7 @@ export function AddStudent({
                         Estimated end date: {dateWithDay(standardEnd)}{' '}
                         <span className="text-slate-500">
                           ({duration} from the start date
-                          {calendarEnd && calendarEnd !== standardEnd
-                            ? `; ${formatIndiaDate(calendarEnd)} is a ${weekdayName(calendarEnd)}, so it moves back to the last class day`
-                            : ''}
-                          )
+                          {endMovedBecause ? `; ${endMovedBecause}` : ''})
                         </span>
                       </>
                     ) : (

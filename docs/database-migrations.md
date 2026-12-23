@@ -84,6 +84,18 @@ The older migration files include corrections made before the reported push. Do 
 - Rollback notes are at the top of the file: drop the two new functions and run the old `send_daily_update_reminders` from `20261208120000_daily_update_reminders.sql`.
 - Apply it in the SQL editor and add its row to the migration history before merging the app (`/api/ready` expects this version). The reminder is run by pg_cron, not by the app, so it follows the new rule as soon as the migration is applied; with no holidays or leave on the calendar it behaves exactly as before.
 
+## Classes follow the calendar
+
+`20270102120000_classes_follow_calendar.sql` makes student classes follow the days the calendar closes them. It changes no tables.
+
+- `classes_closed_on(date)` is true when an entry with its "classes closed" switch on covers the day. The team's weekly off does not count: a student's class days say which weekdays they attend. It is for the database's own triggers (service role only).
+- `get_class_closures(from, to)` is for team members and takes at most 2000 days. It returns each closed day with the name of the entry that closes it.
+- `batch_end_for(start, duration, class_days)` now also skips closed days, so an automatic end date moves **earlier**, never later. It reads the calendar, so it is `stable` (it was `immutable`) and runs as its owner; signed-in users can no longer call it directly (nothing in the app did).
+- `refresh_automatic_batch_ends()` works the automatic dates out again, only for students whose end date was not set by hand and is today or later. A date that cannot be worked out is left alone, and a change is an ordinary update of the student, so it is audited. Three row triggers on `calendar_events` call it when an entry that closes classes is added, removed, or has its days or that switch changed; renaming an entry or adding leave does nothing. The migration runs it once at the end: where no entry closes classes yet it changes nothing.
+- A before-insert trigger on `attendance` refuses a new mark for a closed day unless the signed-in person is an admin (`CLASSES_CLOSED`, 22023). A mark that already exists can still be changed or cleared, and a session with no signed-in person (a script) is not held to it.
+- Rollback notes are at the top of the file. End dates that already moved stay where they are; clear a hand-set date on the student, or edit the start date, to work one out again.
+- Apply it in the SQL editor and add its row to the migration history before merging the app (`/api/ready` expects this version).
+
 ## Local development and CI
 
 1. Use Node.js 22, pnpm 12.3.4, and Docker Desktop's Linux engine.

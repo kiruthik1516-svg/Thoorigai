@@ -9,7 +9,14 @@ vi.mock('server-only', () => ({}))
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({ rpc: mocks.rpc, from: mocks.from }) }))
 vi.mock('@/lib/auth/current-profile', () => ({ getCurrentProfile: async () => mocks.profile }))
 
-import { deleteCalendarEvent, getCalendar, getWorkingCalendar, listLeavePeople, saveCalendarEvent } from './service'
+import {
+  deleteCalendarEvent,
+  getCalendar,
+  getClassClosures,
+  getWorkingCalendar,
+  listLeavePeople,
+  saveCalendarEvent,
+} from './service'
 import type { CalendarEventInput } from './types'
 
 const input = (over: Partial<CalendarEventInput> = {}): CalendarEventInput => ({
@@ -67,6 +74,23 @@ describe('getWorkingCalendar', () => {
     await expect(getWorkingCalendar('2027-01-11', '2027-01-16')).rejects.toThrow(
       'shape this version does not understand',
     )
+  })
+})
+
+describe('getClassClosures', () => {
+  it('asks for the days and returns the closed ones', async () => {
+    mocks.rpc.mockResolvedValue({ data: [{ date: '2027-01-14', title: 'Pongal' }], error: null })
+    expect(await getClassClosures('2027-01-01', '2027-01-31')).toEqual([{ date: '2027-01-14', title: 'Pongal' }])
+    expect(mocks.rpc).toHaveBeenCalledWith('get_class_closures', { p_from: '2027-01-01', p_to: '2027-01-31' })
+  })
+
+  it('fails with a plain message, so a page can carry on without it', async () => {
+    mocks.rpc.mockResolvedValue({ data: null, error: { message: 'boom', code: 'XX000' } })
+    await expect(getClassClosures('2027-01-01', '2027-01-31')).rejects.toThrow(
+      'Could not load the days classes are closed.',
+    )
+    mocks.rpc.mockResolvedValue({ data: { date: 'nope' }, error: null })
+    await expect(getClassClosures('2027-01-01', '2027-01-31')).rejects.toThrow('shape this version does not understand')
   })
 })
 
