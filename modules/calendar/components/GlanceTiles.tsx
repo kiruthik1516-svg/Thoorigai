@@ -4,7 +4,7 @@ import { KindShape } from './KindShape'
 import type { CalendarItemKind } from '../types'
 
 const TILE =
-  'flex min-w-0 flex-1 basis-60 items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] px-4 py-3.5 shadow-xs'
+  'flex min-w-0 flex-1 basis-56 items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] px-3.5 py-2.5 shadow-xs'
 
 function Tile({
   eyebrow,
@@ -23,22 +23,31 @@ function Tile({
 }) {
   return (
     <div className={TILE}>
-      <span aria-hidden="true" className={`grid size-10 shrink-0 place-items-center rounded-xl ${tone}`}>
+      <span aria-hidden="true" className={`grid size-9 shrink-0 place-items-center rounded-xl ${tone}`}>
         <KindShape kind={kind} size={14} dotClass={dotClass} />
       </span>
       <div className="min-w-0">
         <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--mute)]">{eyebrow}</p>
         <p className="truncate text-[15px] font-extrabold text-[var(--text-heading)]">{value}</p>
-        <p className="truncate text-xs text-[var(--mute)]">{sub}</p>
+        {/* On a short screen the line under the answer goes, so the calendar keeps the room. */}
+        <p className="truncate text-xs text-[var(--mute)] [@media(max-height:800px)]:hidden">{sub}</p>
       </div>
     </div>
   )
 }
 
 /** Three answers people open the calendar for: when the next day off is, who is away today, how much work is left. */
-export function GlanceTiles({ tiles, today }: { tiles: GlanceTile[]; today: string }) {
+export function GlanceTiles({
+  tiles,
+  today,
+  className = '',
+}: {
+  tiles: GlanceTile[]
+  today: string
+  className?: string
+}) {
   return (
-    <div className="flex flex-wrap gap-3">
+    <div className={`flex flex-wrap gap-3 ${className}`}>
       {tiles.map((tile) => {
         if (tile.id === 'next-holiday') {
           return (

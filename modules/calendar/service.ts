@@ -3,8 +3,9 @@ import { createClient } from '@/lib/supabase/server'
 import { getCurrentProfile } from '@/lib/auth/current-profile'
 import { can } from '@/lib/auth/permissions'
 import { ConflictError, ForbiddenError, InternalError, NotFoundError, ValidationError } from '@/lib/http/errors'
-import { parseCalendar } from './parse'
+import { parseCalendar, parseWorkingCalendar } from './parse'
 import type { CalendarData, CalendarEventInput, CalendarPerson } from './types'
+import type { WorkingCalendar } from './working'
 
 // The database decides what each person may read (get_calendar hides a leave note from staff and the courses a
 // limited staff member cannot see) and checks every write (save_calendar_event, delete_calendar_event). These
@@ -33,6 +34,21 @@ export async function getCalendar(from: string, to: string): Promise<CalendarDat
     return parseCalendar(data)
   } catch {
     throw new InternalError('The calendar came back in a shape this version does not understand.')
+  }
+}
+
+/**
+ * The days the team does not work and who is on leave, between two days (at most 62). Light enough for the daily
+ * updates pages and the dashboard; callers that can do without it catch the error and fall back to NO_WORKING_CALENDAR.
+ */
+export async function getWorkingCalendar(from: string, to: string): Promise<WorkingCalendar> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('get_working_calendar', { p_from: from, p_to: to })
+  if (error) throw new InternalError('Could not load the working days.')
+  try {
+    return parseWorkingCalendar(data)
+  } catch {
+    throw new InternalError('The working days came back in a shape this version does not understand.')
   }
 }
 

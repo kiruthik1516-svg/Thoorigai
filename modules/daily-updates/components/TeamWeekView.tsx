@@ -1,17 +1,19 @@
 import Link from 'next/link'
-import { AlertTriangle, Check, ChevronLeft, ChevronRight, Palmtree } from 'lucide-react'
+import { AlertTriangle, CalendarOff, Check, ChevronLeft, ChevronRight, Palmtree } from 'lucide-react'
 import { addDaysIso, formatIndiaDate } from '@/lib/dates'
 import { roleLabels } from '@/lib/auth/permissions'
+import { NO_WORKING_CALENDAR, leaveOn, offDayLabel, offDayOn, type WorkingCalendar } from '@/modules/calendar/working'
 import type { DailyUpdate, TeamMemberWeek } from '../types'
 import { Avatar } from './PersonHeading'
 import { CARD } from './styles'
 
-type CellState = 'posted' | 'blocker' | 'leave' | 'missing' | 'not-yet' | 'future'
+type CellState = 'posted' | 'blocker' | 'leave' | 'off' | 'missing' | 'not-yet' | 'future'
 
 const LABELS: Record<CellState, string> = {
   posted: 'Posted',
   blocker: 'Posted, with a blocker',
   leave: 'On leave',
+  off: 'Day off',
   missing: 'Not posted',
   'not-yet': 'Not posted yet',
   future: 'Still to come',
@@ -24,27 +26,45 @@ function shortDay(isoDate: string): string {
   return `${WEEKDAYS[new Date(`${isoDate}T00:00:00Z`).getUTCDay()]} ${Number(isoDate.slice(8, 10))}`
 }
 
-function cellState(update: DailyUpdate | undefined, day: string, today: string): CellState {
+function cellState(
+  update: DailyUpdate | undefined,
+  day: string,
+  today: string,
+  away: boolean,
+  off: boolean,
+): CellState {
   if (update?.status === 'leave') return 'leave'
   if (update) return update.blockers ? 'blocker' : 'posted'
+  // Nobody owes an update on a day off, or while the calendar has them on leave.
+  if (away) return 'leave'
+  if (off) return 'off'
   if (day > today) return 'future'
   return day === today ? 'not-yet' : 'missing'
 }
 
-/** Monday to Saturday for everyone on the team. Each cell opens that day in the day view. */
+/**
+ * Monday to Saturday for everyone on the team. Each cell opens that day in the day view. A holiday or closure is
+ * marked on its column and nobody is missing on it; a person the calendar has on leave is shown as on leave.
+ */
 export function TeamWeekView({
   days,
   today,
   members,
+  working = NO_WORKING_CALENDAR,
 }: {
   /** Monday to Saturday, YYYY-MM-DD. */
   days: string[]
   today: string
   members: TeamMemberWeek[]
+  working?: WorkingCalendar
 }) {
   const weekLink = (d: string) => `/daily-updates?view=team&mode=week&date=${d}`
   const dayLink = (d: string) => `/daily-updates?view=team&date=${d}`
   const thisWeek = days.includes(today)
+  const awayOn = (member: TeamMemberWeek, day: string) => leaveOn(working, day).includes(member.userId)
+  // The days a person owes an update: past or today, not a day off, not on leave.
+  const owedBy = (member: TeamMemberWeek) =>
+    days.filter((day) => day <= today && !offDayOn(working, day) && !awayOn(member, day))
 
   return (
     <section aria-labelledby="team-week-heading" className="space-y-4">
@@ -81,7 +101,9 @@ export function TeamWeekView({
                 Person
               </th>
               {days.map((day) => {
-                const posted = members.filter((m) => m.updates[day]).length
+                const off = offDayOn(working, day)
+                const expected = members.filter((m) => !awayOn(m, day))
+                const posted = expected.filter((m) => m.updates[day]).length
                 return (
                   <th
                     key={day}
@@ -93,11 +115,12 @@ export function TeamWeekView({
                         {shortDay(day)}
                       </span>
                       <span
+                        title={off?.title ?? undefined}
                         className={`block text-[11px] font-normal normal-case tracking-normal ${
                           day === today ? 'text-[var(--text-heading)]' : ''
                         }`}
                       >
-                        {day > today ? '—' : `${posted} of ${members.length}`}
+                        {off ? offDayLabel(off) : day > today ? '—' : `${posted} of ${expected.length}`}
                       </span>
                     </Link>
                   </th>
@@ -117,26 +140,29 @@ export function TeamWeekView({
                     <span className="min-w-0">
                       <span className="block truncate">{member.name}</span>
                       <span className="block text-[11px] font-semibold text-[var(--mute)]">
-                        {roleLabels[member.role]} · {days.filter((day) => member.updates[day]).length} of{' '}
-                        {days.filter((day) => day <= today).length}
+                        {roleLabels[member.role]} · {owedBy(member).filter((day) => member.updates[day]).length} of{' '}
+                        {owedBy(member).length}
                       </span>
                     </span>
                   </span>
                 </th>
                 {days.map((day) => {
-                  const state = cellState(member.updates[day], day, today)
+                  const off = offDayOn(working, day)
+                  const state = cellState(member.updates[day], day, today, awayOn(member, day), off !== null)
+                  const label =
+                    state === 'off' && off ? `${offDayLabel(off)}${off.title ? `: ${off.title}` : ''}` : LABELS[state]
                   return (
                     <td key={day} className={`px-2 py-2 text-center ${day === today ? 'bg-[var(--g4)]' : ''}`}>
                       {state === 'future' ? (
                         <span className="text-[var(--mute)]">
                           <span aria-hidden="true">·</span>
-                          <span className="sr-only">{`${member.name}, ${shortDay(day)}: ${LABELS[state]}`}</span>
+                          <span className="sr-only">{`${member.name}, ${shortDay(day)}: ${label}`}</span>
                         </span>
                       ) : (
                         <Link
                           href={dayLink(day)}
-                          aria-label={`${member.name}, ${shortDay(day)}: ${LABELS[state]}`}
-                          title={LABELS[state]}
+                          aria-label={`${member.name}, ${shortDay(day)}: ${label}`}
+                          title={label}
                           className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl hover:bg-[var(--panel)]"
                         >
                           <Cell state={state} />
@@ -152,7 +178,7 @@ export function TeamWeekView({
       </div>
 
       <ul aria-label="Key" className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-[var(--mute)]">
-        {(['posted', 'blocker', 'leave', 'missing'] as const).map((state) => (
+        {(['posted', 'blocker', 'leave', 'off', 'missing'] as const).map((state) => (
           <li key={state} className="inline-flex items-center gap-2">
             <Cell state={state} />
             {LABELS[state]}
@@ -170,6 +196,7 @@ const CELL: Record<Exclude<CellState, 'future'>, { tone: string; mark: React.Rea
     mark: <AlertTriangle size={15} strokeWidth={2.5} />,
   },
   leave: { tone: 'bg-sky-50 text-sky-700 border-sky-200', mark: <Palmtree size={15} /> },
+  off: { tone: 'border-[var(--border)] bg-[var(--panel)] text-[var(--mute)]', mark: <CalendarOff size={14} /> },
   missing: { tone: 'border-dashed border-red-300 text-red-600', mark: '–' },
   'not-yet': { tone: 'border-dashed border-[var(--border)] text-[var(--mute)]', mark: '–' },
 }

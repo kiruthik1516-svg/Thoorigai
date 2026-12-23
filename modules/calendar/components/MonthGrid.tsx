@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { assignLanes, barsOn, itemsOn, keyTarget, monthGrid, type BarPart } from '../grid'
 import { longDay, MONTH_NAMES, monthLabel, WEEKDAY_FULL, WEEKDAY_SHORT } from '../format'
 import { KINDS } from '../kinds'
@@ -9,8 +9,19 @@ import type { CalendarItem } from '../types'
 import { KindShape } from './KindShape'
 
 const BAR_HEIGHT = 21
-/** Rows of bars a cell draws before it says "+n more". */
+/** Rows of bars a cell draws before it says "+n more", where the page scrolls and every cell grows to fit. */
 const SHOWN_LANES = 3
+/** Most rows of bars a cell draws, however tall it is. */
+const MOST_LANES = 4
+/** The room a cell keeps for itself: its padding, the day number, the gap under it and a "+n more" line. */
+const CELL_CHROME = 58
+/** A bar and the gap under it. */
+const LANE_HEIGHT = BAR_HEIGHT + 4
+
+/** How many rows of bars fit in a cell of this height. At least one, so a day always shows something. */
+export function lanesThatFit(cellHeight: number): number {
+  return Math.min(MOST_LANES, Math.max(1, Math.floor((cellHeight - CELL_CHROME) / LANE_HEIGHT)))
+}
 
 function Bar({ part }: { part: BarPart }) {
   const { item, label, joinsLeft, joinsRight } = part
@@ -63,6 +74,24 @@ export function MonthGrid({
   onMove: (next: string) => void
 }) {
   const weeks = useMemo(() => monthGrid(date), [date])
+  const weekCount = weeks.length
+  const gridRef = useRef<HTMLDivElement>(null)
+  const [lanesShown, setLanesShown] = useState(SHOWN_LANES)
+
+  // On a wide screen (1280 and up) the month fills the height it is given, so the weeks share it equally and each
+  // day shows as many bars as fit (the rest become "+n more"). Below that the page scrolls and every day grows.
+  useEffect(() => {
+    const grid = gridRef.current
+    if (!grid || typeof ResizeObserver === 'undefined') return
+    const measure = () => {
+      if (!window.matchMedia('(min-width: 1280px)').matches) return setLanesShown(SHOWN_LANES)
+      const header = grid.firstElementChild as HTMLElement | null
+      setLanesShown(lanesThatFit((grid.clientHeight - (header?.offsetHeight ?? 0)) / weekCount))
+    }
+    const observer = new ResizeObserver(measure)
+    observer.observe(grid)
+    return () => observer.disconnect()
+  }, [weekCount])
   const firstShown = weeks[0][0]
   const lastShown = weeks[weeks.length - 1][6]
   const month = date.slice(0, 7)
@@ -80,8 +109,14 @@ export function MonthGrid({
   }
 
   return (
-    <div role="grid" aria-label={monthLabel(date)} className="border-t border-[var(--border)]">
-      <div role="row" className="grid grid-cols-7">
+    <div
+      ref={gridRef}
+      role="grid"
+      aria-label={monthLabel(date)}
+      aria-describedby="calendar-keys"
+      className="border-t border-[var(--border)] xl:flex xl:min-h-0 xl:flex-1 xl:flex-col"
+    >
+      <div role="row" className="grid shrink-0 grid-cols-7">
         {WEEKDAY_SHORT.map((short, index) => (
           <div
             key={short}
@@ -94,12 +129,12 @@ export function MonthGrid({
         ))}
       </div>
       {weeks.map((week) => (
-        <div key={week[0]} role="row" className="grid grid-cols-7">
+        <div key={week[0]} role="row" className="grid grid-cols-7 xl:min-h-0 xl:flex-1">
           {week.map((day) => {
             const inMonth = day.startsWith(month)
             const status = statusOf(day)
             const here = itemsOn(day, items)
-            const bars = inMonth ? barsOn(day, items, lanes, SHOWN_LANES) : { slots: [], more: 0 }
+            const bars = inMonth ? barsOn(day, items, lanes, lanesShown) : { slots: [], more: 0 }
             const selected = day === date
             const isToday = day === today
             const off = inMonth && (status.state === 'holiday' || status.state === 'closed')
@@ -125,7 +160,7 @@ export function MonthGrid({
               .join(', ')
             const dayNumber = Number(day.slice(8))
             return (
-              <div key={day} role="gridcell" aria-selected={selected} className="flex min-w-0">
+              <div key={day} role="gridcell" aria-selected={selected} className="flex min-w-0 xl:min-h-0">
                 <button
                   type="button"
                   data-date={day}
@@ -134,7 +169,7 @@ export function MonthGrid({
                   aria-current={isToday ? 'date' : undefined}
                   onClick={() => onSelect(day)}
                   onKeyDown={onKeyDown}
-                  className={`flex min-h-14 min-w-0 flex-1 cursor-pointer flex-col items-stretch gap-1 border-r border-t border-[var(--border)] p-1 text-left text-[var(--text)] last:border-r-0 hover:bg-[var(--g4)] focus-visible:outline-2 focus-visible:-outline-offset-3 focus-visible:outline-[var(--g1)] sm:min-h-28 sm:p-1.5 ${tint} ${selected ? 'ring-2 ring-inset ring-[var(--g1)]' : ''}`}
+                  className={`flex min-h-14 min-w-0 flex-1 cursor-pointer flex-col items-stretch gap-1 border-r border-t border-[var(--border)] p-1 text-left text-[var(--text)] last:border-r-0 hover:bg-[var(--g4)] focus-visible:outline-2 focus-visible:-outline-offset-3 focus-visible:outline-[var(--g1)] sm:min-h-28 sm:p-1.5 xl:min-h-0 xl:overflow-hidden ${tint} ${selected ? 'ring-2 ring-inset ring-[var(--g1)]' : ''}`}
                 >
                   <span className="flex items-center justify-between gap-1">
                     <span

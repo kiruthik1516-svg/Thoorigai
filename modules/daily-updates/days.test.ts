@@ -107,3 +107,65 @@ describe('updatePrompt', () => {
     expect(updatePrompt(new Set([...posted, '2026-12-08']), ist('2026-12-08T20:00:00'))).toBeNull()
   })
 })
+
+describe('days off from the team calendar', () => {
+  // 8 Dec 2026 (Tuesday) is a public holiday, and 11 and 12 Dec (Friday and Saturday) are closed.
+  const off = {
+    '2026-12-08': { reason: 'holiday', title: 'Local festival' },
+    '2026-12-11': { reason: 'closed', title: 'Water cut' },
+    '2026-12-12': { reason: 'closed', title: 'Water cut' },
+  } as const
+
+  it('is not a working day when the calendar says the team is off', () => {
+    expect(isWorkingDay('2026-12-08', off)).toBe(false)
+    expect(isWorkingDay('2026-12-09', off)).toBe(true)
+    expect(isWorkingDay('2026-12-12', off)).toBe(false) // a Saturday the office is closed
+    expect(isWorkingDay('2026-12-19', off)).toBe(true) // every other Saturday works
+  })
+
+  it('keeps Sunday off even when the calendar sends nothing', () => {
+    expect(isWorkingDay('2026-12-06', {})).toBe(false)
+    expect(isWorkingDay('2026-12-06')).toBe(false)
+  })
+
+  it('steps back over a holiday as well as a Sunday', () => {
+    expect(previousWorkingDay('2026-12-09', off)).toBe('2026-12-07')
+    expect(previousWorkingDay('2026-12-14', off)).toBe('2026-12-10')
+    expect(previousWorkingDay('2026-12-09')).toBe('2026-12-08') // without the calendar nothing changes
+  })
+
+  it('reports on the last working day when today is a holiday', () => {
+    expect(attentionDay(ist('2026-12-08T19:00:00'), off)).toBe('2026-12-07')
+    expect(attentionDay(ist('2026-12-09T09:00:00'), off)).toBe('2026-12-07')
+    expect(attentionDay(ist('2026-12-09T19:00:00'), off)).toBe('2026-12-09')
+  })
+
+  it('does not count someone on leave on the calendar as missing', () => {
+    const member = (userId: string, update: Partial<TeamMemberDay['update']> | null): TeamMemberDay =>
+      ({ userId, name: userId.toUpperCase(), role: 'staff', update }) as TeamMemberDay
+    const team = [member('a', null), member('b', null), member('me', null)]
+    expect(summarizeTeamDay(team, 'me').missing).toEqual(['A', 'B', 'ME'])
+    expect(summarizeTeamDay(team, 'me', ['b']).missing).toEqual(['A', 'ME'])
+  })
+
+  it('does not ask for the update of a holiday', () => {
+    // 9 Dec at 9 am: yesterday (8 Dec) was a holiday.
+    expect(updatePrompt(new Set(), ist('2026-12-09T09:00:00'), null, off)).toBeNull()
+    // 8 Dec at 6 pm: today is a holiday.
+    expect(updatePrompt(new Set(['2026-12-07']), ist('2026-12-08T18:00:00'), null, off)).toBeNull()
+    // Without the calendar the same day still asks.
+    expect(updatePrompt(new Set(['2026-12-07']), ist('2026-12-08T18:00:00'))).toEqual({
+      kind: 'today',
+      date: '2026-12-08',
+    })
+  })
+
+  it('does not ask someone on leave on the calendar', () => {
+    expect(updatePrompt(new Set(), ist('2026-12-09T09:00:00'), null, {}, ['2026-12-08'])).toBeNull()
+    expect(updatePrompt(new Set(['2026-12-08']), ist('2026-12-09T18:00:00'), null, {}, ['2026-12-09'])).toBeNull()
+    expect(updatePrompt(new Set(['2026-12-08']), ist('2026-12-09T18:00:00'), null, {}, ['2026-12-10'])).toEqual({
+      kind: 'today',
+      date: '2026-12-09',
+    })
+  })
+})

@@ -1,14 +1,21 @@
-import { Check, Minus, Palmtree, PencilLine } from 'lucide-react'
+import { CalendarOff, Check, Minus, Palmtree, PencilLine } from 'lucide-react'
 import { formatIndiaDate } from '@/lib/dates'
+import { NO_WORKING_CALENDAR, leaveOn, offDayLabel, offDayOn, type WorkingCalendar } from '@/modules/calendar/working'
 import { workingWeek } from '../days'
 import type { DailyUpdate } from '../types'
 import { CARD } from './styles'
 
-type State = 'posted' | 'leave' | 'today' | 'missed' | 'ahead'
+type State = 'posted' | 'leave' | 'off' | 'today' | 'missed' | 'ahead'
 
 const STATES: Record<State, { label: string; tile: string; icon: React.ReactNode }> = {
   posted: { label: 'Posted', tile: 'border-emerald-200 bg-emerald-50 text-emerald-800', icon: <Check size={14} /> },
   leave: { label: 'Leave', tile: 'border-sky-200 bg-sky-50 text-sky-800', icon: <Palmtree size={14} /> },
+  // The label is replaced by the kind of day off ("Holiday", "Office closed").
+  off: {
+    label: 'Day off',
+    tile: 'border-[var(--border)] bg-[var(--panel)] text-[var(--mute)]',
+    icon: <CalendarOff size={14} />,
+  },
   today: { label: 'To post', tile: 'border-amber-300 bg-amber-50 text-amber-800', icon: <PencilLine size={14} /> },
   missed: {
     label: 'Missed',
@@ -18,16 +25,34 @@ const STATES: Record<State, { label: string; tile: string; icon: React.ReactNode
   ahead: { label: 'Ahead', tile: 'border-[var(--border)] text-[var(--mute)]', icon: null },
 }
 
-/** Your own Monday to Saturday: which days are in, and which are still open. */
-export function MyWeek({ today, updates }: { today: string; updates: DailyUpdate[] }) {
+/**
+ * Your own Monday to Saturday: which days are in, and which are still open. A holiday or closure, and a day the
+ * calendar has you on leave, is not a day you owe an update for.
+ */
+export function MyWeek({
+  today,
+  updates,
+  userId,
+  working = NO_WORKING_CALENDAR,
+}: {
+  today: string
+  updates: DailyUpdate[]
+  /** Whose week this is, to find their leave on the calendar. */
+  userId: string
+  working?: WorkingCalendar
+}) {
   const byDate = new Map(updates.map((u) => [u.workDate, u]))
   const days = workingWeek(today)
-  const due = days.filter((day) => day <= today)
+  const awayOn = (day: string) => leaveOn(working, day).includes(userId)
+  const owed = (day: string) => day <= today && !offDayOn(working, day) && !awayOn(day)
+  const due = days.filter(owed)
   const done = due.filter((day) => byDate.has(day)).length
 
   const stateOf = (day: string): State => {
     const update = byDate.get(day)
     if (update) return update.status === 'leave' ? 'leave' : 'posted'
+    if (awayOn(day)) return 'leave'
+    if (offDayOn(working, day)) return 'off'
     if (day > today) return 'ahead'
     return day === today ? 'today' : 'missed'
   }
@@ -44,13 +69,16 @@ export function MyWeek({ today, updates }: { today: string; updates: DailyUpdate
       </div>
       <ol className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
         {days.map((day) => {
-          const state = STATES[stateOf(day)]
+          const kind = stateOf(day)
+          const state = STATES[kind]
+          const off = kind === 'off' ? offDayOn(working, day) : null
           // "Mon, 14 Dec 2026" → "Mon 14"
           const [weekday, date] = formatIndiaDate(day, { weekday: true }).split(/,? /)
           return (
             <li
               key={day}
               aria-current={day === today ? 'date' : undefined}
+              title={off?.title ?? undefined}
               className={`rounded-2xl border px-3 py-2.5 ${state.tile} ${
                 day === today ? 'ring-2 ring-[var(--g1)] ring-offset-1 ring-offset-transparent' : ''
               }`}
@@ -60,7 +88,8 @@ export function MyWeek({ today, updates }: { today: string; updates: DailyUpdate
               </span>
               <span className="mt-1 flex items-center gap-1 text-xs font-semibold">
                 <span aria-hidden="true">{state.icon}</span>
-                {state.label}
+                {off ? offDayLabel(off) : state.label}
+                {off?.title && <span className="sr-only">: {off.title}</span>}
               </span>
             </li>
           )

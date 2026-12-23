@@ -4,6 +4,8 @@ import { can } from '@/lib/auth/permissions'
 import { addDaysIso, indiaToday, isIsoDate } from '@/lib/dates'
 import { getMyActivity, getTeamDay, getTeamWeek, listMyDailyUpdates } from '@/modules/daily-updates/service'
 import { workingWeek } from '@/modules/daily-updates/days'
+import { getWorkingCalendar } from '@/modules/calendar/service'
+import { NO_WORKING_CALENDAR } from '@/modules/calendar/working'
 import { getCachedCourseOptions } from '@/modules/courses/service'
 import { getMyCourses } from '@/modules/courses/my-courses'
 import { DailyUpdatesView } from '@/modules/daily-updates/components/DailyUpdatesView'
@@ -27,8 +29,10 @@ export default async function DailyUpdatesPage({
   const teamDate = isIsoDate(requested) && requested <= today ? requested : today
   const teamMode = params.mode === 'week' ? 'week' : 'day'
   const weekDays = workingWeek(teamDate)
+  // The week on screen: the team's when reading the team, otherwise your own.
+  const shownWeek = view === 'team' ? weekDays : workingWeek(today)
 
-  const [mine, activityToday, activityYesterday, team, teamWeek, myCourses, allCourses] = await Promise.all([
+  const [mine, activityToday, activityYesterday, team, teamWeek, myCourses, allCourses, working] = await Promise.all([
     listMyDailyUpdates(),
     getMyActivity(today),
     getMyActivity(yesterday),
@@ -36,6 +40,8 @@ export default async function DailyUpdatesPage({
     view === 'team' && teamMode === 'week' ? getTeamWeek(weekDays) : Promise.resolve(null),
     getMyCourses(),
     getCachedCourseOptions(),
+    // Holidays and leave are a helper: if the calendar cannot be read, only Sunday is a day off.
+    getWorkingCalendar(shownWeek[0], shownWeek[shownWeek.length - 1]).catch(() => NO_WORKING_CALENDAR),
   ])
   // Your own courses first choice; everyone else is offered the courses they can see.
   const courses = (myCourses?.length ? myCourses : allCourses).map((course) => course.name)
@@ -55,6 +61,7 @@ export default async function DailyUpdatesPage({
       team={team}
       weekDays={weekDays}
       teamWeek={teamWeek}
+      working={working}
       courses={courses}
     />
   )

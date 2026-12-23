@@ -131,41 +131,50 @@ export function DayPanel({
   )
 }
 
-/** The next few things from today on. */
+/**
+ * The next few things from today on. On a wide screen it takes the rest of the side column and, if the list is
+ * longer than the room, scrolls inside its own card (a focusable region, so the keyboard can scroll it). On a very
+ * short screen it gives way to the selected day.
+ */
 export function ComingUp({ items, today }: { items: CalendarItem[]; today: string }) {
   return (
-    <section aria-labelledby="coming-up-title" className={PANEL}>
+    <section
+      aria-labelledby="coming-up-title"
+      className={`${PANEL} flex min-h-44 flex-1 flex-col xl:[@media(max-height:780px)]:hidden`}
+    >
       <h2 id="coming-up-title" className="mb-2.5 text-[15px] font-extrabold text-[var(--text-heading)]">
         Coming up
       </h2>
       {items.length === 0 ? (
         <p className="text-[13px] text-[var(--mute)]">Nothing coming up.</p>
       ) : (
-        <ul className="flex flex-col gap-2.5">
-          {items.map((item) => {
-            const from = item.start < today ? today : item.start
-            return (
-              <li key={item.key} className="flex items-center gap-3">
-                <span className="w-11 shrink-0 rounded-xl bg-[var(--panel)] py-1.5 text-center">
-                  <span className="block text-[10.5px] font-bold uppercase text-[var(--mute)]">
-                    {shortDay(from).split(' ')[1]}
+        <div role="region" aria-label="Coming up entries" tabIndex={0} className="min-h-0 flex-1 overflow-y-auto">
+          <ul className="flex flex-col gap-2.5">
+            {items.map((item) => {
+              const from = item.start < today ? today : item.start
+              return (
+                <li key={item.key} className="flex items-center gap-3">
+                  <span className="w-11 shrink-0 rounded-xl bg-[var(--panel)] py-1.5 text-center">
+                    <span className="block text-[10.5px] font-bold uppercase text-[var(--mute)]">
+                      {shortDay(from).split(' ')[1]}
+                    </span>
+                    <span className="block text-[17px] font-extrabold leading-tight">{Number(from.slice(8))}</span>
                   </span>
-                  <span className="block text-[17px] font-extrabold leading-tight">{Number(from.slice(8))}</span>
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13.5px] font-bold">{item.title}</span>
-                  <span className="flex items-center gap-1.5 text-[12.5px] text-[var(--mute)]">
-                    <KindShape kind={item.kind} size={8} />
-                    <span className="truncate">
-                      {KINDS[item.kind].label}
-                      {rangeText(item) ? ` · ${rangeText(item)}` : ''}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13.5px] font-bold">{item.title}</span>
+                    <span className="flex items-center gap-1.5 text-[12.5px] text-[var(--mute)]">
+                      <KindShape kind={item.kind} size={8} />
+                      <span className="truncate">
+                        {KINDS[item.kind].label}
+                        {rangeText(item) ? ` · ${rangeText(item)}` : ''}
+                      </span>
                     </span>
                   </span>
-                </span>
-              </li>
-            )
-          })}
-        </ul>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
       )}
     </section>
   )

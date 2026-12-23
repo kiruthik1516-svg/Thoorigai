@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { CalendarDays, CalendarRange, NotebookPen } from 'lucide-react'
+import { NO_WORKING_CALENDAR, leaveOn, offDayOn, type WorkingCalendar } from '@/modules/calendar/working'
 import type { DailyActivity, DailyUpdate, TeamMemberDay, TeamMemberWeek } from '../types'
 import { MyDayEditor } from './MyDayEditor'
 import { MyHistory } from './MyHistory'
@@ -25,10 +26,13 @@ export type DailyUpdatesViewProps = {
   /** Monday to Saturday of the week holding teamDate. */
   weekDays: string[]
   teamWeek: TeamMemberWeek[] | null
+  /** The days off and calendar leave for the week on screen; without it only Sunday is a day off. */
+  working?: WorkingCalendar
 }
 
 export function DailyUpdatesView(props: DailyUpdatesViewProps) {
   const { view, isManager, today, yesterday, mine } = props
+  const working = props.working ?? NO_WORKING_CALENDAR
   const find = (date: string) => mine.find((u) => u.workDate === date) ?? null
   const postedToday = find(today)
   const tab = view === 'mine' ? 'mine' : props.teamMode
@@ -75,13 +79,20 @@ export function DailyUpdatesView(props: DailyUpdatesViewProps) {
 
       {view === 'team' ? (
         props.teamWeek ? (
-          <TeamWeekView days={props.weekDays} today={today} members={props.teamWeek} />
+          <TeamWeekView days={props.weekDays} today={today} members={props.teamWeek} working={working} />
         ) : props.team ? (
-          <TeamDayView date={props.teamDate} today={today} members={props.team} currentUserId={props.currentUserId} />
+          <TeamDayView
+            date={props.teamDate}
+            today={today}
+            members={props.team}
+            currentUserId={props.currentUserId}
+            offDay={offDayOn(working, props.teamDate)}
+            onLeaveIds={leaveOn(working, props.teamDate)}
+          />
         ) : null
       ) : (
         <>
-          <MyWeek today={today} updates={mine} />
+          <MyWeek today={today} updates={mine} userId={props.currentUserId} working={working} />
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
             <MyDayEditor
               history={mine}

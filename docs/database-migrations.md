@@ -74,6 +74,16 @@ The older migration files include corrections made before the reported push. Do 
 - Rollback notes are at the top of the file. Nothing depends on the tables until the app that reads them ships, so dropping them is safe before then.
 - Apply it in the SQL editor and add its row to the migration history before merging the app: the readiness check (`/api/ready`) expects this version.
 
+## Working-day rule
+
+`20270101120000_working_day_rule.sql` makes the daily-update reminder follow the team calendar and gives the app one read for the days off. It changes no tables.
+
+- `is_working_day(date)` is the one rule: not a weekly off (`calendar_weekly_off`; Sunday, with every Saturday a working day) and not a whole-day holiday or closure. A half day, an event and one person's leave do not count. It is for the database's own jobs: signed-in users cannot call it.
+- `get_working_calendar(from, to)` is for team members and takes at most 62 days. It returns the days off (each with its reason and, for a holiday or closure, its name) and one row per person per day of leave on the calendar, leaving out disabled and removed accounts.
+- `send_daily_update_reminders` now sends nothing on a day off and skips anyone the calendar has on leave that day. The cron job is unchanged (Monday to Saturday at 18:00 India time); the function decides.
+- Rollback notes are at the top of the file: drop the two new functions and run the old `send_daily_update_reminders` from `20261208120000_daily_update_reminders.sql`.
+- Apply it in the SQL editor and add its row to the migration history before merging the app (`/api/ready` expects this version). The reminder is run by pg_cron, not by the app, so it follows the new rule as soon as the migration is applied; with no holidays or leave on the calendar it behaves exactly as before.
+
 ## Local development and CI
 
 1. Use Node.js 22, pnpm 12.3.4, and Docker Desktop's Linux engine.

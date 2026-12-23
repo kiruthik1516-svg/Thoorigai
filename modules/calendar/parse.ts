@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { CalendarData } from './types'
+import type { WorkingCalendar } from './working'
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 
@@ -37,4 +38,21 @@ const calendarSchema = z.object({
 export function parseCalendar(raw: unknown): CalendarData {
   const parsed = calendarSchema.parse(raw)
   return { ...parsed, batches: parsed.batches.map((batch) => ({ ...batch, batch: batch.batch ?? null })) }
+}
+
+const workingSchema = z.object({
+  offDays: z.array(
+    z.object({ date, reason: z.enum(['weekly-off', 'holiday', 'closed']), title: z.string().nullable() }),
+  ),
+  leave: z.array(z.object({ userId: z.string(), date })),
+})
+
+/** What get_working_calendar() returned, checked and keyed by date. */
+export function parseWorkingCalendar(raw: unknown): WorkingCalendar {
+  const parsed = workingSchema.parse(raw)
+  const offDays: WorkingCalendar['offDays'] = {}
+  for (const day of parsed.offDays) offDays[day.date] = { reason: day.reason, title: day.title }
+  const leave: WorkingCalendar['leave'] = {}
+  for (const row of parsed.leave) (leave[row.date] ??= []).push(row.userId)
+  return { offDays, leave }
 }

@@ -150,9 +150,16 @@ describe('heads-up', () => {
 })
 
 describe('what saving does', () => {
-  it('does not promise what is not built yet', () => {
+  it('says what follows the calendar and does not promise what is not built yet', () => {
     const text = effectsOf({ ...blankForm('2027-01-26'), title: 'Republic Day' }, '').join(' ')
-    expect(text).toContain('do not follow the calendar yet')
+    expect(text).toContain('Daily-update reminders skip it, and nobody is counted as missing.')
+    expect(text).toContain('Attendance and batch end dates do not follow the calendar yet.')
+    expect(effectsOf({ ...blankForm('2027-01-27'), halfDay: true, title: 'x' }, '').join(' ')).toContain(
+      'Daily-update reminders still go out.',
+    )
+    expect(effectsOf({ ...blankForm('2027-01-12', 'leave') }, 'Priya').join(' ')).toContain(
+      'No daily-update reminder goes to them on these days, and they are not counted as missing.',
+    )
     expect(effectsOf({ ...blankForm('2027-01-26', 'event'), title: 'x' }, '')).toEqual([
       'Shown on the calendar only.',
       'Working days and reminders are unchanged.',
