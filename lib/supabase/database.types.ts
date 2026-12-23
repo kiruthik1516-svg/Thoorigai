@@ -261,6 +261,95 @@ export type Database = {
         }
         Relationships: []
       }
+      calendar_events: {
+        Row: {
+          closes_classes: boolean
+          created_at: string
+          created_by: string | null
+          end_date: string
+          half_day: boolean
+          id: string
+          kind: string
+          note: string
+          start_date: string
+          title: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          closes_classes?: boolean
+          created_at?: string
+          created_by?: string | null
+          end_date: string
+          half_day?: boolean
+          id?: string
+          kind: string
+          note?: string
+          start_date: string
+          title: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          closes_classes?: boolean
+          created_at?: string
+          created_by?: string | null
+          end_date?: string
+          half_day?: boolean
+          id?: string
+          kind?: string
+          note?: string
+          start_date?: string
+          title?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_events_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_events_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      calendar_weekly_off: {
+        Row: {
+          updated_at: string
+          updated_by: string | null
+          weekday: number
+          weeks: number[] | null
+        }
+        Insert: {
+          updated_at?: string
+          updated_by?: string | null
+          weekday: number
+          weeks?: number[] | null
+        }
+        Update: {
+          updated_at?: string
+          updated_by?: string | null
+          weekday?: number
+          weeks?: number[] | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_weekly_off_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       certificates: {
         Row: {
           certificate_id: string
@@ -1504,6 +1593,7 @@ export type Database = {
         Returns: Json
       }
       current_india_date: { Args: never; Returns: string }
+      delete_calendar_event: { Args: { p_id: string }; Returns: undefined }
       get_app_readiness: {
         Args: { p_expected_migration: string }
         Returns: {
@@ -1511,6 +1601,7 @@ export type Database = {
           migration_matches: boolean
         }[]
       }
+      get_calendar: { Args: { p_from: string; p_to: string }; Returns: Json }
       get_dashboard_summary: { Args: never; Returns: Json }
       get_dashboard_summary_for_period: {
         Args: { p_end_date: string; p_start_date: string }
@@ -1667,6 +1758,20 @@ export type Database = {
       }
       remove_signatory: { Args: { p_name: string }; Returns: undefined }
       remove_signature: { Args: { p_profile_id: string }; Returns: undefined }
+      save_calendar_event: {
+        Args: {
+          p_closes_classes?: boolean
+          p_end_date?: string
+          p_half_day?: boolean
+          p_id: string
+          p_kind: string
+          p_note?: string
+          p_start_date: string
+          p_title: string
+          p_user_id?: string
+        }
+        Returns: Json
+      }
       save_daily_update: {
         Args: {
           p_blockers?: string

@@ -77,6 +77,16 @@ describe('signatures', () => {
   })
 })
 
+describe('calendar', () => {
+  it('is read by the whole team and changed by admins and moderators only', () => {
+    expect(rolesFor('calendar', 'read')).toEqual(['admin', 'moderator', 'staff'])
+    expect(rolesFor('calendar', 'create')).toEqual(['admin', 'moderator'])
+    expect(rolesFor('calendar', 'update')).toEqual(['admin', 'moderator'])
+    expect(rolesFor('calendar', 'delete')).toEqual(['admin', 'moderator'])
+    expect(can('pending', 'calendar', 'read')).toBe(false)
+  })
+})
+
 describe('managing accounts', () => {
   it('lets admins give and manage every role', () => {
     expect(assignableRoles('admin')).toEqual(['admin', 'moderator', 'staff', 'pending'])

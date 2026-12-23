@@ -7,6 +7,7 @@ const staffPages = [
   ['/materials', 'Course materials'],
   ['/reports', 'Reports'],
   ['/daily-updates', 'Daily updates'],
+  ['/calendar', 'Calendar'],
   ['/settings/user', 'User settings'],
 ] as const
 

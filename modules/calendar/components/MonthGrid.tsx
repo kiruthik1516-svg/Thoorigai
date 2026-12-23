@@ -1,0 +1,189 @@
+'use client'
+
+import { useMemo, type KeyboardEvent } from 'react'
+import { assignLanes, barsOn, itemsOn, keyTarget, monthGrid, type BarPart } from '../grid'
+import { longDay, MONTH_NAMES, monthLabel, WEEKDAY_FULL, WEEKDAY_SHORT } from '../format'
+import { KINDS } from '../kinds'
+import type { DayStatus } from '../off-days'
+import type { CalendarItem } from '../types'
+import { KindShape } from './KindShape'
+
+const BAR_HEIGHT = 21
+/** Rows of bars a cell draws before it says "+n more". */
+const SHOWN_LANES = 3
+
+function Bar({ part }: { part: BarPart }) {
+  const { item, label, joinsLeft, joinsRight } = part
+  const radius = joinsLeft && joinsRight ? '0' : joinsLeft ? '0 6px 6px 0' : joinsRight ? '6px 0 0 6px' : '6px'
+  return (
+    <span
+      className={`flex items-center gap-1.5 overflow-hidden whitespace-nowrap border px-1.5 text-[11.5px] font-semibold ${KINDS[item.kind].chip}`}
+      style={{
+        height: BAR_HEIGHT,
+        borderRadius: radius,
+        marginLeft: joinsLeft ? -6 : 0,
+        marginRight: joinsRight ? -7 : 0,
+      }}
+    >
+      {label && <KindShape kind={item.kind} size={8} />}
+      {label && <span className="truncate">{item.chip}</span>}
+    </span>
+  )
+}
+
+function cellTag(status: DayStatus, inMonth: boolean): string {
+  if (!inMonth) return ''
+  if (status.state === 'weekly-off') return 'Off'
+  if (status.state === 'holiday' || status.state === 'closed') return 'Day off'
+  if (status.state === 'half-day') return 'Half day'
+  return ''
+}
+
+/**
+ * The month as a grid of days: one tab stop, arrow keys move by a day or a week, Home and End to the ends of the
+ * week, Page Up and Page Down by a month and with Shift by a year (the W3C date grid pattern). A multi-day entry is
+ * one bar that keeps its row across the days. Phones get the day number and a few shapes: tap a day for the details.
+ */
+export function MonthGrid({
+  date,
+  today,
+  items,
+  statusOf,
+  onSelect,
+  onMove,
+}: {
+  /** The selected day: it decides the month shown and holds the one tab stop. */
+  date: string
+  today: string
+  /** What the layers let through. */
+  items: CalendarItem[]
+  statusOf: (date: string) => DayStatus
+  onSelect: (date: string) => void
+  /** Called with where the keyboard wants the focus to go. */
+  onMove: (next: string) => void
+}) {
+  const weeks = useMemo(() => monthGrid(date), [date])
+  const firstShown = weeks[0][0]
+  const lastShown = weeks[weeks.length - 1][6]
+  const month = date.slice(0, 7)
+  const lanes = useMemo(
+    () => assignLanes(items.filter((item) => item.start <= lastShown && item.end >= firstShown)),
+    [items, firstShown, lastShown],
+  )
+
+  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return
+    const next = keyTarget(event.key, event.shiftKey, date)
+    if (!next) return
+    event.preventDefault()
+    onMove(next)
+  }
+
+  return (
+    <div role="grid" aria-label={monthLabel(date)} className="border-t border-[var(--border)]">
+      <div role="row" className="grid grid-cols-7">
+        {WEEKDAY_SHORT.map((short, index) => (
+          <div
+            key={short}
+            role="columnheader"
+            aria-label={WEEKDAY_FULL[index]}
+            className="border-r border-[var(--border)] px-1 py-2 text-center text-[11px] font-bold uppercase tracking-wide text-[var(--mute)] last:border-r-0 sm:px-2.5 sm:text-left sm:text-xs"
+          >
+            <span aria-hidden="true">{short}</span>
+          </div>
+        ))}
+      </div>
+      {weeks.map((week) => (
+        <div key={week[0]} role="row" className="grid grid-cols-7">
+          {week.map((day) => {
+            const inMonth = day.startsWith(month)
+            const status = statusOf(day)
+            const here = itemsOn(day, items)
+            const bars = inMonth ? barsOn(day, items, lanes, SHOWN_LANES) : { slots: [], more: 0 }
+            const selected = day === date
+            const isToday = day === today
+            const off = inMonth && (status.state === 'holiday' || status.state === 'closed')
+            const tag = cellTag(status, inMonth)
+            const tint = !inMonth
+              ? 'bg-[var(--panel)]'
+              : selected
+                ? 'bg-[var(--g4)]'
+                : off
+                  ? 'bg-pink-50'
+                  : status.state === 'weekly-off'
+                    ? 'bg-[var(--panel)]'
+                    : 'bg-[var(--card)]'
+            const titles = inMonth ? here.map((item) => item.title) : []
+            const label = [
+              longDay(day),
+              isToday ? 'today' : '',
+              inMonth && status.state === 'weekly-off' ? 'weekly off' : '',
+              inMonth && status.state === 'half-day' ? 'half day' : '',
+              ...titles,
+            ]
+              .filter(Boolean)
+              .join(', ')
+            const dayNumber = Number(day.slice(8))
+            return (
+              <div key={day} role="gridcell" aria-selected={selected} className="flex min-w-0">
+                <button
+                  type="button"
+                  data-date={day}
+                  tabIndex={selected ? 0 : -1}
+                  aria-label={label}
+                  aria-current={isToday ? 'date' : undefined}
+                  onClick={() => onSelect(day)}
+                  onKeyDown={onKeyDown}
+                  className={`flex min-h-14 min-w-0 flex-1 cursor-pointer flex-col items-stretch gap-1 border-r border-t border-[var(--border)] p-1 text-left text-[var(--text)] last:border-r-0 hover:bg-[var(--g4)] focus-visible:outline-2 focus-visible:-outline-offset-3 focus-visible:outline-[var(--g1)] sm:min-h-28 sm:p-1.5 ${tint} ${selected ? 'ring-2 ring-inset ring-[var(--g1)]' : ''}`}
+                >
+                  <span className="flex items-center justify-between gap-1">
+                    <span
+                      className={`grid h-6 min-w-6 place-items-center rounded-full px-1 text-[13px] font-bold ${
+                        isToday ? 'bg-[var(--g1)] text-white' : inMonth ? '' : 'text-[var(--mute)]'
+                      }`}
+                    >
+                      {dayNumber === 1 && !inMonth
+                        ? `${MONTH_NAMES[Number(day.slice(5, 7)) - 1].slice(0, 3)} 1`
+                        : dayNumber}
+                    </span>
+                    {tag && <span className="hidden text-[11px] font-bold text-[var(--mute)] sm:inline">{tag}</span>}
+                  </span>
+
+                  {/* Wider screens: the bars, each keeping its row across the days. */}
+                  <span className="hidden flex-col gap-1 sm:flex">
+                    {bars.slots.map((part, lane) =>
+                      part ? (
+                        <Bar key={part.item.key} part={part} />
+                      ) : (
+                        <span
+                          key={`gap-${lane}`}
+                          aria-hidden="true"
+                          className="shrink-0"
+                          style={{ height: BAR_HEIGHT }}
+                        />
+                      ),
+                    )}
+                    {bars.more > 0 && (
+                      <span className="pl-1.5 text-[11.5px] font-bold text-[var(--mute)]">+{bars.more} more</span>
+                    )}
+                  </span>
+                  {/* Phones: a shape for each kind of entry; tap the day for the names. */}
+                  {inMonth && here.length > 0 && (
+                    <span aria-hidden="true" className="flex flex-wrap items-center gap-1 px-0.5 sm:hidden">
+                      {[...new Set(here.map((item) => item.kind))].map((kind) => (
+                        <KindShape key={kind} kind={kind} size={9} />
+                      ))}
+                      {here.length > 1 && (
+                        <span className="text-[10px] font-bold text-[var(--mute)]">{here.length}</span>
+                      )}
+                    </span>
+                  )}
+                </button>
+              </div>
+            )
+          })}
+        </div>
+      ))}
+    </div>
+  )
+}

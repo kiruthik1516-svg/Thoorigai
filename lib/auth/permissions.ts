@@ -34,6 +34,10 @@ export const resources = [
   // Admins only; everyone manages their own signature in User settings. The database functions that write them
   // (approve_signature, remove_signature, save_signatory, remove_signatory) already require an active admin.
   'signatures',
+  // The team calendar: public holidays, closures, leave and events. Everyone on the team reads it; admins and
+  // moderators add, change and delete entries (save_calendar_event / delete_calendar_event require a manager).
+  // Leave notes are hidden from staff by get_calendar, not by this matrix.
+  'calendar',
 ] as const
 
 export type Resource = (typeof resources)[number]
@@ -58,6 +62,7 @@ export const permissions: Record<Role, PermissionMap> = {
     users: ['read', 'create', 'update'],
     catalog: ['read', 'create', 'update', 'delete'],
     updates: ['read', 'create', 'manage'],
+    calendar: ['read', 'create', 'update', 'delete'],
   },
   staff: {
     students: ['read', 'create', 'update'],
@@ -66,6 +71,7 @@ export const permissions: Record<Role, PermissionMap> = {
     materials: ['read', 'create', 'update', 'delete'],
     reports: ['read', 'export'],
     updates: ['read', 'create'],
+    calendar: ['read'],
   },
   pending: {},
 }

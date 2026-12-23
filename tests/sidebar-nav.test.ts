@@ -15,7 +15,7 @@ describe('navEntries', () => {
       'Team',
       'Settings',
     ])
-    expect(entries.flatMap((entry) => entry.children)).toHaveLength(19)
+    expect(entries.flatMap((entry) => entry.children)).toHaveLength(20)
   })
 
   it('lists each page once', () => {
@@ -32,6 +32,11 @@ describe('navEntries', () => {
     expect(staff).not.toContain('/invoices')
     expect(staff).not.toContain('/settings/users')
     expect(staff).not.toContain('/audit-log')
+  })
+
+  it('gives staff a Team group of Daily updates and the Calendar, and no Audit Log', () => {
+    const team = navEntries('staff').find((entry) => entry.key === 'team')
+    expect(team?.children.map((child) => child.label)).toEqual(['Daily updates', 'Calendar'])
   })
 })
 

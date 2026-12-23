@@ -38,4 +38,5 @@
 - [Trainer assignments](features/trainer-assignments.md)
 - [Reports](features/reports.md)
 - [Settings](features/settings.md)
+- [Team calendar](features/calendar.md)
 - [Users and roles](features/users-and-roles.md)

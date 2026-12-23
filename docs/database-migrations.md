@@ -64,6 +64,16 @@ The older migration files include corrections made before the reported push. Do 
 - Where the app reads them: every payment select embeds `payment_parts` (`PAYMENT_PARTS_SELECT` in `lib/server-data.ts`), `paymentFromRow` turns them into `Payment.parts`, and `lib/payment-parts.ts` is the one place that turns a payment into its parts, a label ("Cash + UPI") or the lines printed on an invoice. The reports chart adds each part to its own method.
 - The migration copied every existing payment into one part (exact copies, no audit rows). To undo it, follow the rollback notes at the top of the file.
 
+## Team calendar
+
+`20261231120000_team_calendar.sql` adds the team calendar (public holidays, closures, leave, events). It changes nothing that already exists: reminders, attendance and batch end dates still ignore it until the next two migrations.
+
+- `calendar_events` holds the entries; `calendar_weekly_off` holds the weekly off (one row, Sunday every week). Both have row security on, the `require_mfa` policy and no direct access for anyone signed in. The events table also has the audit trigger and the `updated_at` trigger.
+- `get_calendar(from, to)` is the only read. It is for team members, takes at most 400 days, and returns the weekly off, the events, the leave people marked in Daily updates (the day and the person, never what they wrote) and the batch starts and ends from `enrolments`, limited to the courses the caller can see. A leave note is returned only to a manager or the person it is about.
+- `save_calendar_event` and `delete_calendar_event` need an admin or moderator with a confirmed sign-in code. Leave is always titled "On leave" and needs an active team member; a half day is only for a holiday or closure and never closes classes; the same kind, name, day and person twice is refused.
+- Rollback notes are at the top of the file. Nothing depends on the tables until the app that reads them ships, so dropping them is safe before then.
+- Apply it in the SQL editor and add its row to the migration history before merging the app: the readiness check (`/api/ready`) expects this version.
+
 ## Local development and CI
 
 1. Use Node.js 22, pnpm 12.3.4, and Docker Desktop's Linux engine.
