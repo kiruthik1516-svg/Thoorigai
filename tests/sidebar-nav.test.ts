@@ -33,6 +33,11 @@ describe('navEntries', () => {
     expect(staff).not.toContain('/settings/users')
     expect(staff).not.toContain('/audit-log')
   })
+
+  it('gives staff a Team group of Daily updates and the Calendar, and no Audit Log', () => {
+    const team = navEntries('staff').find((entry) => entry.key === 'team')
+    expect(team?.children.map((child) => child.label)).toEqual(['Daily updates', 'Calendar'])
+  })
 })
 
 describe('activeEntryKey', () => {

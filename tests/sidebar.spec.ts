@@ -167,9 +167,16 @@ test.describe('sidebar menus by role', () => {
     await page.goto('/')
     const nav = aside(page).getByRole('navigation', { name: 'Main navigation', exact: true })
     await expect(nav.getByRole('button', { name: 'Finance', exact: true })).toHaveCount(0)
-    await expect(nav.getByRole('button', { name: 'Team', exact: true })).toHaveCount(0)
     await expect(nav.getByRole('link', { name: 'Reports', exact: true })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'User settings', exact: true })).toBeVisible()
+
+    // Staff read Daily updates and the Calendar, so Team is a group for them, without the Audit Log.
+    const team = nav.getByRole('button', { name: 'Team', exact: true })
+    await team.click()
+    await expect(team).toHaveAttribute('aria-expanded', 'true')
+    await expect(nav.getByRole('link', { name: 'Daily updates', exact: true })).toBeVisible()
+    await expect(nav.getByRole('link', { name: 'Calendar', exact: true })).toBeVisible()
+    await expect(nav.getByRole('link', { name: 'Audit Log', exact: true })).toHaveCount(0)
   })
 
   test('an admin has six entries, and opening one group closes the previous one', async ({ browser, baseURL }) => {
