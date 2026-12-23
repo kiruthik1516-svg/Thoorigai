@@ -7,7 +7,6 @@ const SUNDAY: WeeklyOffRule[] = [{ weekday: 7, weeks: null }]
 const item = (over: Partial<CalendarItem> & { key: string }): CalendarItem => ({
   kind: 'holiday',
   title: over.key,
-  chip: over.key,
   start: '2027-01-26',
   end: '2027-01-26',
   halfDay: false,

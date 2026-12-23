@@ -259,3 +259,98 @@ describe('views and layers', () => {
     expect(day('2027-01-13')).not.toHaveAccessibleName(/on leave/)
   })
 })
+
+describe('the header pills', () => {
+  it('shows the three answers as one-line pills, each with its sentence for a screen reader', () => {
+    setup()
+    const list = screen.getByRole('list', { name: 'At a glance' })
+    const pills = within(list).getAllByRole('listitem')
+    expect(pills).toHaveLength(3)
+    expect(pills[0]).toHaveTextContent('Next day off')
+    expect(pills[0]).toHaveTextContent('Republic Day · in 16 days')
+    expect(pills[1]).toHaveTextContent('Out today')
+    expect(pills[1]).toHaveTextContent('Everyone is in')
+    expect(pills[2]).toHaveTextContent('working days left')
+  })
+})
+
+describe('today and the selected day', () => {
+  it('marks today on its number and the selected day on its cell, and the two are different days here', () => {
+    setup()
+    const todayCell = document.querySelector('[data-date="2027-01-10"]') as HTMLElement
+    const selectedCell = document.querySelector('[data-date="2027-01-13"]') as HTMLElement
+    expect(todayCell).toHaveAttribute('aria-current', 'date')
+    expect(selectedCell).not.toHaveAttribute('aria-current')
+    expect(todayCell.querySelector('.ring-\\[var\\(--g1\\)\\]')).not.toBeNull()
+    expect(selectedCell.className).toContain('--cal-select')
+    expect(todayCell.className).not.toContain('--cal-select')
+  })
+
+  it('says Selected day in the side panel, and Today with a dot when the selected day is today', async () => {
+    const user = userEvent.setup()
+    setup()
+    const panel = screen.getByRole('complementary', { name: 'Selected day' })
+    expect(within(panel).getByText('Selected day')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Today' }))
+    expect(within(panel).getByText('Today')).toBeInTheDocument()
+    expect(within(panel).queryByText('Selected day')).not.toBeInTheDocument()
+  })
+})
+
+describe('the words on a bar', () => {
+  it('puts the kind in front of a short name and keeps the whole title in the tooltip', () => {
+    setup()
+    const cell = document.querySelector('[data-date="2027-01-26"]') as HTMLElement
+    const bar = cell.querySelector('[title]') as HTMLElement
+    expect(bar).toHaveTextContent('Holiday · Republic Day')
+    expect(bar).toHaveAttribute('title', 'Republic Day · Public holiday · classes closed')
+    const leave = (document.querySelector('[data-date="2027-01-12"]') as HTMLElement).querySelector('[title]')
+    expect(leave).toHaveTextContent('Leave · Priya')
+    expect(leave).toHaveAttribute('title', expect.stringContaining('Priya Raman on leave'))
+  })
+})
+
+describe('the keyboard shortcuts button', () => {
+  it('opens the list from the toolbar and closes on Escape with the focus back on the button', async () => {
+    const user = userEvent.setup()
+    setup()
+    const button = screen.getByRole('button', { name: 'Keyboard shortcuts' })
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('group', { name: 'Keyboard shortcuts for the month' })).not.toBeInTheDocument()
+    await user.click(button)
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+    const list = screen.getByRole('group', { name: 'Keyboard shortcuts for the month' })
+    expect(list).toHaveTextContent('Previous or next month')
+    expect(button).toHaveAttribute('aria-controls', list.id)
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('group', { name: 'Keyboard shortcuts for the month' })).not.toBeInTheDocument()
+    expect(button).toHaveFocus()
+  })
+
+  it('closes on a click anywhere else, and is only offered on the month', async () => {
+    const user = userEvent.setup()
+    setup()
+    await user.click(screen.getByRole('button', { name: 'Keyboard shortcuts' }))
+    await user.click(document.body)
+    expect(screen.queryByRole('group', { name: 'Keyboard shortcuts for the month' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Agenda' }))
+    expect(screen.queryByRole('button', { name: 'Keyboard shortcuts' })).not.toBeInTheDocument()
+  })
+})
+
+describe('coming up', () => {
+  it('shows batches that end together as one line with how many', () => {
+    setup({
+      data: {
+        ...data,
+        batches: [
+          { kind: 'end', date: '2027-01-30', course: 'Elite Course', batch: 'B1', students: 4 },
+          { kind: 'end', date: '2027-01-30', course: 'Elite Course', batch: 'B2', students: 3 },
+        ],
+      },
+    })
+    const coming = screen.getByRole('region', { name: 'Coming up entries' })
+    expect(within(coming).getAllByText('Elite Course ends')).toHaveLength(1)
+    expect(within(coming).getByText('2 batches')).toBeInTheDocument()
+  })
+})

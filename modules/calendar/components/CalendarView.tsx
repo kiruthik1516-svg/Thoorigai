@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import '../calendar.css'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { SlidingTabList, tabState } from '@/components/shared/SlidingTabList'
 import { sendCalendar } from '../client'
@@ -17,6 +18,7 @@ import { AgendaList } from './AgendaList'
 import { ComingUp, DayPanel } from './DayPanel'
 import { EventDialog } from './EventDialog'
 import { GlanceTiles } from './GlanceTiles'
+import { KeyboardHints } from './KeyboardHints'
 import { KindShape } from './KindShape'
 import { MonthGrid } from './MonthGrid'
 import { YearGrid } from './YearGrid'
@@ -29,9 +31,9 @@ const VIEWS: readonly { id: CalendarViewMode; label: string }[] = [
   { id: 'year', label: 'Year' },
 ]
 
-const CARD = 'rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-xs'
+const CARD = 'rounded-2xl border border-[var(--cal-line)] bg-[var(--cal-panel)] shadow-xs'
 const ICON_BUTTON =
-  'grid size-9 cursor-pointer place-items-center rounded-xl border border-[var(--border)] bg-[var(--card)] text-[var(--text)] hover:bg-[var(--g4)]'
+  'grid size-9 cursor-pointer place-items-center rounded-xl border border-[var(--cal-line)] bg-[var(--cal-card)] text-[var(--text)] hover:bg-[var(--cal-hover)]'
 
 /**
  * Where the focus goes after the page loads the next year's data. Moving the keyboard across New Year loads another
@@ -154,8 +156,8 @@ export function CalendarView({
   return (
     // On a wide screen (1280 and up) the page is exactly as tall as the area under the top bar, so the month, the
     // tiles and the side panel are all in view with no scrolling. On narrower or very short screens it scrolls as usual.
-    <div className="flex w-full min-w-0 max-w-[1400px] flex-col gap-4 pb-10 xl:h-full xl:min-h-[34rem] xl:gap-3 xl:pb-0">
-      <header className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 2xl:grid-cols-[minmax(14rem,22rem)_minmax(0,1fr)_auto] 2xl:gap-x-6">
+    <div className="cal-root flex w-full min-w-0 max-w-[1400px] flex-col gap-4 pb-10 xl:h-full xl:min-h-[34rem] xl:gap-3 xl:pb-0">
+      <header className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 2xl:grid-cols-[minmax(12rem,15rem)_minmax(0,1fr)_auto] 2xl:gap-x-6">
         <div className="min-w-0">
           <h1 className="text-3xl font-extrabold tracking-tight text-[var(--text-heading)]">Calendar</h1>
           <p className="mt-1 text-balance text-sm text-[var(--mute)]">
@@ -203,34 +205,42 @@ export function CalendarView({
               <button
                 type="button"
                 onClick={() => moveTo(today)}
-                className="ml-1 min-h-9 cursor-pointer rounded-xl border border-[var(--border)] bg-[var(--card)] px-3.5 text-[13px] font-bold text-[var(--text)] hover:bg-[var(--g4)]"
+                className="ml-1 min-h-9 cursor-pointer rounded-xl border border-[var(--cal-line)] bg-[var(--cal-card)] px-3.5 text-[13px] font-bold text-[var(--text)] hover:bg-[var(--cal-hover)]"
               >
                 Today
               </button>
             </div>
-            <SlidingTabList
-              value={view}
-              role="group"
-              aria-label="Calendar view"
-              className="flex items-center rounded-full bg-[var(--panel)] p-1"
-            >
-              {(pill) => (
-                <>
-                  {VIEWS.map((choice) => (
-                    <button
-                      key={choice.id}
-                      type="button"
-                      aria-pressed={view === choice.id}
-                      onClick={() => setView(choice.id)}
-                      className={`inline-flex min-h-9 cursor-pointer items-center rounded-full px-4 text-[13px] font-bold ${tabState(view === choice.id, pill).className}`}
-                      style={tabState(view === choice.id, pill).style}
-                    >
-                      {choice.label}
-                    </button>
-                  ))}
-                </>
+            <div className="flex items-center gap-2">
+              <SlidingTabList
+                value={view}
+                role="group"
+                aria-label="Calendar view"
+                className="flex items-center rounded-full bg-[var(--cal-canvas)] p-1"
+              >
+                {(pill) => (
+                  <>
+                    {VIEWS.map((choice) => (
+                      <button
+                        key={choice.id}
+                        type="button"
+                        aria-pressed={view === choice.id}
+                        onClick={() => setView(choice.id)}
+                        className={`inline-flex min-h-9 cursor-pointer items-center rounded-full px-4 text-[13px] font-bold ${tabState(view === choice.id, pill).className}`}
+                        style={tabState(view === choice.id, pill).style}
+                      >
+                        {choice.label}
+                      </button>
+                    ))}
+                  </>
+                )}
+              </SlidingTabList>
+              {/* The keys only matter on the month, and only where there is a keyboard. */}
+              {view === 'month' && (
+                <div className="hidden sm:block">
+                  <KeyboardHints buttonClassName={ICON_BUTTON} />
+                </div>
               )}
-            </SlidingTabList>
+            </div>
           </div>
 
           {view !== 'year' && (
@@ -249,7 +259,9 @@ export function CalendarView({
                     aria-pressed={on}
                     onClick={() => toggleLayer(kind)}
                     className={`inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs font-bold ${
-                      on ? `${style.chip} ${style.ring}` : 'border-[var(--border)] bg-[var(--card)] text-[var(--mute)]'
+                      on
+                        ? `${style.chip} ${style.ring}`
+                        : 'border-[var(--cal-line)] bg-[var(--cal-card)] text-[var(--mute)]'
                     }`}
                   >
                     <KindShape kind={kind} dotClass={on ? undefined : 'bg-slate-400'} />
@@ -270,11 +282,8 @@ export function CalendarView({
                 onSelect={(day) => moveTo(day)}
                 onMove={(next) => moveTo(next, true)}
               />
-              {/* Always in the page for the grid to point at; shown when there is room for it. */}
-              <p
-                id="calendar-keys"
-                className="hidden shrink-0 border-t border-[var(--border)] px-4 py-2.5 text-xs text-[var(--mute)] sm:block xl:hidden xl:[@media(min-height:900px)]:block"
-              >
+              {/* What the grid is described by for a screen reader. People who see it open the shortcuts button above. */}
+              <p id="calendar-keys" className="sr-only">
                 Keyboard: arrow keys move by day or week, Home and End jump to the ends of the week, Page Up and Page
                 Down change month, and Shift with those changes year.
               </p>
@@ -312,7 +321,7 @@ export function CalendarView({
             onEdit={(item) => setForm(formFromItem(item as CalendarItem & { kind: CalendarKind }))}
             onDelete={(item) => setRemoving(item)}
           />
-          <ComingUp items={coming} today={today} />
+          <ComingUp entries={coming} today={today} />
         </aside>
       </div>
 

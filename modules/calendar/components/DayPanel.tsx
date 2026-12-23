@@ -1,12 +1,13 @@
 import Link from 'next/link'
 import { ArrowRight, Pencil, Plus, Trash2 } from 'lucide-react'
-import { longDay, rangeText, shortDay } from '../format'
+import { longDay, plural, rangeText, shortDay } from '../format'
+import { chipParts, type ComingUpEntry } from '../items'
 import { KINDS } from '../kinds'
 import type { DayStatus } from '../off-days'
 import type { CalendarItem } from '../types'
 import { KindShape } from './KindShape'
 
-const PANEL = 'rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-xs sm:p-5'
+const PANEL = 'rounded-2xl border border-[var(--cal-line)] bg-[var(--cal-panel)] p-4 shadow-xs sm:p-5'
 
 function statusLine(status: DayStatus): { text: string; tone: string } {
   switch (status.state) {
@@ -50,8 +51,10 @@ export function DayPanel({
   const line = statusLine(status)
   return (
     <section aria-labelledby="day-panel-title" className={`${PANEL} flex flex-col gap-4`}>
-      <div>
-        <p className="text-xs font-bold uppercase tracking-wide text-[var(--mute)]">
+      {/* The same lifted, outlined surface as the selected day in the month, so the two read as one thing. */}
+      <div className="-mx-1 -mt-1 rounded-xl bg-[var(--cal-select)] px-3.5 py-3 shadow-[inset_0_0_0_1px_var(--cal-select-line)]">
+        <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[var(--mute)]">
+          {date === today && <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-[var(--g1)]" />}
           {date === today ? 'Today' : 'Selected day'}
         </p>
         <h2 id="day-panel-title" className="mt-1 text-xl font-extrabold text-[var(--text-heading)]">
@@ -71,6 +74,7 @@ export function DayPanel({
             {items.map((item) => (
               <li
                 key={item.key}
+                title={chipParts(item).tooltip}
                 className={`flex items-start gap-2.5 rounded-xl border px-3 py-2.5 ${KINDS[item.kind].chip}`}
               >
                 <KindShape kind={item.kind} className="mt-1" />
@@ -109,7 +113,7 @@ export function DayPanel({
       </div>
 
       {updatesHref && (
-        <div className="border-t border-[var(--border)] pt-3.5">
+        <div className="border-t border-[var(--cal-line)] pt-3.5">
           <h3 className="mb-1 text-[13px] font-extrabold text-[var(--text-heading)]">Daily updates</h3>
           <Link
             href={updatesHref}
@@ -136,7 +140,7 @@ export function DayPanel({
  * longer than the room, scrolls inside its own card (a focusable region, so the keyboard can scroll it). On a very
  * short screen it gives way to the selected day.
  */
-export function ComingUp({ items, today }: { items: CalendarItem[]; today: string }) {
+export function ComingUp({ entries, today }: { entries: ComingUpEntry[]; today: string }) {
   return (
     <section
       aria-labelledby="coming-up-title"
@@ -145,23 +149,36 @@ export function ComingUp({ items, today }: { items: CalendarItem[]; today: strin
       <h2 id="coming-up-title" className="mb-2.5 text-[15px] font-extrabold text-[var(--text-heading)]">
         Coming up
       </h2>
-      {items.length === 0 ? (
+      {entries.length === 0 ? (
         <p className="text-[13px] text-[var(--mute)]">Nothing coming up.</p>
       ) : (
         <div role="region" aria-label="Coming up entries" tabIndex={0} className="min-h-0 flex-1 overflow-y-auto">
           <ul className="flex flex-col gap-2.5">
-            {items.map((item) => {
+            {entries.map(({ item, count }) => {
               const from = item.start < today ? today : item.start
+              // Several batches of one course on the same day are one line: "Elite Course ends · 2 batches".
+              const many = count > 1 ? (item.kind === 'batch' ? plural(count, 'batch', 'batches') : `×${count}`) : null
               return (
-                <li key={item.key} className="flex items-center gap-3">
-                  <span className="w-11 shrink-0 rounded-xl bg-[var(--panel)] py-1.5 text-center">
+                <li
+                  key={item.key}
+                  title={[chipParts(item).tooltip, many].filter(Boolean).join(' · ')}
+                  className="flex items-center gap-3"
+                >
+                  <span className="w-11 shrink-0 rounded-xl bg-[var(--cal-card)] py-1.5 text-center">
                     <span className="block text-[10.5px] font-bold uppercase text-[var(--mute)]">
                       {shortDay(from).split(' ')[1]}
                     </span>
                     <span className="block text-[17px] font-extrabold leading-tight">{Number(from.slice(8))}</span>
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13.5px] font-bold">{item.title}</span>
+                    <span className="flex items-center gap-2">
+                      <span className="truncate text-[13.5px] font-bold">{item.title}</span>
+                      {many && (
+                        <span className="shrink-0 rounded-full border border-[var(--cal-line)] bg-[var(--cal-card)] px-2 py-px text-[11px] font-bold text-[var(--text)]">
+                          {many}
+                        </span>
+                      )}
+                    </span>
                     <span className="flex items-center gap-1.5 text-[12.5px] text-[var(--mute)]">
                       <KindShape kind={item.kind} size={8} />
                       <span className="truncate">

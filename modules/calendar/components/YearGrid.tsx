@@ -29,7 +29,7 @@ export function YearGrid({
   const closures = events.filter((e) => e.kind === 'closed' && e.startDate.startsWith(String(year))).length
 
   return (
-    <div className="border-t border-[var(--border)] p-4">
+    <div className="border-t border-[var(--cal-line)] p-4">
       <p className="text-[13.5px] font-semibold text-[var(--text)]">
         {year}: {holidays} public {holidays === 1 ? 'holiday' : 'holidays'}, {closures} office{' '}
         {closures === 1 ? 'closure' : 'closures'} so far.
@@ -65,7 +65,7 @@ export function YearGrid({
                       : state === 'closed'
                         ? 'bg-slate-200 font-extrabold text-slate-800'
                         : state === 'half-day'
-                          ? 'bg-[var(--panel)] font-bold'
+                          ? 'bg-[var(--cal-canvas)] font-bold'
                           : state === 'weekly-off'
                             ? 'text-[var(--mute)]'
                             : ''
