@@ -2,6 +2,7 @@ import {
   BarChart3,
   BookOpen,
   CalendarDays,
+  CalendarRange,
   ClipboardCheck,
   FileCheck2,
   FileText,
@@ -96,6 +97,7 @@ const GROUPS: { key: string; label: string; Icon: LucideIcon; items: Source[] }[
     Icon: Users,
     items: [
       { label: 'Daily updates', href: '/daily-updates', Icon: NotebookPen, resource: 'updates' },
+      { label: 'Calendar', href: '/calendar', Icon: CalendarRange, resource: 'calendar' },
       { label: 'Audit Log', href: '/audit-log', Icon: List, resource: 'audit' },
     ],
   },
