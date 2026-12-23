@@ -1,3 +1,4 @@
+import { addDaysIso } from '@/lib/dates'
 import { isoWeekday } from './off-days'
 import type { CalendarItem } from './types'
 
@@ -36,6 +37,16 @@ export function longDay(date: string): string {
 /** "23 Dec". */
 export function shortDay(date: string): string {
   return `${dayNumber(date)} ${MONTH_NAMES[month0(date)].slice(0, 3)}`
+}
+
+/** "21–27 Dec 2026" for the Monday-to-Sunday week holding a date; the month or the year is repeated where the week crosses it. */
+export function weekLabel(date: string): string {
+  const start = addDaysIso(date, -(isoWeekday(date) - 1))
+  const end = addDaysIso(start, 6)
+  if (start.slice(0, 4) !== end.slice(0, 4))
+    return `${shortDay(start)} ${start.slice(0, 4)} – ${shortDay(end)} ${end.slice(0, 4)}`
+  if (start.slice(0, 7) !== end.slice(0, 7)) return `${shortDay(start)} – ${shortDay(end)} ${end.slice(0, 4)}`
+  return `${dayNumber(start)}–${dayNumber(end)} ${MONTH_NAMES[month0(end)].slice(0, 3)} ${end.slice(0, 4)}`
 }
 
 /** "28–31 Dec" for a run of days, "" for one day. */

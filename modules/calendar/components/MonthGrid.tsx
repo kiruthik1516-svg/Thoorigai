@@ -8,6 +8,7 @@ import { KINDS } from '../kinds'
 import type { DayStatus } from '../off-days'
 import type { CalendarItem } from '../types'
 import { KindShape } from './KindShape'
+import { useSlide, type Slide } from './useSlide'
 
 const BAR_HEIGHT = 21
 /** Rows of bars a cell draws before it says "+n more", where the page scrolls and every cell grows to fit. */
@@ -72,6 +73,7 @@ export function MonthGrid({
   statusOf,
   onSelect,
   onMove,
+  slide,
 }: {
   /** The selected day: it decides the month shown and holds the one tab stop. */
   date: string
@@ -82,10 +84,13 @@ export function MonthGrid({
   onSelect: (date: string) => void
   /** Called with where the keyboard wants the focus to go. */
   onMove: (next: string) => void
+  /** Set each time the month changes, so the new one slides in from its side. */
+  slide?: Slide | null
 }) {
   const weeks = useMemo(() => monthGrid(date), [date])
   const weekCount = weeks.length
   const gridRef = useRef<HTMLDivElement>(null)
+  useSlide(gridRef, slide)
   const [lanesShown, setLanesShown] = useState(SHOWN_LANES)
 
   // On a wide screen (1280 and up) the month fills the height it is given, so the weeks share it equally and each
