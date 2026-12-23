@@ -27,6 +27,12 @@ export function shiftMonth(date: string, step: number): string {
 /** The Monday on or before a date. */
 export const weekStart = (date: string): string => addDaysIso(date, -(isoWeekday(date) - 1))
 
+/** The seven dates, Monday to Sunday, of the week holding a date. */
+export const weekDays = (date: string): string[] => {
+  const first = weekStart(date)
+  return Array.from({ length: 7 }, (_, i) => addDaysIso(first, i))
+}
+
 /** Whole weeks (Monday to Sunday, 7 dates each) that cover the month holding `date`. */
 export function monthGrid(date: string): string[][] {
   const first = monthStart(date)
@@ -68,6 +74,16 @@ export function keyTarget(key: string, shift: boolean, date: string): string | n
     default:
       return null
   }
+}
+
+/**
+ * The same keys on the week view, where a page is a week and not a month: Page Up and Page Down move a week, and with
+ * Shift a month. The arrows and Home and End are the month's. Null for any other key.
+ */
+export function weekKeyTarget(key: string, shift: boolean, date: string): string | null {
+  if (key === 'PageUp') return shift ? shiftMonth(date, -1) : addDaysIso(date, -7)
+  if (key === 'PageDown') return shift ? shiftMonth(date, 1) : addDaysIso(date, 7)
+  return keyTarget(key, shift, date)
 }
 
 const kindRank = (kind: CalendarItemKind) => KIND_ORDER.indexOf(kind)

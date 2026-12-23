@@ -3,21 +3,34 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Keyboard } from 'lucide-react'
 
-/** The keys the month grid answers to (the W3C date grid pattern). */
-const SHORTCUTS: readonly { keys: readonly string[]; does: string }[] = [
+type Shortcut = { keys: readonly string[]; does: string }
+
+const DAYS: readonly Shortcut[] = [
   { keys: ['←', '→'], does: 'Previous or next day' },
   { keys: ['↑', '↓'], does: 'Previous or next week' },
   { keys: ['Home', 'End'], does: 'First or last day of the week' },
-  { keys: ['Page Up', 'Page Down'], does: 'Previous or next month' },
-  { keys: ['Shift', 'Page Up / Down'], does: 'Previous or next year' },
 ]
+
+/** The keys each view answers to (the W3C date grid pattern): a page is a month on the month and a week on the week. */
+const SHORTCUTS: Record<'month' | 'week', readonly Shortcut[]> = {
+  month: [
+    ...DAYS,
+    { keys: ['Page Up', 'Page Down'], does: 'Previous or next month' },
+    { keys: ['Shift', 'Page Up / Down'], does: 'Previous or next year' },
+  ],
+  week: [
+    ...DAYS,
+    { keys: ['Page Up', 'Page Down'], does: 'Previous or next week' },
+    { keys: ['Shift', 'Page Up / Down'], does: 'Previous or next month' },
+  ],
+}
 
 /**
  * A toolbar button that opens a small list of the month grid's keyboard shortcuts. It closes on Escape (the focus goes
  * back to the button), on a click outside, and when the focus leaves it. The grid's own description for screen
  * readers stays in the page: this is the same help, shown only to people who ask for it.
  */
-export function KeyboardHints({ buttonClassName }: { buttonClassName: string }) {
+export function KeyboardHints({ view, buttonClassName }: { view: 'month' | 'week'; buttonClassName: string }) {
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
@@ -65,12 +78,12 @@ export function KeyboardHints({ buttonClassName }: { buttonClassName: string }) 
         <div
           id={panelId}
           role="group"
-          aria-label="Keyboard shortcuts for the month"
+          aria-label={`Keyboard shortcuts for the ${view}`}
           className="absolute right-0 top-full z-30 mt-2 w-[22rem] max-w-[calc(100vw-2rem)] rounded-2xl border border-[var(--cal-line)] bg-[var(--cal-card)] p-3.5 shadow-[var(--shadow-popover)]"
         >
-          <p className="mb-2.5 text-xs font-bold uppercase tracking-wide text-[var(--mute)]">On the month</p>
+          <p className="mb-2.5 text-xs font-bold uppercase tracking-wide text-[var(--mute)]">On the {view}</p>
           <dl className="flex flex-col gap-2">
-            {SHORTCUTS.map((shortcut) => (
+            {SHORTCUTS[view].map((shortcut) => (
               <div key={shortcut.does} className="flex items-center justify-between gap-3">
                 <dt className="flex shrink-0 items-center gap-1">
                   {shortcut.keys.map((key) => (

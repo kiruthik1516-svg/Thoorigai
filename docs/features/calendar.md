@@ -13,9 +13,10 @@ Everything is drawn with a shape as well as a colour (diamond, square, circle, t
 
 ## Views
 
-Month, Agenda and Year share the same entries. The server loads one whole year at a time, so moving between months and views is instant; going past New Year loads the next year.
+Month, Week, Agenda and Year share the same entries. The server loads one whole year at a time, so moving between months and views is instant; going past New Year loads the next year.
 
 - **Month**: a grid of days. A multi-day entry is one bar that keeps its row across the days. Each bar starts with a short word for what it is and then a concise name ("Holiday · Republic Day", "Leave · Priya", "Ends · Elite"); a name that is still too long for the bar is cut, and hovering the bar shows the whole title, what it is and when. A day shows as many entries as fit (about three on a tall screen) and then says "+n more"; select the day for the full list. On a phone each day shows a few shapes; tap it for the names.
+- **Week**: the seven days Monday to Sunday as day tiles, each holding everything on that day as a card with the same kind word and name as a month bar (a multi-day entry is a card on each day it covers, with its dates). The week is the one to open when a day has more on it than a month cell can show. From 1536 pixels wide the seven tiles stand side by side and fill the window; on a narrower screen each day is a row, with its date on the left and its cards beside it; on a phone the days stack. If a week has more than the window holds, the week area scrolls on its own and the page does not. `?view=week&date=YYYY-MM-DD` opens a given week.
 - **Agenda**: the month as a list of the days that have something on them.
 - **Year**: twelve small months with the days off marked. This is the page to print or share as the yearly holiday list. Each month's name opens that month.
 
@@ -23,13 +24,21 @@ The three pills above the calendar answer the questions people open it for: the 
 
 In dark mode the calendar uses its own layered slate surfaces (page, panels, raised cards and the selected day, each a step lighter). They are set in one place, `modules/calendar/calendar.css`, and light mode is unchanged.
 
+### Searching
+
+The magnifier in the toolbar (or the `/` key from anywhere that is not a text field) opens a search panel. Type a name, a person, a course or a kind ("holiday", "leave") and every word must match. Up to eight matches are listed, upcoming ones soonest first and then past ones latest first; entries that repeat (several batches of one course ending on the same day) are one row with a count. Pick one with the arrow keys and Enter, or a click, and the calendar moves to that day in the view you are in (today, if the entry covers today). Search covers the year that is loaded and ignores which layers are switched on, so a hidden kind still turns up. It is a combobox: the field keeps focus, the list is announced as it changes, and Escape closes it and puts the focus back on the button.
+
+### Moving between periods
+
+Month and Week slide sideways when you move forward or back (in from the right going forward, from the left going back). Only the period changes direction: selecting a day inside the month does not animate. The slide is off for people who ask their system for reduced motion, and it never remounts the grid, so measuring and keyboard focus are untouched.
+
 ### On one screen
 
-On a screen 1280 pixels wide or more, the whole page fits the window with no scrolling: the pills, the month with all its weeks, and the side panel. The weeks share the height equally and each day shows as many entries as fit. If the selected day has a lot on it, the side panel scrolls on its own; the page never does. On a narrower or very short screen the page scrolls as usual, and on a very short screen "Coming up" gives way to the selected day.
+On a screen 1280 pixels wide or more, the whole page fits the window with no scrolling: the pills, the month (or week) and the side panel. The weeks share the height equally and each day shows as many entries as fit. If the selected day has a lot on it, the side panel scrolls on its own; the page never does. On a narrower or very short screen the page scrolls as usual, and on a very short screen "Coming up" gives way to the selected day.
 
 ### Keyboard
 
-The month grid follows the W3C date grid pattern: one tab stop, and the arrow keys move by a day or a week. Home and End go to the ends of the week, Page Up and Page Down change month, and Shift with those changes year. The shortcuts are also listed in a popover opened by the keyboard button in the toolbar (Escape or a click elsewhere closes it); the grid itself is described to a screen reader whether or not the popover is open. The month heading is a polite live region, so a screen reader hears the month change. Each day's name lists what is on it ("Tuesday, 26 January, Republic Day").
+The month grid follows the W3C date grid pattern: one tab stop, and the arrow keys move by a day or a week. Home and End go to the ends of the week, Page Up and Page Down change month, and Shift with those changes year. The week view is the same pattern with a week as the unit: Page Up and Page Down move a week, and Shift with those moves a month. The shortcuts are also listed in a popover opened by the keyboard button in the toolbar (it lists the ones for the view you are on) (Escape or a click elsewhere closes it); the grid itself is described to a screen reader whether or not the popover is open. The month heading is a polite live region, so a screen reader hears the month change. Each day's name lists what is on it ("Tuesday, 26 January, Republic Day").
 
 ## Who can do what
 
@@ -84,10 +93,11 @@ If the calendar cannot be read, the attendance page treats the day as open and t
 - The daily updates pages and the dashboard read `get_working_calendar(from, to)` (team members, at most 62 days): the days the team does not work, with the reason and the holiday's name, and the days people are on leave. `is_working_day(date)` is the same rule for the database's own jobs (the reminder) and is not callable by signed-in users.
 - `POST /api/calendar` adds an entry (201), `PUT /api/calendar` changes one (with its `id`), `DELETE /api/calendar?id=` removes one. Answers: 400 for a bad date, name, person or note (with the database's message), 404 when the entry is already gone, 409 when the same thing is already on the calendar for that day, 403 for staff.
 - Permission resource `calendar` in `lib/auth/permissions.ts`: read for all three roles; create, update and delete for admins and moderators.
-- Code: `modules/calendar/` (pure logic in `grid.ts`, `off-days.ts`, `working.ts`, `closures.ts`, `items.ts` and `form.ts`; screens in `components/`), the page `app/(dashboard)/calendar/page.tsx` and the route `app/api/calendar/route.ts`.
+- Code: `modules/calendar/` (pure logic in `grid.ts`, `off-days.ts`, `working.ts`, `closures.ts`, `items.ts`, `search.ts` and `form.ts`; screens in `components/`, including `WeekView.tsx`, `CalendarSearch.tsx` and the `useSlide.ts` hook), the page `app/(dashboard)/calendar/page.tsx` and the route `app/api/calendar/route.ts`.
 
 ## Still to come
 
 - Later: a holiday-only calendar feed and a student-facing holiday list. Leave is never put in a feed.
+- Not planned: dragging an entry from one day to another. Moving a holiday moves batch end dates and the working-day rule, so a change stays an explicit edit with its confirmation.
 
 There is no Settings screen for the weekly off: the team's Saturdays are all working days and Sunday is always off, so nothing needs changing. The `calendar_weekly_off` table can still be edited in the database if that ever changes, and the rule honours it.

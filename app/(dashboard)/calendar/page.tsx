@@ -23,7 +23,8 @@ export default async function CalendarPage({
   const today = indiaToday()
   const requested = typeof params.date === 'string' ? params.date : ''
   const date = isIsoDate(requested) && requested >= MIN_DATE && requested <= MAX_DATE ? requested : today
-  const view: CalendarViewMode = params.view === 'agenda' || params.view === 'year' ? params.view : 'month'
+  const view: CalendarViewMode =
+    params.view === 'week' || params.view === 'agenda' || params.view === 'year' ? params.view : 'month'
   const year = Number(date.slice(0, 4))
 
   // One whole year plus the days of the neighbouring weeks the first and last grids show: at most 380 of the 400

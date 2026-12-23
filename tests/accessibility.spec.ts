@@ -31,6 +31,7 @@ test.describe('authenticated admin pages', () => {
     ['/daily-updates?view=team', 'daily updates team'],
     ['/daily-updates?view=team&mode=week', 'daily updates week'],
     ['/calendar', 'calendar month'],
+    ['/calendar?view=week', 'calendar week'],
     ['/calendar?view=agenda', 'calendar agenda'],
     ['/calendar?view=year', 'calendar year'],
     ['/settings/brand', 'brand settings'],

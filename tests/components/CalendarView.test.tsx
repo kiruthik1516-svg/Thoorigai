@@ -354,3 +354,237 @@ describe('coming up', () => {
     expect(within(coming).getByText('2 batches')).toBeInTheDocument()
   })
 })
+
+describe('the week view', () => {
+  const openWeek = async (user: ReturnType<typeof userEvent.setup>) => {
+    setup()
+    await user.click(screen.getByRole('button', { name: 'Week' }))
+  }
+
+  it('shows the seven days of the selected day’s week with what is on each, and a heading that names the week', async () => {
+    const user = userEvent.setup()
+    await openWeek(user)
+    expect(screen.getByRole('heading', { level: 2, name: '11–17 Jan 2027' })).toBeInTheDocument()
+    const week = screen.getByRole('group', { name: 'Week of 11–17 Jan 2027' })
+    const tiles = within(week).getAllByRole('button')
+    expect(tiles.map((tile) => tile.getAttribute('data-date'))).toEqual([
+      '2027-01-11',
+      '2027-01-12',
+      '2027-01-13',
+      '2027-01-14',
+      '2027-01-15',
+      '2027-01-16',
+      '2027-01-17',
+    ])
+    // Three days of leave, one card each, with the kind and the person's first name as on a month bar.
+    const cards = within(week).getAllByText('Priya')
+    expect(cards).toHaveLength(3)
+    expect(within(week).getAllByText('Leave')).toHaveLength(3)
+    expect(tiles[2]).toHaveAccessibleName(/Wednesday, 13 January, 1 entry/)
+    expect(tiles[0]).toHaveAccessibleName(/Monday, 11 January, nothing scheduled/)
+    expect(tiles[6]).toHaveAccessibleName(/weekly off/)
+  })
+
+  it('has one tab stop on the selected day, and marks the selected day and today differently', async () => {
+    const user = userEvent.setup()
+    await openWeek(user)
+    const tiles = () => within(screen.getByRole('group', { name: /^Week of/ })).getAllByRole('button')
+    expect(
+      tiles()
+        .filter((tile) => tile.getAttribute('tabindex') === '0')
+        .map((tile) => tile.dataset.date),
+    ).toEqual(['2027-01-13'])
+    expect(tiles()[2]).toHaveAttribute('aria-pressed', 'true')
+    // Today (Sunday the 10th) is not in this week, so nothing here is marked as today.
+    expect(tiles().some((tile) => tile.hasAttribute('aria-current'))).toBe(false)
+    await user.click(screen.getByRole('button', { name: 'Previous week' }))
+    // In the week before, today is marked on its own tile and the selected day is still the 13th's neighbour (the 6th).
+    const today = tiles().find((tile) => tile.dataset.date === '2027-01-10')!
+    expect(today).toHaveAttribute('aria-current', 'date')
+    expect(today).toHaveAttribute('aria-pressed', 'false')
+    expect(tiles().filter((tile) => tile.getAttribute('aria-pressed') === 'true')).toHaveLength(1)
+  })
+
+  it('names the arrows for what they move by: a week in the week view, a month in the month view', async () => {
+    const user = userEvent.setup()
+    await openWeek(user)
+    expect(screen.getByRole('button', { name: 'Previous week' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Next week' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Next month' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Month' }))
+    expect(screen.getByRole('button', { name: 'Next month' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Next week' })).not.toBeInTheDocument()
+  })
+
+  it('moves a week at a time with the arrows in the toolbar, and back to today', async () => {
+    const user = userEvent.setup()
+    await openWeek(user)
+    await user.click(screen.getByRole('button', { name: 'Next week' }))
+    expect(screen.getByRole('heading', { level: 2, name: '18–24 Jan 2027' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Previous week' }))
+    await user.click(screen.getByRole('button', { name: 'Previous week' }))
+    expect(screen.getByRole('heading', { level: 2, name: '4–10 Jan 2027' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Today' }))
+    expect(screen.getByRole('heading', { level: 2, name: '4–10 Jan 2027' })).toBeInTheDocument()
+  })
+
+  it('moves by a day with the arrows and by a week with Page Down, keeping the focus on the day', async () => {
+    const user = userEvent.setup()
+    await openWeek(user)
+    document.querySelector<HTMLElement>('[data-date="2027-01-13"]')!.focus()
+    await user.keyboard('{ArrowRight}')
+    expect(document.querySelector('[data-date="2027-01-14"]')).toHaveFocus()
+    await user.keyboard('{PageDown}')
+    expect(document.querySelector('[data-date="2027-01-21"]')).toHaveFocus()
+    expect(screen.getByRole('heading', { level: 2, name: '18–24 Jan 2027' })).toBeInTheDocument()
+  })
+
+  it('selects a day when its header is pressed, and the side panel follows', async () => {
+    const user = userEvent.setup()
+    await openWeek(user)
+    await user.click(document.querySelector('[data-date="2027-01-15"]')!)
+    const panel = screen.getByRole('complementary', { name: 'Selected day' })
+    expect(within(panel).getByRole('heading', { level: 2, name: 'Friday, 15 January' })).toBeInTheDocument()
+  })
+
+  it('counts the layers for the week, and the shortcuts button lists the week’s keys', async () => {
+    const user = userEvent.setup()
+    await openWeek(user)
+    expect(screen.getByRole('button', { name: /^Leave 1$/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Public holiday 0$/ })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Keyboard shortcuts' }))
+    const keys = screen.getByRole('group', { name: 'Keyboard shortcuts for the week' })
+    expect(keys).toHaveTextContent('Previous or next week')
+    expect(keys).not.toHaveTextContent('Previous or next year')
+  })
+
+  it('is described to a screen reader by its own keys', async () => {
+    const user = userEvent.setup()
+    await openWeek(user)
+    expect(screen.getByRole('group', { name: /^Week of/ })).toHaveAttribute('aria-describedby', 'calendar-keys')
+    expect(document.getElementById('calendar-keys')).toHaveTextContent('Page Down change week')
+  })
+
+  it('is what the address asks for when it says view=week', () => {
+    setup({ initialView: 'week' })
+    expect(screen.getByRole('group', { name: 'Week of 11–17 Jan 2027' })).toBeInTheDocument()
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument()
+  })
+})
+
+describe('sliding between months and weeks', () => {
+  it('plays no slide when the page opens, and slides in from the right going forward and the left going back', async () => {
+    const user = userEvent.setup()
+    setup()
+    const grid = () => screen.getByRole('grid')
+    expect(grid().className).not.toMatch(/cal-slide/)
+    await user.click(screen.getByRole('button', { name: 'Next month' }))
+    expect(grid()).toHaveClass('cal-slide-next')
+    await user.click(screen.getByRole('button', { name: 'Previous month' }))
+    expect(grid()).toHaveClass('cal-slide-prev')
+    expect(grid()).not.toHaveClass('cal-slide-next')
+  })
+
+  it('does not slide when only the selected day changes inside the month', async () => {
+    const user = userEvent.setup()
+    setup()
+    await user.click(document.querySelector('[data-date="2027-01-20"]')!)
+    expect(screen.getByRole('grid').className).not.toMatch(/cal-slide/)
+  })
+
+  it('slides the week too, and takes the class off when the animation ends', async () => {
+    const user = userEvent.setup()
+    setup({ initialView: 'week' })
+    await user.click(screen.getByRole('button', { name: 'Next week' }))
+    const week = screen.getByRole('group', { name: /^Week of/ })
+    expect(week).toHaveClass('cal-slide-next')
+    week.dispatchEvent(new Event('animationend'))
+    expect(week.className).not.toMatch(/cal-slide/)
+  })
+})
+
+describe('searching the calendar', () => {
+  const open = async (user: ReturnType<typeof userEvent.setup>) => {
+    setup()
+    await user.click(screen.getByRole('button', { name: 'Search the calendar' }))
+    return screen.getByRole('combobox', { name: 'Search the calendar' })
+  }
+
+  it('opens from the toolbar with the box focused, says what it searches, and shows nothing until you type', async () => {
+    const user = userEvent.setup()
+    const box = await open(user)
+    expect(box).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Search the calendar' })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText(/Searches 2027/)).toBeInTheDocument()
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+  })
+
+  it('opens with the slash key from anywhere on the page, but not while typing in a field', async () => {
+    const user = userEvent.setup()
+    setup()
+    await user.keyboard('/')
+    expect(screen.getByRole('combobox', { name: 'Search the calendar' })).toHaveFocus()
+    await user.keyboard('re')
+    expect(screen.getByRole('combobox')).toHaveValue('re') // a slash typed in the box would stay in the box
+    await user.type(screen.getByRole('combobox'), '/')
+    expect(screen.getByRole('combobox')).toHaveValue('re/')
+  })
+
+  it('lists the matches with their kind and day, and goes to the one you press Enter on', async () => {
+    const user = userEvent.setup()
+    const box = await open(user)
+    await user.type(box, 'republic')
+    const list = screen.getByRole('listbox', { name: 'Matches' })
+    const options = within(list).getAllByRole('option')
+    expect(options).toHaveLength(1)
+    expect(options[0]).toHaveTextContent('Republic Day')
+    expect(options[0]).toHaveTextContent('Public holiday · 26 Jan')
+    expect(screen.getByText('1 match')).toBeInTheDocument()
+    await user.keyboard('{Enter}')
+    const panel = screen.getByRole('complementary', { name: 'Selected day' })
+    expect(within(panel).getByRole('heading', { level: 2, name: 'Tuesday, 26 January' })).toBeInTheDocument()
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    expect(document.querySelector('[data-date="2027-01-26"]')).toHaveFocus()
+  })
+
+  it('moves through the matches with the arrows while the focus stays in the box, and a click picks one', async () => {
+    const user = userEvent.setup()
+    const box = await open(user)
+    await user.type(box, 'leave')
+    const options = screen.getAllByRole('option')
+    expect(options.length).toBeGreaterThan(1)
+    expect(options[0]).toHaveAttribute('aria-selected', 'true')
+    await user.keyboard('{ArrowDown}')
+    expect(options[1]).toHaveAttribute('aria-selected', 'true')
+    expect(box).toHaveAttribute('aria-activedescendant', options[1].id)
+    expect(box).toHaveFocus()
+    await user.keyboard('{ArrowUp}{ArrowUp}')
+    expect(options[options.length - 1]).toHaveAttribute('aria-selected', 'true')
+    await user.click(options[0])
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+  })
+
+  it('says so when nothing matches, and finds an entry whose layer is turned off', async () => {
+    const user = userEvent.setup()
+    setup()
+    await user.click(screen.getByRole('button', { name: /^Public holiday 1$/ })) // turn the holiday layer off
+    await user.click(screen.getByRole('button', { name: 'Search the calendar' }))
+    const box = screen.getByRole('combobox')
+    await user.type(box, 'zzz')
+    expect(screen.getByText(/Nothing in 2027 matches “zzz”/)).toBeInTheDocument()
+    await user.clear(box)
+    await user.type(box, 'republic')
+    expect(screen.getAllByRole('option')).toHaveLength(1)
+  })
+
+  it('closes on Escape with the focus back on the button, and on a click elsewhere', async () => {
+    const user = userEvent.setup()
+    await open(user)
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Search the calendar' })).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Search the calendar' }))
+    await user.click(document.body)
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+  })
+})

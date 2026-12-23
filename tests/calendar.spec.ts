@@ -72,3 +72,32 @@ test('the whole calendar fits one desktop screen, with nothing to scroll', async
   expect(box).not.toBeNull()
   expect(box!.y + box!.height).toBeLessThanOrEqual(900)
 })
+
+test('the week view moves a week at a time and the keyboard follows', async ({ page }) => {
+  await page.goto('/calendar?view=week&date=2031-03-12')
+  await expect(page.getByRole('heading', { level: 2, name: '10–16 Mar 2031' })).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Week of 10–16 Mar 2031' })).toBeVisible()
+
+  await page.locator('[data-date="2031-03-12"]').focus()
+  await page.keyboard.press('PageDown')
+  await expect(page.getByRole('heading', { level: 2, name: '17–23 Mar 2031' })).toBeVisible()
+  await expect(page.locator('[data-date="2031-03-19"]')).toBeFocused()
+
+  await page.getByRole('button', { name: 'Previous week' }).click()
+  await expect(page.getByRole('heading', { level: 2, name: '10–16 Mar 2031' })).toBeVisible()
+})
+
+test('the slash key opens the calendar search, which says so when nothing matches', async ({ page }) => {
+  await page.goto('/calendar?date=2031-03-12')
+  await expect(page.getByRole('grid')).toBeVisible()
+
+  await page.keyboard.press('/')
+  const search = page.getByRole('combobox', { name: 'Search the calendar' })
+  await expect(search).toBeFocused()
+  await search.fill('zzzz nothing like this')
+  await expect(page.getByText('Nothing in 2031 matches')).toBeVisible()
+
+  await page.keyboard.press('Escape')
+  await expect(search).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Search the calendar' })).toBeFocused()
+})

@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { agendaDays, assignLanes, barsOn, itemsOn, keyTarget, monthGrid, shiftMonth, yearMonths } from './grid'
+import {
+  agendaDays,
+  assignLanes,
+  barsOn,
+  itemsOn,
+  keyTarget,
+  monthGrid,
+  shiftMonth,
+  weekDays,
+  weekKeyTarget,
+  yearMonths,
+} from './grid'
 import type { CalendarItem } from './types'
 
 const item = (over: Partial<CalendarItem> & { key: string }): CalendarItem => ({
@@ -181,5 +192,32 @@ describe('year view', () => {
     expect(months[0].days).toHaveLength(31)
     expect(months[1].days).toHaveLength(28)
     expect(yearMonths(2028)[1].days).toHaveLength(29)
+  })
+})
+
+describe('the week view', () => {
+  it('is the seven days, Monday to Sunday, around a date, across a month and a year', () => {
+    expect(weekDays('2027-01-13')).toEqual([
+      '2027-01-11',
+      '2027-01-12',
+      '2027-01-13',
+      '2027-01-14',
+      '2027-01-15',
+      '2027-01-16',
+      '2027-01-17',
+    ])
+    expect(weekDays('2027-01-03')[0]).toBe('2026-12-28') // a Sunday belongs to the week before it
+    expect(weekDays('2027-01-03')[6]).toBe('2027-01-03')
+  })
+
+  it('moves by a week with Page Up and Page Down, and by a month with Shift, and keeps the arrows', () => {
+    expect(weekKeyTarget('PageDown', false, '2027-01-13')).toBe('2027-01-20')
+    expect(weekKeyTarget('PageUp', false, '2027-01-13')).toBe('2027-01-06')
+    expect(weekKeyTarget('PageDown', true, '2027-01-13')).toBe('2027-02-13')
+    expect(weekKeyTarget('PageUp', true, '2027-01-31')).toBe('2026-12-31')
+    expect(weekKeyTarget('ArrowRight', false, '2027-01-13')).toBe('2027-01-14')
+    expect(weekKeyTarget('ArrowDown', false, '2027-01-13')).toBe('2027-01-20')
+    expect(weekKeyTarget('Home', false, '2027-01-13')).toBe('2027-01-11')
+    expect(weekKeyTarget('a', false, '2027-01-13')).toBeNull()
   })
 })
